@@ -3,7 +3,7 @@ import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Table, Text, Title 
 import { CheckCheck, Package, Undo2 } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 
-export type PackingBox = {
+type PackingBox = {
   id: number
   slip_number: string
   delivery_type_label: string

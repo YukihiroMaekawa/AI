@@ -13,10 +13,6 @@ class Shelf < ApplicationRecord
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_no_stocks, prepend: true
 
-  def label
-    "#{location.code} / #{code}"
-  end
-
   def full_label
     "#{location.code} #{location.name} / 棚#{code}"
   end
