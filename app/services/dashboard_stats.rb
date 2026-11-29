@@ -6,7 +6,7 @@ class DashboardStats
   def stats
     {
       products: Product.count,
-      stock_quantity: Stock.sum(:quantity),
+      stock_quantity: ProductStock.sum(:quantity),
       pending_orders: Order.in_status("pending").count,
       allocated_orders: Order.in_status("allocated").count,
       shipped_orders: Order.in_status("shipped").count,

@@ -6,9 +6,7 @@ class AllocationsController < ApplicationController
   def show
     allocator = OrderAllocator.new(@order)
     if @order.status == "allocated"
-      allocations = @order.allocations.ordered.to_a
-      allocated_by_stock = Allocation.quantities_by_stock(allocations.map(&:stock_id))
-      rows = allocations.map { |alloc| serialize_allocation(alloc, allocated_by_stock[alloc.stock_id] || 0) }
+      rows = @order.allocations.ordered.map { |alloc| serialize_allocation(alloc) }
       render inertia: "orders/allocation", props: { order: serialize_order, mode: "allocated", rows: rows }
     else
       plan = allocator.plan
@@ -68,14 +66,14 @@ class AllocationsController < ApplicationController
     }
   end
 
-  def serialize_allocation(alloc, allocated_quantity)
+  def serialize_allocation(alloc)
     serializer = AllocationSerializer.new(alloc)
     {
       location_label: serializer.location_label,
       shelf_label: serializer.shelf_label,
       stock_quantity: alloc.stock.quantity,
-      allocated_quantity: allocated_quantity,
-      available_quantity: alloc.stock.quantity - allocated_quantity,
+      allocated_quantity: alloc.stock.allocated_quantity,
+      available_quantity: alloc.stock.available_quantity,
       take: alloc.quantity
     }
   end

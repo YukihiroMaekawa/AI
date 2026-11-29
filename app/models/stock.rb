@@ -5,19 +5,34 @@ class Stock < ApplicationRecord
   belongs_to :shelf
   has_many :allocations, dependent: :restrict_with_error
 
-  # 引当済み数（引当明細の合計。在庫数そのものは出庫まで減らない）
-  def allocated_quantity
-    allocations.sum(:quantity)
-  end
-
-  # 引当可能数
+  # 引当可能数（在庫数 − 引当済み数。引当済み数はカラムで管理する）
   def available_quantity
     quantity - allocated_quantity
   end
 
   validates :quantity, presence: true,
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :allocated_quantity, presence: true,
+            numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :shelf_id, uniqueness: { scope: :product_id }
+  validate :quantity_not_below_allocated
+
+  # 商品単位の集計（product_stocks）を合計に追随させる
+  after_save :sync_product_stock
+  after_destroy :sync_product_stock
+
+  private
+
+  def quantity_not_below_allocated
+    return if quantity.nil? || allocated_quantity.nil?
+    return if quantity >= allocated_quantity
+
+    errors.add(:quantity, "は引当済み数（#{allocated_quantity}）以上にしてください")
+  end
+
+  def sync_product_stock
+    ProductStock.sync_for!(product)
+  end
 
   # 在庫一覧の検索（商品コード・商品名は部分一致、いずれも任意）
   def self.search(code: nil, name: nil, location_id: nil)

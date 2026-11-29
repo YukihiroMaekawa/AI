@@ -3,15 +3,16 @@
 class StocksController < ApplicationController
   def index
     stocks = Stock.search(code: params[:code], name: params[:name], location_id: params[:location_id]).to_a
-    allocated_by_stock = Allocation.quantities_by_stock(stocks.map(&:id))
+    summaries = ProductStock.where(product_id: stocks.map(&:product_id).uniq).index_by(&:product_id)
 
     groups = stocks.group_by(&:product).map do |product, product_stocks|
+      summary = summaries[product.id]
       {
         product: { id: product.id, code: product.code, name: product.name },
-        total_quantity: product_stocks.sum(&:quantity),
-        stocks: product_stocks.map { |stock|
-          StockSerializer.new(stock, allocated_quantity: allocated_by_stock[stock.id] || 0).as_json
-        }
+        total_quantity: summary&.quantity || 0,
+        total_allocated: summary&.allocated_quantity || 0,
+        total_available: summary&.available_quantity || 0,
+        stocks: product_stocks.map { |stock| StockSerializer.new(stock).as_json }
       }
     end
 
@@ -46,7 +47,8 @@ class StocksController < ApplicationController
         id: stock.id,
         product_label: stock.product.label,
         shelf_label: stock.shelf.full_label,
-        quantity: stock.quantity
+        quantity: stock.quantity,
+        allocated_quantity: stock.allocated_quantity
       }
     }
   end

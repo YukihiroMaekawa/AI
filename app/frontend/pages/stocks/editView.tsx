@@ -13,7 +13,13 @@ export default function StockEditView({
   onQuantityChange,
   onSubmit,
 }: {
-  stock: { id: number; product_label: string; shelf_label: string; quantity: number }
+  stock: {
+    id: number
+    product_label: string
+    shelf_label: string
+    quantity: number
+    allocated_quantity: number
+  }
   quantity: number
   error?: string | string[]
   processing: boolean
@@ -48,6 +54,7 @@ export default function StockEditView({
             value={quantity}
             onChange={(value) => onQuantityChange(Number(value))}
             error={errText(error)}
+            description={`引当済み ${stock.allocated_quantity} 個（この数未満には設定できません）`}
           />
           <Group mt="xs">
             <Button type="submit" loading={processing}>

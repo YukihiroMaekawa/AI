@@ -5,7 +5,13 @@ import StockEditView from './editView'
 export default function StockEdit({
   stock,
 }: {
-  stock: { id: number; product_label: string; shelf_label: string; quantity: number }
+  stock: {
+    id: number
+    product_label: string
+    shelf_label: string
+    quantity: number
+    allocated_quantity: number
+  }
 }) {
   const { data, setData, patch, processing, errors } = useForm({ quantity: stock.quantity })
 
