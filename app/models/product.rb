@@ -2,6 +2,7 @@
 
 class Product < ApplicationRecord
   has_many :stocks, dependent: :restrict_with_error
+  has_many :orders, dependent: :restrict_with_error
 
   PACKING_TYPES = {
     "small" => "小箱",

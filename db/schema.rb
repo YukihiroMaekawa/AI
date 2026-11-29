@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_090910) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_091053) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -20,6 +20,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_090910) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["code"], name: "index_locations_on_code", unique: true
+  end
+
+  create_table "orders", force: :cascade do |t|
+    t.string "order_number"
+    t.bigint "product_id", null: false
+    t.integer "quantity"
+    t.string "recipient_name"
+    t.text "recipient_address"
+    t.string "recipient_phone"
+    t.date "delivery_date"
+    t.string "status", default: "pending", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_number"], name: "index_orders_on_order_number", unique: true
+    t.index ["product_id"], name: "index_orders_on_product_id"
   end
 
   create_table "products", force: :cascade do |t|
@@ -54,6 +69,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_090910) do
     t.index ["shelf_id"], name: "index_stocks_on_shelf_id"
   end
 
+  add_foreign_key "orders", "products"
   add_foreign_key "shelves", "locations"
   add_foreign_key "stocks", "products"
   add_foreign_key "stocks", "shelves"
