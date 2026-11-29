@@ -13,7 +13,7 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "pending order with insufficient stock is flagged" do
-    Order.create!(
+    create_order_with_line(
       order_number: "ORD-LIST-900", product: products(:one), quantity: 999,
       recipient_name: "大量太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 22), status: "pending"
@@ -24,7 +24,7 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "allocated orders appear with slip number and allocated location lines" do
-    order = Order.create!(
+    order = create_order_with_line(
       order_number: "ORD-LIST-901", product: products(:one), quantity: 25,
       recipient_name: "引当花子", recipient_address: "大阪府",
       delivery_date: Date.new(2026, 12, 23), status: "pending"
@@ -48,7 +48,7 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "release action cancels an allocation from the list" do
-    order = Order.create!(
+    order = create_order_with_line(
       order_number: "ORD-LIST-903", product: products(:one), quantity: 5,
       recipient_name: "取消太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 25), status: "pending"
@@ -65,7 +65,7 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "bulk allocate allocates selected orders and reports insufficient ones" do
-    big = Order.create!(
+    big = create_order_with_line(
       order_number: "ORD-LIST-902", product: products(:one), quantity: 999,
       recipient_name: "大量太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 24), status: "pending"

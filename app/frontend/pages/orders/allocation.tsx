@@ -1,20 +1,18 @@
 import { Head, router } from '@inertiajs/react'
-import AllocationView, { AllocationOrderInfo, AllocationRow } from './allocationView'
+import AllocationView, { AllocationOrderInfo, AllocationRow, LinePlan } from './allocationView'
 
 // コンテナコンポーネント: 通信（引当の確定・取消）を担当し、描画は View に委ねる
 export default function OrderAllocation({
   order,
   mode,
   rows,
-  required,
-  total_available,
+  line_plans,
   sufficient,
 }: {
   order: AllocationOrderInfo
   mode: 'preview' | 'allocated'
-  rows: AllocationRow[]
-  required?: number
-  total_available?: number
+  rows?: AllocationRow[]
+  line_plans?: LinePlan[]
   sufficient?: boolean
 }) {
   const allocate = () => {
@@ -36,8 +34,7 @@ export default function OrderAllocation({
         order={order}
         mode={mode}
         rows={rows}
-        required={required}
-        total_available={total_available}
+        linePlans={line_plans}
         sufficient={sufficient}
         onAllocate={allocate}
         onRelease={release}

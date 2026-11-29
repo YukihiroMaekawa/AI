@@ -1,0 +1,14 @@
+ord_001_line:
+  order: ord_001
+  product: one
+  quantity: 3
+
+ord_002_line:
+  order: ord_002
+  product: two
+  quantity: 1
+
+ord_003_line:
+  order: ord_003
+  product: one
+  quantity: 5

@@ -50,12 +50,12 @@ class DashboardStats
 
   # 直近の注文5件
   def recent_orders
-    Order.includes(:product).order(created_at: :desc).limit(5).map do |order|
+    Order.includes(order_lines: :product).order(created_at: :desc).limit(5).map do |order|
       {
         id: order.id,
         order_number: order.order_number,
-        product_label: order.product.label,
-        quantity: order.quantity,
+        product_label: order.product_summary_label,
+        quantity: order.total_quantity,
         recipient_name: order.recipient_name,
         delivery_date: order.delivery_date&.iso8601,
         status: order.status,

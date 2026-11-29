@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
 class Allocation < ApplicationRecord
-  belongs_to :order
+  belongs_to :order_line
   belongs_to :stock
+  has_one :order, through: :order_line
 
   validates :quantity, presence: true,
             numericality: { only_integer: true, greater_than: 0 }
-  validates :stock_id, uniqueness: { scope: :order_id }
+  validates :stock_id, uniqueness: { scope: :order_line_id }
 
   # 引当明細の表示順（ロケーションコード・棚コードの若い順）。
   # 在庫・商品も一緒に読み込む。

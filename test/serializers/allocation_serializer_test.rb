@@ -4,7 +4,7 @@ require "test_helper"
 
 class AllocationSerializerTest < ActiveSupport::TestCase
   setup do
-    order = Order.create!(
+    order = create_order_with_line(
       order_number: "ORD-SER-001", product: products(:one), quantity: 5,
       recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"

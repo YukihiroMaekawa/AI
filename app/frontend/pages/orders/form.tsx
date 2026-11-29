@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react'
-import OrderFormView, { OrderFormData } from './formView'
+import OrderFormView, { OrderFormData, OrderLineForm } from './formView'
 
-export type { OrderFormData, Option } from './formView'
+export type { OrderFormData, OrderLineForm, Option } from './formView'
 
 // コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
 export default function OrderForm({
@@ -30,6 +30,13 @@ export default function OrderForm({
     else patch(url)
   }
 
+  const changeLine = (index: number, field: keyof OrderLineForm, value: string | number) => {
+    setData(
+      'lines',
+      data.lines.map((line, i) => (i === index ? { ...line, [field]: value } : line)),
+    )
+  }
+
   return (
     <OrderFormView
       data={data}
@@ -40,7 +47,10 @@ export default function OrderForm({
       carriers={carriers}
       submitLabel={submitLabel}
       numberReadOnly={numberReadOnly}
-      onFieldChange={(field, value) => setData(field, value as OrderFormData[typeof field])}
+      onFieldChange={(field, value) => setData(field as keyof OrderFormData, value as never)}
+      onLineChange={changeLine}
+      onAddLine={() => setData('lines', [...data.lines, { product_id: '', quantity: 1 }])}
+      onRemoveLine={(index) => setData('lines', data.lines.filter((_, i) => i !== index))}
       onSubmit={submit}
     />
   )

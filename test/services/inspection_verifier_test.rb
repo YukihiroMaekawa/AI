@@ -4,7 +4,7 @@ require "test_helper"
 
 class InspectionVerifierTest < ActiveSupport::TestCase
   def allocated_order
-    order = Order.create!(
+    order = create_order_with_line(
       order_number: "ORD-SVC-001", product: products(:one), quantity: 25,
       recipient_name: "検品太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
@@ -31,7 +31,7 @@ class InspectionVerifierTest < ActiveSupport::TestCase
 
   test "code from another order is rejected" do
     order = allocated_order
-    other = Order.create!(
+    other = create_order_with_line(
       order_number: "ORD-SVC-002", product: products(:one), quantity: 1,
       recipient_name: "他人", recipient_address: "大阪府",
       delivery_date: Date.new(2026, 12, 21), status: "pending"

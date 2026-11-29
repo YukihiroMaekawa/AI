@@ -4,7 +4,7 @@ require "test_helper"
 
 class DeliverySlipsIntegrationTest < ActionDispatch::IntegrationTest
   def allocated_order
-    order = Order.create!(
+    order = create_order_with_line(
       order_number: "ORD-SLIP-001", product: products(:one), quantity: 25,
       recipient_name: "伝票太郎", recipient_address: "東京都千代田区1-1-1",
       recipient_phone: "090-0000-0000", delivery_date: Date.new(2026, 12, 20),

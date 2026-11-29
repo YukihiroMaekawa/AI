@@ -33,7 +33,7 @@ class OrderShipper
         stock.update!(quantity: stock.quantity - alloc.quantity,
                       allocated_quantity: stock.allocated_quantity - alloc.quantity)
       end
-      allocations.destroy_all
+      Allocation.where(order_line: @order.order_lines).destroy_all
       @order.update!(status: "shipped")
     end
     @order

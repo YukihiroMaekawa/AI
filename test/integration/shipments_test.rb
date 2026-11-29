@@ -4,7 +4,7 @@ require "test_helper"
 
 class ShipmentsIntegrationTest < ActionDispatch::IntegrationTest
   def allocated_order(inspect: true)
-    order = Order.create!(
+    order = create_order_with_line(
       order_number: "ORD-SHIP-001", product: products(:one), quantity: 25,
       recipient_name: "出庫太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"

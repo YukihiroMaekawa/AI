@@ -4,7 +4,7 @@ require "test_helper"
 
 class AllocationTest < ActiveSupport::TestCase
   def allocated_order(quantity: 25)
-    order = Order.create!(
+    order = create_order_with_line(
       order_number: "ORD-MDL-001", product: products(:one), quantity: quantity,
       recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"

@@ -2,7 +2,7 @@
 
 class Product < ApplicationRecord
   has_many :stocks, dependent: :restrict_with_error
-  has_many :orders, dependent: :restrict_with_error
+  has_many :order_lines, dependent: :restrict_with_error
   has_one :product_stock, dependent: :destroy
 
   PACKING_TYPES = {
