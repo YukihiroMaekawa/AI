@@ -22,10 +22,7 @@ class ShelvesController < ApplicationController
           code: shelf.code,
           name: shelf.name || "",
           qr_payload: shelf.qr_payload,
-          qr_svg: RQRCode::QRCode.new(shelf.qr_payload).as_svg(
-            color: "000", shape_rendering: "crispEdges", module_size: 4,
-            standalone: true, use_path: true
-          )
+          qr_svg: QrCodeSvg.call(shelf.qr_payload, module_size: 4)
         }
       }
     }

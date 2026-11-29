@@ -4,11 +4,11 @@
 class ShipmentsController < ApplicationController
   def index
     waiting = ShipmentBox.where(status: "packed").ordered
-              .includes(:order, items: { allocation: :stock })
+              .includes(:order, :allocations, items: { allocation: :stock })
               .order("orders.delivery_date", :id)
               .joins(:order).map { |box| summary(box) }
     shipped = ShipmentBox.where(status: "shipped")
-              .includes(:order, items: { allocation: :stock })
+              .includes(:order, :allocations, items: { allocation: :stock })
               .order(shipped_at: :desc).limit(20).map { |box| summary(box) }
     render inertia: "shipments/index", props: { waiting: waiting, shipped: shipped }
   end
@@ -54,17 +54,14 @@ class ShipmentsController < ApplicationController
   end
 
   def detail(box)
-    lines = box.items.includes(allocation: { stock: [ :product, { shelf: :location } ] }).map { |item|
-              alloc = item.allocation
-              serializer = AllocationSerializer.new(alloc)
-              serializer.base.merge(
-                quantity: item.quantity,
-                product_label: serializer.product_label,
-                stock_before: alloc.stock.quantity,
-                stock_after: alloc.stock.quantity - item.quantity,
-                inspected: serializer.inspected
-              )
-            }
+    lines = BoxLinesSerializer.new(box).lines { |item, alloc, serializer|
+      {
+        product_label: serializer.product_label,
+        stock_before: alloc.stock.quantity,
+        stock_after: alloc.stock.quantity - item.quantity,
+        inspected: serializer.inspected
+      }
+    }
     summary(box).merge(lines: lines)
   end
 end

@@ -1,11 +1,8 @@
 # frozen_string_literal: true
 
-require "rqrcode"
-
 # 配送伝票は箱（伝票）単位で表示・出力する
 class DeliverySlipsController < ApplicationController
-  before_action :set_box
-  before_action :require_packed_order
+  include ShipmentBoxLookup
 
   def show
     render inertia: "orders/delivery_slip", props: { slip: slip_data }
@@ -20,15 +17,8 @@ class DeliverySlipsController < ApplicationController
 
   private
 
-  def set_box
-    @box = ShipmentBox.find(params[:id])
-    @order = @box.order
-  end
-
-  def require_packed_order
-    return if @order.packed? || @order.shipped?
-
-    redirect_to packings_path, inertia: { errors: { base: "配送伝票は箱割り済みの注文のみ表示できます" } }
+  def packed_order_required_message
+    "配送伝票は箱割り済みの注文のみ表示できます"
   end
 
   def slip_data
@@ -41,18 +31,12 @@ class DeliverySlipsController < ApplicationController
       slip_number: @box.slip_number,
       delivery_type_label: @box.delivery_type_label,
       **order_fields,
-      lines: @box.items.includes(allocation: { stock: [ :product, { shelf: :location } ] }).map { |item|
-        alloc = item.allocation
-        serializer = AllocationSerializer.new(alloc)
-        serializer.base.merge(
-          quantity: item.quantity,
+      lines: BoxLinesSerializer.new(@box).lines { |_item, alloc, serializer|
+        {
           product_code: serializer.product_code,
           product_name: serializer.product_name,
-          qr_svg: RQRCode::QRCode.new(alloc.qr_payload).as_svg(
-            color: "000", shape_rendering: "crispEdges", module_size: 3,
-            standalone: true, use_path: true
-          )
-        )
+          qr_svg: QrCodeSvg.call(alloc.qr_payload, module_size: 3)
+        }
       }
     }
   end
