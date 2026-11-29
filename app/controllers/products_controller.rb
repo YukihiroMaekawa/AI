@@ -4,10 +4,7 @@ class ProductsController < InertiaController
   PER_PAGE = 20
 
   def index
-    scope = Product.order(:code)
-    scope = scope.where("code ILIKE ?", "%#{params[:code]}%") if params[:code].present?
-    scope = scope.where("name ILIKE ?", "%#{params[:name]}%") if params[:name].present?
-    scope = scope.where("category ILIKE ?", "%#{params[:category]}%") if params[:category].present?
+    scope = Product.search(code: params[:code], name: params[:name], category: params[:category])
 
     total_count = scope.count
     page = [ params[:page].to_i, 1 ].max

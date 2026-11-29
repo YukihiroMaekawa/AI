@@ -13,4 +13,15 @@ class Shelf < ApplicationRecord
   def full_label
     "#{location.code} #{location.name} / 棚#{code}"
   end
+
+  scope :ordered, -> { includes(:location).joins(:location).order("locations.code", :code) }
+
+  def self.in_location(location_id)
+    location_id.present? ? where(location_id: location_id) : all
+  end
+
+  # 選択肢リスト用（在庫フォームの棚セレクト）
+  def self.labeled_options
+    ordered.map { |shelf| { id: shelf.id, label: shelf.full_label } }
+  end
 end

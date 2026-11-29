@@ -6,9 +6,9 @@ class HomeController < InertiaController
       stats: {
         products: Product.count,
         stock_quantity: Stock.sum(:quantity),
-        pending_orders: Order.where(status: "pending").count,
-        allocated_orders: Order.where(status: "allocated").count,
-        shipped_orders: Order.where(status: "shipped").count
+        pending_orders: Order.in_status("pending").count,
+        allocated_orders: Order.in_status("allocated").count,
+        shipped_orders: Order.in_status("shipped").count
       }
     }
   end

@@ -2,12 +2,10 @@
 
 class ShelvesController < InertiaController
   def index
-    scope = Shelf.includes(:location).joins(:location)
-              .order("locations.code", :code)
-    scope = scope.where(location_id: params[:location_id]) if params[:location_id].present?
+    scope = Shelf.ordered.in_location(params[:location_id])
     render inertia: {
       shelves: scope.map { |shelf| serialize(shelf) },
-      locations: Location.order(:code).map { |loc| { id: loc.id, label: loc.label } },
+      locations: Location.labeled_options,
       filters: { location_id: params[:location_id] || "" }
     }
   end
@@ -15,7 +13,7 @@ class ShelvesController < InertiaController
   def new
     render inertia: {
       shelf: { location_id: "", code: "", name: "" },
-      locations: Location.order(:code).map { |loc| { id: loc.id, label: loc.label } }
+      locations: Location.labeled_options
     }
   end
 
@@ -32,7 +30,7 @@ class ShelvesController < InertiaController
     shelf = Shelf.find(params[:id])
     render inertia: {
       shelf: serialize(shelf),
-      locations: Location.order(:code).map { |loc| { id: loc.id, label: loc.label } }
+      locations: Location.labeled_options
     }
   end
 

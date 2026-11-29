@@ -22,7 +22,27 @@ class Product < ApplicationRecord
     PACKING_TYPES[packing_type]
   end
 
+  def label
+    "#{code} #{name}"
+  end
+
   def self.packing_type_options
     PACKING_TYPES.map { |value, label| { value: value, label: label } }
+  end
+
+  scope :ordered, -> { order(:code) }
+
+  # 商品マスター一覧の検索（部分一致、いずれも任意）
+  def self.search(code: nil, name: nil, category: nil)
+    scope = ordered
+    scope = scope.where("code ILIKE ?", "%#{code}%") if code.present?
+    scope = scope.where("name ILIKE ?", "%#{name}%") if name.present?
+    scope = scope.where("category ILIKE ?", "%#{category}%") if category.present?
+    scope
+  end
+
+  # 選択肢リスト用（注文・在庫フォームの商品セレクト）
+  def self.labeled_options
+    ordered.map { |product| { id: product.id, label: product.label } }
   end
 end
