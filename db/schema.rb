@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_121009) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_123843) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -201,6 +201,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_121009) do
     t.index ["warehouse_id"], name: "index_orders_on_warehouse_id"
   end
 
+  create_table "packing_runs", force: :cascade do |t|
+    t.datetime "exported_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "product_stocks", force: :cascade do |t|
     t.bigint "product_id", null: false
     t.integer "quantity", default: 0, null: false
@@ -255,8 +261,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_121009) do
     t.datetime "shipped_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "packing_run_id", null: false
     t.index ["order_id", "sequence"], name: "index_shipment_boxes_on_order_id_and_sequence", unique: true
     t.index ["order_id"], name: "index_shipment_boxes_on_order_id"
+    t.index ["packing_run_id"], name: "index_shipment_boxes_on_packing_run_id"
     t.index ["slip_number"], name: "index_shipment_boxes_on_slip_number", unique: true
   end
 
@@ -292,6 +300,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_121009) do
   add_foreign_key "shipment_box_items", "allocations"
   add_foreign_key "shipment_box_items", "shipment_boxes"
   add_foreign_key "shipment_boxes", "orders"
+  add_foreign_key "shipment_boxes", "packing_runs"
   add_foreign_key "stocks", "products"
   add_foreign_key "stocks", "shelves"
 end

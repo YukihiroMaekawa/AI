@@ -7,6 +7,7 @@
 # - 容積率が未設定の商品は容積を消費しない（同じ種別の箱に同梱する）
 # - 1つの引当が複数箱に分かれることもある（箱の中身は ShipmentBoxItem が数量を持つ）
 # - 箱の中ではロケ棚が混ざってよい
+# - 1回の実行でできた箱は同じ箱割り番号（PackingRun）に属する
 class BoxPacker
   class InvalidStatus < StandardError; end
   class AlreadyShipped < StandardError; end
@@ -19,10 +20,13 @@ class BoxPacker
     @order = order
   end
 
-  def pack!
+  # packing_run を渡すとその箱割り番号で箱を作る（一括箱割り用）。
+  # 渡さなければ新規に採番する（個別箱割り用）。
+  def pack!(packing_run: nil)
     raise InvalidStatus, "引当済みの注文のみ箱割りできます" unless @order.allocated?
 
     Order.transaction do
+      run = packing_run || PackingRun.create!
       sequence = 0
       grouped = @order.allocations.ordered.group_by { |alloc| delivery_type_of(alloc) }
       GROUP_ORDER.each do |type|
@@ -35,7 +39,8 @@ class BoxPacker
             sequence: sequence,
             delivery_type: type,
             slip_number: "#{@order.slip_number}-#{format('%02d', sequence)}",
-            status: "packed"
+            status: "packed",
+            packing_run: run
           )
           box_items.each do |item|
             box.items.create!(allocation: item[:allocation], quantity: item[:quantity])
@@ -47,14 +52,20 @@ class BoxPacker
     @order
   end
 
-  # 箱割りを取り消して引当済みに戻す（出庫済みの箱がある場合は不可）
+  # 箱割りを取り消して引当済みに戻す（出庫済みの箱がある場合は不可）。
+  # 伝票出力済みでも取り消しできる（exported_at はガードにしない）。
+  # 箱が1つも残らなくなった箱割り番号（PackingRun）は削除する（番号は欠番になる）。
   def unpack!
     raise InvalidStatus, "箱割り済みの注文のみ取り消せます" unless @order.packed?
     raise AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません" if @order.shipment_boxes.any?(&:shipped?)
 
     Order.transaction do
+      run_ids = ShipmentBox.where(order_id: @order.id).distinct.pluck(:packing_run_id)
       @order.shipment_boxes.destroy_all
       @order.update!(status: "allocated")
+      PackingRun.where(id: run_ids).find_each do |run|
+        run.destroy! if run.shipment_boxes.empty?
+      end
     end
     @order
   end

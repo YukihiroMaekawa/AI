@@ -12,9 +12,11 @@ class BoxPackingJob < ApplicationJob
     success = 0
     failure = 0
     ids = Array(batch.input["order_ids"]).map(&:to_i)
+    # 一括箱割り1回の実行 = 箱割り番号1つ。対象注文全部の箱に同じ run を付ける
+    run = PackingRun.create!
     Order.where(id: ids).allocated.order(:delivery_date, :id).each do |order|
       begin
-        BoxPacker.new(order).pack!
+        BoxPacker.new(order).pack!(packing_run: run)
         details << { "label" => order.order_number, "ok" => true,
                      "reason" => "#{order.shipment_boxes.count}箱に分割" }
         success += 1
@@ -23,6 +25,8 @@ class BoxPackingJob < ApplicationJob
         failure += 1
       end
     end
+    # 箱が1つもできなかった run は番号だけ残らないよう削除する
+    run.destroy! if run.shipment_boxes.empty?
     batch.finish!(success_count: success, failure_count: failure, details: details)
   rescue => e
     batch&.fail!(e)
