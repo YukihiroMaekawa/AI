@@ -2,8 +2,7 @@
 
 # 検品は箱（伝票）単位で行う
 class InspectionsController < ApplicationController
-  before_action :set_box
-  before_action :require_packed_order
+  include ShipmentBoxLookup
 
   def show
     render inertia: "orders/inspection", props: { inspection: inspection_data }
@@ -17,29 +16,19 @@ class InspectionsController < ApplicationController
 
   private
 
-  def set_box
-    @box = ShipmentBox.find(params[:id])
-    @order = @box.order
-  end
-
-  def require_packed_order
-    return if @order.packed? || @order.shipped?
-
-    redirect_to packings_path, inertia: { errors: { base: "検品は箱割り済みの注文のみ可能です" } }
+  def packed_order_required_message
+    "検品は箱割り済みの注文のみ可能です"
   end
 
   def inspection_data
-    lines = @box.items.includes(allocation: { stock: [ :product, { shelf: :location } ] }).map { |item|
-              alloc = item.allocation
-              serializer = AllocationSerializer.new(alloc)
-              serializer.base.merge(
-                quantity: item.quantity,
-                allocation_id: alloc.id,
-                product_code: serializer.product_code,
-                product_name: serializer.product_name,
-                inspected: serializer.inspected
-              )
-            }
+    lines = BoxLinesSerializer.new(@box).lines { |_item, alloc, serializer|
+      {
+        allocation_id: alloc.id,
+        product_code: serializer.product_code,
+        product_name: serializer.product_name,
+        inspected: serializer.inspected
+      }
+    }
     order_fields = OrderSerializer.new(@order).base.slice(:order_number)
     {
       box_id: @box.id,

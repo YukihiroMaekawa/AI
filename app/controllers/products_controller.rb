@@ -1,19 +1,13 @@
 # frozen_string_literal: true
 
 class ProductsController < ApplicationController
-  PER_PAGE = 20
-
   def index
     scope = Product.search(code: params[:code], name: params[:name], category: params[:category])
-
-    total_count = scope.count
-    page = [ params[:page].to_i, 1 ].max
-    total_pages = [ (total_count / PER_PAGE.to_f).ceil, 1 ].max
-    products = scope.offset((page - 1) * PER_PAGE).limit(PER_PAGE)
+    products, pagination = paginate(scope)
 
     render inertia: {
       products: products.map { |product| serialize(product) },
-      pagination: { page: page, total_pages: total_pages, total_count: total_count },
+      pagination: pagination,
       filters: { code: params[:code] || "", name: params[:name] || "", category: params[:category] || "" }
     }
   end

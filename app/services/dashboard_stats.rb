@@ -29,8 +29,9 @@ class DashboardStats
   def status_breakdown
     colors = { "pending" => "yellow.6", "allocated" => "blue.6", "packed" => "violet.6",
                "shipped" => "teal.6", "cancelled" => "gray.5" }
+    counts = Order.group(:status).count
     Order::STATUSES.map do |status, label|
-      { name: label, value: Order.where(status: status).count, color: colors[status] }
+      { name: label, value: counts[status] || 0, color: colors[status] }
     end
   end
 
