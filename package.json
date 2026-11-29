@@ -17,6 +17,7 @@
   "dependencies": {
     "@inertiajs/react": "^3.11.0",
     "@inertiajs/vite": "^3.11.0",
+    "@mantine/charts": "^9.8.3",
     "@mantine/core": "^9.8.3",
     "@mantine/dates": "^9.8.3",
     "@mantine/hooks": "^9.8.3",
@@ -28,6 +29,7 @@
     "lucide-react": "^1.84.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "recharts": "^3.11.2",
     "tailwindcss": "^4.3.5"
   }
 }
