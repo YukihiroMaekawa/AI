@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test'
-import { row } from './helpers'
 
 test.describe('バッチ管理', () => {
   test('バッチ一覧に一括処理の履歴が表示され、詳細を開ける', async ({ page }) => {
