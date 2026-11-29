@@ -53,6 +53,21 @@
 - UNIQUE (product_id, shelf_id): 同じ商品 × 棚は1レコードのみ
 - 商品の合計在庫数は、その商品の stocks の quantity 合計
 
+## allocations（引当明細）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| id | bigint | PK | |
+| order_id | bigint | NOT NULL, FK → orders | 引当した注文 |
+| stock_id | bigint | NOT NULL, FK → stocks | 引当元の在庫（商品 × 棚） |
+| quantity | integer | NOT NULL, > 0 | 引当数量 |
+| created_at / updated_at | datetime | NOT NULL | |
+
+- UNIQUE (order_id, stock_id): 同じ注文 × 在庫は1レコードのみ
+- 在庫の引当済み数 = その在庫に紐づく allocations の quantity 合計
+- 引当可能数 = stocks.quantity − 引当済み数
+- 引当では stocks.quantity は変えない。在庫を減らすのは出庫処理（引当明細に基づいて減算し、明細を削除する）
+
 ## orders（注文）
 
 | カラム | 型 | 制約 | 説明 |
@@ -73,6 +88,7 @@
 | 値 | 表示 |
 |---|---|
 | pending | 未出荷 |
+| allocated | 引当済 |
 | shipped | 出荷済 |
 | cancelled | キャンセル |
 
