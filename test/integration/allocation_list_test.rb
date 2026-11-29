@@ -47,6 +47,23 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
     assert_match '"allocated":["ORD-2026-001"]', response.body
   end
 
+  test "release action cancels an allocation from the list" do
+    order = Order.create!(
+      order_number: "ORD-LIST-903", product: products(:one), quantity: 5,
+      recipient_name: "取消太郎", recipient_address: "東京都",
+      delivery_date: Date.new(2026, 12, 25), status: "pending"
+    )
+    OrderAllocator.new(order).allocate!
+    assert_equal "allocated", order.reload.status
+
+    post release_allocation_path(order)
+    assert_redirected_to allocations_path
+    assert_equal "pending", order.reload.status
+    assert_equal 0, order.allocations.count
+    follow_redirect!
+    assert_match "ORD-LIST-903 の引当を取り消しました", response.body
+  end
+
   test "bulk allocate allocates selected orders and reports insufficient ones" do
     big = Order.create!(
       order_number: "ORD-LIST-902", product: products(:one), quantity: 999,

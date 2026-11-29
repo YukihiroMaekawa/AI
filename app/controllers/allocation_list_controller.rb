@@ -41,10 +41,21 @@ class AllocationListController < ApplicationController
     redirect_to allocations_path
   end
 
+  # 引当の取り消し（引当済みの注文を未出荷に戻す）
+  def release
+    order = Order.find(params[:id])
+    OrderAllocator.new(order).release!
+    store_result(allocated: [], failed: [], notice: "#{order.order_number} の引当を取り消しました")
+  rescue OrderAllocator::InvalidStatus => e
+    store_result(allocated: [], failed: [ { order_number: order&.order_number, reason: e.message } ])
+  ensure
+    redirect_to allocations_path
+  end
+
   private
 
-  def store_result(allocated:, failed:)
-    session[:allocation_result] = { allocated: allocated, failed: failed }
+  def store_result(allocated:, failed:, notice: nil)
+    session[:allocation_result] = { allocated: allocated, failed: failed, notice: notice }
   end
 
   def order_row(order)

@@ -27,6 +27,7 @@ export type AllocationOrderRow = {
 export type AllocationResult = {
   allocated: string[]
   failed: { order_number: string; reason: string }[]
+  notice?: string | null
 }
 
 function ResultAlert({ result }: { result: AllocationResult }) {
@@ -35,10 +36,11 @@ function ResultAlert({ result }: { result: AllocationResult }) {
     <Alert
       color={hasFailed ? 'yellow' : 'teal'}
       icon={hasFailed ? <TriangleAlert size={16} /> : <CircleCheck size={16} />}
-      title={hasFailed ? '一括引当の結果' : '引当が完了しました'}
+      title={hasFailed ? '処理結果' : '完了しました'}
       mb="lg"
     >
       <Stack gap={2}>
+        {result.notice && <Text size="sm">{result.notice}</Text>}
         {result.allocated.length > 0 && (
           <Text size="sm">引当しました: {result.allocated.join(', ')}</Text>
         )}
@@ -83,6 +85,7 @@ export default function AllocationListView({
   onToggleAll,
   onAllocateOne,
   onBulkAllocate,
+  onRelease,
 }: {
   orders: AllocationOrderRow[]
   result: AllocationResult | null
@@ -91,6 +94,7 @@ export default function AllocationListView({
   onToggleAll: () => void
   onAllocateOne: (id: number) => void
   onBulkAllocate: () => void
+  onRelease: (order: AllocationOrderRow) => void
 }) {
   const selectableCount = orders.filter((o) => o.status === 'pending' && o.sufficient).length
 
@@ -187,15 +191,25 @@ export default function AllocationListView({
                         </Button>
                       </Group>
                     ) : (
-                      <Button
-                        component={Link}
-                        href={`/orders/${order.id}/allocation`}
-                        size="xs"
-                        variant="light"
-                        rightSection={<ArrowRight size={14} />}
-                      >
-                        内訳を見る
-                      </Button>
+                      <Group gap="xs" wrap="nowrap">
+                        <Button
+                          component={Link}
+                          href={`/orders/${order.id}/allocation`}
+                          size="xs"
+                          variant="light"
+                          rightSection={<ArrowRight size={14} />}
+                        >
+                          内訳を見る
+                        </Button>
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          onClick={() => onRelease(order)}
+                        >
+                          引当取消
+                        </Button>
+                      </Group>
                     )}
                   </Table.Td>
                 </Table.Tr>
