@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react'
 import ShelvesIndexView, { LocationOption, Shelf } from './indexView'
+import { confirmAction } from '../../lib/confirm'
 
 // コンテナコンポーネント: 通信（絞り込み・削除）を担当し、描画は View に委ねる
 export default function ShelvesIndex({
@@ -16,9 +17,7 @@ export default function ShelvesIndex({
   }
 
   const destroy = (shelf: Shelf) => {
-    if (window.confirm(`棚「${shelf.code}」を削除しますか？`)) {
-      router.delete(`/shelves/${shelf.id}`)
-    }
+    confirmAction(`棚「${shelf.code}」を削除しますか？`, () => router.delete(`/shelves/${shelf.id}`))
   }
 
   return (

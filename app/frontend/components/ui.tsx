@@ -44,10 +44,17 @@ export function PageHeader({
 }
 
 const badgeColors: Record<string, string> = {
+  // 注文ステータス
   pending: 'yellow',
   allocated: 'blue',
+  packed: 'violet',
   shipped: 'teal',
   cancelled: 'gray',
+  // バッチステータス
+  queued: 'gray',
+  processing: 'blue',
+  completed: 'teal',
+  failed: 'red',
 }
 
 export function StatusBadge({ status, label }: { status: string; label: string }) {

@@ -1,10 +1,9 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
+import { errText } from '../../lib/format'
 
 export type ShelfFormData = { location_id: number | string; code: string; name: string }
 export type LocationOption = { id: number; label: string }
-const errText = (messages?: string | string[]) =>
-  messages ? (Array.isArray(messages) ? messages.join('、') : messages) : undefined
 
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない

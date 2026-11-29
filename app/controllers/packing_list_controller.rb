@@ -34,12 +34,11 @@ class PackingListController < ApplicationController
   # 一括箱割り（バッチ化: バッチ履歴を作ってワーカに渡し、バッチ管理画面で進捗を見る）
   def bulk_pack
     ids = Array(params[:order_ids]).map(&:to_i)
-    batch = BatchRun.create!(
-      kind: "box_packing",
+    batch = BatchStarter.start!(
+      kind: "box_packing", job: BoxPackingJob,
       total_count: ids.size,
       input: { order_ids: ids }
     )
-    BoxPackingJob.perform_later(batch.id)
     redirect_to batch_run_path(batch), notice: "一括箱割りをバッチで開始しました"
   end
 
@@ -50,17 +49,7 @@ class PackingListController < ApplicationController
   end
 
   def order_row(order)
-    base = {
-      id: order.id,
-      order_number: order.order_number,
-      product_label: order.product_summary_label,
-      quantity: order.total_quantity,
-      recipient_name: order.recipient_name,
-      delivery_date: order.delivery_date&.iso8601,
-      status: order.status,
-      status_label: order.status_label,
-      slip_number: order.slip_number
-    }
+    base = OrderSerializer.new(order).base
     if order.packed?
       base.merge(boxes: order.shipment_boxes.map { |box|
         { id: box.id, slip_number: box.slip_number, delivery_type_label: box.delivery_type_label,

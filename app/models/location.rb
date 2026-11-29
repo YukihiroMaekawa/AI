@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Location < ApplicationRecord
+  include LabeledOptions
+
   belongs_to :warehouse
   has_many :shelves, dependent: :restrict_with_error
 
@@ -18,10 +20,5 @@ class Location < ApplicationRecord
     left_joins(:shelves)
       .select("locations.*, COUNT(shelves.id) AS shelves_count")
       .group("locations.id")
-  end
-
-  # 選択肢リスト用（棚・在庫のロケーションセレクト）
-  def self.labeled_options
-    ordered.map { |location| { id: location.id, label: location.label } }
   end
 end

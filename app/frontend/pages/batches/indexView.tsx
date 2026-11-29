@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react'
-import { Badge, Paper, Table, Text, Title } from '@mantine/core'
+import { Paper, Table, Text, Title } from '@mantine/core'
+import { StatusBadge } from '../../components/ui'
+import { formatDateTime } from '../../lib/format'
 
 export type BatchRun = {
   id: number
@@ -17,27 +19,6 @@ export type BatchRun = {
   finished_at: string | null
   duration_seconds: number | null
   details?: { label: string; ok: boolean; reason: string | null }[]
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  queued: 'gray',
-  processing: 'blue',
-  completed: 'teal',
-  failed: 'red',
-}
-
-export function BatchStatusBadge({ batch }: { batch: BatchRun }) {
-  return (
-    <Badge color={STATUS_COLORS[batch.status] || 'gray'} variant="light">
-      {batch.status_label}
-    </Badge>
-  )
-}
-
-export function formatTime(value: string | null) {
-  if (!value) return '-'
-  const d = new Date(value)
-  return d.toLocaleString('ja-JP', { hour12: false })
 }
 
 // プレゼンテーションコンポーネント: props だけで描画する
@@ -71,13 +52,13 @@ export default function BatchesIndexView({ batches }: { batches: BatchRun[] }) {
                   </Table.Td>
                   <Table.Td>{batch.kind_label}</Table.Td>
                   <Table.Td>
-                    <BatchStatusBadge batch={batch} />
+                    <StatusBadge status={batch.status} label={batch.status_label} />
                   </Table.Td>
                   <Table.Td>
                     {batch.total_count} / {batch.success_count} / {batch.failure_count}
                   </Table.Td>
-                  <Table.Td>{formatTime(batch.started_at)}</Table.Td>
-                  <Table.Td>{formatTime(batch.finished_at)}</Table.Td>
+                  <Table.Td>{formatDateTime(batch.started_at)}</Table.Td>
+                  <Table.Td>{formatDateTime(batch.finished_at)}</Table.Td>
                   <Table.Td>
                     {batch.duration_seconds != null ? `${batch.duration_seconds}秒` : '-'}
                   </Table.Td>

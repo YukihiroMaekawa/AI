@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Order < ApplicationRecord
+  include LabeledOptions
   # 引当時に決まる出荷元倉庫（未引当は nil）。1注文の引当は単一倉庫内のみ
   belongs_to :warehouse, optional: true
   has_many :order_lines, -> { order(:id) }, dependent: :destroy, inverse_of: :order
@@ -44,7 +45,7 @@ class Order < ApplicationRecord
   end
 
   def self.carrier_options
-    CARRIERS.map { |value, label| { value: value, label: label } }
+    hash_options(CARRIERS)
   end
 
   def generate_slip_number!
@@ -53,7 +54,7 @@ class Order < ApplicationRecord
   end
 
   def self.status_options
-    STATUSES.map { |value, label| { value: value, label: label } }
+    hash_options(STATUSES)
   end
 
   # 注文明細の合計個数

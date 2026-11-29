@@ -40,10 +40,11 @@ class InspectionsController < ApplicationController
                 inspected: serializer.inspected
               )
             }
+    order_fields = OrderSerializer.new(@order).base.slice(:order_number)
     {
       box_id: @box.id,
       order_id: @order.id,
-      order_number: @order.order_number,
+      **order_fields,
       slip_number: @box.slip_number,
       delivery_type_label: @box.delivery_type_label,
       lines: lines,

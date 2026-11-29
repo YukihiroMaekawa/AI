@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class Shelf < ApplicationRecord
+  include LabeledOptions
+
+  # 棚の選択肢ラベルはロケーション名入りの full_label を使う
+  self.options_label_method = :full_label
   belongs_to :location
   has_many :stocks, dependent: :restrict_with_error
 
@@ -18,10 +22,5 @@ class Shelf < ApplicationRecord
 
   def self.in_location(location_id)
     location_id.present? ? where(location_id: location_id) : all
-  end
-
-  # 選択肢リスト用（在庫フォームの棚セレクト）
-  def self.labeled_options
-    ordered.map { |shelf| { id: shelf.id, label: shelf.full_label } }
   end
 end

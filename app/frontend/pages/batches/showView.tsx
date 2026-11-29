@@ -1,7 +1,9 @@
 import { Link } from '@inertiajs/react'
 import { Alert, Button, Group, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react'
-import { BatchRun, BatchStatusBadge, formatTime } from './indexView'
+import { BatchRun } from './indexView'
+import { StatusBadge } from '../../components/ui'
+import { formatDateTime } from '../../lib/format'
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画する
 export default function BatchShowView({
@@ -25,7 +27,7 @@ export default function BatchShowView({
           </Text>
           <Group gap="xs">
             <Text>ステータス:</Text>
-            <BatchStatusBadge batch={batch} />
+            <StatusBadge status={batch.status} label={batch.status_label} />
             {batch.running && (
               <Text size="sm" c="dimmed">
                 処理中です。この画面は自動で更新されます
@@ -35,10 +37,10 @@ export default function BatchShowView({
           <Text>
             件数: 対象 {batch.total_count} / 成功 {batch.success_count} / 失敗 {batch.failure_count}
           </Text>
-          <Text>受付: {formatTime(batch.created_at)}</Text>
-          <Text>開始: {formatTime(batch.started_at)}</Text>
+          <Text>受付: {formatDateTime(batch.created_at)}</Text>
+          <Text>開始: {formatDateTime(batch.started_at)}</Text>
           <Text>
-            終了: {formatTime(batch.finished_at)}
+            終了: {formatDateTime(batch.finished_at)}
             {batch.duration_seconds != null && `（${batch.duration_seconds}秒）`}
           </Text>
         </Stack>

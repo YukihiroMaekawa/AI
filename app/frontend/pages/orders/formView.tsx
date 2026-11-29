@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, NumberInput, Paper, Stack, Text, Textarea, TextInput } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { Plus, Trash2 } from 'lucide-react'
+import { errText } from '../../lib/format'
 
 export type OrderLineForm = { product_id: number | string; quantity: number }
 
@@ -18,8 +19,6 @@ export type OrderFormData = {
 
 export type Option = { id?: number; value?: string; label: string }
 
-const errText = (messages?: string | string[]) =>
-  messages ? (Array.isArray(messages) ? messages.join('、') : messages) : undefined
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
 export default function OrderFormView({

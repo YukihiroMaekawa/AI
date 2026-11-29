@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Head, router } from '@inertiajs/react'
 import AllocationListView, { AllocationOrderRow, AllocationResult } from './indexView'
+import { confirmAction } from '../../lib/confirm'
 
 // コンテナコンポーネント: 選択状態と引当の実行を担当し、描画は View に委ねる
 export default function AllocationList({
@@ -33,9 +34,7 @@ export default function AllocationList({
     router.post(`/allocations/${id}/allocate`, { warehouse_id })
 
   const release = (order: AllocationOrderRow) => {
-    if (window.confirm(`${order.order_number} の引当を取り消しますか？在庫は元の状態に戻ります。`)) {
-      router.post(`/allocations/${order.id}/release`)
-    }
+    confirmAction(`${order.order_number} の引当を取り消しますか？在庫は元の状態に戻ります。`, () => router.post(`/allocations/${order.id}/release`))
   }
 
   const bulkAllocate = () =>
