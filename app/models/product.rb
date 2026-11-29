@@ -4,7 +4,7 @@ class Product < ApplicationRecord
   include LabeledOptions
   has_many :stocks, dependent: :restrict_with_error
   has_many :order_lines, dependent: :restrict_with_error
-  has_one :product_stock, dependent: :destroy
+  has_many :product_stocks, dependent: :destroy
 
   PACKING_TYPES = {
     "small" => "小箱",
@@ -33,13 +33,6 @@ class Product < ApplicationRecord
     return nil if volume_rate.blank?
 
     100 / volume_rate
-  end
-
-  # その個数を詰めるのに必要な箱数（切り上げ）。容積率が未設定なら nil
-  def boxes_required(quantity)
-    return nil if volume_rate.blank?
-
-    (quantity * volume_rate / 100.0).ceil
   end
 
   def label
