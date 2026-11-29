@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, Paper, Table, Text, TextInput, Title } from '@mantine/core'
+import { Badge, Button, Group, Paper, Table, Text, TextInput, Title } from '@mantine/core'
 import { Plus, Search } from 'lucide-react'
 
 export type Product = {
@@ -10,6 +10,10 @@ export type Product = {
   weight_grams: number
   packing_type: string
   packing_label: string
+  mail_delivery: boolean
+  cool_delivery: boolean
+  volume_rate: number | null
+  units_per_box: number | null
 }
 
 export type ProductFilters = { code: string; name: string; category: string }
@@ -93,6 +97,8 @@ export default function ProductsIndexView({
                 <Table.Th>カテゴリ</Table.Th>
                 <Table.Th>重量（g）</Table.Th>
                 <Table.Th>梱包区分</Table.Th>
+                <Table.Th>容積率</Table.Th>
+                <Table.Th>配送</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -104,6 +110,22 @@ export default function ProductsIndexView({
                   <Table.Td>{product.category}</Table.Td>
                   <Table.Td>{product.weight_grams}</Table.Td>
                   <Table.Td>{product.packing_label}</Table.Td>
+                  <Table.Td>
+                    {product.volume_rate
+                      ? `${product.volume_rate}（1箱${product.units_per_box}個まで）`
+                      : '−'}
+                  </Table.Td>
+                  <Table.Td>
+                    <Group gap={4}>
+                      {product.mail_delivery && <Badge size="xs">メール便</Badge>}
+                      {product.cool_delivery && (
+                        <Badge size="xs" color="cyan">
+                          クール便
+                        </Badge>
+                      )}
+                      {!product.mail_delivery && !product.cool_delivery && '−'}
+                    </Group>
+                  </Table.Td>
                   <Table.Td>
                     <Group gap="xs">
                       <Button

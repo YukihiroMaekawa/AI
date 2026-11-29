@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, NumberInput, Paper, Stack, TextInput } from '@mantine/core'
+import { Button, Checkbox, Group, NativeSelect, NumberInput, Paper, Stack, Text, TextInput } from '@mantine/core'
 
 export type ProductFormData = {
   code: string
@@ -7,6 +7,9 @@ export type ProductFormData = {
   category: string
   weight_grams: number | string
   packing_type: string
+  mail_delivery: boolean
+  cool_delivery: boolean
+  volume_rate: number | string
 }
 
 export type PackingTypeOption = { value: string; label: string }
@@ -33,9 +36,14 @@ export default function ProductFormView({
   packingTypes: PackingTypeOption[]
   submitLabel: string
   codeReadOnly?: boolean
-  onFieldChange: (field: keyof ProductFormData, value: string | number) => void
+  onFieldChange: (field: keyof ProductFormData, value: string | number | boolean) => void
   onSubmit: () => void
 }) {
+  const unitsPerBox =
+    data.volume_rate === '' || Number(data.volume_rate) <= 0
+      ? null
+      : Math.floor(100 / Number(data.volume_rate))
+
   return (
     <Paper
       component="form"
@@ -83,6 +91,29 @@ export default function ProductFormView({
           data={packingTypes}
           error={errText(errors.packing_type)}
         />
+        <NumberInput
+          label="容積率（箱の容量100に対する1個の割合、1〜100）"
+          description={unitsPerBox ? `1箱に${unitsPerBox}個まで入ります` : '未設定の場合は空欄'}
+          min={1}
+          max={100}
+          step={1}
+          value={data.volume_rate === '' ? '' : Number(data.volume_rate)}
+          onChange={(value) => onFieldChange('volume_rate', value === '' ? '' : Number(value))}
+          error={errText(errors.volume_rate)}
+        />
+        <Checkbox
+          label="メール便対応"
+          checked={data.mail_delivery}
+          onChange={(e) => onFieldChange('mail_delivery', e.currentTarget.checked)}
+        />
+        <Checkbox
+          label="クール便が必要"
+          checked={data.cool_delivery}
+          onChange={(e) => onFieldChange('cool_delivery', e.currentTarget.checked)}
+        />
+        <Text size="xs" c="dimmed">
+          メール便・クール便は商品マスターでの記録用フラグです
+        </Text>
         <Group mt="xs">
           <Button type="submit" loading={processing}>
             {submitLabel}
