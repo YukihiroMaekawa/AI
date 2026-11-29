@@ -8,6 +8,7 @@ import {
   NavLink,
   Stack,
   Text,
+  TextInput,
   ThemeIcon,
   useComputedColorScheme,
   useMantineColorScheme,
@@ -20,20 +21,36 @@ import {
   MapPin,
   Moon,
   Package,
+  Search,
   Sun,
   Truck,
   Warehouse,
 } from 'lucide-react'
 
-const NAV = [
-  { href: '/', label: 'トップ', title: 'ダッシュボード', icon: Home },
-  { href: '/products', label: '商品マスター', title: '商品マスター', icon: Package },
-  { href: '/locations', label: 'ロケーション', title: 'ロケーションマスター', icon: MapPin },
-  { href: '/shelves', label: '棚', title: '棚マスター', icon: Layers },
-  { href: '/stocks', label: '在庫', title: '在庫管理', icon: Boxes },
-  { href: '/orders', label: '注文', title: '注文管理', icon: ClipboardList },
-  { href: '/shipments', label: '出庫登録', title: '出庫登録', icon: Truck },
+const NAV_GROUPS = [
+  {
+    label: '概要',
+    items: [{ href: '/', label: 'トップ', title: 'ダッシュボード', icon: Home }],
+  },
+  {
+    label: 'マスター',
+    items: [
+      { href: '/products', label: '商品マスター', title: '商品マスター', icon: Package },
+      { href: '/locations', label: 'ロケーション', title: 'ロケーションマスター', icon: MapPin },
+      { href: '/shelves', label: '棚', title: '棚マスター', icon: Layers },
+    ],
+  },
+  {
+    label: '業務',
+    items: [
+      { href: '/stocks', label: '在庫', title: '在庫管理', icon: Boxes },
+      { href: '/orders', label: '注文', title: '注文管理', icon: ClipboardList },
+      { href: '/shipments', label: '出庫登録', title: '出庫登録', icon: Truck },
+    ],
+  },
 ]
+
+const ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items)
 
 function isActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/'
@@ -57,6 +74,27 @@ function ColorSchemeToggle() {
   )
 }
 
+function HeaderSearch() {
+  const [query, setQuery] = useState('')
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        router.get('/products', { name: query }, { preserveState: false })
+      }}
+    >
+      <TextInput
+        placeholder="商品名で検索"
+        leftSection={<Search size={15} />}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        w={260}
+        visibleFrom="sm"
+      />
+    </form>
+  )
+}
+
 export default function AppLayout({ children }: { children: ReactNode }) {
   const [pathname, setPathname] = useState(() =>
     typeof window === 'undefined' ? '/' : window.location.pathname,
@@ -69,7 +107,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     return () => remove()
   }, [])
 
-  const current = [...NAV].reverse().find((item) => isActive(pathname, item.href))
+  const current = [...ALL_ITEMS].reverse().find((item) => isActive(pathname, item.href))
   const today = new Date().toLocaleDateString('ja-JP', {
     year: 'numeric',
     month: 'long',
@@ -89,7 +127,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             {current?.title ?? '倉庫管理システム'}
           </Text>
           <Group gap="md">
-            <Text size="sm" c="dimmed" visibleFrom="sm">
+            <HeaderSearch />
+            <Text size="sm" c="dimmed" visibleFrom="md">
               {today}
             </Text>
             <ColorSchemeToggle />
@@ -97,48 +136,76 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="md">
+      <AppShell.Navbar
+        p="md"
+        className="sidebar-nav"
+        style={{
+          background: 'light-dark(var(--mantine-color-blue-7), var(--mantine-color-blue-9))',
+          borderRight: 'none',
+        }}
+      >
         <Group gap="sm" px="xs" pt="xs" pb="lg">
-          <ThemeIcon size={40} radius="lg" variant="gradient" gradient={{ from: 'indigo', to: 'violet', deg: 135 }}>
+          <ThemeIcon
+            size={40}
+            radius="lg"
+            variant="filled"
+            color="blue.4"
+            style={{ background: 'rgba(255,255,255,0.18)', color: '#fff' }}
+          >
             <Warehouse size={20} />
           </ThemeIcon>
           <div>
-            <Text size="sm" fw={700} lh={1.2}>
+            <Text size="sm" fw={700} lh={1.2} c="white">
               倉庫管理
             </Text>
-            <Text size="xs" c="dimmed" lh={1.2}>
+            <Text size="xs" lh={1.2} style={{ color: 'rgba(255,255,255,0.65)' }}>
               Warehouse System
             </Text>
           </div>
         </Group>
 
-        <Text size="xs" fw={600} c="dimmed" px="xs" mb="xs" tt="uppercase">
-          メニュー
-        </Text>
-        <Stack gap={4}>
-          {NAV.map((item) => {
-            const Icon = item.icon
-            const active = isActive(pathname, item.href)
-            return (
-              <NavLink
-                key={item.href}
-                component={Link}
-                href={item.href}
-                label={item.label}
-                active={active}
-                variant={active ? 'light' : 'subtle'}
-                color="indigo"
-                leftSection={<Icon size={17} />}
-                styles={{
-                  root: { borderRadius: 10 },
-                  label: { fontSize: 14, fontWeight: active ? 600 : 500 },
-                }}
-              />
-            )
-          })}
-        </Stack>
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label} style={{ marginBottom: 18 }}>
+            <Text
+              size="xs"
+              fw={600}
+              px="xs"
+              mb="xs"
+              tt="uppercase"
+              style={{ color: 'rgba(255,255,255,0.55)', letterSpacing: 1 }}
+            >
+              {group.label}
+            </Text>
+            <Stack gap={4}>
+              {group.items.map((item) => {
+                const Icon = item.icon
+                const active = isActive(pathname, item.href)
+                return (
+                  <NavLink
+                    key={item.href}
+                    component={Link}
+                    href={item.href}
+                    label={item.label}
+                    active={active}
+                    variant="subtle"
+                    leftSection={<Icon size={17} />}
+                    styles={{
+                      root: {
+                        borderRadius: 10,
+                        color: '#fff',
+                        backgroundColor: active ? 'rgba(255,255,255,0.18)' : undefined,
+                      },
+                      label: { fontSize: 14, fontWeight: active ? 600 : 500 },
+                      section: { color: 'rgba(255,255,255,0.85)' },
+                    }}
+                  />
+                )
+              })}
+            </Stack>
+          </div>
+        ))}
 
-        <Text size="xs" c="dimmed" px="xs" mt="auto">
+        <Text size="xs" px="xs" mt="auto" style={{ color: 'rgba(255,255,255,0.5)' }}>
           SDD Warehouse Project
         </Text>
       </AppShell.Navbar>

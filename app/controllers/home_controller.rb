@@ -2,14 +2,13 @@
 
 class HomeController < InertiaController
   def index
+    dashboard = DashboardStats.new
     render inertia: "home/index", props: {
-      stats: {
-        products: Product.count,
-        stock_quantity: Stock.sum(:quantity),
-        pending_orders: Order.in_status("pending").count,
-        allocated_orders: Order.in_status("allocated").count,
-        shipped_orders: Order.in_status("shipped").count
-      }
+      stats: dashboard.stats,
+      daily_orders: dashboard.daily_orders,
+      status_breakdown: dashboard.status_breakdown,
+      monthly_orders: dashboard.monthly_orders,
+      recent_orders: dashboard.recent_orders
     }
   end
 end

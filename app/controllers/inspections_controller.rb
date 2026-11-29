@@ -10,7 +10,7 @@ class InspectionsController < InertiaController
 
   # QRコード（または手入力コード）を照合する。JSONで結果を返す。
   def check
-    result = verify_code(params[:code].to_s.strip)
+    result = InspectionVerifier.new(@order).verify(params[:code])
     render json: result.merge(inspection: inspection_data)
   end
 
@@ -24,34 +24,6 @@ class InspectionsController < InertiaController
     return if %w[allocated shipped].include?(@order.status)
 
     redirect_to orders_path, inertia: { errors: { base: "検品は引当済みの注文のみ可能です" } }
-  end
-
-  def verify_code(code)
-    parts = code.split(":")
-    unless parts.size == 6 && parts[0] == "CHK1"
-      return { result: "ng", message: "QRコードの形式が正しくありません" }
-    end
-
-    _tag, order_number, product_code, location_code, shelf_code, allocation_id = parts
-
-    if order_number != @order.order_number
-      return { result: "ng", message: "別の注文のQRコードです" }
-    end
-
-    allocation = @order.allocations.find_by(id: allocation_id)
-    if allocation.nil?
-      return { result: "ng", message: "この注文の引当明細にないQRコードです" }
-    end
-
-    stock = allocation.stock
-    if stock.product.code != product_code ||
-       stock.shelf.location.code != location_code ||
-       stock.shelf.code != shelf_code
-      return { result: "ng", message: "ロケーション・棚または商品が一致しません" }
-    end
-
-    allocation.update!(inspected_at: Time.current) if allocation.inspected_at.nil?
-    { result: "ok", message: "検品OK: #{product_code} / #{location_code} 棚#{shelf_code}", allocation_id: allocation.id }
   end
 
   def inspection_data

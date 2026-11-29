@@ -1,12 +1,36 @@
 import { Head } from '@inertiajs/react'
-import HomeView, { HomeStats } from './indexView'
+import HomeView, {
+  DailyOrder,
+  HomeStats,
+  MonthlyOrder,
+  RecentOrder,
+  StatusBreakdownItem,
+} from './indexView'
 
 // コンテナコンポーネント: props の受け渡しを担当し、描画は View に委ねる
-export default function Home({ stats }: { stats: HomeStats }) {
+export default function Home({
+  stats,
+  daily_orders,
+  status_breakdown,
+  monthly_orders,
+  recent_orders,
+}: {
+  stats: HomeStats
+  daily_orders: DailyOrder[]
+  status_breakdown: StatusBreakdownItem[]
+  monthly_orders: MonthlyOrder[]
+  recent_orders: RecentOrder[]
+}) {
   return (
     <>
       <Head title="倉庫管理システム" />
-      <HomeView stats={stats} />
+      <HomeView
+        stats={stats}
+        dailyOrders={daily_orders}
+        statusBreakdown={status_breakdown}
+        monthlyOrders={monthly_orders}
+        recentOrders={recent_orders}
+      />
     </>
   )
 }
