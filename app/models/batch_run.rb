@@ -6,7 +6,8 @@
 class BatchRun < ApplicationRecord
   KINDS = {
     "bulk_allocation" => "一括引当",
-    "csv_import" => "注文CSV取り込み"
+    "csv_import" => "注文CSV取り込み",
+    "box_packing" => "一括箱割り"
   }.freeze
 
   STATUSES = {

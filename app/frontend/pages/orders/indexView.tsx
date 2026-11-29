@@ -180,8 +180,13 @@ export default function OrdersIndexView({
                       {order.status === 'allocated' && (
                         <>
                           {actionBtn(`/orders/${order.id}/allocation`, '引当内容')}
-                          {actionBtn(`/orders/${order.id}/delivery_slip`, '伝票')}
-                          {actionBtn(`/orders/${order.id}/shipment`, '出庫')}
+                          {actionBtn(`/packings`, '箱割り')}
+                        </>
+                      )}
+                      {(order.status === 'packed' || order.status === 'shipped') && (
+                        <>
+                          {actionBtn(`/packings`, '伝票')}
+                          {actionBtn(`/shipments`, '出庫')}
                         </>
                       )}
                       {actionBtn(`/orders/${order.id}/edit`, '編集')}

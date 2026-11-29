@@ -1,0 +1,194 @@
+import { Link } from '@inertiajs/react'
+import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Table, Text, Title } from '@mantine/core'
+import { CheckCheck, Package, Undo2 } from 'lucide-react'
+
+export type PackingBox = {
+  id: number
+  slip_number: string
+  delivery_type_label: string
+  status_label: string
+  shipped: boolean
+  items_count: number
+  total_quantity: number
+}
+
+export type PackingOrderRow = {
+  id: number
+  order_number: string
+  product_label: string
+  quantity: number
+  recipient_name: string
+  delivery_date: string | null
+  status: string
+  status_label: string
+  slip_number: string | null
+  boxes: PackingBox[]
+}
+
+export type PackingResult = {
+  packed: string[]
+  failed: { order_number: string; reason: string }[]
+}
+
+function ResultAlert({ result }: { result: PackingResult }) {
+  if (result.packed.length > 0) {
+    return (
+      <Alert color="teal" mb="md">
+        箱割りしました: {result.packed.join('、')}
+      </Alert>
+    )
+  }
+  if (result.failed.length > 0) {
+    return (
+      <Alert color="red" mb="md">
+        {result.failed.map((f) => `${f.order_number}: ${f.reason}`).join(' / ')}
+      </Alert>
+    )
+  }
+  return null
+}
+
+function BoxChips({ order }: { order: PackingOrderRow }) {
+  return (
+    <Stack gap={4}>
+      {order.boxes.map((box) => (
+        <Group key={box.id} gap="xs" wrap="nowrap">
+          <Badge variant="light" color={box.shipped ? 'gray' : 'blue'}>
+            {box.delivery_type_label}
+          </Badge>
+          <Button
+            component={Link}
+            href={`/shipment_boxes/${box.id}/delivery_slip`}
+            size="compact-xs"
+            variant="subtle"
+          >
+            {box.slip_number}
+          </Button>
+          <Text size="xs" c="dimmed">
+            {box.items_count}明細 / {box.total_quantity}個 / {box.status_label}
+          </Text>
+        </Group>
+      ))}
+    </Stack>
+  )
+}
+
+// プレゼンテーションコンポーネント: props とコールバックだけで描画する
+export default function PackingListView({
+  orders,
+  result,
+  selectedIds,
+  onToggle,
+  onToggleAll,
+  onPackOne,
+  onBulkPack,
+  onUnpack,
+}: {
+  orders: PackingOrderRow[]
+  result: PackingResult | null
+  selectedIds: number[]
+  onToggle: (id: number) => void
+  onToggleAll: () => void
+  onPackOne: (id: number) => void
+  onBulkPack: () => void
+  onUnpack: (order: PackingOrderRow) => void
+}) {
+  const selectableCount = orders.filter((o) => o.status === 'allocated').length
+
+  return (
+    <div>
+      <Title order={2} mb="xs">
+        箱割り
+      </Title>
+      <Text c="dimmed" size="sm" mb="lg">
+        引当済みの注文を配送種別（通常／メール便／クール便）と容積率で箱に分けます。箱が1枚の伝票になり、検品・出庫は箱単位で行います
+      </Text>
+
+      {result && <ResultAlert result={result} />}
+
+      <Card withBorder radius="lg" padding="lg">
+        <Group justify="space-between" mb="sm">
+          <Text fw={600}>箱割り対象の注文（{orders.length}件）</Text>
+          <Button
+            size="xs"
+            leftSection={<CheckCheck size={15} />}
+            disabled={selectedIds.length === 0}
+            onClick={onBulkPack}
+          >
+            選択した{selectedIds.length}件を一括箱割り
+          </Button>
+        </Group>
+        {orders.length === 0 ? (
+          <Text c="dimmed" size="sm">
+            対象の注文はありません
+          </Text>
+        ) : (
+          <Table highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th w={36}>
+                  <Checkbox
+                    aria-label="引当済みの注文をすべて選択"
+                    checked={selectableCount > 0 && selectedIds.length === selectableCount}
+                    onChange={onToggleAll}
+                  />
+                </Table.Th>
+                <Table.Th>注文番号</Table.Th>
+                <Table.Th>商品</Table.Th>
+                <Table.Th>個数</Table.Th>
+                <Table.Th>出荷先</Table.Th>
+                <Table.Th>配送予定日</Table.Th>
+                <Table.Th>ステータス</Table.Th>
+                <Table.Th>箱（伝票）</Table.Th>
+                <Table.Th />
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {orders.map((order) => (
+                <Table.Tr key={order.id}>
+                  <Table.Td>
+                    {order.status === 'allocated' && (
+                      <Checkbox
+                        aria-label={`${order.order_number} を選択`}
+                        checked={selectedIds.includes(order.id)}
+                        onChange={() => onToggle(order.id)}
+                      />
+                    )}
+                  </Table.Td>
+                  <Table.Td>{order.order_number}</Table.Td>
+                  <Table.Td>{order.product_label}</Table.Td>
+                  <Table.Td>{order.quantity}</Table.Td>
+                  <Table.Td>{order.recipient_name}</Table.Td>
+                  <Table.Td>{order.delivery_date}</Table.Td>
+                  <Table.Td>
+                    <Badge variant="light" color={order.status === 'packed' ? 'violet' : 'blue'}>
+                      {order.status_label}
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>{order.status === 'packed' ? <BoxChips order={order} /> : '−'}</Table.Td>
+                  <Table.Td>
+                    {order.status === 'allocated' ? (
+                      <Button size="xs" leftSection={<Package size={14} />} onClick={() => onPackOne(order.id)}>
+                        箱割りする
+                      </Button>
+                    ) : (
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="red"
+                        leftSection={<Undo2 size={14} />}
+                        onClick={() => onUnpack(order)}
+                      >
+                        箱割り取消
+                      </Button>
+                    )}
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        )}
+      </Card>
+    </div>
+  )
+}

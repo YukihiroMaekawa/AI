@@ -1,10 +1,9 @@
 # frozen_string_literal: true
 
+# 検品は箱（伝票）単位で行う
 class InspectionsController < ApplicationController
-  include AllocatedOrderGuard
-
-  before_action :set_order
-  before_action -> { guard_allocated_order!("検品は引当済みの注文のみ可能です") }
+  before_action :set_box
+  before_action :require_packed_order
 
   def show
     render inertia: "orders/inspection", props: { inspection: inspection_data }
@@ -12,20 +11,29 @@ class InspectionsController < ApplicationController
 
   # QRコード（または手入力コード）を照合する。JSONで結果を返す。
   def check
-    result = InspectionVerifier.new(@order).verify(params[:code])
+    result = InspectionVerifier.new(@box).verify(params[:code])
     render json: result.merge(inspection: inspection_data)
   end
 
   private
 
-  def set_order
-    @order = Order.find(params[:id])
+  def set_box
+    @box = ShipmentBox.find(params[:id])
+    @order = @box.order
+  end
+
+  def require_packed_order
+    return if @order.packed? || @order.shipped?
+
+    redirect_to packings_path, inertia: { errors: { base: "検品は箱割り済みの注文のみ可能です" } }
   end
 
   def inspection_data
-    lines = @order.allocations.ordered.map { |alloc|
+    lines = @box.items.includes(allocation: { stock: [ :product, { shelf: :location } ] }).map { |item|
+              alloc = item.allocation
               serializer = AllocationSerializer.new(alloc)
               serializer.base.merge(
+                quantity: item.quantity,
                 allocation_id: alloc.id,
                 product_code: serializer.product_code,
                 product_name: serializer.product_name,
@@ -33,9 +41,11 @@ class InspectionsController < ApplicationController
               )
             }
     {
+      box_id: @box.id,
       order_id: @order.id,
       order_number: @order.order_number,
-      slip_number: @order.slip_number,
+      slip_number: @box.slip_number,
+      delivery_type_label: @box.delivery_type_label,
       lines: lines,
       completed: lines.all? { |line| line[:inspected] }
     }

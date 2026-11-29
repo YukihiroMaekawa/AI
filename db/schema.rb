@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_120129) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_121009) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -236,6 +236,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_120129) do
     t.index ["location_id"], name: "index_shelves_on_location_id"
   end
 
+  create_table "shipment_box_items", force: :cascade do |t|
+    t.bigint "shipment_box_id", null: false
+    t.bigint "allocation_id", null: false
+    t.integer "quantity"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["allocation_id"], name: "index_shipment_box_items_on_allocation_id"
+    t.index ["shipment_box_id"], name: "index_shipment_box_items_on_shipment_box_id"
+  end
+
+  create_table "shipment_boxes", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.integer "sequence", null: false
+    t.string "delivery_type", null: false
+    t.string "slip_number", null: false
+    t.string "status", default: "packed", null: false
+    t.datetime "shipped_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id", "sequence"], name: "index_shipment_boxes_on_order_id_and_sequence", unique: true
+    t.index ["order_id"], name: "index_shipment_boxes_on_order_id"
+    t.index ["slip_number"], name: "index_shipment_boxes_on_slip_number", unique: true
+  end
+
   create_table "stocks", force: :cascade do |t|
     t.bigint "product_id", null: false
     t.bigint "shelf_id", null: false
@@ -265,6 +289,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_120129) do
   add_foreign_key "product_stocks", "products"
   add_foreign_key "product_stocks", "warehouses"
   add_foreign_key "shelves", "locations"
+  add_foreign_key "shipment_box_items", "allocations"
+  add_foreign_key "shipment_box_items", "shipment_boxes"
+  add_foreign_key "shipment_boxes", "orders"
   add_foreign_key "stocks", "products"
   add_foreign_key "stocks", "shelves"
 end

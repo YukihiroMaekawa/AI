@@ -4,6 +4,7 @@ class Allocation < ApplicationRecord
   belongs_to :order_line
   belongs_to :stock
   has_one :order, through: :order_line
+  has_many :shipment_box_items, dependent: :destroy
 
   validates :quantity, presence: true,
             numericality: { only_integer: true, greater_than: 0 }

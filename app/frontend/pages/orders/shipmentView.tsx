@@ -14,10 +14,11 @@ export type ShipmentLine = {
 
 export type ShipmentData = {
   id: number
+  order_id: number
   order_number: string
   slip_number: string | null
-  product_label: string
-  quantity: number
+  delivery_type_label: string
+  total_quantity: number
   recipient_name: string
   delivery_date: string | null
   inspected_count: number
