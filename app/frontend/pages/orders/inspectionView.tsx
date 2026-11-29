@@ -25,26 +25,36 @@ export type InspectionData = {
 
 export type InspectionMessage = { ok: boolean; text: string } | null
 
+export type ScanTarget = 'slip' | 'shelf' | null
+
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、カメラや通信の処理は持たない
 export default function InspectionView({
   data,
-  code,
+  slipCode,
+  shelfCode,
+  pendingLine,
   message,
   scanning,
   videoRef,
-  onCodeChange,
-  onSubmitCode,
+  shelfInputRef,
+  onSlipCodeChange,
+  onShelfCodeChange,
+  onSubmitCheck,
   onStartCamera,
   onStopCamera,
 }: {
   data: InspectionData
-  code: string
+  slipCode: string
+  shelfCode: string
+  pendingLine: InspectionLine | null
   message: InspectionMessage
-  scanning: boolean
+  scanning: ScanTarget
   videoRef: RefObject<HTMLVideoElement | null>
-  onCodeChange: (value: string) => void
-  onSubmitCode: () => void
-  onStartCamera: () => void
+  shelfInputRef: RefObject<HTMLInputElement | null>
+  onSlipCodeChange: (value: string) => void
+  onShelfCodeChange: (value: string) => void
+  onSubmitCheck: () => void
+  onStartCamera: (target: Exclude<ScanTarget, null>) => void
   onStopCamera: () => void
 }) {
   return (
@@ -72,30 +82,68 @@ export default function InspectionView({
         </Alert>
       )}
 
-      <Group align="flex-end" mb="lg">
-        <TextInput
-          placeholder="QRコードの内容を手入力（CHK1:...）"
-          value={code}
-          onChange={(e) => onCodeChange(e.target.value)}
-          style={{ flex: 1, minWidth: 280 }}
-        />
-        <Button onClick={onSubmitCode} leftSection={<ScanLine size={16} />}>
-          照合する
-        </Button>
-        {!scanning ? (
-          <Button variant="default" onClick={onStartCamera} leftSection={<Camera size={16} />}>
-            カメラで読み取る
-          </Button>
-        ) : (
-          <Button color="red" onClick={onStopCamera}>
-            カメラを止める
-          </Button>
-        )}
-      </Group>
+      <Paper withBorder radius="md" p="md" mb="lg">
+        <Stack gap="md">
+          <div>
+            <Text fw={600} mb="xs">
+              1. 伝票QRを読み取る
+            </Text>
+            <Group align="flex-end">
+              <TextInput
+                placeholder="伝票QRコードの内容を手入力（CHK1:...）"
+                value={slipCode}
+                onChange={(e) => onSlipCodeChange(e.target.value)}
+                style={{ flex: 1, minWidth: 280 }}
+              />
+              {scanning === 'slip' ? (
+                <Button color="red" onClick={onStopCamera}>
+                  カメラを止める
+                </Button>
+              ) : (
+                <Button variant="default" onClick={() => onStartCamera('slip')} leftSection={<Camera size={16} />}>
+                  カメラで読み取る
+                </Button>
+              )}
+            </Group>
+          </div>
 
-      {scanning && (
-        <video ref={videoRef} className="mb-6 w-full max-w-md rounded-lg border" playsInline muted />
-      )}
+          {pendingLine && (
+            <Alert color="blue" variant="light">
+              対象明細: {pendingLine.product_code} {pendingLine.product_name}（{pendingLine.location_label} /{' '}
+              {pendingLine.shelf_label} / 数量: {pendingLine.quantity}）— この棚のQRを読み取ってください
+            </Alert>
+          )}
+
+          <div>
+            <Text fw={600} mb="xs">
+              2. 棚QRを読み取る
+            </Text>
+            <Group align="flex-end">
+              <TextInput
+                ref={shelfInputRef}
+                placeholder="棚QRコードの内容を手入力（SHELF1:...）"
+                value={shelfCode}
+                onChange={(e) => onShelfCodeChange(e.target.value)}
+                style={{ flex: 1, minWidth: 280 }}
+              />
+              {scanning === 'shelf' ? (
+                <Button color="red" onClick={onStopCamera}>
+                  カメラを止める
+                </Button>
+              ) : (
+                <Button variant="default" onClick={() => onStartCamera('shelf')} leftSection={<Camera size={16} />}>
+                  カメラで読み取る
+                </Button>
+              )}
+              <Button onClick={onSubmitCheck} leftSection={<ScanLine size={16} />} disabled={!slipCode || !shelfCode}>
+                照合する
+              </Button>
+            </Group>
+          </div>
+
+          {scanning && <video ref={videoRef} className="w-full max-w-md rounded-lg border" playsInline muted />}
+        </Stack>
+      </Paper>
 
       <Stack gap="sm" mb="lg">
         {data.lines.map((line) => (

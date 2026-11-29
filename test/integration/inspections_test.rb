@@ -14,25 +14,29 @@ class InspectionsIntegrationTest < ActionDispatch::IntegrationTest
     order.reload
   end
 
-  test "scanning a matching QR marks the line inspected and completes when all done" do
+  def check_params(allocation)
+    { slip_code: allocation.qr_payload, shelf_code: allocation.stock.shelf.qr_payload }
+  end
+
+  test "scanning matching slip and shelf QRs marks the line inspected and completes when all done" do
     order = packed_order
     box = order.shipment_boxes.first
     allocations = box.allocations.order(:id)
     assert_equal 2, allocations.count
 
-    post inspection_check_shipment_box_path(box), params: { code: allocations.first.qr_payload }, as: :json
+    post inspection_check_shipment_box_path(box), params: check_params(allocations.first), as: :json
     body = JSON.parse(response.body)
     assert_equal "ok", body["result"]
     assert allocations.first.reload.inspected_at.present?
     assert_equal false, body["inspection"]["completed"]
 
-    post inspection_check_shipment_box_path(box), params: { code: allocations.last.qr_payload }, as: :json
+    post inspection_check_shipment_box_path(box), params: check_params(allocations.last), as: :json
     body = JSON.parse(response.body)
     assert_equal "ok", body["result"]
     assert_equal true, body["inspection"]["completed"]
   end
 
-  test "QR from another order is rejected" do
+  test "slip QR from another order is rejected" do
     order = packed_order
     box = order.shipment_boxes.first
     other = create_order_with_line(
@@ -41,35 +45,52 @@ class InspectionsIntegrationTest < ActionDispatch::IntegrationTest
       delivery_date: Date.new(2026, 12, 21), status: "pending"
     )
     OrderAllocator.new(other, warehouse: warehouses(:main)).allocate!
-    foreign_code = other.allocations.first.qr_payload
+    foreign_alloc = other.allocations.first
 
-    post inspection_check_shipment_box_path(box), params: { code: foreign_code }, as: :json
+    post inspection_check_shipment_box_path(box), params: check_params(foreign_alloc), as: :json
     body = JSON.parse(response.body)
     assert_equal "ng", body["result"]
     assert_match "別の注文", body["message"]
     assert order.allocations.reload.all? { |a| a.inspected_at.nil? }
   end
 
-  test "tampered location code is rejected" do
+  test "shelf QR of a different shelf is rejected" do
     order = packed_order
     box = order.shipment_boxes.first
-    code = box.allocations.first.qr_payload.sub("A001", "A999")
-    post inspection_check_shipment_box_path(box), params: { code: code }, as: :json
+    alloc = box.allocations.first
+    other_shelf = (Shelf.where(location: locations(:a001)) - [ alloc.stock.shelf ]).first
+
+    post inspection_check_shipment_box_path(box),
+         params: { slip_code: alloc.qr_payload, shelf_code: other_shelf.qr_payload }, as: :json
+    body = JSON.parse(response.body)
+    assert_equal "ng", body["result"]
+    assert_match "棚が一致しません", body["message"]
+    assert_nil alloc.reload.inspected_at
+  end
+
+  test "tampered slip location code is rejected" do
+    order = packed_order
+    box = order.shipment_boxes.first
+    alloc = box.allocations.first
+    code = alloc.qr_payload.sub("A001", "A999")
+    post inspection_check_shipment_box_path(box),
+         params: { slip_code: code, shelf_code: alloc.stock.shelf.qr_payload }, as: :json
     body = JSON.parse(response.body)
     assert_equal "ng", body["result"]
   end
 
-  test "malformed code is rejected and rescanning an inspected line stays ok" do
+  test "malformed codes are rejected and rescanning an inspected line stays ok" do
     order = packed_order
     box = order.shipment_boxes.first
-    post inspection_check_shipment_box_path(box), params: { code: "GARBAGE" }, as: :json
+    post inspection_check_shipment_box_path(box),
+         params: { slip_code: "GARBAGE", shelf_code: "GARBAGE" }, as: :json
     assert_equal "ng", JSON.parse(response.body)["result"]
 
     alloc = box.allocations.first
-    post inspection_check_shipment_box_path(box), params: { code: alloc.qr_payload }, as: :json
+    post inspection_check_shipment_box_path(box), params: check_params(alloc), as: :json
     assert_equal "ok", JSON.parse(response.body)["result"]
     first_time = alloc.reload.inspected_at
-    post inspection_check_shipment_box_path(box), params: { code: alloc.qr_payload }, as: :json
+    post inspection_check_shipment_box_path(box), params: check_params(alloc), as: :json
     assert_equal "ok", JSON.parse(response.body)["result"]
     assert_equal first_time.to_i, alloc.reload.inspected_at.to_i
   end

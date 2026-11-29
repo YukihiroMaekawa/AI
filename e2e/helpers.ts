@@ -6,6 +6,7 @@ export type SeedBox = {
   slip_number: string
   delivery_type: 'normal' | 'mail' | 'cool'
   payloads: string[]
+  shelf_payloads: string[]
 }
 
 export type SeedPackingRun = {
@@ -55,12 +56,14 @@ export async function gotoSlip(page: Page, slipNumber: string) {
   await page.getByRole('heading', { name: '配送伝票' }).waitFor()
 }
 
-// 伝票ページから検品ページへ進み、その箱の全ペイロードを照合する
+// 伝票ページから検品ページへ進み、その箱の全明細を伝票QR＋棚QRで照合する
 export async function inspectBox(page: Page, box: SeedBox) {
   await page.getByRole('link', { name: '検品する' }).click()
-  const input = page.getByPlaceholder('QRコードの内容を手入力（CHK1:...）')
-  for (const payload of box.payloads) {
-    await input.fill(payload)
+  const slipInput = page.getByPlaceholder('伝票QRコードの内容を手入力（CHK1:...）')
+  const shelfInput = page.getByPlaceholder('棚QRコードの内容を手入力（SHELF1:...）')
+  for (let i = 0; i < box.payloads.length; i++) {
+    await slipInput.fill(box.payloads[i])
+    await shelfInput.fill(box.shelf_payloads[i])
     await page.getByRole('button', { name: '照合する' }).click()
     await page.getByText(/検品OK/).waitFor()
   }

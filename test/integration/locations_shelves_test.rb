@@ -35,6 +35,13 @@ class LocationsShelvesIntegrationTest < ActionDispatch::IntegrationTest
     assert_no_match "上段", response.body
   end
 
+  test "shelf QR labels page lists shelves with their QR payloads" do
+    get shelf_qr_labels_path
+    assert_response :success
+    assert_match "SHELF1:MAIN:A001:001", response.body
+    assert_match "SHELF1:MAIN:A002:001", response.body
+  end
+
   test "shelf code must be unique within a location but can repeat across locations" do
     assert_no_difference "Shelf.count" do
       post shelves_path, params: { shelf: { location_id: locations(:a001).id, code: "001", name: "重複" } }

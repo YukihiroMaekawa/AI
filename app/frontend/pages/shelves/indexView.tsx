@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Table, Text, Title } from '@mantine/core'
-import { Plus } from 'lucide-react'
+import { Plus, QrCode } from 'lucide-react'
 
 export type Shelf = { id: number; location_id: number; location_label: string; code: string; name: string }
 export type LocationOption = { id: number; label: string }
@@ -23,9 +23,14 @@ export default function ShelvesIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <Title order={2}>棚マスター</Title>
-        <Button component={Link} href="/shelves/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        <Group gap="xs">
+          <Button component={Link} href="/shelves/qr_labels" variant="default" leftSection={<QrCode size={16} />}>
+            棚QRラベル
+          </Button>
+          <Button component={Link} href="/shelves/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        </Group>
       </Group>
       <NativeSelect
         label="ロケーションで絞り込み"
