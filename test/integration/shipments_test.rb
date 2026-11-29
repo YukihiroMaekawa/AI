@@ -39,7 +39,8 @@ class ShipmentsIntegrationTest < ActionDispatch::IntegrationTest
 
   test "shipper raises when stock was reduced after allocation" do
     order = allocated_order
-    stocks(:a_001).update!(quantity: 3)
+    # 画面からは引当済み未満に下げられないため、不整合データの再現に update_columns を使う
+    stocks(:a_001).update_columns(quantity: 3)
     assert_raises(OrderShipper::InsufficientStock) { OrderShipper.new(order).ship! }
     assert_equal "allocated", order.reload.status
   end

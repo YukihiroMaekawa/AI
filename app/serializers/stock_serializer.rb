@@ -1,11 +1,10 @@
 # frozen_string_literal: true
 
 # 在庫1行の表示用ハッシュ組み立て（在庫一覧用）。
-# allocated_quantity は呼び出し側が一括取得した値を渡す（N+1回避）。
+# 引当済み数は stocks のカラムからそのまま読む。
 class StockSerializer
-  def initialize(stock, allocated_quantity:)
+  def initialize(stock)
     @stock = stock
-    @allocated_quantity = allocated_quantity
   end
 
   def as_json
@@ -15,8 +14,8 @@ class StockSerializer
       shelf_code: @stock.shelf.code,
       shelf_name: @stock.shelf.name || "",
       quantity: @stock.quantity,
-      allocated_quantity: @allocated_quantity,
-      available_quantity: @stock.quantity - @allocated_quantity
+      allocated_quantity: @stock.allocated_quantity,
+      available_quantity: @stock.available_quantity
     }
   end
 end

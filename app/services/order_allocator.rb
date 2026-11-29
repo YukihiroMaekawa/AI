@@ -27,11 +27,10 @@ class OrderAllocator
               .includes(shelf: :location)
               .joins(shelf: :location)
               .order("locations.code", "shelves.code")
-    allocated_by_stock = Allocation.where(stock_id: stocks.map(&:id)).group(:stock_id).sum(:quantity)
 
     remaining = @order.quantity
     stocks.map do |stock|
-      allocated = allocated_by_stock[stock.id] || 0
+      allocated = stock.allocated_quantity
       available = stock.quantity - allocated
       take = [ [ available, 0 ].max, remaining ].min
       remaining -= take
@@ -65,7 +64,9 @@ class OrderAllocator
     Order.transaction do
       rows.each do |row|
         next if row[:take] <= 0
-        Allocation.create!(order: @order, stock: row[:stock], quantity: row[:take])
+        stock = row[:stock]
+        Allocation.create!(order: @order, stock: stock, quantity: row[:take])
+        stock.update!(allocated_quantity: stock.allocated_quantity + row[:take])
       end
       @order.update!(status: "allocated")
       @order.generate_slip_number!
@@ -77,6 +78,10 @@ class OrderAllocator
     raise InvalidStatus, "引当済みの注文のみ取り消せます" unless @order.status == "allocated"
 
     Order.transaction do
+      @order.allocations.includes(:stock).each do |alloc|
+        stock = alloc.stock
+        stock.update!(allocated_quantity: stock.allocated_quantity - alloc.quantity)
+      end
       @order.allocations.destroy_all
       @order.update!(status: "pending")
     end

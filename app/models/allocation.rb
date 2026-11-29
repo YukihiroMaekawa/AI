@@ -16,11 +16,6 @@ class Allocation < ApplicationRecord
       .order("locations.code", "shelves.code")
   }
 
-  # 在庫ごとの合計引当数を1クエリで返す（{ stock_id => 合計数 }）。
-  # 在庫一覧などで Stock#allocated_quantity を行ごとに呼ぶ N+1 を避けるための一括取得。
-  def self.quantities_by_stock(stock_ids)
-    where(stock_id: stock_ids).group(:stock_id).sum(:quantity)
-  end
 
   # 検品用QRコードの内容（注文番号・商品コード・ロケーション・棚・引当ID）
   def qr_payload

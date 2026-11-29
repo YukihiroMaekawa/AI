@@ -30,7 +30,8 @@ class OrderShipper
           raise InsufficientStock, "在庫が不足しています（#{stock.product.code}）"
         end
 
-        stock.update!(quantity: stock.quantity - alloc.quantity)
+        stock.update!(quantity: stock.quantity - alloc.quantity,
+                      allocated_quantity: stock.allocated_quantity - alloc.quantity)
       end
       allocations.destroy_all
       @order.update!(status: "shipped")

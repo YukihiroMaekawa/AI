@@ -14,6 +14,8 @@ export type StockRow = {
 export type StockGroup = {
   product: { id: number; code: string; name: string }
   total_quantity: number
+  total_allocated: number
+  total_available: number
   stocks: StockRow[]
 }
 export type StockFilters = { code: string; name: string; location_id: string }
@@ -93,13 +95,26 @@ export default function StocksIndexView({
                     {group.product.code}
                   </Text>
                 </Title>
-                <Text size="sm">
-                  合計{' '}
-                  <Text span size="md" fw={700}>
-                    {group.total_quantity}
-                  </Text>{' '}
-                  個
-                </Text>
+                <Group gap="lg">
+                  <Text size="sm">
+                    総在庫{' '}
+                    <Text span size="md" fw={700}>
+                      {group.total_quantity}
+                    </Text>
+                  </Text>
+                  <Text size="sm">
+                    引当済み{' '}
+                    <Text span size="md" fw={700}>
+                      {group.total_allocated}
+                    </Text>
+                  </Text>
+                  <Text size="sm">
+                    引当可能{' '}
+                    <Text span size="md" fw={700}>
+                      {group.total_available}
+                    </Text>
+                  </Text>
+                </Group>
               </Group>
               <Table>
                 <Table.Tbody>

@@ -1,0 +1,9 @@
+one:
+  product: one
+  quantity: 30
+  allocated_quantity: 0
+
+two:
+  product: two
+  quantity: 5
+  allocated_quantity: 0

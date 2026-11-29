@@ -21,17 +21,4 @@ class AllocationTest < ActiveSupport::TestCase
     assert_equal keys.sort, keys
     assert ordered.first.association(:stock).loaded?
   end
-
-  test "quantities_by_stock sums allocations per stock in one hash" do
-    order = allocated_order
-    result = Allocation.quantities_by_stock(order.allocations.map(&:stock_id))
-    assert_equal 25, result.values.sum
-    order.allocations.each do |alloc|
-      assert_equal alloc.quantity, result[alloc.stock_id]
-    end
-  end
-
-  test "quantities_by_stock returns empty hash for no stocks" do
-    assert_equal({}, Allocation.quantities_by_stock([]))
-  end
 end
