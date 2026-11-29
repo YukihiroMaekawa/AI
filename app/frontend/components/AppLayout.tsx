@@ -18,6 +18,7 @@ import {
   ClipboardList,
   Home,
   Layers,
+  Link2,
   MapPin,
   Moon,
   Package,
@@ -45,6 +46,7 @@ const NAV_GROUPS = [
     items: [
       { href: '/stocks', label: '在庫', title: '在庫管理', icon: Boxes },
       { href: '/orders', label: '注文', title: '注文管理', icon: ClipboardList },
+      { href: '/allocations', label: '在庫引当', title: '在庫引当', icon: Link2 },
       { href: '/shipments', label: '出庫登録', title: '出庫登録', icon: Truck },
     ],
   },
