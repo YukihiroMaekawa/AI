@@ -19,7 +19,55 @@ class OrdersController < InertiaController
     }
   end
 
+  def new
+    render inertia: {
+      order: {
+        order_number: "", product_id: "", quantity: 1, recipient_name: "",
+        recipient_address: "", recipient_phone: "", delivery_date: "", status: "pending"
+      },
+      products: Product.order(:code).map { |p| { id: p.id, label: "#{p.code} #{p.name}" } },
+      statuses: Order.status_options
+    }
+  end
+
+  def create
+    order = Order.new(order_params)
+    if order.save
+      redirect_to orders_path
+    else
+      redirect_to new_order_path, inertia: { errors: order.errors.to_hash(true) }
+    end
+  end
+
+  def edit
+    order = Order.find(params[:id])
+    render inertia: {
+      order: serialize(order).merge(product_id: order.product_id),
+      products: Product.order(:code).map { |p| { id: p.id, label: "#{p.code} #{p.name}" } },
+      statuses: Order.status_options
+    }
+  end
+
+  def update
+    order = Order.find(params[:id])
+    if order.update(order_params.except(:order_number))
+      redirect_to orders_path
+    else
+      redirect_to edit_order_path(order), inertia: { errors: order.errors.to_hash(true) }
+    end
+  end
+
+  def destroy
+    Order.find(params[:id]).destroy!
+    redirect_to orders_path
+  end
+
   private
+
+  def order_params
+    params.require(:order).permit(:order_number, :product_id, :quantity, :recipient_name,
+                                  :recipient_address, :recipient_phone, :delivery_date, :status)
+  end
 
   def filtered_orders
     scope = Order.includes(:product)
