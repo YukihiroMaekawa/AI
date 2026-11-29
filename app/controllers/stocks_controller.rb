@@ -43,7 +43,7 @@ class StocksController < ApplicationController
     if stock.save
       redirect_to stocks_path
     else
-      redirect_to new_stock_path, inertia: { errors: stock.errors.to_hash(true) }
+      redirect_with_errors(new_stock_path, stock)
     end
   end
 
@@ -65,7 +65,7 @@ class StocksController < ApplicationController
     if stock.update(quantity: params.require(:stock)[:quantity])
       redirect_to stocks_path
     else
-      redirect_to edit_stock_path(stock), inertia: { errors: stock.errors.to_hash(true) }
+      redirect_with_errors(edit_stock_path(stock), stock)
     end
   end
 

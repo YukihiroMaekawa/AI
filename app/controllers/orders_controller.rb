@@ -39,7 +39,7 @@ class OrdersController < ApplicationController
     if order.save
       redirect_to orders_path
     else
-      redirect_to new_order_path, inertia: { errors: order.errors.to_hash(true) }
+      redirect_with_errors(new_order_path, order)
     end
   end
 
@@ -66,7 +66,7 @@ class OrdersController < ApplicationController
     end
     redirect_to orders_path
   rescue ActiveRecord::RecordInvalid
-    redirect_to edit_order_path(order), inertia: { errors: order.errors.to_hash(true) }
+    redirect_with_errors(edit_order_path(order), order)
   end
 
   def destroy

@@ -23,9 +23,10 @@ class SlipExportJobTest < ActiveJob::TestCase
 
   # 容積率50・数量3なら 2個+1個 の2箱になる
   def packed_run(number:, quantity:, volume_rate: nil)
-    product = Product.create!(code: "EXP-#{number}", name: "出力用商品", category: "テスト",
-                              weight_grams: 100, packing_type: "small", volume_rate: volume_rate)
-    Stock.create!(product: product, shelf: shelves(:a001_001), quantity: 100)
+    product = create_stocked_product(
+      code: "EXP-#{number}", quantity: 100, shelf: shelves(:a001_001),
+      name: "出力用商品", volume_rate: volume_rate
+    )[:product]
     order = create_order_with_line(
       order_number: number, product: product, quantity: quantity,
       recipient_name: "出力太郎", recipient_address: "東京都千代田区1-1-1",

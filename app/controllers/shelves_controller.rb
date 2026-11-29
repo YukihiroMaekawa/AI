@@ -40,7 +40,7 @@ class ShelvesController < ApplicationController
     if shelf.save
       redirect_to shelves_path
     else
-      redirect_to new_shelf_path, inertia: { errors: shelf.errors.to_hash(true) }
+      redirect_with_errors(new_shelf_path, shelf)
     end
   end
 
@@ -57,17 +57,16 @@ class ShelvesController < ApplicationController
     if shelf.update(shelf_params.except(:code, :location_id))
       redirect_to shelves_path
     else
-      redirect_to edit_shelf_path(shelf), inertia: { errors: shelf.errors.to_hash(true) }
+      redirect_with_errors(edit_shelf_path(shelf), shelf)
     end
   end
 
   def destroy
     shelf = Shelf.find(params[:id])
-    if defined?(Stock) && Stock.exists?(shelf_id: shelf.id)
-      redirect_to shelves_path, inertia: { errors: { base: "在庫が存在する棚は削除できません" } }
-    else
-      shelf.destroy!
+    if shelf.destroy
       redirect_to shelves_path
+    else
+      redirect_to shelves_path, inertia: { errors: { base: "在庫が存在する棚は削除できません" } }
     end
   end
 

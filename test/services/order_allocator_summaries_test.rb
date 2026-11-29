@@ -7,14 +7,12 @@ require "test_helper"
 class OrderAllocatorSummariesTest < ActiveSupport::TestCase
   setup do
     @warehouse = warehouses(:main)
-    @p1 = Product.create!(code: "SUM-001", name: "集計商品1", category: "テスト",
-                          weight_grams: 100, packing_type: "small")
-    @p2 = Product.create!(code: "SUM-002", name: "集計商品2", category: "テスト",
-                          weight_grams: 100, packing_type: "small")
     # P1: 棚001に 10-4=6、棚002に 5 → 合計11。P2: 棚001に 3 → 合計3
-    Stock.create!(product: @p1, shelf: shelves(:a001_001), quantity: 10, allocated_quantity: 4)
-    Stock.create!(product: @p1, shelf: shelves(:a001_002), quantity: 5)
-    Stock.create!(product: @p2, shelf: shelves(:a001_001), quantity: 3)
+    @p1 = create_stocked_product(code: "SUM-001", quantity: 10, allocated_quantity: 4,
+                                 shelf: shelves(:a001_001), name: "集計商品1")[:product]
+    create_stocked_product(code: "SUM-001", quantity: 5, shelf: shelves(:a001_002), product: @p1)
+    @p2 = create_stocked_product(code: "SUM-002", quantity: 3,
+                                 shelf: shelves(:a001_001), name: "集計商品2")[:product]
   end
 
   def build_order(lines)
