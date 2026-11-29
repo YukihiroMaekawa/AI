@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { AppShell, Container, Group, NavLink, Stack, Text, ThemeIcon } from '@mantine/core'
 import {
   Boxes,
   ClipboardList,
@@ -39,46 +40,55 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <div className="min-h-screen">
-      {/* サイドバー */}
-      <aside className="fixed inset-y-0 left-0 z-20 flex w-60 flex-col bg-slate-950 text-slate-300">
-        <div className="flex items-center gap-3 px-5 pt-6 pb-8">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-950/50">
-            <Warehouse className="h-5 w-5" />
-          </div>
+    <AppShell navbar={{ width: 250, breakpoint: 'sm' }} padding="lg">
+      <AppShell.Navbar p="md" style={{ background: '#020617', borderRight: 'none' }}>
+        <Group gap="sm" px="xs" pt="xs" pb="xl">
+          <ThemeIcon size={40} radius="md" variant="gradient" gradient={{ from: 'indigo', to: 'violet', deg: 135 }}>
+            <Warehouse size={20} />
+          </ThemeIcon>
           <div>
-            <p className="text-sm font-bold tracking-tight text-white">倉庫管理</p>
-            <p className="text-xs text-slate-400">Warehouse System</p>
+            <Text size="sm" fw={700} c="white" lh={1.2}>
+              倉庫管理
+            </Text>
+            <Text size="xs" c="gray.5" lh={1.2}>
+              Warehouse System
+            </Text>
           </div>
-        </div>
-        <nav className="flex-1 space-y-1 px-3">
+        </Group>
+
+        <Stack gap={4}>
           {NAV.map((item) => {
-            const active = isActive(pathname, item.href)
             const Icon = item.icon
+            const active = isActive(pathname, item.href)
             return (
-              <Link
+              <NavLink
                 key={item.href}
+                component={Link}
                 href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
-                  active
-                    ? 'bg-white/10 text-white shadow-inner'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                }`}
-              >
-                <Icon className={`h-4.5 w-4.5 ${active ? 'text-indigo-300' : ''}`} />
-                {item.label}
-                {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-indigo-400" />}
-              </Link>
+                label={item.label}
+                active={active}
+                variant={active ? 'filled' : 'subtle'}
+                color="indigo"
+                leftSection={<Icon size={17} />}
+                styles={{
+                  root: { borderRadius: 8, color: active ? undefined : '#94a3b8' },
+                  label: { fontSize: 14, fontWeight: 500 },
+                }}
+              />
             )
           })}
-        </nav>
-        <p className="px-5 pb-5 text-xs text-slate-500">SDD Warehouse Project</p>
-      </aside>
+        </Stack>
 
-      {/* コンテンツ */}
-      <main className="pl-60">
-        <div className="mx-auto max-w-6xl px-8 py-8">{children}</div>
-      </main>
-    </div>
+        <Text size="xs" c="gray.6" px="xs" mt="auto">
+          SDD Warehouse Project
+        </Text>
+      </AppShell.Navbar>
+
+      <AppShell.Main>
+        <Container size="xl" px={0}>
+          {children}
+        </Container>
+      </AppShell.Main>
+    </AppShell>
   )
 }

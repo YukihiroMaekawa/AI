@@ -1,4 +1,5 @@
 import { Link, useForm } from '@inertiajs/react'
+import { Button, Group, NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
 
 export type ShelfFormData = { location_id: number | string; code: string; name: string }
 export type LocationOption = { id: number; label: string }
@@ -24,58 +25,43 @@ export default function ShelfForm({
     if (method === 'post') post(url)
     else patch(url)
   }
-  const inputClass = 'w-full rounded-lg border-slate-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500 focus:outline-none'
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-xl space-y-4 p-6">
-      <div>
-        <label className="mb-1 block text-sm font-medium">ロケーション</label>
-        <select
-          className={inputClass}
+    <Paper component="form" onSubmit={submit} withBorder radius="md" p="lg" maw={600}>
+      <Stack>
+        <NativeSelect
+          label="ロケーション"
           value={data.location_id}
           disabled={fixedFields}
           onChange={(e) => setData('location_id', e.target.value)}
-        >
-          <option value="">選択してください</option>
-          {locations.map((loc) => (
-            <option key={loc.id} value={loc.id}>
-              {loc.label}
-            </option>
-          ))}
-        </select>
-        {errors.location_id && <p className="mt-1 text-sm text-red-600">{errors.location_id}</p>}
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">棚コード</label>
-        <input
-          className={inputClass}
+          data={[
+            { value: '', label: '選択してください' },
+            ...locations.map((loc) => ({ value: String(loc.id), label: loc.label })),
+          ]}
+          error={errors.location_id}
+        />
+        <TextInput
+          label="棚コード"
           value={data.code}
           readOnly={fixedFields}
           onChange={(e) => setData('code', e.target.value)}
+          error={errors.code}
         />
-        {errors.code && <p className="mt-1 text-sm text-red-600">{errors.code}</p>}
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">名称（任意）</label>
-        <input
-          className={inputClass}
+        <TextInput
+          label="名称（任意）"
           value={data.name}
           onChange={(e) => setData('name', e.target.value)}
+          error={errors.name}
         />
-        {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
-      </div>
-      <div className="flex items-center gap-3 pt-2">
-        <button
-          type="submit"
-          disabled={processing}
-          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40 disabled:opacity-50"
-        >
-          {submitLabel}
-        </button>
-        <Link href="/shelves" className="text-sm text-sm font-medium text-slate-500 hover:text-slate-700">
-          一覧に戻る
-        </Link>
-      </div>
-    </form>
+        <Group mt="xs">
+          <Button type="submit" loading={processing}>
+            {submitLabel}
+          </Button>
+          <Button component={Link} href="/shelves" variant="subtle" color="gray">
+            一覧に戻る
+          </Button>
+        </Group>
+      </Stack>
+    </Paper>
   )
 }

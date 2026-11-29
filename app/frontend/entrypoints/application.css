@@ -16,23 +16,3 @@
 body {
   @apply bg-slate-100 text-slate-900 antialiased;
 }
-
-/* テーブル共通の見た目（各画面の table に自動で馴染ませる） */
-table {
-  @apply w-full border-collapse overflow-hidden rounded-xl bg-white text-sm shadow-sm ring-1 ring-slate-200;
-}
-thead {
-  @apply bg-slate-50;
-}
-thead tr {
-  @apply border-b border-slate-200 text-left text-xs tracking-wider text-slate-500 uppercase;
-}
-tbody tr {
-  @apply border-b border-slate-100 transition hover:bg-slate-50;
-}
-th {
-  @apply py-2.5 pr-4 font-semibold;
-}
-td {
-  @apply py-2.5 pr-4;
-}

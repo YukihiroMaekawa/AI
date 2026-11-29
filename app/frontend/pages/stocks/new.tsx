@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react'
+import { Button, Group, NativeSelect, NumberInput, Paper, Stack, Title } from '@mantine/core'
 
 type Option = { id: number; label: string }
 
@@ -12,76 +13,63 @@ export default function StockNew({
   shelves: Option[]
 }) {
   const { data, setData, post, processing, errors } = useForm(stock)
-  const inputClass = 'w-full rounded-lg border-slate-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500 focus:outline-none'
 
   return (
     <div>
       <Head title="在庫登録" />
-      <h1 className="mx-auto max-w-xl px-6 pt-6 text-2xl font-bold tracking-tight text-slate-900">在庫登録</h1>
-      <form
-        onSubmit={(e) => {
+      <Title order={2} mb="lg">
+        在庫登録
+      </Title>
+      <Paper
+        component="form"
+        onSubmit={(e: React.FormEvent) => {
           e.preventDefault()
           post('/stocks')
         }}
-        className="mx-auto max-w-xl space-y-4 p-6"
+        withBorder
+        radius="md"
+        p="lg"
+        maw={600}
       >
-        <div>
-          <label className="mb-1 block text-sm font-medium">商品</label>
-          <select
-            className={inputClass}
+        <Stack>
+          <NativeSelect
+            label="商品"
             value={data.product_id}
             onChange={(e) => setData('product_id', e.target.value)}
-          >
-            <option value="">選択してください</option>
-            {products.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-          {errors.product_id && <p className="mt-1 text-sm text-red-600">{errors.product_id}</p>}
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium">棚</label>
-          <select
-            className={inputClass}
+            data={[
+              { value: '', label: '選択してください' },
+              ...products.map((p) => ({ value: String(p.id), label: p.label })),
+            ]}
+            error={errors.product_id}
+          />
+          <NativeSelect
+            label="棚"
             value={data.shelf_id}
             onChange={(e) => setData('shelf_id', e.target.value)}
-          >
-            <option value="">選択してください</option>
-            {shelves.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-          {errors.shelf_id && <p className="mt-1 text-sm text-red-600">{errors.shelf_id}</p>}
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium">数量</label>
-          <input
-            className={inputClass}
-            type="number"
+            data={[
+              { value: '', label: '選択してください' },
+              ...shelves.map((s) => ({ value: String(s.id), label: s.label })),
+            ]}
+            error={errors.shelf_id}
+          />
+          <NumberInput
+            label="数量"
             min={0}
             step={1}
             value={data.quantity}
-            onChange={(e) => setData('quantity', Number(e.target.value))}
+            onChange={(value) => setData('quantity', Number(value))}
+            error={errors.quantity}
           />
-          {errors.quantity && <p className="mt-1 text-sm text-red-600">{errors.quantity}</p>}
-        </div>
-        <div className="flex items-center gap-3 pt-2">
-          <button
-            type="submit"
-            disabled={processing}
-            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40 disabled:opacity-50"
-          >
-            登録する
-          </button>
-          <Link href="/stocks" className="text-sm text-sm font-medium text-slate-500 hover:text-slate-700">
-            一覧に戻る
-          </Link>
-        </div>
-      </form>
+          <Group mt="xs">
+            <Button type="submit" loading={processing}>
+              登録する
+            </Button>
+            <Button component={Link} href="/stocks" variant="subtle" color="gray">
+              一覧に戻る
+            </Button>
+          </Group>
+        </Stack>
+      </Paper>
     </div>
   )
 }

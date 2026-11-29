@@ -1,4 +1,5 @@
 import { Link, useForm } from '@inertiajs/react'
+import { Button, Group, NativeSelect, NumberInput, Paper, Stack, TextInput } from '@mantine/core'
 
 export type ProductFormData = {
   code: string
@@ -10,11 +11,8 @@ export type ProductFormData = {
 
 export type PackingTypeOption = { value: string; label: string }
 
-function FieldError({ messages }: { messages?: string | string[] }) {
-  if (!messages) return null
-  const list = Array.isArray(messages) ? messages : [messages]
-  return <p className="mt-1 text-sm text-red-600">{list.join('、')}</p>
-}
+const errText = (messages?: string | string[]) =>
+  messages ? (Array.isArray(messages) ? messages.join('、') : messages) : undefined
 
 export default function ProductForm({
   initial,
@@ -39,78 +37,52 @@ export default function ProductForm({
     else patch(url)
   }
 
-  const inputClass =
-    'w-full rounded-lg border-slate-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500 focus:border-slate-500 focus:outline-none'
-
   return (
-    <form onSubmit={submit} className="mx-auto max-w-xl space-y-4 p-6">
-      <div>
-        <label className="mb-1 block text-sm font-medium">商品コード</label>
-        <input
-          className={inputClass}
+    <Paper component="form" onSubmit={submit} withBorder radius="md" p="lg" maw={600}>
+      <Stack>
+        <TextInput
+          label="商品コード"
           value={data.code}
           readOnly={codeReadOnly}
           onChange={(e) => setData('code', e.target.value)}
+          error={errText(errors.code)}
         />
-        <FieldError messages={errors.code} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">商品名</label>
-        <input
-          className={inputClass}
+        <TextInput
+          label="商品名"
           value={data.name}
           onChange={(e) => setData('name', e.target.value)}
+          error={errText(errors.name)}
         />
-        <FieldError messages={errors.name} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">カテゴリ</label>
-        <input
-          className={inputClass}
+        <TextInput
+          label="カテゴリ"
           value={data.category}
           onChange={(e) => setData('category', e.target.value)}
+          error={errText(errors.category)}
         />
-        <FieldError messages={errors.category} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">重量（g）</label>
-        <input
-          className={inputClass}
-          type="number"
+        <NumberInput
+          label="重量（g）"
           min={1}
           step={1}
-          value={data.weight_grams}
-          onChange={(e) => setData('weight_grams', e.target.value)}
+          value={data.weight_grams === '' ? '' : Number(data.weight_grams)}
+          onChange={(value) => setData('weight_grams', value === '' ? '' : Number(value))}
+          error={errText(errors.weight_grams)}
         />
-        <FieldError messages={errors.weight_grams} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">梱包区分</label>
-        <select
-          className={inputClass}
+        <NativeSelect
+          label="梱包区分"
           value={data.packing_type}
           onChange={(e) => setData('packing_type', e.target.value)}
-        >
-          {packingTypes.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <FieldError messages={errors.packing_type} />
-      </div>
-      <div className="flex items-center gap-3 pt-2">
-        <button
-          type="submit"
-          disabled={processing}
-          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40 disabled:opacity-50"
-        >
-          {submitLabel}
-        </button>
-        <Link href="/products" className="text-sm text-sm font-medium text-slate-500 hover:text-slate-700">
-          一覧に戻る
-        </Link>
-      </div>
-    </form>
+          data={packingTypes}
+          error={errText(errors.packing_type)}
+        />
+        <Group mt="xs">
+          <Button type="submit" loading={processing}>
+            {submitLabel}
+          </Button>
+          <Button component={Link} href="/products" variant="subtle" color="gray">
+            一覧に戻る
+          </Button>
+        </Group>
+      </Stack>
+    </Paper>
   )
 }
