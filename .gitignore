@@ -43,3 +43,6 @@
 test-results/
 playwright-report/
 e2e/.seed.json
+
+# Test coverage reports
+/coverage

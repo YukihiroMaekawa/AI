@@ -63,6 +63,12 @@ group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "selenium-webdriver"
+
+  # Test coverage measurement (report only; not a CI gate)
+  gem "simplecov", require: false
+
+  # Extract text from generated PDFs to verify delivery slip contents
+  gem "pdf-reader"
 end
 
 gem "inertia_rails", ">= 3.24"
