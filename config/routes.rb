@@ -11,6 +11,10 @@ Rails.application.routes.draw do
   resources :stocks, only: %i[index new create edit update destroy]
   resources :orders, only: %i[index new create edit update destroy] do
     resource :allocation, only: %i[show create destroy]
+    member do
+      get :delivery_slip, to: "delivery_slips#show"
+      get "delivery_slip/pdf", to: "delivery_slips#pdf", as: :delivery_slip_pdf
+    end
     collection do
       get :import, action: :import_form
       post :import, action: :import_csv
