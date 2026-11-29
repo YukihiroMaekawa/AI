@@ -27,21 +27,15 @@ class InspectionsController < ApplicationController
   end
 
   def inspection_data
-    lines = @order.allocations.includes(stock: [ :product, { shelf: :location } ])
-              .joins(stock: { shelf: :location })
-              .order("locations.code", "shelves.code")
-              .map { |alloc|
-                stock = alloc.stock
-                {
-                  allocation_id: alloc.id,
-                  product_code: stock.product.code,
-                  product_name: stock.product.name,
-                  location_label: "#{stock.shelf.location.code} #{stock.shelf.location.name}",
-                  shelf_label: "棚#{stock.shelf.code}",
-                  quantity: alloc.quantity,
-                  inspected: alloc.inspected_at.present?
-                }
-              }
+    lines = @order.allocations.ordered.map { |alloc|
+              serializer = AllocationSerializer.new(alloc)
+              serializer.base.merge(
+                allocation_id: alloc.id,
+                product_code: serializer.product_code,
+                product_name: serializer.product_name,
+                inspected: serializer.inspected
+              )
+            }
     {
       order_id: @order.id,
       order_number: @order.order_number,
