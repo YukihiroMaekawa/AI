@@ -173,9 +173,14 @@ export default function OrdersIndex({
                     </Link>
                   )}
                   {order.status === 'allocated' && (
-                    <Link href={`/orders/${order.id}/allocation`} className="mr-3 underline">
-                      引当内容
-                    </Link>
+                    <>
+                      <Link href={`/orders/${order.id}/allocation`} className="mr-3 underline">
+                        引当内容
+                      </Link>
+                      <Link href={`/orders/${order.id}/delivery_slip`} className="mr-3 underline">
+                        伝票
+                      </Link>
+                    </>
                   )}
                   <Link href={`/orders/${order.id}/edit`} className="mr-3 underline">
                     編集

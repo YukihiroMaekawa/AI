@@ -67,3 +67,6 @@ end
 
 gem "inertia_rails", ">= 3.24"
 gem "vite_rails", ">= 3.11"
+
+gem "prawn", ">= 2.4"
+gem "rqrcode", ">= 3.2"
