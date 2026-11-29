@@ -11,7 +11,16 @@ class Order < ApplicationRecord
     "cancelled" => "キャンセル"
   }.freeze
 
+  CARRIERS = {
+    "yamato" => "ヤマト運輸",
+    "sagawa" => "佐川急便",
+    "japan_post" => "日本郵便",
+    "seino" => "西濃運輸"
+  }.freeze
+
   validates :order_number, presence: true, uniqueness: true
+  validates :carrier, inclusion: { in: CARRIERS.keys }, allow_blank: true
+  validates :slip_number, uniqueness: true, allow_nil: true
   validates :quantity, presence: true,
             numericality: { only_integer: true, greater_than: 0 }
   validates :recipient_name, presence: true
@@ -21,6 +30,19 @@ class Order < ApplicationRecord
 
   def status_label
     STATUSES[status]
+  end
+
+  def carrier_label
+    CARRIERS[carrier.presence || "yamato"]
+  end
+
+  def self.carrier_options
+    CARRIERS.map { |value, label| { value: value, label: label } }
+  end
+
+  def generate_slip_number!
+    return if slip_number.present?
+    update!(slip_number: "DSP-#{Time.zone.today.strftime('%Y%m%d')}-#{format('%06d', id % 1_000_000)}")
   end
 
   def self.status_options

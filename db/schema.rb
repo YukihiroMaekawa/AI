@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_093248) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_093728) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -44,8 +44,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_093248) do
     t.string "status", default: "pending", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "carrier"
+    t.string "slip_number"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
     t.index ["product_id"], name: "index_orders_on_product_id"
+    t.index ["slip_number"], name: "index_orders_on_slip_number", unique: true
   end
 
   create_table "products", force: :cascade do |t|

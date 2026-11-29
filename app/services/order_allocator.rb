@@ -68,6 +68,7 @@ class OrderAllocator
         Allocation.create!(order: @order, stock: row[:stock], quantity: row[:take])
       end
       @order.update!(status: "allocated")
+      @order.generate_slip_number!
     end
     @order
   end
