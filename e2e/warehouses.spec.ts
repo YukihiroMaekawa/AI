@@ -39,4 +39,18 @@ test.describe('倉庫・ロケーション・棚マスター', () => {
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, code)).toBeVisible()
   })
+
+  test('棚QRラベル画面に棚ごとのQRラベルが表示される', async ({ page }) => {
+    await page.goto('/shelves/qr_labels')
+    await expect(page.getByRole('heading', { name: '棚QRラベル' })).toBeVisible()
+    // シード棚3件分: 倉庫・ロケーション・棚コードとQRペイロードが表示される
+    await expect(page.getByText('E2EL E2E第1ロケーション / 棚001')).toBeVisible()
+    await expect(page.getByText('E2EL E2E第1ロケーション / 棚002')).toBeVisible()
+    await expect(page.getByText('E2EL2 E2Eサブロケーション / 棚001')).toBeVisible()
+    await expect(page.getByText('E2EWH E2Eメイン倉庫').first()).toBeVisible()
+    await expect(page.getByText('E2ESUB E2Eサブ倉庫')).toBeVisible()
+    await expect(page.getByText('SHELF1:E2EWH:E2EL:001')).toBeVisible()
+    await expect(page.getByText('SHELF1:E2EWH:E2EL:002')).toBeVisible()
+    await expect(page.getByText('SHELF1:E2ESUB:E2EL2:001')).toBeVisible()
+  })
 })
