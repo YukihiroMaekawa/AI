@@ -61,12 +61,20 @@
 | order_id | bigint | NOT NULL, FK → orders | 引当した注文 |
 | stock_id | bigint | NOT NULL, FK → stocks | 引当元の在庫（商品 × 棚） |
 | quantity | integer | NOT NULL, > 0 | 引当数量 |
+| inspected_at | datetime | 任意 | 検品済みになった日時（未検品はNULL） |
 | created_at / updated_at | datetime | NOT NULL | |
 
 - UNIQUE (order_id, stock_id): 同じ注文 × 在庫は1レコードのみ
 - 在庫の引当済み数 = その在庫に紐づく allocations の quantity 合計
 - 引当可能数 = stocks.quantity − 引当済み数
 - 引当では stocks.quantity は変えない。在庫を減らすのは出庫処理（引当明細に基づいて減算し、明細を削除する）
+
+## orders（注文）への追加カラム
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| carrier | string | 任意 | 配送業者（yamato: ヤマト運輸 / sagawa: 佐川急便 / japan_post: 日本郵便 / seino: 西濃運輸） |
+| slip_number | string | UNIQUE, 任意 | 伝票番号。引当確定時に `DSP-YYYYMMDD-注文ID(6桁)` で自動採番 |
 
 ## orders（注文）
 
