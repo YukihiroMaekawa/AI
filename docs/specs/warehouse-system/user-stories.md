@@ -53,15 +53,42 @@ CSVに載らない単発の注文や誤りの修正に対応するため。
   - エラー行はスキップされ、成功件数とエラー内容（行番号と理由）が表示される
   - テンプレートCSVをダウンロードできる
 
+## US-5: ロケーション・棚マスター
+
+倉庫担当者として、ロケーションと棚をマスター管理したい。
+在庫の保管場所を正確に表すため。
+
+詳細な分解は [stories/locations-shelves.md](./stories/locations-shelves.md)（US-5.1 ロケーション / US-5.2 棚）。
+
+- 受け入れ条件
+  - ロケーションコード・名称でロケーションを登録・編集・削除できる（コードは一意）
+  - ロケーションを選んで棚コード・名称で棚を登録・編集・削除できる（棚コードはロケーション内で一意）
+  - 棚があるロケーション、在庫がある棚は削除できない
+
+## US-6: 在庫管理
+
+倉庫担当者として、商品ごとの在庫をロケーション・棚別に管理したい。
+同じ商品が複数の保管場所に分かれていても、場所ごとの数量と合計を把握するため。
+
+詳細な分解は [stories/stocks.md](./stories/stocks.md)（US-6.1 登録 / US-6.2 一覧 / US-6.3 検索 / US-6.4 数量編集 / US-6.5 削除）。
+
+- 受け入れ条件
+  - 商品と棚を選んで在庫（数量）を登録できる。同じ商品 × 棚は1レコードのみ
+  - 在庫一覧が商品ごとに表示され、ロケーション・棚ごとの数量と合計数量が見える
+  - 商品コード・商品名・ロケーションで検索できる
+  - 数量を編集でき、在庫レコードを削除できる
+
 ## PR分割（stack）
 
 | 順 | ブランチ | base | 内容 |
 |---|---|---|---|
 | 1 | feat/inertia-react-postgres | main | US-0 土台 + Docker + Hello World |
 | 2 | spec/warehouse-system | main | 本仕様書（このドキュメント） |
-| 3 | feat/products | feat/inertia-react-postgres | US-1 商品マスター |
-| 4 | feat/orders-list | feat/products | US-2 注文一覧と検索 |
-| 5 | feat/orders-crud | feat/orders-list | US-3 注文の登録・編集・削除 |
-| 6 | feat/orders-csv-import | feat/orders-crud | US-4 CSV一括取り込み |
+| 3 | feat/products | main | US-1 商品マスター |
+| 4 | feat/locations-shelves | feat/products | US-5 ロケーション・棚マスター |
+| 5 | feat/stocks | feat/locations-shelves | US-6 在庫管理 |
+| 6 | feat/orders-list | feat/stocks | US-2 注文一覧と検索 |
+| 7 | feat/orders-crud | feat/orders-list | US-3 注文の登録・編集・削除 |
+| 8 | feat/orders-csv-import | feat/orders-crud | US-4 CSV一括取り込み |
 
 各PRはbaseブランチがマージされたら、次のbaseへ付け替える（restack）。

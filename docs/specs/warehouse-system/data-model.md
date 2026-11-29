@@ -8,7 +8,6 @@
 | code | string | NOT NULL, UNIQUE | 商品コード（SKU）。登録後の変更不可 |
 | name | string | NOT NULL | 商品名 |
 | category | string | NOT NULL | 属性: カテゴリ（例: 食品、日用品、電化製品） |
-| storage_location | string | 任意 | 属性: 保管場所（例: A-01棚） |
 | weight_grams | integer | NOT NULL, > 0 | 重量（g単位の整数） |
 | packing_type | string (enum) | NOT NULL | 梱包区分。下表参照 |
 | created_at / updated_at | datetime | NOT NULL | |
@@ -21,6 +20,38 @@
 | medium | 中箱 |
 | large | 大箱 |
 | fragile | 壊れ物（専用梱包） |
+
+## locations（ロケーションマスター）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| id | bigint | PK | |
+| code | string | NOT NULL, UNIQUE | ロケーションコード（例: A001） |
+| name | string | NOT NULL | 名称（例: 第1倉庫） |
+| created_at / updated_at | datetime | NOT NULL | |
+
+## shelves（棚マスター）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| id | bigint | PK | |
+| location_id | bigint | NOT NULL, FK → locations | 所属ロケーション |
+| code | string | NOT NULL, UNIQUE (location_id, code) | 棚コード（例: 001） |
+| name | string | 任意 | 名称（例: 上段） |
+| created_at / updated_at | datetime | NOT NULL | |
+
+## stocks（在庫）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| id | bigint | PK | |
+| product_id | bigint | NOT NULL, FK → products | 商品 |
+| shelf_id | bigint | NOT NULL, FK → shelves | 棚（ロケーションは棚から決まる） |
+| quantity | integer | NOT NULL, >= 0 | 数量 |
+| created_at / updated_at | datetime | NOT NULL | |
+
+- UNIQUE (product_id, shelf_id): 同じ商品 × 棚は1レコードのみ
+- 商品の合計在庫数は、その商品の stocks の quantity 合計
 
 ## orders（注文）
 
@@ -48,5 +79,8 @@
 ## リレーションと削除ルール
 
 - orders.product_id は products を参照する
-- 注文が1件でも存在する商品は削除できない（画面でエラーを表示する）
+- stocks.product_id は products を、stocks.shelf_id は shelves を参照する
+- shelves.location_id は locations を参照する
+- 注文または在庫が1件でも存在する商品は削除できない（画面でエラーを表示する）
+- 棚が存在するロケーション、在庫が存在する棚は削除できない
 - 注文の削除は物理削除とする
