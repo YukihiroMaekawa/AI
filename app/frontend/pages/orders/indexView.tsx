@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Table, Text, TextInput, Title } from '@mantine/core'
 import { Plus, Search, Upload } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
+import Pager, { Pagination } from '../../components/Pager'
 
 export type Order = {
   id: number
@@ -26,7 +27,7 @@ export type OrderFilters = {
   delivery_to: string
 }
 
-export type Pagination = { page: number; total_pages: number; total_count: number }
+export type { Pagination }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function OrdersIndexView({
@@ -202,22 +203,7 @@ export default function OrdersIndexView({
         </Paper>
       )}
 
-      <Group mt="md" gap="sm">
-        <Text size="sm" c="dimmed">
-          全{pagination.total_count}件 / {pagination.page}ページ目（全{pagination.total_pages}ページ）
-        </Text>
-        <Button size="xs" variant="subtle" disabled={pagination.page <= 1} onClick={() => onPageChange(pagination.page - 1)}>
-          前へ
-        </Button>
-        <Button
-          size="xs"
-          variant="subtle"
-          disabled={pagination.page >= pagination.total_pages}
-          onClick={() => onPageChange(pagination.page + 1)}
-        >
-          次へ
-        </Button>
-      </Group>
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }
