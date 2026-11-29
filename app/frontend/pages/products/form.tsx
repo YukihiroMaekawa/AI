@@ -7,6 +7,7 @@ export type { ProductFormData, PackingTypeOption } from './formView'
 export default function ProductForm({
   initial,
   packingTypes,
+  unitsPerBox,
   url,
   method,
   submitLabel,
@@ -14,6 +15,7 @@ export default function ProductForm({
 }: {
   initial: ProductFormData
   packingTypes: PackingTypeOption[]
+  unitsPerBox: number | null
   url: string
   method: 'post' | 'patch'
   submitLabel: string
@@ -27,6 +29,7 @@ export default function ProductForm({
       errors={errors}
       processing={processing}
       packingTypes={packingTypes}
+      unitsPerBox={unitsPerBox}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
       onFieldChange={onFieldChange}

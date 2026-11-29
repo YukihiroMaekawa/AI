@@ -4,9 +4,11 @@ import ProductForm, { PackingTypeOption, ProductFormData } from './form'
 export default function ProductEdit({
   product,
   packing_types,
+  units_per_box,
 }: {
   product: ProductFormData & { id: number }
   packing_types: PackingTypeOption[]
+  units_per_box: number | null
 }) {
   return (
     <div>
@@ -15,6 +17,7 @@ export default function ProductEdit({
       <ProductForm
         initial={product}
         packingTypes={packing_types}
+        unitsPerBox={units_per_box}
         url={`/products/${product.id}`}
         method="patch"
         submitLabel="更新する"
