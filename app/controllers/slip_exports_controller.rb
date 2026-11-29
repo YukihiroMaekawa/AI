@@ -5,8 +5,9 @@
 # 番号単位の個別出力と、複数番号の一括出力をバッチで開始する。
 class SlipExportsController < ApplicationController
   def index
-    runs = PackingRun.includes(:shipment_boxes).recent.map { |run| serialize(run) }
-    render inertia: "slip_exports/index", props: { runs: runs }
+    runs, pagination = paginate(PackingRun.includes(:shipment_boxes).recent)
+    render inertia: "slip_exports/index",
+           props: { runs: runs.map { |run| serialize(run) }, pagination: pagination }
   end
 
   # 個別出力（箱割り番号1つをバッチで出力する）

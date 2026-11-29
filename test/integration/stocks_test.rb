@@ -54,6 +54,30 @@ class StocksIntegrationTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "index paginates by warehouse and product group without splitting groups" do
+    warehouse = Warehouse.create!(code: "PGWH", name: "ページング倉庫")
+    location = Location.create!(warehouse: warehouse, code: "PGL", name: "ページングロケ")
+    shelf = Shelf.create!(location: location, code: "001", name: "棚1")
+    codes = (1..21).map { |i| format("PG-%02d", i) }
+    codes.each { |code| create_stocked_product(code: code, quantity: 5, shelf: shelf) }
+
+    get stocks_path
+    total_groups = response.body[/"total_count":(\d+)/, 1].to_i
+    assert_operator total_groups, :>=, 21
+
+    seen = []
+    page_sizes = []
+    (1..(total_groups / 20.0).ceil).each do |page|
+      get stocks_path, params: { page: page }
+      assert_response :success
+      page_sizes << response.body.scan(/"product":\{"id":/).size
+      seen.concat(response.body.scan(/"product":\{"id":\d+,"code":"([^"]+)"/).flatten)
+    end
+    assert_equal 20, page_sizes.first
+    assert_equal codes.sort, (seen & codes).sort
+    assert_equal codes.size, seen.count { |code| codes.include?(code) }
+  end
+
   test "index can be filtered by location" do
     get stocks_path, params: { location_id: locations(:a002).id }
     assert_response :success
