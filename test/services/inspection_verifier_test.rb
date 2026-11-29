@@ -110,4 +110,33 @@ class InspectionVerifierTest < ActiveSupport::TestCase
     assert_equal "ok", result[:result]
     assert_equal first.to_i, alloc.reload.inspected_at.to_i
   end
+
+  test "lookup identifies the allocation from a slip code without recording inspection" do
+    order = allocated_order
+    alloc = order.allocations.first
+    result = InspectionVerifier.new(packed_box(order)).lookup(alloc.qr_payload)
+    assert_equal "ok", result[:result]
+    assert_equal alloc.id, result[:allocation_id]
+    assert_nil alloc.reload.inspected_at
+  end
+
+  test "lookup rejects a malformed slip code" do
+    order = allocated_order
+    result = InspectionVerifier.new(packed_box(order)).lookup("GARBAGE")
+    assert_equal "ng", result[:result]
+    assert_match "伝票QRコードの形式", result[:message]
+  end
+
+  test "lookup rejects a slip code from another order" do
+    order = allocated_order
+    other = create_order_with_line(
+      order_number: "ORD-SVC-003", product: products(:one), quantity: 1,
+      recipient_name: "他人", recipient_address: "大阪府",
+      delivery_date: Date.new(2026, 12, 21), status: "pending"
+    )
+    OrderAllocator.new(other, warehouse: warehouses(:main)).allocate!
+    result = InspectionVerifier.new(packed_box(order)).lookup(other.allocations.first.qr_payload)
+    assert_equal "ng", result[:result]
+    assert_match "別の注文", result[:message]
+  end
 end

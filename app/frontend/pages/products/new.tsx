@@ -4,9 +4,11 @@ import ProductForm, { PackingTypeOption, ProductFormData } from './form'
 export default function ProductNew({
   product,
   packing_types,
+  units_per_box,
 }: {
   product: ProductFormData
   packing_types: PackingTypeOption[]
+  units_per_box: number | null
 }) {
   return (
     <div>
@@ -15,6 +17,7 @@ export default function ProductNew({
       <ProductForm
         initial={product}
         packingTypes={packing_types}
+        unitsPerBox={units_per_box}
         url="/products"
         method="post"
         submitLabel="登録する"

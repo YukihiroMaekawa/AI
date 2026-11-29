@@ -32,10 +32,9 @@ class Product < ApplicationRecord
   end
 
   # 1箱に入る個数（容積率から導出。例: 容積率20 → 5個）。未設定なら nil
+  # 計算ルールは BoxCapacity に一元化されている
   def units_per_box
-    return nil if volume_rate.blank?
-
-    100 / volume_rate
+    BoxCapacity.units_per_box(volume_rate)
   end
 
   def label

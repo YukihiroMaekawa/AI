@@ -31,6 +31,7 @@ Rails.application.routes.draw do
       get "delivery_slip/pdf", to: "delivery_slips#pdf", as: :delivery_slip_pdf
       get :inspection, to: "inspections#show"
       post "inspection/check", to: "inspections#check", as: :inspection_check
+      post "inspection/lookup", to: "inspections#lookup", as: :inspection_lookup
       get :shipment, to: "shipments#show"
       post :ship, to: "shipments#create"
     end

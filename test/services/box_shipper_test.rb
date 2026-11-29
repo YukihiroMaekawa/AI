@@ -67,6 +67,23 @@ class BoxShipperTest < ActiveSupport::TestCase
     assert order.shipment_boxes.all?(&:shipped?)
   end
 
+  # 回帰テスト: 関連ロード済みの order を起点に、別オブジェクトとして
+  # 読み直した箱を同一プロセスで連続出庫しても、注文が出荷済になること。
+  # （以前はメモリ上の関連を見て判定していたため、DB上は全箱出庫済でも
+  #   注文が箱割り済のまま残ることがあった）
+  test "shipping all boxes from a preloaded order association marks the order as shipped" do
+    order, _stock = build_packed_order(number: "ORD-BS-007", quantity: 6, volume_rate: 20)
+    inspect_all(order)
+    order.shipment_boxes.load
+    boxes = order.shipment_boxes.ordered.to_a
+    assert boxes.all? { |box| box.order.equal?(order) }, "前提: 箱の order は関連ロード済みの order と同一オブジェクト"
+
+    boxes.each { |box| BoxShipper.new(box).ship! }
+
+    assert order.shipment_boxes.reload.all?(&:shipped?)
+    assert_equal "shipped", order.reload.status
+  end
+
   test "a box whose items are not inspected cannot be shipped" do
     order, stock = build_packed_order(number: "ORD-BS-004", quantity: 3)
     box = order.shipment_boxes.first
