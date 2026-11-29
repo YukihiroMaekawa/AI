@@ -2,9 +2,9 @@
 
 class ShipmentsController < InertiaController
   def index
-    waiting = Order.where(status: "allocated").includes(:product, allocations: [])
+    waiting = Order.in_status("allocated").includes(:product, allocations: [])
               .order(:delivery_date, :id).map { |order| summary(order) }
-    shipped = Order.where(status: "shipped").includes(:product)
+    shipped = Order.in_status("shipped").includes(:product)
               .order(updated_at: :desc).limit(20).map { |order| summary(order) }
     render inertia: "shipments/index", props: { waiting: waiting, shipped: shipped }
   end
@@ -35,7 +35,7 @@ class ShipmentsController < InertiaController
       id: order.id,
       order_number: order.order_number,
       slip_number: order.slip_number,
-      product_label: "#{order.product.code} #{order.product.name}",
+      product_label: order.product.label,
       quantity: order.quantity,
       recipient_name: order.recipient_name,
       delivery_date: order.delivery_date&.to_s,
@@ -53,7 +53,7 @@ class ShipmentsController < InertiaController
             .map { |alloc|
               stock = alloc.stock
               {
-                product_label: "#{stock.product.code} #{stock.product.name}",
+                product_label: stock.product.label,
                 location_label: "#{stock.shelf.location.code} #{stock.shelf.location.name}",
                 shelf_label: "棚#{stock.shelf.code}",
                 quantity: alloc.quantity,

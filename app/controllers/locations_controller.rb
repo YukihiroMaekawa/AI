@@ -2,9 +2,7 @@
 
 class LocationsController < InertiaController
   def index
-    locations = Location.order(:code).left_joins(:shelves)
-                  .select("locations.*, COUNT(shelves.id) AS shelves_count")
-                  .group("locations.id")
+    locations = Location.ordered.with_shelves_count
     render inertia: {
       locations: locations.map { |loc|
         { id: loc.id, code: loc.code, name: loc.name, shelves_count: loc.shelves_count }

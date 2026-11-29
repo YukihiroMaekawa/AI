@@ -13,7 +13,7 @@ class OrdersController < InertiaController
     render inertia: {
       orders: page_orders.map { |order| serialize(order) },
       pagination: { page: page, total_pages: total_pages, total_count: total_count },
-      products: Product.order(:code).map { |p| { id: p.id, label: "#{p.code} #{p.name}" } },
+      products: Product.labeled_options,
       statuses: Order.status_options,
       filters: filter_params
     }
@@ -26,7 +26,7 @@ class OrdersController < InertiaController
         recipient_address: "", recipient_phone: "", delivery_date: "", status: "pending",
         carrier: "yamato"
       },
-      products: Product.order(:code).map { |p| { id: p.id, label: "#{p.code} #{p.name}" } },
+      products: Product.labeled_options,
       statuses: Order.status_options,
       carriers: Order.carrier_options
     }
@@ -45,7 +45,7 @@ class OrdersController < InertiaController
     order = Order.find(params[:id])
     render inertia: {
       order: serialize(order).merge(product_id: order.product_id, carrier: order.carrier || "yamato"),
-      products: Product.order(:code).map { |p| { id: p.id, label: "#{p.code} #{p.name}" } },
+      products: Product.labeled_options,
       statuses: Order.status_options,
       carriers: Order.carrier_options
     }
@@ -104,14 +104,7 @@ class OrdersController < InertiaController
   end
 
   def filtered_orders
-    scope = Order.includes(:product)
-    scope = scope.where("order_number ILIKE ?", "%#{params[:order_number]}%") if params[:order_number].present?
-    scope = scope.where(product_id: params[:product_id]) if params[:product_id].present?
-    scope = scope.where("recipient_name ILIKE ?", "%#{params[:recipient_name]}%") if params[:recipient_name].present?
-    scope = scope.where(status: params[:status]) if params[:status].present?
-    scope = scope.where(delivery_date: params[:delivery_from]..) if params[:delivery_from].present?
-    scope = scope.where(delivery_date: ..params[:delivery_to]) if params[:delivery_to].present?
-    scope
+    Order.filtered(**filter_params)
   end
 
   def filter_params
@@ -129,7 +122,7 @@ class OrdersController < InertiaController
     {
       id: order.id,
       order_number: order.order_number,
-      product_label: "#{order.product.code} #{order.product.name}",
+      product_label: order.product.label,
       quantity: order.quantity,
       recipient_name: order.recipient_name,
       recipient_address: order.recipient_address,

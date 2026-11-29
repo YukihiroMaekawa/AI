@@ -2,12 +2,7 @@
 
 class StocksController < InertiaController
   def index
-    stocks = Stock.includes(product: [], shelf: :location)
-               .joins(product: [], shelf: :location)
-               .order("products.code", "locations.code", "shelves.code")
-    stocks = stocks.where("products.code ILIKE ?", "%#{params[:code]}%") if params[:code].present?
-    stocks = stocks.where("products.name ILIKE ?", "%#{params[:name]}%") if params[:name].present?
-    stocks = stocks.where(locations: { id: params[:location_id] }) if params[:location_id].present?
+    stocks = Stock.search(code: params[:code], name: params[:name], location_id: params[:location_id])
 
     groups = stocks.group_by(&:product).map do |product, product_stocks|
       {
@@ -29,7 +24,7 @@ class StocksController < InertiaController
 
     render inertia: {
       groups: groups,
-      locations: Location.order(:code).map { |loc| { id: loc.id, label: loc.label } },
+      locations: Location.labeled_options,
       filters: { code: params[:code] || "", name: params[:name] || "", location_id: params[:location_id] || "" }
     }
   end
@@ -37,9 +32,8 @@ class StocksController < InertiaController
   def new
     render inertia: {
       stock: { product_id: "", shelf_id: "", quantity: 0 },
-      products: Product.order(:code).map { |p| { id: p.id, label: "#{p.code} #{p.name}" } },
-      shelves: Shelf.includes(:location).joins(:location).order("locations.code", :code)
-                 .map { |s| { id: s.id, label: s.full_label } }
+      products: Product.labeled_options,
+      shelves: Shelf.labeled_options
     }
   end
 
@@ -57,7 +51,7 @@ class StocksController < InertiaController
     render inertia: {
       stock: {
         id: stock.id,
-        product_label: "#{stock.product.code} #{stock.product.name}",
+        product_label: stock.product.label,
         shelf_label: stock.shelf.full_label,
         quantity: stock.quantity
       }

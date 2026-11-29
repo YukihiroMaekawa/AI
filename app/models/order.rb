@@ -48,4 +48,19 @@ class Order < ApplicationRecord
   def self.status_options
     STATUSES.map { |value, label| { value: value, label: label } }
   end
+
+  scope :in_status, ->(status) { where(status: status) }
+
+  # 注文一覧の絞り込み（いずれも任意、部分一致は ILIKE）
+  def self.filtered(order_number: nil, product_id: nil, recipient_name: nil,
+                    status: nil, delivery_from: nil, delivery_to: nil)
+    scope = includes(:product)
+    scope = scope.where("order_number ILIKE ?", "%#{order_number}%") if order_number.present?
+    scope = scope.where(product_id: product_id) if product_id.present?
+    scope = scope.where("recipient_name ILIKE ?", "%#{recipient_name}%") if recipient_name.present?
+    scope = scope.where(status: status) if status.present?
+    scope = scope.where(delivery_date: delivery_from..) if delivery_from.present?
+    scope = scope.where(delivery_date: ..delivery_to) if delivery_to.present?
+    scope
+  end
 end
