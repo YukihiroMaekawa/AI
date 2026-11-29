@@ -3,8 +3,10 @@
 require "rqrcode"
 
 class DeliverySlipsController < ApplicationController
+  include AllocatedOrderGuard
+
   before_action :set_order
-  before_action :require_allocated
+  before_action -> { guard_allocated_order!("配送伝票は引当済みの注文のみ表示できます") }
 
   def show
     render inertia: "orders/delivery_slip", props: { slip: slip_data }
@@ -21,12 +23,6 @@ class DeliverySlipsController < ApplicationController
 
   def set_order
     @order = Order.find(params[:id])
-  end
-
-  def require_allocated
-    return if %w[allocated shipped].include?(@order.status)
-
-    redirect_to orders_path, inertia: { errors: { base: "配送伝票は引当済みの注文のみ表示できます" } }
   end
 
   def allocations

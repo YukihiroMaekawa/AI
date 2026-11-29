@@ -36,8 +36,9 @@ class ModelQueriesTest < ActiveSupport::TestCase
     assert_empty Order.filtered(order_number: "001", status: "shipped").to_a
   end
 
-  test "Order.in_status scopes by status" do
-    assert_equal [ orders(:ord_001) ], Order.in_status("pending").to_a
+  test "Order status enum scopes by status" do
+    assert_equal [ orders(:ord_001) ], Order.pending.to_a
+    assert orders(:ord_001).pending?
   end
 
   test "Stock.search filters by product code, name and location" do

@@ -75,7 +75,7 @@ class AllocationListController < ApplicationController
       status_label: order.status_label,
       warehouse_label: order.warehouse&.label
     }
-    if order.status == "pending"
+    if order.pending?
       plans = OrderAllocator.new(order, warehouse: warehouse).plans
       available = plans.sum { |plan| plan[:total_available] }
       base.merge(total_available: available, sufficient: plans.all? { |plan| plan[:sufficient] },

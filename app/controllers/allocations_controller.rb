@@ -6,7 +6,7 @@ class AllocationsController < ApplicationController
   def show
     warehouse = selected_warehouse
     allocator = OrderAllocator.new(@order, warehouse: warehouse)
-    if @order.status == "allocated"
+    if @order.allocated?
       rows = @order.allocations.ordered.map { |alloc| serialize_allocation(alloc) }
       render inertia: "orders/allocation", props: { order: serialize_order, mode: "allocated", rows: rows }
     else

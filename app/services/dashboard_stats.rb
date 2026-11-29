@@ -7,9 +7,9 @@ class DashboardStats
     {
       products: Product.count,
       stock_quantity: ProductStock.sum(:quantity),
-      pending_orders: Order.in_status("pending").count,
-      allocated_orders: Order.in_status("allocated").count,
-      shipped_orders: Order.in_status("shipped").count,
+      pending_orders: Order.pending.count,
+      allocated_orders: Order.allocated.count,
+      shipped_orders: Order.shipped.count,
       orders_this_month: orders_in_month(Time.zone.today.beginning_of_month).count,
       orders_last_month: orders_in_month(1.month.ago.beginning_of_month).count
     }
@@ -30,7 +30,7 @@ class DashboardStats
     colors = { "pending" => "yellow.6", "allocated" => "blue.6",
                "shipped" => "teal.6", "cancelled" => "gray.5" }
     Order::STATUSES.map do |status, label|
-      { name: label, value: Order.in_status(status).count, color: colors[status] }
+      { name: label, value: Order.where(status: status).count, color: colors[status] }
     end
   end
 
