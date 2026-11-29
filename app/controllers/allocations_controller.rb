@@ -4,7 +4,8 @@ class AllocationsController < ApplicationController
   before_action :set_order
 
   def show
-    allocator = OrderAllocator.new(@order)
+    warehouse = selected_warehouse
+    allocator = OrderAllocator.new(@order, warehouse: warehouse)
     if @order.status == "allocated"
       rows = @order.allocations.ordered.map { |alloc| serialize_allocation(alloc) }
       render inertia: "orders/allocation", props: { order: serialize_order, mode: "allocated", rows: rows }
@@ -22,15 +23,18 @@ class AllocationsController < ApplicationController
         order: serialize_order,
         mode: "preview",
         line_plans: line_plans,
-        sufficient: allocator.sufficient?
+        sufficient: allocator.sufficient?,
+        warehouses: Warehouse.labeled_options,
+        warehouse_id: warehouse&.id
       }
     end
   end
 
   def create
-    OrderAllocator.new(@order).allocate!
+    OrderAllocator.new(@order, warehouse: selected_warehouse).allocate!
     redirect_to orders_path
-  rescue OrderAllocator::InsufficientStock, OrderAllocator::InvalidStatus => e
+  rescue OrderAllocator::InsufficientStock, OrderAllocator::InvalidStatus,
+         OrderAllocator::WarehouseRequired => e
     redirect_to order_allocation_path(@order), inertia: { errors: { base: e.message } }
   end
 
@@ -47,10 +51,16 @@ class AllocationsController < ApplicationController
     @order = Order.find(params[:order_id])
   end
 
+  # 引当倉庫の選択（パラメータ > 注文に設定済み > 先頭の倉庫）
+  def selected_warehouse
+    Warehouse.find_by(id: params[:warehouse_id]) || @order.warehouse || Warehouse.ordered.first
+  end
+
   def serialize_order
     {
       id: @order.id,
       order_number: @order.order_number,
+      warehouse_label: @order.warehouse&.label,
       lines: @order.order_lines.map { |line|
         { product_label: line.product.label, quantity: line.quantity }
       },

@@ -12,12 +12,15 @@ class BulkAllocationJob < ApplicationJob
     success = 0
     failure = 0
     ids = Array(batch.input["order_ids"]).map(&:to_i)
+    # 倉庫未指定の旧バッチは先頭の倉庫を既定とする
+    warehouse = Warehouse.find_by(id: batch.input["warehouse_id"]) || Warehouse.ordered.first
     Order.where(id: ids).in_status("pending").order(:delivery_date, :id).each do |order|
       begin
-        OrderAllocator.new(order).allocate!
+        OrderAllocator.new(order, warehouse: warehouse).allocate!
         success += 1
         details << { "label" => order.order_number, "ok" => true, "reason" => nil }
-      rescue OrderAllocator::InsufficientStock, OrderAllocator::InvalidStatus => e
+      rescue OrderAllocator::InsufficientStock, OrderAllocator::InvalidStatus,
+             OrderAllocator::WarehouseRequired => e
         failure += 1
         details << { "label" => order.order_number, "ok" => false, "reason" => e.message }
       end

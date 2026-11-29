@@ -1,0 +1,7 @@
+main:
+  code: MAIN
+  name: メイン倉庫
+
+sub:
+  code: SUB
+  name: サブ倉庫

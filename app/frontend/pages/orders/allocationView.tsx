@@ -1,10 +1,11 @@
 import { Link } from '@inertiajs/react'
-import { Alert, Button, Group, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Button, Group, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { AlertCircle } from 'lucide-react'
 
 export type AllocationOrderInfo = {
   id: number
   order_number: string
+  warehouse_label: string | null
   lines: { product_label: string; quantity: number }[]
   quantity: number
   recipient_name: string
@@ -67,6 +68,9 @@ export default function AllocationView({
   rows,
   linePlans,
   sufficient,
+  warehouses,
+  warehouseId,
+  onWarehouseChange,
   onAllocate,
   onRelease,
 }: {
@@ -75,6 +79,9 @@ export default function AllocationView({
   rows?: AllocationRow[]
   linePlans?: LinePlan[]
   sufficient?: boolean
+  warehouses?: { id: number; label: string }[]
+  warehouseId?: number | null
+  onWarehouseChange?: (id: string) => void
   onAllocate: () => void
   onRelease: () => void
 }) {
@@ -98,6 +105,22 @@ export default function AllocationView({
         <Text>
           出荷先: {order.recipient_name} / 配送予定日: {order.delivery_date}
         </Text>
+        {mode === 'preview' ? (
+          <NativeSelect
+            label="引当倉庫（この倉庫の中だけで引き当てます）"
+            mt="sm"
+            maw={360}
+            value={warehouseId ?? ''}
+            onChange={(e) => onWarehouseChange?.(e.target.value)}
+            data={(warehouses ?? []).map((w) => ({ value: String(w.id), label: w.label }))}
+          />
+        ) : (
+          order.warehouse_label && (
+            <Text mt={4}>
+              引当倉庫: <Text span fw={600}>{order.warehouse_label}</Text>
+            </Text>
+          )
+        )}
       </Paper>
 
       {mode === 'preview' ? (

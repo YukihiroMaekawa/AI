@@ -1,16 +1,16 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, Paper, Stack, TextInput } from '@mantine/core'
+import { Button, Group, NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
 
-export type LocationFormData = { code: string; name: string }
+export type LocationFormData = { code: string; name: string; warehouse_id: number | string }
 const errText = (messages?: string | string[]) =>
   messages ? (Array.isArray(messages) ? messages.join('、') : messages) : undefined
-
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
 export default function LocationFormView({
   data,
   errors,
   processing,
+  warehouses,
   submitLabel,
   codeReadOnly,
   onFieldChange,
@@ -19,6 +19,7 @@ export default function LocationFormView({
   data: LocationFormData
   errors: Partial<Record<keyof LocationFormData, string | string[]>>
   processing: boolean
+  warehouses: { id: number; label: string }[]
   submitLabel: string
   codeReadOnly?: boolean
   onFieldChange: (field: keyof LocationFormData, value: string) => void
@@ -37,6 +38,16 @@ export default function LocationFormView({
       maw={600}
     >
       <Stack>
+        <NativeSelect
+          label="倉庫"
+          value={data.warehouse_id}
+          onChange={(e) => onFieldChange('warehouse_id', e.target.value)}
+          data={[
+            { value: '', label: '選択してください' },
+            ...warehouses.map((w) => ({ value: String(w.id), label: w.label })),
+          ]}
+          error={errText(errors.warehouse_id)}
+        />
         <TextInput
           label="ロケーションコード"
           value={data.code}

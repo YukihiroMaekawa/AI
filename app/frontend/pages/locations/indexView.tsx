@@ -2,7 +2,13 @@ import { Link } from '@inertiajs/react'
 import { Button, Group, Paper, Table, Text, Title } from '@mantine/core'
 import { Plus } from 'lucide-react'
 
-export type Location = { id: number; code: string; name: string; shelves_count: number }
+export type Location = {
+  id: number
+  code: string
+  name: string
+  shelves_count: number
+  warehouse_label: string
+}
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function LocationsIndexView({
@@ -27,6 +33,7 @@ export default function LocationsIndexView({
           <Table striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
+                <Table.Th>倉庫</Table.Th>
                 <Table.Th>コード</Table.Th>
                 <Table.Th>名称</Table.Th>
                 <Table.Th>棚の数</Table.Th>
@@ -36,6 +43,7 @@ export default function LocationsIndexView({
             <Table.Tbody>
               {locations.map((location) => (
                 <Table.Tr key={location.id}>
+                  <Table.Td>{location.warehouse_label}</Table.Td>
                   <Table.Td>{location.code}</Table.Td>
                   <Table.Td>{location.name}</Table.Td>
                   <Table.Td>{location.shelves_count}</Table.Td>

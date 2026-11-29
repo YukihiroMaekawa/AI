@@ -3,8 +3,10 @@ import LocationForm, { LocationFormData } from './form'
 
 export default function LocationEdit({
   location,
+  warehouses,
 }: {
   location: LocationFormData & { id: number }
+  warehouses: { id: number; label: string }[]
 }) {
   return (
     <div>
@@ -12,6 +14,7 @@ export default function LocationEdit({
       <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">ロケーション編集</h1>
       <LocationForm
         initial={location}
+        warehouses={warehouses}
         url={`/locations/${location.id}`}
         method="patch"
         submitLabel="更新する"

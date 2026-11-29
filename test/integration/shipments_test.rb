@@ -9,7 +9,7 @@ class ShipmentsIntegrationTest < ActionDispatch::IntegrationTest
       recipient_name: "出庫太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     order.allocations.update_all(inspected_at: Time.current) if inspect
     order.reload
   end

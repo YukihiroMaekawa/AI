@@ -68,9 +68,9 @@ class AllocationsIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "second allocation uses remaining available quantity" do
-    OrderAllocator.new(make_order(25)).allocate!
+    OrderAllocator.new(make_order(25), warehouse: warehouses(:main)).allocate!
     order2 = make_order(5, number: "ORD-ALLOC-002")
-    OrderAllocator.new(order2).allocate!
+    OrderAllocator.new(order2, warehouse: warehouses(:main)).allocate!
     assert_equal 1, order2.allocations.count
     assert_equal 5, order2.allocations.first.quantity
     assert_equal shelves(:a001_002), order2.allocations.first.stock.shelf
@@ -80,7 +80,7 @@ class AllocationsIntegrationTest < ActionDispatch::IntegrationTest
     order = make_order(31)
     assert_no_difference "Allocation.count" do
       assert_raises(OrderAllocator::InsufficientStock) do
-        OrderAllocator.new(order).allocate!
+        OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
       end
     end
     assert_equal "pending", order.reload.status
@@ -91,7 +91,7 @@ class AllocationsIntegrationTest < ActionDispatch::IntegrationTest
 
   test "release restores the order to pending and frees the stock" do
     order = make_order(10)
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     delete order_allocation_path(order)
     assert_redirected_to orders_path
     assert_equal "pending", order.reload.status
@@ -101,7 +101,7 @@ class AllocationsIntegrationTest < ActionDispatch::IntegrationTest
 
   test "allocated order cannot be edited until released" do
     order = make_order(3)
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     patch order_path(order), params: { order: {
       lines: [ { product_id: products(:one).id, quantity: 5 } ], recipient_name: "変更",
       recipient_address: "変更", recipient_phone: "", delivery_date: "2026-12-21", status: "allocated"
@@ -117,7 +117,7 @@ class AllocationsIntegrationTest < ActionDispatch::IntegrationTest
     assert_match '"take":10', response.body
     assert_match '"take":2', response.body
 
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     get order_allocation_path(order)
     assert_match '"mode":"allocated"', response.body
   end
@@ -125,7 +125,7 @@ class AllocationsIntegrationTest < ActionDispatch::IntegrationTest
   test "allocating a non-pending order is rejected" do
     order = orders(:ord_002) # shipped
     assert_raises(OrderAllocator::InvalidStatus) do
-      OrderAllocator.new(order).allocate!
+      OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     end
   end
 end

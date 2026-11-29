@@ -5,6 +5,7 @@ Rails.application.routes.draw do
     get "(*path)", to: redirect { |params, req| "#{req.protocol}localhost:#{req.port}/#{params[:path]}" }
   end
   root 'home#index'
+  resources :warehouses, only: %i[index new create edit update destroy]
   resources :products, only: %i[index new create edit update destroy]
   resources :locations, only: %i[index new create edit update destroy]
   resources :shelves, only: %i[index new create edit update destroy]

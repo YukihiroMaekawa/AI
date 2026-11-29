@@ -9,7 +9,7 @@ class InspectionsIntegrationTest < ActionDispatch::IntegrationTest
       recipient_name: "検品太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     order.reload
   end
 
@@ -37,7 +37,7 @@ class InspectionsIntegrationTest < ActionDispatch::IntegrationTest
       recipient_name: "他人", recipient_address: "大阪府",
       delivery_date: Date.new(2026, 12, 21), status: "pending"
     )
-    OrderAllocator.new(other).allocate!
+    OrderAllocator.new(other, warehouse: warehouses(:main)).allocate!
     foreign_code = other.allocations.first.qr_payload
 
     post inspection_check_order_path(order), params: { code: foreign_code }, as: :json
