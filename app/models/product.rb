@@ -18,9 +18,27 @@ class Product < ApplicationRecord
   validates :weight_grams, presence: true,
             numericality: { only_integer: true, greater_than: 0 }
   validates :packing_type, presence: true, inclusion: { in: PACKING_TYPES.keys }
+  validates :volume_rate, numericality: { only_integer: true,
+                                            greater_than_or_equal_to: 1,
+                                            less_than_or_equal_to: 100 },
+            allow_nil: true
 
   def packing_label
     PACKING_TYPES[packing_type]
+  end
+
+  # 1箱に入る個数（容積率から導出。例: 容積率20 → 5個）。未設定なら nil
+  def units_per_box
+    return nil if volume_rate.blank?
+
+    100 / volume_rate
+  end
+
+  # その個数を詰めるのに必要な箱数（切り上げ）。容積率が未設定なら nil
+  def boxes_required(quantity)
+    return nil if volume_rate.blank?
+
+    (quantity * volume_rate / 100.0).ceil
   end
 
   def label

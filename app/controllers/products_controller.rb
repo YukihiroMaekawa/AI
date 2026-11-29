@@ -20,7 +20,8 @@ class ProductsController < ApplicationController
 
   def new
     render inertia: {
-      product: { code: "", name: "", category: "", weight_grams: "", packing_type: "small" },
+      product: { code: "", name: "", category: "", weight_grams: "", packing_type: "small",
+                 mail_delivery: false, cool_delivery: false, volume_rate: "" },
       packing_types: Product.packing_type_options
     }
   end
@@ -37,7 +38,7 @@ class ProductsController < ApplicationController
   def edit
     product = Product.find(params[:id])
     render inertia: {
-      product: serialize(product),
+      product: serialize(product).merge(volume_rate: product.volume_rate || ""),
       packing_types: Product.packing_type_options
     }
   end
@@ -65,7 +66,8 @@ class ProductsController < ApplicationController
   private
 
   def product_params
-    params.require(:product).permit(:code, :name, :category, :weight_grams, :packing_type)
+    params.require(:product).permit(:code, :name, :category, :weight_grams, :packing_type,
+                                    :mail_delivery, :cool_delivery, :volume_rate)
   end
 
   def serialize(product)
@@ -76,7 +78,11 @@ class ProductsController < ApplicationController
       category: product.category,
       weight_grams: product.weight_grams,
       packing_type: product.packing_type,
-      packing_label: product.packing_label
+      packing_label: product.packing_label,
+      mail_delivery: product.mail_delivery,
+      cool_delivery: product.cool_delivery,
+      volume_rate: product.volume_rate,
+      units_per_box: product.units_per_box
     }
   end
 end
