@@ -34,4 +34,9 @@ class OrderSerializer
       { product_label: line.product.label, quantity: line.quantity }
     }
   end
+
+  # base に明細を加えた形（注文一覧・引当画面で使う）
+  def with_lines
+    base.merge(lines: lines)
+  end
 end

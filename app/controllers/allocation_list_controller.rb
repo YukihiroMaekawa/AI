@@ -4,6 +4,8 @@
 # 未出荷はこの画面から個別・一括で引当でき、引当済みは引き当てた
 # ロケーション・棚を一覧に出す。
 class AllocationListController < ApplicationController
+  include WarehouseSelection
+
   def index
     warehouse = selected_warehouse
     records = Order.where(status: %w[pending allocated]).includes(order_lines: :product)
@@ -57,11 +59,6 @@ class AllocationListController < ApplicationController
 
   def store_result(allocated:, failed:, notice: nil)
     session[:allocation_result] = { allocated: allocated, failed: failed, notice: notice }
-  end
-
-  # 引当倉庫の選択（パラメータ > 先頭の倉庫）
-  def selected_warehouse
-    Warehouse.find_by(id: params[:warehouse_id]) || Warehouse.ordered.first
   end
 
   def order_row(order, summary)

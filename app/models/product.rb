@@ -24,6 +24,9 @@ class Product < ApplicationRecord
                                             less_than_or_equal_to: 100 },
             allow_nil: true
 
+  # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
+  before_destroy :ensure_no_stocks_or_order_lines, prepend: true
+
   def packing_label
     PACKING_TYPES[packing_type]
   end
@@ -52,5 +55,14 @@ class Product < ApplicationRecord
     scope = scope.where("name ILIKE ?", "%#{name}%") if name.present?
     scope = scope.where("category ILIKE ?", "%#{category}%") if category.present?
     scope
+  end
+
+  private
+
+  def ensure_no_stocks_or_order_lines
+    return unless stocks.exists? || order_lines.exists?
+
+    errors.add(:base, "注文または在庫が存在する商品は削除できません")
+    throw(:abort)
   end
 end
