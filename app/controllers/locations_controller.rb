@@ -23,7 +23,7 @@ class LocationsController < ApplicationController
     if location.save
       redirect_to locations_path
     else
-      redirect_to new_location_path, inertia: { errors: location.errors.to_hash(true) }
+      redirect_with_errors(new_location_path, location)
     end
   end
 
@@ -41,17 +41,16 @@ class LocationsController < ApplicationController
     if location.update(location_params.except(:code))
       redirect_to locations_path
     else
-      redirect_to edit_location_path(location), inertia: { errors: location.errors.to_hash(true) }
+      redirect_with_errors(edit_location_path(location), location)
     end
   end
 
   def destroy
     location = Location.find(params[:id])
-    if location.shelves.exists?
-      redirect_to locations_path, inertia: { errors: { base: "棚が存在するロケーションは削除できません" } }
-    else
-      location.destroy!
+    if location.destroy
       redirect_to locations_path
+    else
+      redirect_to locations_path, inertia: { errors: { base: "棚が存在するロケーションは削除できません" } }
     end
   end
 

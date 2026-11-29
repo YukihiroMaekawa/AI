@@ -4,11 +4,9 @@ require "test_helper"
 
 class ProductStockTest < ActiveSupport::TestCase
   def build_stock(quantity:)
-    product = Product.create!(code: "PS-001", name: "集計テスト商品", category: "テスト",
-                              weight_grams: 100, packing_type: "small")
-    shelf = shelves(:a001_001)
-    stock = Stock.create!(product: product, shelf: shelf, quantity: quantity)
-    [ product, stock ]
+    stocked = create_stocked_product(code: "PS-001", quantity: quantity,
+                                     shelf: shelves(:a001_001), name: "集計テスト商品")
+    [ stocked[:product], stocked[:stock] ]
   end
 
   def build_order(product, quantity)

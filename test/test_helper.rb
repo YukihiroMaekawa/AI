@@ -10,6 +10,29 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
+    # 在庫まで含めたマスター一式（倉庫→ロケーション→棚→商品→在庫）を
+    # 作るテスト用ヘルパー。戻り値は各レコードのハッシュ。
+    # warehouse / shelf / product を渡した場合は新規作成せずそれを使う
+    # （fixtures の棚に在庫だけ作る、既存の倉庫に棚を増やす、など）。
+    # 商品の追加属性（volume_rate, mail_delivery など）はキーワードで渡せる。
+    def create_stocked_product(code:, quantity:, allocated_quantity: 0,
+                               warehouse: nil, shelf: nil, product: nil, **product_attrs)
+      shelf ||= begin
+        suffix = SecureRandom.hex(3).upcase
+        warehouse ||= Warehouse.create!(code: "WH-#{suffix}", name: "テスト倉庫#{suffix}")
+        location = Location.create!(warehouse: warehouse, code: "L-#{suffix}", name: "テストロケ#{suffix}")
+        Shelf.create!(location: location, code: "S-#{suffix}", name: "テスト棚")
+      end
+      product ||= Product.create!({
+        code: code, name: "商品#{code}", category: "テスト",
+        weight_grams: 100, packing_type: "small"
+      }.merge(product_attrs))
+      stock = Stock.create!(product: product, shelf: shelf,
+                            quantity: quantity, allocated_quantity: allocated_quantity)
+      { warehouse: shelf.location.warehouse, location: shelf.location,
+        shelf: shelf, product: product, stock: stock }
+    end
+
     # 注文（ヘッダー＋明細1行）を作るテスト用ヘルパー。
     # 明細が複数必要な場合は order.order_lines.build で追加してから使うこと。
     def create_order_with_line(order_number:, product:, quantity:, **attrs)

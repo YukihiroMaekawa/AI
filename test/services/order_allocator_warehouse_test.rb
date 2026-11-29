@@ -8,10 +8,12 @@ class OrderAllocatorWarehouseTest < ActiveSupport::TestCase
     @product = Product.create!(code: "WH-001", name: "倉庫テスト商品", category: "テスト",
                                weight_grams: 100, packing_type: "small")
     # メイン倉庫に3個、サブ倉庫に10個
-    @main_stock = Stock.create!(product: @product, shelf: shelves(:a001_001), quantity: 3)
-    sub_location = Location.create!(code: "S001", name: "サブ拠点", warehouse: warehouses(:sub))
-    sub_shelf = Shelf.create!(location: sub_location, code: "S-01", name: "サブ棚")
-    @sub_stock = Stock.create!(product: @product, shelf: sub_shelf, quantity: 10)
+    @main_stock = create_stocked_product(
+      code: @product.code, quantity: 3, shelf: shelves(:a001_001), product: @product
+    )[:stock]
+    @sub_stock = create_stocked_product(
+      code: @product.code, quantity: 10, warehouse: warehouses(:sub), product: @product
+    )[:stock]
   end
 
   def build_order(quantity)

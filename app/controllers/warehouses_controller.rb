@@ -22,7 +22,7 @@ class WarehousesController < ApplicationController
     if warehouse.save
       redirect_to warehouses_path
     else
-      redirect_to new_warehouse_path, inertia: { errors: warehouse.errors.to_hash(true) }
+      redirect_with_errors(new_warehouse_path, warehouse)
     end
   end
 
@@ -36,17 +36,16 @@ class WarehousesController < ApplicationController
     if warehouse.update(warehouse_params.except(:code))
       redirect_to warehouses_path
     else
-      redirect_to edit_warehouse_path(warehouse), inertia: { errors: warehouse.errors.to_hash(true) }
+      redirect_with_errors(edit_warehouse_path(warehouse), warehouse)
     end
   end
 
   def destroy
     warehouse = Warehouse.find(params[:id])
-    if warehouse.locations.exists?
-      redirect_to warehouses_path, inertia: { errors: { base: "ロケーションが存在する倉庫は削除できません" } }
-    else
-      warehouse.destroy!
+    if warehouse.destroy
       redirect_to warehouses_path
+    else
+      redirect_to warehouses_path, inertia: { errors: { base: "ロケーションが存在する倉庫は削除できません" } }
     end
   end
 

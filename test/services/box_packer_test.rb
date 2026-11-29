@@ -16,7 +16,8 @@ class BoxPackerTest < ActiveSupport::TestCase
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
     lines.each do |product, quantity|
-      Stock.create!(product: product, shelf: shelves(:a001_001), quantity: 100)
+      create_stocked_product(code: product.code, quantity: 100,
+                             shelf: shelves(:a001_001), product: product)
       order.order_lines.build(product: product, quantity: quantity)
     end
     order.save!

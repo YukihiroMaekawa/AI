@@ -25,7 +25,7 @@ class ProductsController < ApplicationController
     if product.save
       redirect_to products_path
     else
-      redirect_to new_product_path, inertia: { errors: product.errors.to_hash(true) }
+      redirect_with_errors(new_product_path, product)
     end
   end
 
@@ -42,18 +42,16 @@ class ProductsController < ApplicationController
     if product.update(product_params.except(:code))
       redirect_to products_path
     else
-      redirect_to edit_product_path(product), inertia: { errors: product.errors.to_hash(true) }
+      redirect_with_errors(edit_product_path(product), product)
     end
   end
 
   def destroy
     product = Product.find(params[:id])
-    if (defined?(Stock) && Stock.exists?(product_id: product.id)) ||
-       (defined?(OrderLine) && OrderLine.exists?(product_id: product.id))
-      redirect_to products_path, inertia: { errors: { base: "注文または在庫が存在する商品は削除できません" } }
-    else
-      product.destroy!
+    if product.destroy
       redirect_to products_path
+    else
+      redirect_to products_path, inertia: { errors: { base: "注文または在庫が存在する商品は削除できません" } }
     end
   end
 
