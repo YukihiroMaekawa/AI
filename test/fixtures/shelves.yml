@@ -1,0 +1,14 @@
+a001_001:
+  location: a001
+  code: "001"
+  name: 上段
+
+a001_002:
+  location: a001
+  code: "002"
+  name: 下段
+
+a002_001:
+  location: a002
+  code: "001"
+  name: ""

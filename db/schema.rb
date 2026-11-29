@@ -10,9 +10,17 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_090612) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_090742) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "locations", force: :cascade do |t|
+    t.string "code"
+    t.string "name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_locations_on_code", unique: true
+  end
 
   create_table "products", force: :cascade do |t|
     t.string "code"
@@ -24,4 +32,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_090612) do
     t.datetime "updated_at", null: false
     t.index ["code"], name: "index_products_on_code", unique: true
   end
+
+  create_table "shelves", force: :cascade do |t|
+    t.bigint "location_id", null: false
+    t.string "code"
+    t.string "name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["location_id", "code"], name: "index_shelves_on_location_id_and_code", unique: true
+    t.index ["location_id"], name: "index_shelves_on_location_id"
+  end
+
+  add_foreign_key "shelves", "locations"
 end
