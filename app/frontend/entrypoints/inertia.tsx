@@ -7,11 +7,26 @@ import AppLayout from '../components/AppLayout'
 
 const theme = createTheme({
   primaryColor: 'indigo',
+  primaryShade: { light: 6, dark: 5 },
   fontFamily: "'Inter', 'Noto Sans JP', ui-sans-serif, system-ui, sans-serif",
   headings: {
     fontFamily: "'Inter', 'Noto Sans JP', ui-sans-serif, system-ui, sans-serif",
+    fontWeight: '700',
   },
-  defaultRadius: 'md',
+  defaultRadius: 'lg',
+  cursorType: 'pointer',
+  shadows: {
+    xs: '0 1px 2px rgba(16, 24, 40, 0.05)',
+    sm: '0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04)',
+    md: '0 4px 8px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.04)',
+    lg: '0 12px 16px -4px rgba(16, 24, 40, 0.08), 0 4px 6px -2px rgba(16, 24, 40, 0.03)',
+    xl: '0 20px 24px -4px rgba(16, 24, 40, 0.08), 0 8px 8px -4px rgba(16, 24, 40, 0.03)',
+  },
+  components: {
+    Paper: { defaultProps: { shadow: 'xs' } },
+    Card: { defaultProps: { shadow: 'xs' } },
+    Button: { defaultProps: { radius: 'md' } },
+  },
 })
 
 void createInertiaApp({
@@ -19,7 +34,7 @@ void createInertiaApp({
 
   setup({ el, App, props }) {
     createRoot(el!).render(
-      <MantineProvider theme={theme}>
+      <MantineProvider theme={theme} defaultColorScheme="auto">
         <AppLayout>
           <App {...props} />
         </AppLayout>

@@ -3,8 +3,10 @@ import { Card, Group, SimpleGrid, Text, ThemeIcon, Title } from '@mantine/core'
 import {
   ArrowRight,
   Boxes,
+  CircleCheck,
   ClipboardList,
   Layers,
+  Link2,
   MapPin,
   Package,
   Truck,
@@ -30,11 +32,11 @@ export type HomeStats = {
 // プレゼンテーションコンポーネント: props だけで描画し、状態や通信は持たない
 export default function HomeView({ stats }: { stats: HomeStats }) {
   const cards = [
-    { label: '登録商品数', value: stats.products, suffix: '品目' },
-    { label: '在庫総数', value: stats.stock_quantity, suffix: '個' },
-    { label: '未出荷の注文', value: stats.pending_orders, suffix: '件' },
-    { label: '引当済みの注文', value: stats.allocated_orders, suffix: '件' },
-    { label: '出荷済みの注文', value: stats.shipped_orders, suffix: '件' },
+    { label: '登録商品数', value: stats.products, suffix: '品目', icon: Package, color: 'indigo' },
+    { label: '在庫総数', value: stats.stock_quantity, suffix: '個', icon: Boxes, color: 'cyan' },
+    { label: '未出荷の注文', value: stats.pending_orders, suffix: '件', icon: ClipboardList, color: 'yellow' },
+    { label: '引当済みの注文', value: stats.allocated_orders, suffix: '件', icon: Link2, color: 'blue' },
+    { label: '出荷済みの注文', value: stats.shipped_orders, suffix: '件', icon: CircleCheck, color: 'teal' },
   ]
   return (
     <div>
@@ -43,8 +45,10 @@ export default function HomeView({ stats }: { stats: HomeStats }) {
         mb="lg"
         padding="xl"
         style={{
-          background: 'linear-gradient(135deg, var(--mantine-color-indigo-6), var(--mantine-color-violet-6))',
+          background:
+            'radial-gradient(600px circle at 15% 20%, rgba(255,255,255,0.25), transparent 45%), linear-gradient(135deg, var(--mantine-color-indigo-6), var(--mantine-color-violet-6))',
           color: 'white',
+          border: 'none',
         }}
       >
         <Title order={1} c="white">
@@ -56,19 +60,27 @@ export default function HomeView({ stats }: { stats: HomeStats }) {
       </Card>
 
       <SimpleGrid cols={{ base: 2, lg: 5 }} mb="lg">
-        {cards.map((card) => (
-          <Card key={card.label} withBorder radius="md" padding="md">
-            <Text size="xs" c="dimmed" fw={500}>
-              {card.label}
-            </Text>
-            <Text size="xl" fw={700} mt={4}>
-              {card.value.toLocaleString()}
-              <Text span size="sm" c="dimmed" fw={500} ml={4}>
-                {card.suffix}
+        {cards.map((card) => {
+          const Icon = card.icon
+          return (
+            <Card key={card.label} withBorder radius="lg" padding="md">
+              <Group justify="space-between" align="flex-start">
+                <Text size="xs" c="dimmed" fw={600}>
+                  {card.label}
+                </Text>
+                <ThemeIcon size={28} radius="md" variant="light" color={card.color}>
+                  <Icon size={15} />
+                </ThemeIcon>
+              </Group>
+              <Text size="xl" fw={700} mt={2}>
+                {card.value.toLocaleString()}
+                <Text span size="sm" c="dimmed" fw={500} ml={4}>
+                  {card.suffix}
+                </Text>
               </Text>
-            </Text>
-          </Card>
-        ))}
+            </Card>
+          )
+        })}
       </SimpleGrid>
 
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
@@ -80,11 +92,11 @@ export default function HomeView({ stats }: { stats: HomeStats }) {
               component={Link}
               href={item.href}
               withBorder
-              radius="md"
+              radius="lg"
               padding="lg"
               className="transition hover:shadow-md"
             >
-              <ThemeIcon size={40} radius="md" variant="light" color="indigo" mb="sm">
+              <ThemeIcon size={40} radius="lg" variant="light" color="indigo" mb="sm">
                 <Icon size={20} />
               </ThemeIcon>
               <Group gap={4}>

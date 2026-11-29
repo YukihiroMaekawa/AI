@@ -14,5 +14,11 @@
 }
 
 body {
-  @apply bg-slate-100 text-slate-900 antialiased;
+  @apply antialiased;
+}
+
+/* 表の数値は等幅寄せで読みやすく */
+.mantine-Table-td,
+.mantine-Table-th {
+  font-variant-numeric: tabular-nums;
 }
