@@ -6,8 +6,11 @@
 class AllocationListController < ApplicationController
   def index
     warehouse = selected_warehouse
-    orders = Order.where(status: %w[pending allocated]).includes(order_lines: :product)
-             .order(:delivery_date, :id).map { |order| order_row(order, warehouse) }
+    records = Order.where(status: %w[pending allocated]).includes(order_lines: :product)
+              .order(:delivery_date, :id).to_a
+    # 未出荷分の引当可能数・充足可否は在庫をまとめて読む一覧用集計で出す
+    summaries = OrderAllocator.availability_summaries(records.select(&:pending?), warehouse: warehouse)
+    orders = records.map { |order| order_row(order, summaries[order.id]) }
     render inertia: "allocations/index", props: {
       orders: orders,
       result: session.delete(:allocation_result),
@@ -61,12 +64,10 @@ class AllocationListController < ApplicationController
     Warehouse.find_by(id: params[:warehouse_id]) || Warehouse.ordered.first
   end
 
-  def order_row(order, warehouse)
+  def order_row(order, summary)
     base = OrderSerializer.new(order).base
     if order.pending?
-      plans = OrderAllocator.new(order, warehouse: warehouse).plans
-      available = plans.sum { |plan| plan[:total_available] }
-      base.merge(total_available: available, sufficient: plans.all? { |plan| plan[:sufficient] },
+      base.merge(total_available: summary[:total_available], sufficient: summary[:sufficient],
                  slip_number: nil, lines: [])
     else
       base.merge(total_available: nil, sufficient: false, slip_number: order.slip_number,
