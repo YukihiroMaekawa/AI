@@ -10,10 +10,10 @@ class AllocationsController < InertiaController
               .joins(stock: { shelf: :location })
               .order("locations.code", "shelves.code")
               .map { |alloc| serialize_allocation(alloc) }
-      render inertia: { order: serialize_order, mode: "allocated", rows: rows }
+      render inertia: "orders/allocation", props: { order: serialize_order, mode: "allocated", rows: rows }
     else
       plan = allocator.plan
-      render inertia: {
+      render inertia: "orders/allocation", props: {
         order: serialize_order,
         mode: "preview",
         rows: plan.map { |row| serialize_plan_row(row) },
