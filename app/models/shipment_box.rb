@@ -36,10 +36,5 @@ class ShipmentBox < ApplicationRecord
     status == "shipped"
   end
 
-  # この箱の全引当が検品済みか（出庫の前提条件）
-  def all_inspected?
-    allocations.all? { |alloc| alloc.inspected_at.present? }
-  end
-
   scope :ordered, -> { order(:sequence) }
 end

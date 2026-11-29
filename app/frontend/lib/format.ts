@@ -11,13 +11,6 @@ export function formatNumber(value: number | null | undefined): string {
   return value.toLocaleString('ja-JP')
 }
 
-// 日付（YYYY-MM-DDなど）を日本語表記にする（例: 2026-12-20 → 2026/12/20）
-export function formatDate(value: string | null | undefined): string {
-  if (!value) return '-'
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('ja-JP')
-}
-
 // 日時を日本語表記にする（例: 2026/12/20 15:04:05）。バッチ画面などで使う
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '-'
