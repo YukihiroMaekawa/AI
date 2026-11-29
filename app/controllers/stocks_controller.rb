@@ -2,12 +2,17 @@
 
 class StocksController < ApplicationController
   def index
-    stocks = Stock.search(code: params[:code], name: params[:name], location_id: params[:location_id]).to_a
-    summaries = ProductStock.where(product_id: stocks.map(&:product_id).uniq).index_by(&:product_id)
+    stocks = Stock.search(code: params[:code], name: params[:name],
+                          location_id: params[:location_id],
+                          warehouse_id: params[:warehouse_id]).to_a
+    summaries = ProductStock.where(product_id: stocks.map(&:product_id).uniq)
+                  .index_by { |ps| [ ps.product_id, ps.warehouse_id ] }
 
-    groups = stocks.group_by(&:product).map do |product, product_stocks|
-      summary = summaries[product.id]
+    # 倉庫 > 商品 の2階層でグループ化する（在庫管理の上位キーは倉庫）
+    groups = stocks.group_by { |stock| [ stock.warehouse, stock.product ] }.map do |(warehouse, product), product_stocks|
+      summary = summaries[[ product.id, warehouse.id ]]
       {
+        warehouse: { id: warehouse.id, code: warehouse.code, name: warehouse.name },
         product: { id: product.id, code: product.code, name: product.name },
         total_quantity: summary&.quantity || 0,
         total_allocated: summary&.allocated_quantity || 0,
@@ -19,7 +24,9 @@ class StocksController < ApplicationController
     render inertia: {
       groups: groups,
       locations: Location.labeled_options,
-      filters: { code: params[:code] || "", name: params[:name] || "", location_id: params[:location_id] || "" }
+      warehouses: Warehouse.labeled_options,
+      filters: { code: params[:code] || "", name: params[:name] || "",
+                 location_id: params[:location_id] || "", warehouse_id: params[:warehouse_id] || "" }
     }
   end
 

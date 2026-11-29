@@ -9,7 +9,7 @@ class InspectionVerifierTest < ActiveSupport::TestCase
       recipient_name: "検品太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     order.reload
   end
 
@@ -36,7 +36,7 @@ class InspectionVerifierTest < ActiveSupport::TestCase
       recipient_name: "他人", recipient_address: "大阪府",
       delivery_date: Date.new(2026, 12, 21), status: "pending"
     )
-    OrderAllocator.new(other).allocate!
+    OrderAllocator.new(other, warehouse: warehouses(:main)).allocate!
     result = InspectionVerifier.new(order).verify(other.allocations.first.qr_payload)
     assert_equal "ng", result[:result]
     assert_match "別の注文", result[:message]

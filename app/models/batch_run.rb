@@ -1,0 +1,63 @@
+# frozen_string_literal: true
+
+# バッチ処理の履歴・ステータス管理。
+# 一括引当・CSV取り込みなどの一括処理は必ずこのレコードを作ってから
+# ワーカー（GoodJob）で実行し、進捗と結果をここに残す。
+class BatchRun < ApplicationRecord
+  KINDS = {
+    "bulk_allocation" => "一括引当",
+    "csv_import" => "注文CSV取り込み"
+  }.freeze
+
+  STATUSES = {
+    "queued" => "待機中",
+    "processing" => "処理中",
+    "completed" => "完了",
+    "failed" => "失敗"
+  }.freeze
+
+  validates :kind, presence: true, inclusion: { in: KINDS.keys }
+  validates :status, presence: true, inclusion: { in: STATUSES.keys }
+
+  scope :recent, -> { order(created_at: :desc) }
+
+  def kind_label
+    KINDS[kind]
+  end
+
+  def status_label
+    STATUSES[status]
+  end
+
+  def running?
+    %w[queued processing].include?(status)
+  end
+
+  def duration_seconds
+    return nil unless started_at && finished_at
+    (finished_at - started_at).round(1)
+  end
+
+  def start!
+    update!(status: "processing", started_at: Time.current)
+  end
+
+  # details: [{ "label" => ..., "ok" => true/false, "reason" => ... }, ...]
+  def finish!(success_count:, failure_count:, details:)
+    update!(
+      status: "completed",
+      success_count: success_count,
+      failure_count: failure_count,
+      details: details,
+      finished_at: Time.current
+    )
+  end
+
+  def fail!(error)
+    update!(
+      status: "failed",
+      error_message: "#{error.class}: #{error.message}",
+      finished_at: Time.current
+    )
+  end
+end

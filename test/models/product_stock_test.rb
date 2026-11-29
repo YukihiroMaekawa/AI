@@ -36,7 +36,7 @@ class ProductStockTest < ActiveSupport::TestCase
     product, stock = build_stock(quantity: 10)
     order = build_order(product, 2)
 
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     assert_equal 2, stock.reload.allocated_quantity
     assert_equal 8, stock.available_quantity
     summary = ProductStock.find_by!(product: product)
@@ -52,7 +52,7 @@ class ProductStockTest < ActiveSupport::TestCase
   test "shipping turns stock 10 / allocated 2 into stock 8 / allocated 0 on both levels" do
     product, stock = build_stock(quantity: 10)
     order = build_order(product, 2)
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     order.allocations.update_all(inspected_at: Time.current)
 
     OrderShipper.new(order.reload).ship!

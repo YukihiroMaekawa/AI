@@ -70,3 +70,5 @@ gem "vite_rails", ">= 3.11"
 
 gem "prawn", ">= 2.4"
 gem "rqrcode", ">= 3.2"
+
+gem "good_job", ">= 4.24"

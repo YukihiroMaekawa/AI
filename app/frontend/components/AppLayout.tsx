@@ -16,6 +16,7 @@ import {
 import {
   Boxes,
   ClipboardList,
+  History,
   Home,
   Layers,
   Link2,
@@ -36,6 +37,7 @@ const NAV_GROUPS = [
   {
     label: 'マスター',
     items: [
+      { href: '/warehouses', label: '倉庫マスター', title: '倉庫マスター', icon: Warehouse },
       { href: '/products', label: '商品マスター', title: '商品マスター', icon: Package },
       { href: '/locations', label: 'ロケーション', title: 'ロケーションマスター', icon: MapPin },
       { href: '/shelves', label: '棚', title: '棚マスター', icon: Layers },
@@ -48,6 +50,7 @@ const NAV_GROUPS = [
       { href: '/orders', label: '注文', title: '注文管理', icon: ClipboardList },
       { href: '/allocations', label: '在庫引当', title: '在庫引当', icon: Link2 },
       { href: '/shipments', label: '出庫登録', title: '出庫登録', icon: Truck },
+      { href: '/batch_runs', label: 'バッチ管理', title: 'バッチ管理', icon: History },
     ],
   },
 ]

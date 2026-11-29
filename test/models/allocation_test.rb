@@ -9,7 +9,7 @@ class AllocationTest < ActiveSupport::TestCase
       recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     order.reload
   end
 

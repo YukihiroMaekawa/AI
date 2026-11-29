@@ -92,13 +92,14 @@ class OrdersController < ApplicationController
       return
     end
 
-    result = OrderCsvImporter.new.import(file.read)
-    session[:import_result] = {
-      imported: result.imported,
-      skipped: result.skipped,
-      errors: result.errors.map { |e| { line: e[:line], reason: e[:reason] } }
-    }
-    redirect_to import_orders_path
+    content = file.read
+    batch = BatchRun.create!(
+      kind: "csv_import",
+      total_count: [ content.lines.count - 1, 0 ].max,
+      payload: content
+    )
+    CsvImportJob.perform_later(batch.id)
+    redirect_to batch_run_path(batch), notice: "CSV取り込みをバッチで開始しました"
   end
 
   def template

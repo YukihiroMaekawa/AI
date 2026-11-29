@@ -12,10 +12,10 @@ class LocationsShelvesIntegrationTest < ActionDispatch::IntegrationTest
 
   test "create location and duplicate code is rejected" do
     assert_difference "Location.count", 1 do
-      post locations_path, params: { location: { code: "B001", name: "第3倉庫" } }
+      post locations_path, params: { location: { code: "B001", name: "第3倉庫", warehouse_id: warehouses(:main).id } }
     end
     assert_no_difference "Location.count" do
-      post locations_path, params: { location: { code: "B001", name: "重複" } }
+      post locations_path, params: { location: { code: "B001", name: "重複", warehouse_id: warehouses(:main).id } }
     end
   end
 
@@ -23,7 +23,7 @@ class LocationsShelvesIntegrationTest < ActionDispatch::IntegrationTest
     assert_no_difference "Location.count" do
       delete location_path(locations(:a001))
     end
-    empty = Location.create!(code: "Z999", name: "空の倉庫")
+    empty = Location.create!(code: "Z999", name: "空の倉庫", warehouse: warehouses(:main))
     assert_difference "Location.count", -1 do
       delete location_path(empty)
     end

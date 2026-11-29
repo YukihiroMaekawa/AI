@@ -6,10 +6,12 @@ import StocksIndexView, { StockFilters, StockGroup, StockRow } from './indexView
 export default function StocksIndex({
   groups,
   locations,
+  warehouses,
   filters,
 }: {
   groups: StockGroup[]
   locations: { id: number; label: string }[]
+  warehouses: { id: number; label: string }[]
   filters: StockFilters
 }) {
   const [form, setForm] = useState<StockFilters>(filters)
@@ -30,6 +32,7 @@ export default function StocksIndex({
       <StocksIndexView
         groups={groups}
         locations={locations}
+        warehouses={warehouses}
         form={form}
         onFormChange={setForm}
         onSearch={search}

@@ -29,7 +29,7 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
       recipient_name: "引当花子", recipient_address: "大阪府",
       delivery_date: Date.new(2026, 12, 23), status: "pending"
     )
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     get allocations_path
     assert_match '"order_number":"ORD-LIST-901"', response.body
     assert_match(/"slip_number":"DSP-/, response.body)
@@ -53,7 +53,7 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
       recipient_name: "取消太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 25), status: "pending"
     )
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     assert_equal "allocated", order.reload.status
 
     post release_allocation_path(order)
@@ -64,18 +64,21 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
     assert_match "ORD-LIST-903 の引当を取り消しました", response.body
   end
 
-  test "bulk allocate allocates selected orders and reports insufficient ones" do
+  test "bulk allocate enqueues a batch run and redirects to its page" do
     big = create_order_with_line(
       order_number: "ORD-LIST-902", product: products(:one), quantity: 999,
       recipient_name: "大量太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 24), status: "pending"
     )
-    post bulk_allocate_allocations_path, params: { order_ids: [ orders(:ord_001).id, big.id ] }
-    assert_redirected_to allocations_path
-    assert_equal "allocated", orders(:ord_001).reload.status
-    assert_equal "pending", big.reload.status
-    follow_redirect!
-    assert_match '"allocated":["ORD-2026-001"]', response.body
-    assert_match '"order_number":"ORD-LIST-902"', response.body
+    batch = nil
+    assert_difference "BatchRun.count", 1 do
+      post bulk_allocate_allocations_path, params: { order_ids: [ orders(:ord_001).id, big.id ] }
+      batch = BatchRun.last
+    end
+    assert_redirected_to batch_run_path(batch)
+    assert_equal "bulk_allocation", batch.kind
+    assert_equal 2, batch.total_count
+    # ワーカー未実行の間はまだ引当されない
+    assert_equal "pending", orders(:ord_001).reload.status
   end
 end

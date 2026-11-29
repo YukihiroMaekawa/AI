@@ -6,9 +6,13 @@ import AllocationListView, { AllocationOrderRow, AllocationResult } from './inde
 export default function AllocationList({
   orders,
   result,
+  warehouses,
+  warehouse_id,
 }: {
   orders: AllocationOrderRow[]
   result: AllocationResult | null
+  warehouses: { id: number; label: string }[]
+  warehouse_id: number | null
 }) {
   const [selectedIds, setSelectedIds] = useState<number[]>([])
 
@@ -20,7 +24,13 @@ export default function AllocationList({
     setSelectedIds((prev) => (prev.length === selectable.length ? [] : selectable))
   }
 
-  const allocateOne = (id: number) => router.post(`/allocations/${id}/allocate`)
+  const changeWarehouse = (id: string) => {
+    setSelectedIds([])
+    router.get('/allocations', { warehouse_id: id }, { preserveState: false })
+  }
+
+  const allocateOne = (id: number) =>
+    router.post(`/allocations/${id}/allocate`, { warehouse_id })
 
   const release = (order: AllocationOrderRow) => {
     if (window.confirm(`${order.order_number} の引当を取り消しますか？在庫は元の状態に戻ります。`)) {
@@ -28,7 +38,8 @@ export default function AllocationList({
     }
   }
 
-  const bulkAllocate = () => router.post('/allocations/bulk', { order_ids: selectedIds })
+  const bulkAllocate = () =>
+    router.post('/allocations/bulk', { order_ids: selectedIds, warehouse_id })
 
   return (
     <>
@@ -36,12 +47,15 @@ export default function AllocationList({
       <AllocationListView
         orders={orders}
         result={result}
+        warehouses={warehouses}
+        warehouseId={warehouse_id}
         selectedIds={selectedIds}
         onToggle={toggle}
         onToggleAll={toggleAll}
         onAllocateOne={allocateOne}
         onBulkAllocate={bulkAllocate}
         onRelease={release}
+        onWarehouseChange={changeWarehouse}
       />
     </>
   )

@@ -1,0 +1,60 @@
+import { Link } from '@inertiajs/react'
+import { Button, Group, Paper, Table, Text, Title } from '@mantine/core'
+import { Plus } from 'lucide-react'
+
+export type Warehouse = { id: number; code: string; name: string; locations_count: number }
+
+// プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
+export default function WarehousesIndexView({
+  warehouses,
+  onDelete,
+}: {
+  warehouses: Warehouse[]
+  onDelete: (warehouse: Warehouse) => void
+}) {
+  return (
+    <div>
+      <Group justify="space-between" mb="lg">
+        <Title order={2}>倉庫マスター</Title>
+        <Button component={Link} href="/warehouses/new" leftSection={<Plus size={16} />}>
+          新規登録
+        </Button>
+      </Group>
+      {warehouses.length === 0 ? (
+        <Text c="dimmed">倉庫が登録されていません</Text>
+      ) : (
+        <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+          <Table striped highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>コード</Table.Th>
+                <Table.Th>名称</Table.Th>
+                <Table.Th>ロケーション数</Table.Th>
+                <Table.Th>操作</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {warehouses.map((warehouse) => (
+                <Table.Tr key={warehouse.id}>
+                  <Table.Td>{warehouse.code}</Table.Td>
+                  <Table.Td>{warehouse.name}</Table.Td>
+                  <Table.Td>{warehouse.locations_count}</Table.Td>
+                  <Table.Td>
+                    <Group gap="xs">
+                      <Button component={Link} href={`/warehouses/${warehouse.id}/edit`} size="xs" variant="subtle">
+                        編集
+                      </Button>
+                      <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(warehouse)}>
+                        削除
+                      </Button>
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Paper>
+      )}
+    </div>
+  )
+}

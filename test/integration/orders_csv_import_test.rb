@@ -7,27 +7,34 @@ class OrdersCsvImportIntegrationTest < ActionDispatch::IntegrationTest
     Rack::Test::UploadedFile.new(Rails.root.join(path), "text/csv")
   end
 
+  # アップロード→バッチ作成→ワーカー実行までを通す
+  def import_via_batch(path)
+    post import_orders_path, params: { file: upload(path) }
+    batch = BatchRun.last
+    CsvImportJob.perform_now(batch.id)
+    batch.reload
+  end
+
   test "import page renders the orders/import component" do
     get import_orders_path
     assert_response :success
     assert_match '"component":"orders/import"', response.body
   end
 
-  test "import creates valid rows and reports skipped rows with reasons" do
+  test "import creates valid rows and reports skipped rows with reasons on the batch" do
+    batch = nil
     assert_difference "Order.count", 2 do
-      post import_orders_path, params: { file: upload("test/fixtures/files/orders.csv") }
+      batch = import_via_batch("test/fixtures/files/orders.csv")
     end
-    assert_redirected_to import_orders_path
-
-    follow_redirect!
-    assert_match '"imported":2', response.body
-    assert_match '"skipped":3', response.body
-    assert_match "商品コードが存在しません", response.body
+    assert_equal "completed", batch.status
+    assert_equal 2, batch.success_count
+    assert_equal 3, batch.failure_count
+    assert batch.details.any? { |d| d["reason"].to_s.include?("商品コードが存在しません") }
   end
 
   test "rows sharing an order number become one order with merged lines" do
     assert_difference "Order.count", 1 do
-      post import_orders_path, params: { file: upload("test/fixtures/files/orders_multi.csv") }
+      import_via_batch("test/fixtures/files/orders_multi.csv")
     end
     order = Order.find_by!(order_number: "ORD-CSV-100")
     assert_equal 2, order.order_lines.count
@@ -36,23 +43,23 @@ class OrdersCsvImportIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "imported orders have expected values and default status" do
-    post import_orders_path, params: { file: upload("test/fixtures/files/orders.csv") }
+    import_via_batch("test/fixtures/files/orders.csv")
     order = Order.find_by(order_number: "ORD-CSV-002")
     assert_equal products(:two), order.order_lines.first.product
     assert_equal "pending", order.status
     assert_equal Date.new(2026, 12, 16), order.delivery_date
   end
 
-  test "missing headers are reported and nothing is imported" do
+  test "missing headers are reported on the batch and nothing is imported" do
+    batch = nil
     assert_no_difference "Order.count" do
-      post import_orders_path, params: { file: upload("test/fixtures/files/orders_bad_header.csv") }
+      batch = import_via_batch("test/fixtures/files/orders_bad_header.csv")
     end
-    follow_redirect!
-    assert_match "ヘッダーが不足しています", response.body
+    assert batch.details.any? { |d| d["reason"].to_s.include?("ヘッダーが不足しています") }
   end
 
-  test "no file selected does not import" do
-    assert_no_difference "Order.count" do
+  test "no file selected does not create a batch" do
+    assert_no_difference [ "Order.count", "BatchRun.count" ] do
       post import_orders_path, params: {}
     end
   end
