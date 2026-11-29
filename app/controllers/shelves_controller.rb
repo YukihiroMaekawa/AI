@@ -10,6 +10,27 @@ class ShelvesController < ApplicationController
     }
   end
 
+  # 棚QRラベルの表示・印刷用ページ（検品で棚に貼るQRを確認する）
+  def qr_labels
+    shelves = Shelf.ordered.includes(location: :warehouse)
+    render inertia: {
+      shelves: shelves.map { |shelf|
+        {
+          id: shelf.id,
+          warehouse_label: "#{shelf.location.warehouse.code} #{shelf.location.warehouse.name}",
+          location_label: shelf.location.label,
+          code: shelf.code,
+          name: shelf.name || "",
+          qr_payload: shelf.qr_payload,
+          qr_svg: RQRCode::QRCode.new(shelf.qr_payload).as_svg(
+            color: "000", shape_rendering: "crispEdges", module_size: 4,
+            standalone: true, use_path: true
+          )
+        }
+      }
+    }
+  end
+
   def new
     render inertia: {
       shelf: { location_id: "", code: "", name: "" },

@@ -82,10 +82,14 @@ BoxPacker.new(inspection_order.reload).pack!
 
 def box_payloads(order)
   order.shipment_boxes.ordered.map do |box|
+    pairs = box.items.map { |item|
+      [ item.allocation.qr_payload, item.allocation.stock.shelf.qr_payload ]
+    }.uniq(&:first)
     {
       slip_number: box.slip_number,
       delivery_type: box.delivery_type,
-      payloads: box.items.map { |item| item.allocation.qr_payload }.uniq
+      payloads: pairs.map(&:first),
+      shelf_payloads: pairs.map(&:last)
     }
   end
 end

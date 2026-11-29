@@ -8,6 +8,7 @@ Rails.application.routes.draw do
   resources :warehouses, only: %i[index new create edit update destroy]
   resources :products, only: %i[index new create edit update destroy]
   resources :locations, only: %i[index new create edit update destroy]
+  get "shelves/qr_labels", to: "shelves#qr_labels", as: :shelf_qr_labels
   resources :shelves, only: %i[index new create edit update destroy]
   resources :stocks, only: %i[index new create edit update destroy]
   resources :shipments, only: %i[index]

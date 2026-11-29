@@ -9,9 +9,9 @@ class InspectionsController < ApplicationController
     render inertia: "orders/inspection", props: { inspection: inspection_data }
   end
 
-  # QRコード（または手入力コード）を照合する。JSONで結果を返す。
+  # 伝票QRと棚QR（または手入力コード）を照合する。JSONで結果を返す。
   def check
-    result = InspectionVerifier.new(@box).verify(params[:code])
+    result = InspectionVerifier.new(@box).verify(params[:slip_code], params[:shelf_code])
     render json: result.merge(inspection: inspection_data)
   end
 
