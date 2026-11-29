@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class StocksController < InertiaController
+class StocksController < ApplicationController
   def index
     stocks = Stock.search(code: params[:code], name: params[:name], location_id: params[:location_id])
 

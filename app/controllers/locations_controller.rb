@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class LocationsController < InertiaController
+class LocationsController < ApplicationController
   def index
     locations = Location.ordered.with_shelves_count
     render inertia: {

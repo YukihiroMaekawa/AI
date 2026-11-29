@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class AllocationsController < InertiaController
+class AllocationsController < ApplicationController
   before_action :set_order
 
   def show

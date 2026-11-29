@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class HomeController < InertiaController
+class HomeController < ApplicationController
   def index
     dashboard = DashboardStats.new
     render inertia: "home/index", props: {
