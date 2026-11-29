@@ -1,19 +1,13 @@
 import { useState } from 'react'
 import { Head, router } from '@inertiajs/react'
-import AllocationListView, {
-  AllocatedOrderRow,
-  AllocationResult,
-  PendingOrderRow,
-} from './indexView'
+import AllocationListView, { AllocationOrderRow, AllocationResult } from './indexView'
 
 // コンテナコンポーネント: 選択状態と引当の実行を担当し、描画は View に委ねる
 export default function AllocationList({
-  pending_orders,
-  allocated_orders,
+  orders,
   result,
 }: {
-  pending_orders: PendingOrderRow[]
-  allocated_orders: AllocatedOrderRow[]
+  orders: AllocationOrderRow[]
   result: AllocationResult | null
 }) {
   const [selectedIds, setSelectedIds] = useState<number[]>([])
@@ -22,7 +16,7 @@ export default function AllocationList({
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
 
   const toggleAll = () => {
-    const selectable = pending_orders.filter((o) => o.sufficient).map((o) => o.id)
+    const selectable = orders.filter((o) => o.status === 'pending' && o.sufficient).map((o) => o.id)
     setSelectedIds((prev) => (prev.length === selectable.length ? [] : selectable))
   }
 
@@ -34,8 +28,7 @@ export default function AllocationList({
     <>
       <Head title="在庫引当" />
       <AllocationListView
-        pendingOrders={pending_orders}
-        allocatedOrders={allocated_orders}
+        orders={orders}
         result={result}
         selectedIds={selectedIds}
         onToggle={toggle}

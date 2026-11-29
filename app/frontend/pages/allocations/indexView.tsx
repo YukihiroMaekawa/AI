@@ -1,17 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Table, Text, Title } from '@mantine/core'
 import { ArrowRight, CheckCheck, CircleCheck, TriangleAlert } from 'lucide-react'
-
-export type PendingOrderRow = {
-  id: number
-  order_number: string
-  product_label: string
-  quantity: number
-  recipient_name: string
-  delivery_date: string | null
-  total_available: number
-  sufficient: boolean
-}
+import { StatusBadge } from '../../components/ui'
 
 export type AllocationLine = {
   location_label: string
@@ -19,13 +9,17 @@ export type AllocationLine = {
   quantity: number
 }
 
-export type AllocatedOrderRow = {
+export type AllocationOrderRow = {
   id: number
   order_number: string
   product_label: string
   quantity: number
   recipient_name: string
   delivery_date: string | null
+  status: string
+  status_label: string
+  total_available: number | null
+  sufficient: boolean
   slip_number: string | null
   lines: AllocationLine[]
 }
@@ -58,10 +52,31 @@ function ResultAlert({ result }: { result: AllocationResult }) {
   )
 }
 
+function AllocationInfo({ order }: { order: AllocationOrderRow }) {
+  if (order.status === 'allocated') {
+    return (
+      <Stack gap={2}>
+        {order.lines.map((line, i) => (
+          <Text size="sm" key={i}>
+            {line.location_label} / {line.shelf_label} ×{line.quantity}
+          </Text>
+        ))}
+      </Stack>
+    )
+  }
+  return (
+    <Group gap="xs">
+      <Text size="sm">引当可能 {order.total_available}</Text>
+      <Badge color={order.sufficient ? 'teal' : 'red'} variant="light">
+        {order.sufficient ? '足りる' : '不足'}
+      </Badge>
+    </Group>
+  )
+}
+
 // プレゼンテーションコンポーネント: props とコールバックだけで描画する
 export default function AllocationListView({
-  pendingOrders,
-  allocatedOrders,
+  orders,
   result,
   selectedIds,
   onToggle,
@@ -69,8 +84,7 @@ export default function AllocationListView({
   onAllocateOne,
   onBulkAllocate,
 }: {
-  pendingOrders: PendingOrderRow[]
-  allocatedOrders: AllocatedOrderRow[]
+  orders: AllocationOrderRow[]
   result: AllocationResult | null
   selectedIds: number[]
   onToggle: (id: number) => void
@@ -78,7 +92,7 @@ export default function AllocationListView({
   onAllocateOne: (id: number) => void
   onBulkAllocate: () => void
 }) {
-  const selectableCount = pendingOrders.filter((o) => o.sufficient).length
+  const selectableCount = orders.filter((o) => o.status === 'pending' && o.sufficient).length
 
   return (
     <div>
@@ -91,67 +105,69 @@ export default function AllocationListView({
 
       {result && <ResultAlert result={result} />}
 
-      <Stack gap="lg">
-        <Card withBorder radius="lg" padding="lg">
-          <Group justify="space-between" mb="sm">
-            <Text fw={600}>引当待ちの注文（{pendingOrders.length}件）</Text>
-            <Button
-              size="xs"
-              leftSection={<CheckCheck size={15} />}
-              disabled={selectedIds.length === 0}
-              onClick={onBulkAllocate}
-            >
-              選択した{selectedIds.length}件を一括引当
-            </Button>
-          </Group>
-          {pendingOrders.length === 0 ? (
-            <Text c="dimmed" size="sm">
-              対象の注文はありません
-            </Text>
-          ) : (
-            <Table highlightOnHover>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th w={36}>
-                    <Checkbox
-                      aria-label="引当可能な注文をすべて選択"
-                      checked={selectableCount > 0 && selectedIds.length === selectableCount}
-                      onChange={onToggleAll}
-                    />
-                  </Table.Th>
-                  <Table.Th>注文番号</Table.Th>
-                  <Table.Th>商品</Table.Th>
-                  <Table.Th>個数</Table.Th>
-                  <Table.Th>出荷先</Table.Th>
-                  <Table.Th>配送予定日</Table.Th>
-                  <Table.Th>引当可能数</Table.Th>
-                  <Table.Th>在庫</Table.Th>
-                  <Table.Th />
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {pendingOrders.map((order) => (
-                  <Table.Tr key={order.id}>
-                    <Table.Td>
+      <Card withBorder radius="lg" padding="lg">
+        <Group justify="space-between" mb="sm">
+          <Text fw={600}>引当対象の注文（{orders.length}件）</Text>
+          <Button
+            size="xs"
+            leftSection={<CheckCheck size={15} />}
+            disabled={selectedIds.length === 0}
+            onClick={onBulkAllocate}
+          >
+            選択した{selectedIds.length}件を一括引当
+          </Button>
+        </Group>
+        {orders.length === 0 ? (
+          <Text c="dimmed" size="sm">
+            対象の注文はありません
+          </Text>
+        ) : (
+          <Table highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th w={36}>
+                  <Checkbox
+                    aria-label="引当可能な注文をすべて選択"
+                    checked={selectableCount > 0 && selectedIds.length === selectableCount}
+                    onChange={onToggleAll}
+                  />
+                </Table.Th>
+                <Table.Th>注文番号</Table.Th>
+                <Table.Th>商品</Table.Th>
+                <Table.Th>個数</Table.Th>
+                <Table.Th>出荷先</Table.Th>
+                <Table.Th>配送予定日</Table.Th>
+                <Table.Th>ステータス</Table.Th>
+                <Table.Th>引当情報</Table.Th>
+                <Table.Th />
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {orders.map((order) => (
+                <Table.Tr key={order.id}>
+                  <Table.Td>
+                    {order.status === 'pending' && (
                       <Checkbox
                         aria-label={`${order.order_number} を選択`}
                         checked={selectedIds.includes(order.id)}
                         disabled={!order.sufficient}
                         onChange={() => onToggle(order.id)}
                       />
-                    </Table.Td>
-                    <Table.Td>{order.order_number}</Table.Td>
-                    <Table.Td>{order.product_label}</Table.Td>
-                    <Table.Td>{order.quantity}</Table.Td>
-                    <Table.Td>{order.recipient_name}</Table.Td>
-                    <Table.Td>{order.delivery_date}</Table.Td>
-                    <Table.Td>{order.total_available}</Table.Td>
-                    <Table.Td>
-                      <Badge color={order.sufficient ? 'teal' : 'red'} variant="light">
-                        {order.sufficient ? '足りる' : '不足'}
-                      </Badge>
-                    </Table.Td>
-                    <Table.Td>
+                    )}
+                  </Table.Td>
+                  <Table.Td>{order.order_number}</Table.Td>
+                  <Table.Td>{order.product_label}</Table.Td>
+                  <Table.Td>{order.quantity}</Table.Td>
+                  <Table.Td>{order.recipient_name}</Table.Td>
+                  <Table.Td>{order.delivery_date}</Table.Td>
+                  <Table.Td>
+                    <StatusBadge status={order.status} label={order.status_label} />
+                  </Table.Td>
+                  <Table.Td>
+                    <AllocationInfo order={order} />
+                  </Table.Td>
+                  <Table.Td>
+                    {order.status === 'pending' ? (
                       <Group gap="xs" wrap="nowrap">
                         <Button
                           size="xs"
@@ -170,55 +186,7 @@ export default function AllocationListView({
                           プレビュー
                         </Button>
                       </Group>
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          )}
-        </Card>
-
-        <Card withBorder radius="lg" padding="lg">
-          <Text fw={600} mb="sm">
-            引当済みの注文（{allocatedOrders.length}件）
-          </Text>
-          {allocatedOrders.length === 0 ? (
-            <Text c="dimmed" size="sm">
-              対象の注文はありません
-            </Text>
-          ) : (
-            <Table highlightOnHover>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>注文番号</Table.Th>
-                  <Table.Th>伝票番号</Table.Th>
-                  <Table.Th>商品</Table.Th>
-                  <Table.Th>個数</Table.Th>
-                  <Table.Th>出荷先</Table.Th>
-                  <Table.Th>配送予定日</Table.Th>
-                  <Table.Th>引き当てたロケーション・棚</Table.Th>
-                  <Table.Th />
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {allocatedOrders.map((order) => (
-                  <Table.Tr key={order.id}>
-                    <Table.Td>{order.order_number}</Table.Td>
-                    <Table.Td>{order.slip_number}</Table.Td>
-                    <Table.Td>{order.product_label}</Table.Td>
-                    <Table.Td>{order.quantity}</Table.Td>
-                    <Table.Td>{order.recipient_name}</Table.Td>
-                    <Table.Td>{order.delivery_date}</Table.Td>
-                    <Table.Td>
-                      <Stack gap={2}>
-                        {order.lines.map((line, i) => (
-                          <Text size="sm" key={i}>
-                            {line.location_label} / {line.shelf_label} ×{line.quantity}
-                          </Text>
-                        ))}
-                      </Stack>
-                    </Table.Td>
-                    <Table.Td>
+                    ) : (
                       <Button
                         component={Link}
                         href={`/orders/${order.id}/allocation`}
@@ -228,14 +196,14 @@ export default function AllocationListView({
                       >
                         内訳を見る
                       </Button>
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          )}
-        </Card>
-      </Stack>
+                    )}
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        )}
+      </Card>
     </div>
   )
 }

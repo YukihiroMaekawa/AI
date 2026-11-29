@@ -1,16 +1,14 @@
 # frozen_string_literal: true
 
-# 在庫引当メニューのトップ。未出荷の注文はこの画面から個別・一括で引当でき、
-# 引当済みの注文は引き当てたロケーション・棚の一覧と内訳確認ができる。
+# 在庫引当メニューのトップ。未出荷と引当済みの注文を1つの一覧にまとめ、
+# 未出荷はこの画面から個別・一括で引当でき、引当済みは引き当てた
+# ロケーション・棚を一覧に出す。
 class AllocationListController < ApplicationController
   def index
-    pending = Order.in_status("pending").includes(:product)
-              .order(:delivery_date, :id).map { |order| pending_row(order) }
-    allocated = Order.in_status("allocated").includes(:product)
-                .order(:delivery_date, :id).map { |order| allocated_row(order) }
+    orders = Order.where(status: %w[pending allocated]).includes(:product)
+             .order(:delivery_date, :id).map { |order| order_row(order) }
     render inertia: "allocations/index", props: {
-      pending_orders: pending,
-      allocated_orders: allocated,
+      orders: orders,
       result: session.delete(:allocation_result)
     }
   end
@@ -49,36 +47,34 @@ class AllocationListController < ApplicationController
     session[:allocation_result] = { allocated: allocated, failed: failed }
   end
 
-  def pending_row(order)
-    available = OrderAllocator.new(order).plan.sum { |row| [ row[:available_quantity], 0 ].max }
-    {
+  def order_row(order)
+    base = {
       id: order.id,
       order_number: order.order_number,
       product_label: order.product.label,
       quantity: order.quantity,
       recipient_name: order.recipient_name,
       delivery_date: order.delivery_date&.iso8601,
-      total_available: available,
-      sufficient: available >= order.quantity
+      status: order.status,
+      status_label: order.status_label
     }
+    if order.status == "pending"
+      available = OrderAllocator.new(order).plan.sum { |row| [ row[:available_quantity], 0 ].max }
+      base.merge(total_available: available, sufficient: available >= order.quantity,
+                 slip_number: nil, lines: [])
+    else
+      base.merge(total_available: nil, sufficient: false, slip_number: order.slip_number,
+                 lines: allocation_lines(order))
+    end
   end
 
-  def allocated_row(order)
-    {
-      id: order.id,
-      order_number: order.order_number,
-      product_label: order.product.label,
-      quantity: order.quantity,
-      recipient_name: order.recipient_name,
-      delivery_date: order.delivery_date&.iso8601,
-      slip_number: order.slip_number,
-      lines: order.allocations.ordered.map { |alloc|
-        serializer = AllocationSerializer.new(alloc)
-        {
-          location_label: serializer.location_label,
-          shelf_label: serializer.shelf_label,
-          quantity: alloc.quantity
-        }
+  def allocation_lines(order)
+    order.allocations.ordered.map { |alloc|
+      serializer = AllocationSerializer.new(alloc)
+      {
+        location_label: serializer.location_label,
+        shelf_label: serializer.shelf_label,
+        quantity: alloc.quantity
       }
     }
   end
