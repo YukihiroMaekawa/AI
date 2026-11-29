@@ -1,5 +1,5 @@
-import { Link } from '@inertiajs/react'
-import { Button, Checkbox, Group, NativeSelect, NumberInput, Paper, Stack, Text, TextInput } from '@mantine/core'
+import { Checkbox, NativeSelect, NumberInput, Paper, Stack, Text, TextInput } from '@mantine/core'
+import FormActions from '../../components/FormActions'
 import { errText } from '../../lib/format'
 
 export type ProductFormData = {
@@ -113,14 +113,7 @@ export default function ProductFormView({
         <Text size="xs" c="dimmed">
           メール便・クール便は商品マスターでの記録用フラグです
         </Text>
-        <Group mt="xs">
-          <Button type="submit" loading={processing}>
-            {submitLabel}
-          </Button>
-          <Button component={Link} href="/products" variant="subtle" color="gray">
-            一覧に戻る
-          </Button>
-        </Group>
+        <FormActions submitLabel={submitLabel} processing={processing} backHref="/products" />
       </Stack>
     </Paper>
   )

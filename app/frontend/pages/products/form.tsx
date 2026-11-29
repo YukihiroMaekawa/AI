@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react'
+import { useMasterForm } from '../../lib/useMasterForm'
 import ProductFormView, { PackingTypeOption, ProductFormData } from './formView'
 
 export type { ProductFormData, PackingTypeOption } from './formView'
@@ -19,12 +19,7 @@ export default function ProductForm({
   submitLabel: string
   codeReadOnly?: boolean
 }) {
-  const { data, setData, post, patch, processing, errors } = useForm<ProductFormData>(initial)
-
-  const submit = () => {
-    if (method === 'post') post(url)
-    else patch(url)
-  }
+  const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
 
   return (
     <ProductFormView
@@ -34,7 +29,7 @@ export default function ProductForm({
       packingTypes={packingTypes}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
-      onFieldChange={(field, value) => setData(field, value as ProductFormData[typeof field])}
+      onFieldChange={onFieldChange}
       onSubmit={submit}
     />
   )

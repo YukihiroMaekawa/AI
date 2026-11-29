@@ -1,5 +1,5 @@
-import { Link } from '@inertiajs/react'
-import { Button, Group, Paper, Stack, TextInput } from '@mantine/core'
+import { Paper, Stack, TextInput } from '@mantine/core'
+import FormActions from '../../components/FormActions'
 import { errText } from '../../lib/format'
 
 export type WarehouseFormData = { code: string; name: string }
@@ -49,14 +49,7 @@ export default function WarehouseFormView({
           onChange={(e) => onFieldChange('name', e.target.value)}
           error={errText(errors.name)}
         />
-        <Group mt="xs">
-          <Button type="submit" loading={processing}>
-            {submitLabel}
-          </Button>
-          <Button component={Link} href="/warehouses" variant="subtle" color="gray">
-            一覧に戻る
-          </Button>
-        </Group>
+        <FormActions submitLabel={submitLabel} processing={processing} backHref="/warehouses" />
       </Stack>
     </Paper>
   )

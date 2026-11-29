@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react'
+import { useMasterForm } from '../../lib/useMasterForm'
 import LocationFormView, { LocationFormData } from './formView'
 
 export type { LocationFormData } from './formView'
@@ -19,12 +19,7 @@ export default function LocationForm({
   submitLabel: string
   codeReadOnly?: boolean
 }) {
-  const { data, setData, post, patch, processing, errors } = useForm<LocationFormData>(initial)
-
-  const submit = () => {
-    if (method === 'post') post(url)
-    else patch(url)
-  }
+  const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
 
   return (
     <LocationFormView
@@ -34,7 +29,7 @@ export default function LocationForm({
       warehouses={warehouses}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
-      onFieldChange={(field, value) => setData(field, value)}
+      onFieldChange={onFieldChange}
       onSubmit={submit}
     />
   )

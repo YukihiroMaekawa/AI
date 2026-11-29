@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react'
+import { useMasterForm } from '../../lib/useMasterForm'
 import WarehouseFormView, { WarehouseFormData } from './formView'
 
 export type { WarehouseFormData } from './formView'
@@ -17,12 +17,7 @@ export default function WarehouseForm({
   submitLabel: string
   codeReadOnly?: boolean
 }) {
-  const { data, setData, post, patch, processing, errors } = useForm<WarehouseFormData>(initial)
-
-  const submit = () => {
-    if (method === 'post') post(url)
-    else patch(url)
-  }
+  const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
 
   return (
     <WarehouseFormView
@@ -31,7 +26,7 @@ export default function WarehouseForm({
       processing={processing}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
-      onFieldChange={(field, value) => setData(field, value)}
+      onFieldChange={onFieldChange}
       onSubmit={submit}
     />
   )
