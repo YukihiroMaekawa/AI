@@ -55,6 +55,9 @@ const badgeColors: Record<string, string> = {
   processing: 'blue',
   completed: 'teal',
   failed: 'red',
+  // 伝票出力状態
+  exported: 'teal',
+  unexported: 'gray',
 }
 
 export function StatusBadge({ status, label }: { status: string; label: string }) {

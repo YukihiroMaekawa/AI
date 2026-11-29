@@ -20,6 +20,9 @@ Rails.application.routes.draw do
   post "packings/bulk", to: "packing_list#bulk_pack", as: :bulk_pack_packings
   post "packings/:id/pack", to: "packing_list#pack", as: :pack_packing
   post "packings/:id/unpack", to: "packing_list#unpack", as: :unpack_packing
+  get "slip_exports", to: "slip_exports#index", as: :slip_exports
+  post "slip_exports/bulk", to: "slip_exports#bulk_export", as: :bulk_export_slip_exports
+  post "slip_exports/:id/export", to: "slip_exports#export", as: :export_slip_export
   # 伝票・検品・出庫は箱（伝票）単位
   resources :shipment_boxes, only: [] do
     member do

@@ -14,6 +14,7 @@ require "json"
 
 ShipmentBoxItem.delete_all
 ShipmentBox.delete_all
+PackingRun.delete_all
 Allocation.delete_all
 BatchRun.delete_all
 OrderLine.delete_all
@@ -100,7 +101,12 @@ seed = {
   boxes: {
     packed_order.order_number => box_payloads(packed_order),
     inspection_order.order_number => box_payloads(inspection_order)
-  }
+  },
+  # 伝票出力一覧用: 箱割り済み注文2件はそれぞれ個別箱割りなので run が1つずつできる
+  packing_runs: [ packed_order, inspection_order ].map do |order|
+    run = order.shipment_boxes.first.packing_run
+    { id: run.id, boxes_count: run.boxes_count, orders_count: run.orders_count }
+  end
 }
 File.write(File.expand_path(".seed.json", __dir__), JSON.generate(seed))
 puts "seeded: orders=#{Order.count} boxes=#{ShipmentBox.count}"
