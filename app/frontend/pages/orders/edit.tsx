@@ -5,10 +5,12 @@ export default function OrderEdit({
   order,
   products,
   statuses,
+  carriers,
 }: {
   order: OrderFormData & { id: number }
   products: { id: number; label: string }[]
   statuses: { value: string; label: string }[]
+  carriers: { value: string; label: string }[]
 }) {
   return (
     <div>
@@ -18,6 +20,7 @@ export default function OrderEdit({
         initial={order}
         products={products}
         statuses={statuses}
+        carriers={carriers}
         url={`/orders/${order.id}`}
         method="patch"
         submitLabel="更新する"

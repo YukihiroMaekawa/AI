@@ -23,10 +23,12 @@ class OrdersController < InertiaController
     render inertia: {
       order: {
         order_number: "", product_id: "", quantity: 1, recipient_name: "",
-        recipient_address: "", recipient_phone: "", delivery_date: "", status: "pending"
+        recipient_address: "", recipient_phone: "", delivery_date: "", status: "pending",
+        carrier: "yamato"
       },
       products: Product.order(:code).map { |p| { id: p.id, label: "#{p.code} #{p.name}" } },
-      statuses: Order.status_options
+      statuses: Order.status_options,
+      carriers: Order.carrier_options
     }
   end
 
@@ -42,14 +44,21 @@ class OrdersController < InertiaController
   def edit
     order = Order.find(params[:id])
     render inertia: {
-      order: serialize(order).merge(product_id: order.product_id),
+      order: serialize(order).merge(product_id: order.product_id, carrier: order.carrier || "yamato"),
       products: Product.order(:code).map { |p| { id: p.id, label: "#{p.code} #{p.name}" } },
-      statuses: Order.status_options
+      statuses: Order.status_options,
+      carriers: Order.carrier_options
     }
   end
 
   def update
     order = Order.find(params[:id])
+    if order.status == "allocated"
+      redirect_to edit_order_path(order),
+                  inertia: { errors: { base: "引当済みの注文は変更できません。先に引当を取り消してください" } }
+      return
+    end
+
     if order.update(order_params.except(:order_number))
       redirect_to orders_path
     else
@@ -91,7 +100,7 @@ class OrdersController < InertiaController
 
   def order_params
     params.require(:order).permit(:order_number, :product_id, :quantity, :recipient_name,
-                                  :recipient_address, :recipient_phone, :delivery_date, :status)
+                                  :recipient_address, :recipient_phone, :delivery_date, :status, :carrier)
   end
 
   def filtered_orders

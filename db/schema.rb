@@ -10,9 +10,21 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_091053) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_093928) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "allocations", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.bigint "stock_id", null: false
+    t.integer "quantity"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "inspected_at"
+    t.index ["order_id", "stock_id"], name: "index_allocations_on_order_id_and_stock_id", unique: true
+    t.index ["order_id"], name: "index_allocations_on_order_id"
+    t.index ["stock_id"], name: "index_allocations_on_stock_id"
+  end
 
   create_table "locations", force: :cascade do |t|
     t.string "code"
@@ -33,8 +45,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_091053) do
     t.string "status", default: "pending", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "carrier"
+    t.string "slip_number"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
     t.index ["product_id"], name: "index_orders_on_product_id"
+    t.index ["slip_number"], name: "index_orders_on_slip_number", unique: true
   end
 
   create_table "products", force: :cascade do |t|
@@ -69,6 +84,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_091053) do
     t.index ["shelf_id"], name: "index_stocks_on_shelf_id"
   end
 
+  add_foreign_key "allocations", "orders"
+  add_foreign_key "allocations", "stocks"
   add_foreign_key "orders", "products"
   add_foreign_key "shelves", "locations"
   add_foreign_key "stocks", "products"

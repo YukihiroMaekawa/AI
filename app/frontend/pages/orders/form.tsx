@@ -9,6 +9,7 @@ export type OrderFormData = {
   recipient_phone: string
   delivery_date: string
   status: string
+  carrier: string
 }
 
 export type Option = { id?: number; value?: string; label: string }
@@ -23,6 +24,7 @@ export default function OrderForm({
   initial,
   products,
   statuses,
+  carriers,
   url,
   method,
   submitLabel,
@@ -31,6 +33,7 @@ export default function OrderForm({
   initial: OrderFormData
   products: { id: number; label: string }[]
   statuses: { value: string; label: string }[]
+  carriers: { value: string; label: string }[]
   url: string
   method: 'post' | 'patch'
   submitLabel: string
@@ -136,6 +139,21 @@ export default function OrderForm({
           ))}
         </select>
         <Err messages={errors.status} />
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium">配送業者</label>
+        <select
+          className={inputClass}
+          value={data.carrier}
+          onChange={(e) => setData('carrier', e.target.value)}
+        >
+          {carriers.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <Err messages={errors.carrier} />
       </div>
       <div className="flex items-center gap-3 pt-2">
         <button
