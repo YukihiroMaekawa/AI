@@ -2,22 +2,15 @@
 
 class StocksController < ApplicationController
   def index
-    stocks = Stock.search(code: params[:code], name: params[:name], location_id: params[:location_id])
+    stocks = Stock.search(code: params[:code], name: params[:name], location_id: params[:location_id]).to_a
+    allocated_by_stock = Allocation.quantities_by_stock(stocks.map(&:id))
 
     groups = stocks.group_by(&:product).map do |product, product_stocks|
       {
         product: { id: product.id, code: product.code, name: product.name },
         total_quantity: product_stocks.sum(&:quantity),
         stocks: product_stocks.map { |stock|
-          {
-            id: stock.id,
-            location_label: "#{stock.shelf.location.code} #{stock.shelf.location.name}",
-            shelf_code: stock.shelf.code,
-            shelf_name: stock.shelf.name || "",
-            quantity: stock.quantity,
-            allocated_quantity: stock.allocated_quantity,
-            available_quantity: stock.available_quantity
-          }
+          StockSerializer.new(stock, allocated_quantity: allocated_by_stock[stock.id] || 0).as_json
         }
       }
     end

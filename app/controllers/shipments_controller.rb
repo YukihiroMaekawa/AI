@@ -47,20 +47,14 @@ class ShipmentsController < ApplicationController
   end
 
   def detail(order)
-    lines = order.allocations.includes(stock: [ :product, { shelf: :location } ])
-            .joins(stock: { shelf: :location })
-            .order("locations.code", "shelves.code")
-            .map { |alloc|
-              stock = alloc.stock
-              {
-                product_label: stock.product.label,
-                location_label: "#{stock.shelf.location.code} #{stock.shelf.location.name}",
-                shelf_label: "棚#{stock.shelf.code}",
-                quantity: alloc.quantity,
-                stock_before: stock.quantity,
-                stock_after: stock.quantity - alloc.quantity,
-                inspected: alloc.inspected_at.present?
-              }
+    lines = order.allocations.ordered.map { |alloc|
+              serializer = AllocationSerializer.new(alloc)
+              serializer.base.merge(
+                product_label: serializer.product_label,
+                stock_before: alloc.stock.quantity,
+                stock_after: alloc.stock.quantity - alloc.quantity,
+                inspected: serializer.inspected
+              )
             }
     summary(order).merge(lines: lines)
   end

@@ -30,9 +30,7 @@ class DeliverySlipsController < ApplicationController
   end
 
   def allocations
-    @order.allocations.includes(stock: [ :product, { shelf: :location } ])
-          .joins(stock: { shelf: :location })
-          .order("locations.code", "shelves.code")
+    @order.allocations.ordered
   end
 
   def slip_data
@@ -46,18 +44,15 @@ class DeliverySlipsController < ApplicationController
       delivery_date: @order.delivery_date&.iso8601,
       order_id: @order.id,
       lines: allocations.map { |alloc|
-        stock = alloc.stock
-        {
-          product_code: stock.product.code,
-          product_name: stock.product.name,
-          location_label: "#{stock.shelf.location.code} #{stock.shelf.location.name}",
-          shelf_label: "棚#{stock.shelf.code}",
-          quantity: alloc.quantity,
+        serializer = AllocationSerializer.new(alloc)
+        serializer.base.merge(
+          product_code: serializer.product_code,
+          product_name: serializer.product_name,
           qr_svg: RQRCode::QRCode.new(alloc.qr_payload).as_svg(
             color: "000", shape_rendering: "crispEdges", module_size: 3,
             standalone: true, use_path: true
           )
-        }
+        )
       }
     }
   end
