@@ -62,6 +62,31 @@ class OrdersController < InertiaController
     redirect_to orders_path
   end
 
+  def import_form
+    result = session.delete(:import_result)
+    render inertia: { result: result }
+  end
+
+  def import_csv
+    file = params[:file]
+    if file.blank?
+      redirect_to import_orders_path, inertia: { errors: { file: "CSVファイルを選択してください" } }
+      return
+    end
+
+    result = OrderCsvImporter.new.import(file.read)
+    session[:import_result] = {
+      imported: result.imported,
+      skipped: result.skipped,
+      errors: result.errors.map { |e| { line: e[:line], reason: e[:reason] } }
+    }
+    redirect_to import_orders_path
+  end
+
+  def template
+    send_data OrderCsvImporter.template_csv, filename: "orders_template.csv", type: "text/csv"
+  end
+
   private
 
   def order_params
