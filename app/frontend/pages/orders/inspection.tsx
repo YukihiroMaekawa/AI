@@ -1,6 +1,11 @@
 import { Head } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
-import InspectionView, { InspectionData, InspectionLine, InspectionMessage, ScanTarget } from './inspectionView'
+import InspectionView, {
+  InspectionData,
+  InspectionLine,
+  InspectionMessage,
+  ScanTarget,
+} from './inspectionView'
 
 type CheckResponse = {
   result: 'ok' | 'ng'
@@ -80,13 +85,24 @@ export default function OrderInspection({ inspection }: { inspection: Inspection
 
   const startCamera = async (target: Exclude<ScanTarget, null>) => {
     // BarcodeDetector は対応ブラウザのみ。未対応の場合は手入力を使う。
-    const Detector = (window as unknown as { BarcodeDetector?: new (o: object) => { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> } }).BarcodeDetector
+    const Detector = (
+      window as unknown as {
+        BarcodeDetector?: new (o: object) => {
+          detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]>
+        }
+      }
+    ).BarcodeDetector
     if (!Detector || !navigator.mediaDevices?.getUserMedia) {
-      setMessage({ ok: false, text: 'このブラウザはカメラ読み取りに対応していません。コードを手入力してください。' })
+      setMessage({
+        ok: false,
+        text: 'このブラウザはカメラ読み取りに対応していません。コードを手入力してください。',
+      })
       return
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+      })
       streamRef.current = stream
       setScanning(target)
       if (videoRef.current) {

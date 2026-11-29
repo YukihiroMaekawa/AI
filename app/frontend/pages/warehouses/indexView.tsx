@@ -41,10 +41,20 @@ export default function WarehousesIndexView({
                   <Table.Td>{warehouse.locations_count}</Table.Td>
                   <Table.Td>
                     <Group gap="xs">
-                      <Button component={Link} href={`/warehouses/${warehouse.id}/edit`} size="xs" variant="subtle">
+                      <Button
+                        component={Link}
+                        href={`/warehouses/${warehouse.id}/edit`}
+                        size="xs"
+                        variant="subtle"
+                      >
                         編集
                       </Button>
-                      <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(warehouse)}>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="red"
+                        onClick={() => onDelete(warehouse)}
+                      >
                         削除
                       </Button>
                     </Group>

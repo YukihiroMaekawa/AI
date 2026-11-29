@@ -123,7 +123,12 @@ export default function ProductsIndexView({
                       >
                         編集
                       </Button>
-                      <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(product)}>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="red"
+                        onClick={() => onDelete(product)}
+                      >
                         削除
                       </Button>
                     </Group>

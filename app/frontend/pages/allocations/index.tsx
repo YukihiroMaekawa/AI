@@ -25,11 +25,12 @@ export default function AllocationList({
     router.get('/allocations', { warehouse_id: id }, { preserveState: false })
   }
 
-  const allocateOne = (id: number) =>
-    router.post(`/allocations/${id}/allocate`, { warehouse_id })
+  const allocateOne = (id: number) => router.post(`/allocations/${id}/allocate`, { warehouse_id })
 
   const release = (order: AllocationOrderRow) => {
-    confirmAction(`${order.order_number} の引当を取り消しますか？在庫は元の状態に戻ります。`, () => router.post(`/allocations/${order.id}/release`))
+    confirmAction(`${order.order_number} の引当を取り消しますか？在庫は元の状態に戻ります。`, () =>
+      router.post(`/allocations/${order.id}/release`),
+    )
   }
 
   const bulkAllocate = () =>

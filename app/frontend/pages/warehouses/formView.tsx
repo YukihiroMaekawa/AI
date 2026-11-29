@@ -4,7 +4,6 @@ import { errText } from '../../lib/format'
 
 export type WarehouseFormData = { code: string; name: string }
 
-
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
 export default function WarehouseFormView({
   data,

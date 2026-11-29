@@ -52,7 +52,10 @@ export default function DeliverySlipView({ slip }: { slip: Slip }) {
 
       <Paper withBorder radius="md" p="md" mb="lg">
         <Text mb={4}>
-          伝票番号: <Text span fw={700}>{slip.slip_number}</Text>
+          伝票番号:{' '}
+          <Text span fw={700}>
+            {slip.slip_number}
+          </Text>
         </Text>
         <Text mb={4}>注文番号: {slip.order_number}</Text>
         <Text mb={4}>配送種別: {slip.delivery_type_label}</Text>

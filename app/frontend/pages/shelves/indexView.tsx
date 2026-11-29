@@ -2,7 +2,13 @@ import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Table, Text, Title } from '@mantine/core'
 import { Plus, QrCode } from 'lucide-react'
 
-export type Shelf = { id: number; location_id: number; location_label: string; code: string; name: string }
+export type Shelf = {
+  id: number
+  location_id: number
+  location_label: string
+  code: string
+  name: string
+}
 export type LocationOption = { id: number; label: string }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
@@ -24,7 +30,12 @@ export default function ShelvesIndexView({
       <Group justify="space-between" mb="lg">
         <Title order={2}>棚マスター</Title>
         <Group gap="xs">
-          <Button component={Link} href="/shelves/qr_labels" variant="default" leftSection={<QrCode size={16} />}>
+          <Button
+            component={Link}
+            href="/shelves/qr_labels"
+            variant="default"
+            leftSection={<QrCode size={16} />}
+          >
             棚QRラベル
           </Button>
           <Button component={Link} href="/shelves/new" leftSection={<Plus size={16} />}>
@@ -64,10 +75,20 @@ export default function ShelvesIndexView({
                   <Table.Td>{shelf.name}</Table.Td>
                   <Table.Td>
                     <Group gap="xs">
-                      <Button component={Link} href={`/shelves/${shelf.id}/edit`} size="xs" variant="subtle">
+                      <Button
+                        component={Link}
+                        href={`/shelves/${shelf.id}/edit`}
+                        size="xs"
+                        variant="subtle"
+                      >
                         編集
                       </Button>
-                      <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(shelf)}>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="red"
+                        onClick={() => onDelete(shelf)}
+                      >
                         削除
                       </Button>
                     </Group>

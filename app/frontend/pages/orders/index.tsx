@@ -20,7 +20,9 @@ export default function OrdersIndex({
   const { form, setForm, search, movePage } = useListSearch('/orders', filters)
 
   const destroy = (order: Order) => {
-    confirmAction(`注文「${order.order_number}」を削除しますか？`, () => router.delete(`/orders/${order.id}`))
+    confirmAction(`注文「${order.order_number}」を削除しますか？`, () =>
+      router.delete(`/orders/${order.id}`),
+    )
   }
 
   return (

@@ -16,7 +16,9 @@ export default function ProductsIndex({
   const { form, setForm, search, movePage } = useListSearch('/products', filters)
 
   const destroy = (product: Product) => {
-    confirmAction(`商品「${product.name}」を削除しますか？`, () => router.delete(`/products/${product.id}`))
+    confirmAction(`商品「${product.name}」を削除しますか？`, () =>
+      router.delete(`/products/${product.id}`),
+    )
   }
 
   return (
