@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 class AllocationsController < ApplicationController
+  include WarehouseSelection
+
   before_action :set_order
 
   def show
-    warehouse = selected_warehouse
+    warehouse = selected_warehouse(order: @order)
     allocator = OrderAllocator.new(@order, warehouse: warehouse)
     if @order.allocated?
       rows = @order.allocations.ordered.map { |alloc| serialize_allocation(alloc) }
@@ -31,7 +33,7 @@ class AllocationsController < ApplicationController
   end
 
   def create
-    OrderAllocator.new(@order, warehouse: selected_warehouse).allocate!
+    OrderAllocator.new(@order, warehouse: selected_warehouse(order: @order)).allocate!
     redirect_to orders_path
   rescue OrderAllocator::InsufficientStock, OrderAllocator::InvalidStatus,
          OrderAllocator::WarehouseRequired => e
@@ -51,14 +53,8 @@ class AllocationsController < ApplicationController
     @order = Order.find(params[:order_id])
   end
 
-  # 引当倉庫の選択（パラメータ > 注文に設定済み > 先頭の倉庫）
-  def selected_warehouse
-    Warehouse.find_by(id: params[:warehouse_id]) || @order.warehouse || Warehouse.ordered.first
-  end
-
   def serialize_order
-    serializer = OrderSerializer.new(@order)
-    serializer.base.merge(lines: serializer.lines)
+    OrderSerializer.new(@order).with_lines
   end
 
   def serialize_plan_row(row)

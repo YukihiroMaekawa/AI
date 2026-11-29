@@ -66,7 +66,7 @@ class ShelvesController < ApplicationController
     if shelf.destroy
       redirect_to shelves_path
     else
-      redirect_to shelves_path, inertia: { errors: { base: "在庫が存在する棚は削除できません" } }
+      redirect_to shelves_path, inertia: { errors: { base: shelf.errors[:base].first } }
     end
   end
 

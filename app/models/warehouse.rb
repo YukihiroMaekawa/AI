@@ -9,9 +9,21 @@ class Warehouse < ApplicationRecord
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
 
+  # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
+  before_destroy :ensure_no_locations, prepend: true
+
   def label
     "#{code} #{name}"
   end
 
   scope :ordered, -> { order(:code) }
+
+  private
+
+  def ensure_no_locations
+    return unless locations.exists?
+
+    errors.add(:base, "ロケーションが存在する倉庫は削除できません")
+    throw(:abort)
+  end
 end

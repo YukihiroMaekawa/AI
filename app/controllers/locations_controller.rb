@@ -50,7 +50,7 @@ class LocationsController < ApplicationController
     if location.destroy
       redirect_to locations_path
     else
-      redirect_to locations_path, inertia: { errors: { base: "棚が存在するロケーションは削除できません" } }
+      redirect_to locations_path, inertia: { errors: { base: location.errors[:base].first } }
     end
   end
 

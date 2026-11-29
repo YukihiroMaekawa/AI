@@ -51,7 +51,7 @@ class ProductsController < ApplicationController
     if product.destroy
       redirect_to products_path
     else
-      redirect_to products_path, inertia: { errors: { base: "注文または在庫が存在する商品は削除できません" } }
+      redirect_to products_path, inertia: { errors: { base: product.errors[:base].first } }
     end
   end
 
