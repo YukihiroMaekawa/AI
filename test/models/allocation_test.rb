@@ -21,4 +21,25 @@ class AllocationTest < ActiveSupport::TestCase
     assert_equal keys.sort, keys
     assert ordered.first.association(:stock).loaded?
   end
+
+  test "the same stock cannot be allocated twice to one order line" do
+    order = allocated_order
+    line = order.order_lines.first
+    stock = order.allocations.first.stock
+
+    duplicate = Allocation.new(order_line: line, stock: stock, quantity: 1)
+
+    assert_not duplicate.valid?
+    assert duplicate.errors[:stock_id].present?
+  end
+
+  test "quantity must be positive" do
+    order = allocated_order
+    line = order.order_lines.first
+
+    allocation = Allocation.new(order_line: line, stock: stocks(:b_001), quantity: 0)
+
+    assert_not allocation.valid?
+    assert allocation.errors[:quantity].present?
+  end
 end
