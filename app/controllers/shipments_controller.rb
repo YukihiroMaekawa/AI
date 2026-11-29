@@ -1,61 +1,70 @@
 # frozen_string_literal: true
 
+# 出庫登録は箱（伝票）単位で行う
 class ShipmentsController < ApplicationController
   def index
-    waiting = Order.allocated.includes(order_lines: :product, allocations: [])
-              .order(:delivery_date, :id).map { |order| summary(order) }
-    shipped = Order.shipped.includes(order_lines: :product)
-              .order(updated_at: :desc).limit(20).map { |order| summary(order) }
+    waiting = ShipmentBox.where(status: "packed").ordered
+              .includes(:order, items: { allocation: :stock })
+              .order("orders.delivery_date", :id)
+              .joins(:order).map { |box| summary(box) }
+    shipped = ShipmentBox.where(status: "shipped")
+              .includes(:order, items: { allocation: :stock })
+              .order(shipped_at: :desc).limit(20).map { |box| summary(box) }
     render inertia: "shipments/index", props: { waiting: waiting, shipped: shipped }
   end
 
   def show
-    order = Order.find(params[:id])
-    unless order.allocated?
-      return redirect_to shipments_path, inertia: { errors: { base: "出庫登録は引当済みの注文のみ可能です" } }
+    box = ShipmentBox.find(params[:id])
+    if box.shipped?
+      return redirect_to shipments_path, inertia: { errors: { base: "この箱は出庫済みです" } }
     end
 
-    render inertia: "orders/shipment", props: { shipment: detail(order) }
+    render inertia: "orders/shipment", props: { shipment: detail(box) }
   end
 
   def create
-    order = Order.find(params[:id])
-    OrderShipper.new(order).ship!
+    box = ShipmentBox.find(params[:id])
+    BoxShipper.new(box).ship!
     redirect_to shipments_path
-  rescue OrderShipper::Error => e
-    redirect_to shipment_order_path(order), inertia: { errors: { base: e.message } }
+  rescue BoxShipper::Error => e
+    redirect_to shipment_shipment_box_path(box), inertia: { errors: { base: e.message } }
   end
 
   private
 
-  def summary(order)
-    total = order.allocations.size
-    inspected = order.allocations.count { |a| a.inspected_at.present? }
+  def summary(box)
+    order = box.order
+    allocations = box.allocations
+    total = allocations.size
+    inspected = allocations.count { |a| a.inspected_at.present? }
     {
-      id: order.id,
+      id: box.id,
+      order_id: order.id,
       order_number: order.order_number,
-      slip_number: order.slip_number,
-      product_label: order.product_summary_label,
-      quantity: order.total_quantity,
+      slip_number: box.slip_number,
+      delivery_type_label: box.delivery_type_label,
       recipient_name: order.recipient_name,
       delivery_date: order.delivery_date&.to_s,
       carrier_label: order.carrier_label,
+      total_quantity: box.items.sum(&:quantity),
       inspected_count: inspected,
       total_count: total,
       ready: total.positive? && inspected == total
     }
   end
 
-  def detail(order)
-    lines = order.allocations.ordered.map { |alloc|
+  def detail(box)
+    lines = box.items.includes(allocation: { stock: [ :product, { shelf: :location } ] }).map { |item|
+              alloc = item.allocation
               serializer = AllocationSerializer.new(alloc)
               serializer.base.merge(
+                quantity: item.quantity,
                 product_label: serializer.product_label,
                 stock_before: alloc.stock.quantity,
-                stock_after: alloc.stock.quantity - alloc.quantity,
+                stock_after: alloc.stock.quantity - item.quantity,
                 inspected: serializer.inspected
               )
             }
-    summary(order).merge(lines: lines)
+    summary(box).merge(lines: lines)
   end
 end

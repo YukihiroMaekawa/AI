@@ -14,9 +14,11 @@ export type InspectionLine = {
 }
 
 export type InspectionData = {
+  box_id: number
   order_id: number
   order_number: string
   slip_number: string
+  delivery_type_label: string
   lines: InspectionLine[]
   completed: boolean
 }
@@ -51,7 +53,7 @@ export default function InspectionView({
         検品
       </Title>
       <Text c="dimmed" mb="lg">
-        注文番号: {data.order_number} / 伝票番号: {data.slip_number}
+        注文番号: {data.order_number} / 伝票番号: {data.slip_number} / 配送種別: {data.delivery_type_label}
       </Text>
 
       {data.completed && (
@@ -115,7 +117,7 @@ export default function InspectionView({
         ))}
       </Stack>
 
-      <Button component={Link} href={`/orders/${data.order_id}/delivery_slip`} variant="subtle" color="gray">
+      <Button component={Link} href={`/shipment_boxes/${data.box_id}/delivery_slip`} variant="subtle" color="gray">
         配送伝票に戻る
       </Button>
     </div>

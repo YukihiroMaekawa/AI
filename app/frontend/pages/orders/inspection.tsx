@@ -19,7 +19,7 @@ export default function OrderInspection({ inspection }: { inspection: Inspection
 
   const submitCode = async (value: string) => {
     const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content
-    const res = await fetch(`/orders/${data.order_id}/inspection/check`, {
+    const res = await fetch(`/shipment_boxes/${data.box_id}/inspection/check`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token || '' },
       body: JSON.stringify({ code: value }),

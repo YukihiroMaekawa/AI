@@ -53,9 +53,10 @@ class ProductStockTest < ActiveSupport::TestCase
     product, stock = build_stock(quantity: 10)
     order = build_order(product, 2)
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    BoxPacker.new(order.reload).pack!
     order.allocations.update_all(inspected_at: Time.current)
 
-    OrderShipper.new(order.reload).ship!
+    BoxShipper.new(order.reload.shipment_boxes.first).ship!
 
     assert_equal 8, stock.reload.quantity
     assert_equal 0, stock.allocated_quantity

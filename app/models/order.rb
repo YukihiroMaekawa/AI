@@ -9,12 +9,15 @@ class Order < ApplicationRecord
   STATUSES = {
     "pending" => "未出荷",
     "allocated" => "引当済",
+    "packed" => "箱割り済",
     "shipped" => "出荷済",
     "cancelled" => "キャンセル"
   }.freeze
 
-  enum :status, { pending: "pending", allocated: "allocated",
+  enum :status, { pending: "pending", allocated: "allocated", packed: "packed",
                   shipped: "shipped", cancelled: "cancelled" }, validate: true
+
+  has_many :shipment_boxes, -> { order(:sequence) }, dependent: :destroy, inverse_of: :order
 
   CARRIERS = {
     "yamato" => "ヤマト運輸",
@@ -86,10 +89,10 @@ class Order < ApplicationRecord
     errors.add(:order_lines, "を1件以上入力してください") if order_lines.empty?
   end
 
-  # 引当済みの間は内容を変更できない（ステータス遷移と伝票番号の採番は除く）。
+  # 引当済み・箱割り済の間は内容を変更できない（ステータス遷移と伝票番号の採番は除く）。
   # 変更したい場合は先に引当を取り消す。
   def not_editable_while_allocated
-    return unless status_was == "allocated" && status == "allocated"
+    return unless %w[allocated packed].include?(status_was) && status == status_was
 
     header_changed = (changes.keys - %w[slip_number updated_at]).any?
     lines_changed = order_lines.any? { |line| line.new_record? || line.marked_for_destruction? }

@@ -10,13 +10,18 @@ class InspectionVerifierTest < ActiveSupport::TestCase
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    BoxPacker.new(order.reload).pack!
     order.reload
+  end
+
+  def packed_box(order)
+    order.shipment_boxes.first
   end
 
   test "valid code returns ok and marks the allocation inspected" do
     order = allocated_order
     alloc = order.allocations.first
-    result = InspectionVerifier.new(order).verify(alloc.qr_payload)
+    result = InspectionVerifier.new(packed_box(order)).verify(alloc.qr_payload)
     assert_equal "ok", result[:result]
     assert_equal alloc.id, result[:allocation_id]
     assert alloc.reload.inspected_at.present?
@@ -24,7 +29,7 @@ class InspectionVerifierTest < ActiveSupport::TestCase
 
   test "malformed code is rejected" do
     order = allocated_order
-    result = InspectionVerifier.new(order).verify("GARBAGE")
+    result = InspectionVerifier.new(packed_box(order)).verify("GARBAGE")
     assert_equal "ng", result[:result]
     assert_match "形式", result[:message]
   end
@@ -37,7 +42,7 @@ class InspectionVerifierTest < ActiveSupport::TestCase
       delivery_date: Date.new(2026, 12, 21), status: "pending"
     )
     OrderAllocator.new(other, warehouse: warehouses(:main)).allocate!
-    result = InspectionVerifier.new(order).verify(other.allocations.first.qr_payload)
+    result = InspectionVerifier.new(packed_box(order)).verify(other.allocations.first.qr_payload)
     assert_equal "ng", result[:result]
     assert_match "別の注文", result[:message]
   end
@@ -46,7 +51,7 @@ class InspectionVerifierTest < ActiveSupport::TestCase
     order = allocated_order
     alloc = order.allocations.first
     tampered = alloc.qr_payload.sub("A001", "A999")
-    result = InspectionVerifier.new(order).verify(tampered)
+    result = InspectionVerifier.new(packed_box(order)).verify(tampered)
     assert_equal "ng", result[:result]
     assert_nil alloc.reload.inspected_at
   end
@@ -54,7 +59,7 @@ class InspectionVerifierTest < ActiveSupport::TestCase
   test "unknown allocation id is rejected" do
     order = allocated_order
     code = order.allocations.first.qr_payload.sub(/:\d+\z/, ":999999")
-    result = InspectionVerifier.new(order).verify(code)
+    result = InspectionVerifier.new(packed_box(order)).verify(code)
     assert_equal "ng", result[:result]
     assert_match "引当明細にない", result[:message]
   end
@@ -62,7 +67,7 @@ class InspectionVerifierTest < ActiveSupport::TestCase
   test "rescanning keeps the original inspected_at" do
     order = allocated_order
     alloc = order.allocations.first
-    verifier = InspectionVerifier.new(order)
+    verifier = InspectionVerifier.new(packed_box(order))
     verifier.verify(alloc.qr_payload)
     first = alloc.reload.inspected_at
     result = verifier.verify(alloc.qr_payload)

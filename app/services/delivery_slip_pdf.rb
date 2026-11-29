@@ -3,15 +3,17 @@
 require "prawn"
 require "rqrcode"
 
-# 配送伝票PDF（A4）。日本語フォント（IPAexゴシック）を埋め込む。
+# 配送伝票PDF（A4、箱=伝票単位）。日本語フォント（IPAexゴシック）を埋め込む。
 class DeliverySlipPdf
   FONT_PATH = Rails.root.join("app/assets/fonts/ipaexg.ttf").to_s
 
-  def initialize(order)
-    @order = order
+  def initialize(box)
+    @box = box
+    @order = box.order
   end
 
   def render
+    box = @box
     order = @order
     Prawn::Document.new(page_size: "A4", margin: 40) do |pdf|
       pdf.font_families.update("IPA" => { normal: FONT_PATH, bold: FONT_PATH })
@@ -19,8 +21,9 @@ class DeliverySlipPdf
 
       pdf.text "配送伝票", size: 22, style: :bold
       pdf.move_down 6
-      pdf.text "伝票番号: #{order.slip_number}", size: 12
+      pdf.text "伝票番号: #{box.slip_number}", size: 12
       pdf.text "注文番号: #{order.order_number}", size: 12
+      pdf.text "配送種別: #{box.delivery_type_label}", size: 12
       pdf.text "配送業者: #{order.carrier_label}", size: 12
       pdf.text "配送予定日: #{order.delivery_date}", size: 12
       pdf.move_down 12
@@ -31,19 +34,20 @@ class DeliverySlipPdf
       pdf.text "電話: #{order.recipient_phone}" if order.recipient_phone.present?
       pdf.move_down 12
 
-      pdf.text "引当明細", size: 14, style: :bold
+      pdf.text "箱の中身", size: 14, style: :bold
       pdf.move_down 4
 
-      allocations = order.allocations.includes(stock: [ :product, { shelf: :location } ])
-                    .joins(stock: { shelf: :location })
-                    .order("locations.code", "shelves.code")
-      allocations.each do |alloc|
+      items = box.items.includes(allocation: { stock: [ :product, { shelf: :location } ] })
+              .joins(allocation: { stock: { shelf: :location } })
+              .order("locations.code", "shelves.code")
+      items.each do |item|
+        alloc = item.allocation
         stock = alloc.stock
         y = pdf.cursor
         pdf.text_box(
           "#{stock.product.code} #{stock.product.name}\n" \
           "#{stock.shelf.location.code} #{stock.shelf.location.name} / 棚#{stock.shelf.code}\n" \
-          "数量: #{alloc.quantity}",
+          "数量: #{item.quantity}",
           at: [ 0, y ], width: 400, size: 11, leading: 4
         )
         qr_png = RQRCode::QRCode.new(alloc.qr_payload).as_png(size: 120, border_modules: 2)

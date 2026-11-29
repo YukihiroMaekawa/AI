@@ -16,8 +16,12 @@ Rails.application.routes.draw do
   post "allocations/bulk", to: "allocation_list#bulk_allocate", as: :bulk_allocate_allocations
   post "allocations/:id/allocate", to: "allocation_list#allocate", as: :allocate_allocation
   post "allocations/:id/release", to: "allocation_list#release", as: :release_allocation
-  resources :orders, only: %i[index new create edit update destroy] do
-    resource :allocation, only: %i[show create destroy]
+  get "packings", to: "packing_list#index", as: :packings
+  post "packings/bulk", to: "packing_list#bulk_pack", as: :bulk_pack_packings
+  post "packings/:id/pack", to: "packing_list#pack", as: :pack_packing
+  post "packings/:id/unpack", to: "packing_list#unpack", as: :unpack_packing
+  # 伝票・検品・出庫は箱（伝票）単位
+  resources :shipment_boxes, only: [] do
     member do
       get :delivery_slip, to: "delivery_slips#show"
       get "delivery_slip/pdf", to: "delivery_slips#pdf", as: :delivery_slip_pdf
@@ -26,6 +30,9 @@ Rails.application.routes.draw do
       get :shipment, to: "shipments#show"
       post :ship, to: "shipments#create"
     end
+  end
+  resources :orders, only: %i[index new create edit update destroy] do
+    resource :allocation, only: %i[show create destroy]
     collection do
       get :import, action: :import_form
       post :import, action: :import_csv

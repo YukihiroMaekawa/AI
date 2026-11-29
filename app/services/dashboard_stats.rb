@@ -27,7 +27,7 @@ class DashboardStats
 
   # 注文ステータスの内訳（ドーナツグラフ用）
   def status_breakdown
-    colors = { "pending" => "yellow.6", "allocated" => "blue.6",
+    colors = { "pending" => "yellow.6", "allocated" => "blue.6", "packed" => "violet.6",
                "shipped" => "teal.6", "cancelled" => "gray.5" }
     Order::STATUSES.map do |status, label|
       { name: label, value: Order.where(status: status).count, color: colors[status] }

@@ -5,8 +5,8 @@ export type ShipmentSummary = {
   id: number
   order_number: string
   slip_number: string | null
-  product_label: string
-  quantity: number
+  delivery_type_label: string
+  total_quantity: number
   recipient_name: string
   delivery_date: string | null
   carrier_label: string
@@ -43,7 +43,7 @@ export default function ShipmentsIndexView({
               <Table.Tr>
                 <Table.Th>注文番号</Table.Th>
                 <Table.Th>伝票番号</Table.Th>
-                <Table.Th>商品</Table.Th>
+                <Table.Th>配送種別</Table.Th>
                 <Table.Th>個数</Table.Th>
                 <Table.Th>出荷先</Table.Th>
                 <Table.Th>配送予定日</Table.Th>
@@ -56,8 +56,8 @@ export default function ShipmentsIndexView({
                 <Table.Tr key={o.id}>
                   <Table.Td>{o.order_number}</Table.Td>
                   <Table.Td>{o.slip_number}</Table.Td>
-                  <Table.Td>{o.product_label}</Table.Td>
-                  <Table.Td>{o.quantity}</Table.Td>
+                  <Table.Td>{o.delivery_type_label}</Table.Td>
+                  <Table.Td>{o.total_quantity}</Table.Td>
                   <Table.Td>{o.recipient_name}</Table.Td>
                   <Table.Td>{o.delivery_date}</Table.Td>
                   <Table.Td>
@@ -69,7 +69,7 @@ export default function ShipmentsIndexView({
                     )}
                   </Table.Td>
                   <Table.Td>
-                    <Button component={Link} href={`/orders/${o.id}/shipment`} size="xs">
+                    <Button component={Link} href={`/shipment_boxes/${o.id}/shipment`} size="xs">
                       出庫登録
                     </Button>
                   </Table.Td>
@@ -92,7 +92,7 @@ export default function ShipmentsIndexView({
               <Table.Tr>
                 <Table.Th>注文番号</Table.Th>
                 <Table.Th>伝票番号</Table.Th>
-                <Table.Th>商品</Table.Th>
+                <Table.Th>配送種別</Table.Th>
                 <Table.Th>個数</Table.Th>
                 <Table.Th>出荷先</Table.Th>
                 <Table.Th>業者</Table.Th>
@@ -103,8 +103,8 @@ export default function ShipmentsIndexView({
                 <Table.Tr key={o.id}>
                   <Table.Td>{o.order_number}</Table.Td>
                   <Table.Td>{o.slip_number}</Table.Td>
-                  <Table.Td>{o.product_label}</Table.Td>
-                  <Table.Td>{o.quantity}</Table.Td>
+                  <Table.Td>{o.delivery_type_label}</Table.Td>
+                  <Table.Td>{o.total_quantity}</Table.Td>
                   <Table.Td>{o.recipient_name}</Table.Td>
                   <Table.Td>{o.carrier_label}</Table.Td>
                 </Table.Tr>

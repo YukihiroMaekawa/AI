@@ -12,9 +12,11 @@ export type SlipLine = {
 }
 
 export type Slip = {
+  box_id: number
   order_id: number
   order_number: string
   slip_number: string
+  delivery_type_label: string
   carrier_label: string
   recipient_name: string
   recipient_address: string
@@ -32,7 +34,7 @@ export default function DeliverySlipView({ slip }: { slip: Slip }) {
         <Group gap="sm">
           <Button
             component={Link}
-            href={`/orders/${slip.order_id}/inspection`}
+            href={`/shipment_boxes/${slip.box_id}/inspection`}
             variant="default"
             leftSection={<ClipboardCheck size={16} />}
           >
@@ -40,7 +42,7 @@ export default function DeliverySlipView({ slip }: { slip: Slip }) {
           </Button>
           <Button
             component="a"
-            href={`/orders/${slip.order_id}/delivery_slip/pdf`}
+            href={`/shipment_boxes/${slip.box_id}/delivery_slip/pdf`}
             leftSection={<Download size={16} />}
           >
             PDFをダウンロード
@@ -53,6 +55,7 @@ export default function DeliverySlipView({ slip }: { slip: Slip }) {
           伝票番号: <Text span fw={700}>{slip.slip_number}</Text>
         </Text>
         <Text mb={4}>注文番号: {slip.order_number}</Text>
+        <Text mb={4}>配送種別: {slip.delivery_type_label}</Text>
         <Text mb={4}>配送業者: {slip.carrier_label}</Text>
         <Text>配送予定日: {slip.delivery_date}</Text>
       </Paper>
