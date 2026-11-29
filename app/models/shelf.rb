@@ -2,6 +2,7 @@
 
 class Shelf < ApplicationRecord
   belongs_to :location
+  has_many :stocks, dependent: :restrict_with_error
 
   validates :code, presence: true, uniqueness: { scope: :location_id }
 
