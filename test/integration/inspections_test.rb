@@ -95,6 +95,41 @@ class InspectionsIntegrationTest < ActionDispatch::IntegrationTest
     assert_equal first_time.to_i, alloc.reload.inspected_at.to_i
   end
 
+  test "lookup returns the target line for a slip QR without marking it inspected" do
+    order = packed_order
+    box = order.shipment_boxes.first
+    alloc = box.allocations.order(:id).first
+
+    post inspection_lookup_shipment_box_path(box), params: { slip_code: alloc.qr_payload }, as: :json
+    body = JSON.parse(response.body)
+    assert_equal "ok", body["result"]
+    assert_equal alloc.id, body["line"]["allocation_id"]
+    assert_equal alloc.stock.product.code, body["line"]["product_code"]
+    assert_nil alloc.reload.inspected_at
+  end
+
+  test "lookup rejects a slip QR from another order and a malformed code" do
+    order = packed_order
+    box = order.shipment_boxes.first
+    other = create_order_with_line(
+      order_number: "ORD-CHK-003", product: products(:one), quantity: 1,
+      recipient_name: "他人", recipient_address: "大阪府",
+      delivery_date: Date.new(2026, 12, 21), status: "pending"
+    )
+    OrderAllocator.new(other, warehouse: warehouses(:main)).allocate!
+
+    post inspection_lookup_shipment_box_path(box),
+         params: { slip_code: other.allocations.first.qr_payload }, as: :json
+    body = JSON.parse(response.body)
+    assert_equal "ng", body["result"]
+    assert_nil body["line"]
+
+    post inspection_lookup_shipment_box_path(box), params: { slip_code: "GARBAGE" }, as: :json
+    body = JSON.parse(response.body)
+    assert_equal "ng", body["result"]
+    assert_nil body["line"]
+  end
+
   test "inspection page requires a packed order" do
     order = orders(:ord_001) # pending
     box = order.shipment_boxes.create!(sequence: 1, delivery_type: "normal",

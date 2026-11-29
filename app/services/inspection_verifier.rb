@@ -15,6 +15,17 @@ class InspectionVerifier
     @order = box.order
   end
 
+  # 伝票QRの読み取り値から対象の引当を特定する（検品ステップ1の対象表示用）。
+  # ペイロード形式の知識はここ（バックエンド）だけが持ち、フロントは生の値を送る。
+  # 検品記録はしない。成功時は { result: "ok", allocation_id: }、
+  # 失敗時は verify と同じエラーハッシュを返す。
+  def lookup(slip_code)
+    allocation_or_error = find_allocation(slip_code)
+    return allocation_or_error if allocation_or_error.is_a?(Hash)
+
+    { result: "ok", allocation_id: allocation_or_error.id }
+  end
+
   def verify(slip_code, shelf_code)
     allocation_or_error = find_allocation(slip_code)
     return allocation_or_error if allocation_or_error.is_a?(Hash)
