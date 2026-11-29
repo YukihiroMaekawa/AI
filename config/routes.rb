@@ -10,6 +10,7 @@ Rails.application.routes.draw do
   resources :shelves, only: %i[index new create edit update destroy]
   resources :stocks, only: %i[index new create edit update destroy]
   resources :orders, only: %i[index new create edit update destroy] do
+    resource :allocation, only: %i[show create destroy]
     collection do
       get :import, action: :import_form
       post :import, action: :import_csv

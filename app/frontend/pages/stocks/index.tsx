@@ -7,6 +7,8 @@ type StockRow = {
   shelf_code: string
   shelf_name: string
   quantity: number
+  allocated_quantity: number
+  available_quantity: number
 }
 type Group = {
   product: { id: number; code: string; name: string }
@@ -112,7 +114,12 @@ export default function StocksIndex({
                         棚{row.shelf_code}
                         {row.shelf_name ? `（${row.shelf_name}）` : ''}
                       </td>
-                      <td className="py-2 pr-4">{row.quantity} 個</td>
+                      <td className="py-2 pr-4">
+                        {row.quantity} 個
+                        <span className="ml-2 text-sm text-slate-500">
+                          （引当済 {row.allocated_quantity} / 引当可能 {row.available_quantity}）
+                        </span>
+                      </td>
                       <td className="py-2 text-right">
                         <Link href={`/stocks/${row.id}/edit`} className="mr-3 underline">
                           数量編集

@@ -167,6 +167,16 @@ export default function OrdersIndex({
                 <td className="py-2 pr-4">{order.delivery_date}</td>
                 <td className="py-2 pr-4">{order.status_label}</td>
                 <td className="py-2">
+                  {order.status === 'pending' && (
+                    <Link href={`/orders/${order.id}/allocation`} className="mr-3 underline">
+                      引当
+                    </Link>
+                  )}
+                  {order.status === 'allocated' && (
+                    <Link href={`/orders/${order.id}/allocation`} className="mr-3 underline">
+                      引当内容
+                    </Link>
+                  )}
                   <Link href={`/orders/${order.id}/edit`} className="mr-3 underline">
                     編集
                   </Link>

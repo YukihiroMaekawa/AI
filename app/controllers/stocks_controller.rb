@@ -19,7 +19,9 @@ class StocksController < InertiaController
             location_label: "#{stock.shelf.location.code} #{stock.shelf.location.name}",
             shelf_code: stock.shelf.code,
             shelf_name: stock.shelf.name || "",
-            quantity: stock.quantity
+            quantity: stock.quantity,
+            allocated_quantity: stock.allocated_quantity,
+            available_quantity: stock.available_quantity
           }
         }
       }

@@ -50,6 +50,12 @@ class OrdersController < InertiaController
 
   def update
     order = Order.find(params[:id])
+    if order.status == "allocated"
+      redirect_to edit_order_path(order),
+                  inertia: { errors: { base: "引当済みの注文は変更できません。先に引当を取り消してください" } }
+      return
+    end
+
     if order.update(order_params.except(:order_number))
       redirect_to orders_path
     else
