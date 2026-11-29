@@ -56,9 +56,14 @@ export default function OrdersIndex({
       <Head title="注文一覧" />
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">注文一覧</h1>
-        <Link href="/orders/new" className="rounded bg-slate-900 px-4 py-2 text-white">
-          新規登録
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/orders/import" className="rounded bg-slate-700 px-4 py-2 text-white">
+            CSV取り込み
+          </Link>
+          <Link href="/orders/new" className="rounded bg-slate-900 px-4 py-2 text-white">
+            新規登録
+          </Link>
+        </div>
       </div>
 
       <form onSubmit={search} className="mb-6 flex flex-wrap items-end gap-3">
