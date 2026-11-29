@@ -12,6 +12,12 @@ class AllocationsIntegrationTest < ActionDispatch::IntegrationTest
     )
   end
 
+  test "allocation page renders the orders/allocation component" do
+    get order_allocation_path(orders(:ord_001))
+    assert_response :success
+    assert_match '"component":"orders/allocation"', response.body
+  end
+
   test "allocation splits from the youngest shelf first and keeps stock quantities" do
     order = make_order(25)
     post order_allocation_path(order)
