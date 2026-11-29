@@ -1,4 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react'
+import { Button, Group, NativeSelect, Paper, Table, Text, Title } from '@mantine/core'
+import { Plus } from 'lucide-react'
 
 type Shelf = { id: number; location_id: number; location_label: string; code: string; name: string }
 type LocationOption = { id: number; label: string }
@@ -21,59 +23,59 @@ export default function ShelvesIndex({
   return (
     <div>
       <Head title="棚マスター" />
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">棚マスター</h1>
-        <Link href="/shelves/new" className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40">
+      <Group justify="space-between" mb="lg">
+        <Title order={2}>棚マスター</Title>
+        <Button component={Link} href="/shelves/new" leftSection={<Plus size={16} />}>
           新規登録
-        </Link>
-      </div>
-      <div className="mb-6">
-        <label className="mb-1 block text-sm">ロケーションで絞り込み</label>
-        <select
-          className="rounded-lg border-slate-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500"
-          value={filters.location_id}
-          onChange={(e) =>
-            router.get('/shelves', { location_id: e.target.value }, { preserveState: true })
-          }
-        >
-          <option value="">すべて</option>
-          {locations.map((loc) => (
-            <option key={loc.id} value={loc.id}>
-              {loc.label}
-            </option>
-          ))}
-        </select>
-      </div>
+        </Button>
+      </Group>
+      <NativeSelect
+        label="ロケーションで絞り込み"
+        mb="lg"
+        style={{ maxWidth: 320 }}
+        value={filters.location_id}
+        onChange={(e) =>
+          router.get('/shelves', { location_id: e.target.value }, { preserveState: true })
+        }
+        data={[
+          { value: '', label: 'すべて' },
+          ...locations.map((loc) => ({ value: String(loc.id), label: loc.label })),
+        ]}
+      />
       {shelves.length === 0 ? (
-        <p className="text-slate-600">棚が登録されていません</p>
+        <Text c="dimmed">棚が登録されていません</Text>
       ) : (
-        <table className="w-full border-collapse text-left">
-          <thead>
-            <tr className="border-b border-slate-300 text-sm text-slate-600">
-              <th className="py-2 pr-4">ロケーション</th>
-              <th className="py-2 pr-4">棚コード</th>
-              <th className="py-2 pr-4">名称</th>
-              <th className="py-2">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shelves.map((shelf) => (
-              <tr key={shelf.id} className="border-b border-slate-200">
-                <td className="py-2 pr-4">{shelf.location_label}</td>
-                <td className="py-2 pr-4">{shelf.code}</td>
-                <td className="py-2 pr-4">{shelf.name}</td>
-                <td className="py-2">
-                  <Link href={`/shelves/${shelf.id}/edit`} className="mr-3 text-sm font-medium text-brand-600 hover:text-brand-500">
-                    編集
-                  </Link>
-                  <button onClick={() => destroy(shelf)} className="text-sm font-medium text-rose-600 hover:text-rose-500">
-                    削除
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+          <Table striped highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>ロケーション</Table.Th>
+                <Table.Th>棚コード</Table.Th>
+                <Table.Th>名称</Table.Th>
+                <Table.Th>操作</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {shelves.map((shelf) => (
+                <Table.Tr key={shelf.id}>
+                  <Table.Td>{shelf.location_label}</Table.Td>
+                  <Table.Td>{shelf.code}</Table.Td>
+                  <Table.Td>{shelf.name}</Table.Td>
+                  <Table.Td>
+                    <Group gap="xs">
+                      <Button component={Link} href={`/shelves/${shelf.id}/edit`} size="xs" variant="subtle">
+                        編集
+                      </Button>
+                      <Button size="xs" variant="subtle" color="red" onClick={() => destroy(shelf)}>
+                        削除
+                      </Button>
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Paper>
       )}
     </div>
   )

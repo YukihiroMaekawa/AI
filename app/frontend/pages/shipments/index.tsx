@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react'
+import { Badge, Button, Group, Paper, Table, Text, Title } from '@mantine/core'
 
 type Summary = {
   id: number
@@ -24,78 +25,95 @@ export default function ShipmentsIndex({
   return (
     <div>
       <Head title="出庫登録" />
-      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">出庫登録</h1>
+      <Title order={2} mb="lg">
+        出庫登録
+      </Title>
 
-      <h2 className="mb-3 text-lg font-semibold">出庫待ち（引当済み）</h2>
+      <Title order={4} mb="sm">
+        出庫待ち（引当済み）
+      </Title>
       {waiting.length === 0 ? (
-        <p className="mb-10 text-slate-500">出庫待ちの注文はありません。</p>
+        <Text c="dimmed" mb="xl">
+          出庫待ちの注文はありません。
+        </Text>
       ) : (
-        <table className="mb-10 w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-slate-300 text-left">
-              <th className="py-2 pr-4">注文番号</th>
-              <th className="py-2 pr-4">伝票番号</th>
-              <th className="py-2 pr-4">商品</th>
-              <th className="py-2 pr-4">個数</th>
-              <th className="py-2 pr-4">出荷先</th>
-              <th className="py-2 pr-4">配送予定日</th>
-              <th className="py-2 pr-4">検品</th>
-              <th className="py-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {waiting.map((o) => (
-              <tr key={o.id} className="border-b border-slate-200">
-                <td className="py-2 pr-4">{o.order_number}</td>
-                <td className="py-2 pr-4">{o.slip_number}</td>
-                <td className="py-2 pr-4">{o.product_label}</td>
-                <td className="py-2 pr-4">{o.quantity}</td>
-                <td className="py-2 pr-4">{o.recipient_name}</td>
-                <td className="py-2 pr-4">{o.delivery_date}</td>
-                <td className="py-2 pr-4">
-                  {o.inspected_count} / {o.total_count} 件
-                  {o.ready && <span className="ml-2 font-semibold text-green-700">検品完了</span>}
-                </td>
-                <td className="py-2">
-                  <Link href={`/orders/${o.id}/shipment`} className="underline">
-                    出庫登録
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Paper withBorder radius="md" mb="xl" style={{ overflow: 'hidden' }}>
+          <Table striped highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>注文番号</Table.Th>
+                <Table.Th>伝票番号</Table.Th>
+                <Table.Th>商品</Table.Th>
+                <Table.Th>個数</Table.Th>
+                <Table.Th>出荷先</Table.Th>
+                <Table.Th>配送予定日</Table.Th>
+                <Table.Th>検品</Table.Th>
+                <Table.Th></Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {waiting.map((o) => (
+                <Table.Tr key={o.id}>
+                  <Table.Td>{o.order_number}</Table.Td>
+                  <Table.Td>{o.slip_number}</Table.Td>
+                  <Table.Td>{o.product_label}</Table.Td>
+                  <Table.Td>{o.quantity}</Table.Td>
+                  <Table.Td>{o.recipient_name}</Table.Td>
+                  <Table.Td>{o.delivery_date}</Table.Td>
+                  <Table.Td>
+                    {o.inspected_count} / {o.total_count} 件
+                    {o.ready && (
+                      <Badge color="teal" variant="light" ml="sm">
+                        検品完了
+                      </Badge>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    <Button component={Link} href={`/orders/${o.id}/shipment`} size="xs">
+                      出庫登録
+                    </Button>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Paper>
       )}
 
-      <h2 className="mb-3 text-lg font-semibold">出荷済み（最近20件）</h2>
+      <Title order={4} mb="sm">
+        出荷済み（最近20件）
+      </Title>
       {shipped.length === 0 ? (
-        <p className="text-slate-500">出荷済みの注文はまだありません。</p>
+        <Text c="dimmed">出荷済みの注文はまだありません。</Text>
       ) : (
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-slate-300 text-left">
-              <th className="py-2 pr-4">注文番号</th>
-              <th className="py-2 pr-4">伝票番号</th>
-              <th className="py-2 pr-4">商品</th>
-              <th className="py-2 pr-4">個数</th>
-              <th className="py-2 pr-4">出荷先</th>
-              <th className="py-2 pr-4">業者</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shipped.map((o) => (
-              <tr key={o.id} className="border-b border-slate-200">
-                <td className="py-2 pr-4">{o.order_number}</td>
-                <td className="py-2 pr-4">{o.slip_number}</td>
-                <td className="py-2 pr-4">{o.product_label}</td>
-                <td className="py-2 pr-4">{o.quantity}</td>
-                <td className="py-2 pr-4">{o.recipient_name}</td>
-                <td className="py-2 pr-4">{o.carrier_label}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+          <Table striped highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>注文番号</Table.Th>
+                <Table.Th>伝票番号</Table.Th>
+                <Table.Th>商品</Table.Th>
+                <Table.Th>個数</Table.Th>
+                <Table.Th>出荷先</Table.Th>
+                <Table.Th>業者</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {shipped.map((o) => (
+                <Table.Tr key={o.id}>
+                  <Table.Td>{o.order_number}</Table.Td>
+                  <Table.Td>{o.slip_number}</Table.Td>
+                  <Table.Td>{o.product_label}</Table.Td>
+                  <Table.Td>{o.quantity}</Table.Td>
+                  <Table.Td>{o.recipient_name}</Table.Td>
+                  <Table.Td>{o.carrier_label}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Paper>
       )}
+      <Group mt="md" />
     </div>
   )
 }

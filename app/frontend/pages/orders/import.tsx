@@ -1,4 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react'
+import { Anchor, Button, FileInput, Group, Paper, Table, Text, Title } from '@mantine/core'
+import { Upload } from 'lucide-react'
 
 type ImportResult = {
   imported: number
@@ -7,7 +9,7 @@ type ImportResult = {
 } | null
 
 export default function OrderImport({ result }: { result: ImportResult }) {
-  const { setData, post, processing, errors } = useForm<{ file: File | null }>({ file: null })
+  const { data, setData, post, processing, errors } = useForm<{ file: File | null }>({ file: null })
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -17,66 +19,69 @@ export default function OrderImport({ result }: { result: ImportResult }) {
   return (
     <div>
       <Head title="注文CSV取り込み" />
-      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">注文CSV取り込み</h1>
+      <Title order={2} mb="lg">
+        注文CSV取り込み
+      </Title>
 
-      <p className="mb-4 text-sm text-slate-600">
+      <Text size="sm" c="dimmed" mb="sm">
         CSVの列: order_number, product_code, quantity, recipient_name, recipient_address,
         recipient_phone, delivery_date, status（statusが空の場合は未出荷になります）
-      </p>
-      <p className="mb-6 text-sm">
-        <a href="/orders/template" className="underline">
+      </Text>
+      <Text size="sm" mb="lg">
+        <Anchor href="/orders/template" underline="always">
           テンプレートCSVをダウンロード
-        </a>
-      </p>
+        </Anchor>
+      </Text>
 
-      <form onSubmit={submit} className="mb-8 flex items-center gap-3">
-        <input
-          type="file"
-          accept=".csv,text/csv"
-          onChange={(e) => setData('file', e.target.files?.[0] ?? null)}
-        />
-        <button
-          type="submit"
-          disabled={processing}
-          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40 disabled:opacity-50"
-        >
-          取り込む
-        </button>
-      </form>
-      {errors.file && <p className="mb-4 text-sm text-red-600">{errors.file}</p>}
+      <Paper component="form" onSubmit={submit} withBorder radius="md" p="md" mb="lg" maw={600}>
+        <Group align="flex-end">
+          <FileInput
+            label="CSVファイル"
+            placeholder="ファイルを選択"
+            accept=".csv,text/csv"
+            value={data.file}
+            onChange={(file) => setData('file', file)}
+            error={errors.file}
+            style={{ flex: 1 }}
+          />
+          <Button type="submit" loading={processing} leftSection={<Upload size={16} />}>
+            取り込む
+          </Button>
+        </Group>
+      </Paper>
 
       {result && (
-        <div className="rounded border border-slate-200 p-4">
-          <h2 className="mb-2 font-semibold">取り込み結果</h2>
-          <p className="mb-2 text-sm">
+        <Paper withBorder radius="md" p="md" mb="lg">
+          <Title order={4} mb="sm">
+            取り込み結果
+          </Title>
+          <Text size="sm" mb="sm">
             取り込み {result.imported} 件 / スキップ {result.skipped} 件
-          </p>
+          </Text>
           {result.errors.length > 0 && (
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-300 text-slate-600">
-                  <th className="py-1 pr-4">行</th>
-                  <th className="py-1">理由</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>行</Table.Th>
+                  <Table.Th>理由</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {result.errors.map((error, i) => (
-                  <tr key={i} className="border-b border-slate-200">
-                    <td className="py-1 pr-4">{error.line}</td>
-                    <td className="py-1">{error.reason}</td>
-                  </tr>
+                  <Table.Tr key={i}>
+                    <Table.Td>{error.line}</Table.Td>
+                    <Table.Td>{error.reason}</Table.Td>
+                  </Table.Tr>
                 ))}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           )}
-        </div>
+        </Paper>
       )}
 
-      <p className="mt-6 text-sm">
-        <Link href="/orders" className="text-sm font-medium text-slate-500 hover:text-slate-700">
-          注文一覧に戻る
-        </Link>
-      </p>
+      <Button component={Link} href="/orders" variant="subtle" color="gray">
+        注文一覧に戻る
+      </Button>
     </div>
   )
 }

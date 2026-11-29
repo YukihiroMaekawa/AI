@@ -1,5 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react'
 import { useState } from 'react'
+import { Button, Group, NativeSelect, Paper, Stack, Table, Text, TextInput, Title } from '@mantine/core'
+import { Plus, Search } from 'lucide-react'
 
 type StockRow = {
   id: number
@@ -39,102 +41,96 @@ export default function StocksIndex({
     }
   }
 
-  const inputClass = 'rounded-lg border-slate-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500'
-
   return (
     <div>
       <Head title="在庫管理" />
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">在庫管理</h1>
-        <Link href="/stocks/new" className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40">
+      <Group justify="space-between" mb="lg">
+        <Title order={2}>在庫管理</Title>
+        <Button component={Link} href="/stocks/new" leftSection={<Plus size={16} />}>
           在庫登録
-        </Link>
-      </div>
+        </Button>
+      </Group>
 
-      <form onSubmit={search} className="mb-6 flex flex-wrap items-end gap-3">
-        <div>
-          <label className="mb-1 block text-sm">商品コード</label>
-          <input
-            className={inputClass}
+      <Paper component="form" onSubmit={search} withBorder p="md" mb="lg" radius="md">
+        <Group align="flex-end">
+          <TextInput
+            label="商品コード"
             value={form.code}
             onChange={(e) => setForm({ ...form, code: e.target.value })}
           />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm">商品名</label>
-          <input
-            className={inputClass}
+          <TextInput
+            label="商品名"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm">ロケーション</label>
-          <select
-            className={inputClass}
+          <NativeSelect
+            label="ロケーション"
             value={form.location_id}
             onChange={(e) => setForm({ ...form, location_id: e.target.value })}
-          >
-            <option value="">すべて</option>
-            {locations.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {loc.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button type="submit" className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-40">
-          検索
-        </button>
-      </form>
+            data={[
+              { value: '', label: 'すべて' },
+              ...locations.map((loc) => ({ value: String(loc.id), label: loc.label })),
+            ]}
+          />
+          <Button type="submit" variant="default" leftSection={<Search size={16} />}>
+            検索
+          </Button>
+        </Group>
+      </Paper>
 
       {groups.length === 0 ? (
-        <p className="text-slate-600">在庫が登録されていません</p>
+        <Text c="dimmed">在庫が登録されていません</Text>
       ) : (
-        <div className="space-y-6">
+        <Stack gap="lg">
           {groups.map((group) => (
-            <div key={group.product.id} className="rounded border border-slate-200 p-4">
-              <div className="mb-3 flex items-baseline justify-between">
-                <h2 className="text-lg font-semibold">
+            <Paper key={group.product.id} withBorder radius="md" p="md">
+              <Group justify="space-between" mb="sm">
+                <Title order={4}>
                   {group.product.name}
-                  <span className="ml-2 text-sm font-normal text-slate-500">
+                  <Text span size="sm" c="dimmed" ml="sm">
                     {group.product.code}
-                  </span>
-                </h2>
-                <span className="text-sm">
-                  合計 <span className="text-base font-bold">{group.total_quantity}</span> 個
-                </span>
-              </div>
-              <table className="w-full border-collapse text-left">
-                <tbody>
+                  </Text>
+                </Title>
+                <Text size="sm">
+                  合計{' '}
+                  <Text span size="md" fw={700}>
+                    {group.total_quantity}
+                  </Text>{' '}
+                  個
+                </Text>
+              </Group>
+              <Table>
+                <Table.Tbody>
                   {group.stocks.map((row) => (
-                    <tr key={row.id} className="border-t border-slate-200">
-                      <td className="py-2 pr-4">{row.location_label}</td>
-                      <td className="py-2 pr-4">
+                    <Table.Tr key={row.id}>
+                      <Table.Td>{row.location_label}</Table.Td>
+                      <Table.Td>
                         棚{row.shelf_code}
                         {row.shelf_name ? `（${row.shelf_name}）` : ''}
-                      </td>
-                      <td className="py-2 pr-4">
+                      </Table.Td>
+                      <Table.Td>
                         {row.quantity} 個
-                        <span className="ml-2 text-sm text-slate-500">
+                        <Text span size="sm" c="dimmed" ml="sm">
                           （引当済 {row.allocated_quantity} / 引当可能 {row.available_quantity}）
-                        </span>
-                      </td>
-                      <td className="py-2 text-right">
-                        <Link href={`/stocks/${row.id}/edit`} className="mr-3 text-sm font-medium text-brand-600 hover:text-brand-500">
-                          数量編集
-                        </Link>
-                        <button onClick={() => destroy(row)} className="text-sm font-medium text-rose-600 hover:text-rose-500">
-                          削除
-                        </button>
-                      </td>
-                    </tr>
+                        </Text>
+                      </Table.Td>
+                      <Table.Td style={{ textAlign: 'right' }}>
+                        <Group gap="xs" justify="flex-end">
+                          <Button component={Link} href={`/stocks/${row.id}/edit`} size="xs" variant="subtle">
+                            数量編集
+                          </Button>
+                          <Button size="xs" variant="subtle" color="red" onClick={() => destroy(row)}>
+                            削除
+                          </Button>
+                        </Group>
+                      </Table.Td>
+                    </Table.Tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </Table.Tbody>
+              </Table>
+            </Paper>
           ))}
-        </div>
+        </Stack>
       )}
     </div>
   )

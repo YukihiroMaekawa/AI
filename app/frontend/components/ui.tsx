@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Badge } from '@mantine/core'
 
 // 共通UIコンポーネント（デザイン刷新で導入）
 
@@ -43,19 +44,16 @@ export function PageHeader({
 }
 
 const badgeColors: Record<string, string> = {
-  pending: 'bg-amber-100 text-amber-800 ring-amber-200',
-  allocated: 'bg-sky-100 text-sky-800 ring-sky-200',
-  shipped: 'bg-emerald-100 text-emerald-800 ring-emerald-200',
-  cancelled: 'bg-slate-200 text-slate-600 ring-slate-300',
+  pending: 'yellow',
+  allocated: 'blue',
+  shipped: 'teal',
+  cancelled: 'gray',
 }
 
 export function StatusBadge({ status, label }: { status: string; label: string }) {
-  const color = badgeColors[status] || 'bg-slate-100 text-slate-700 ring-slate-200'
   return (
-    <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${color}`}
-    >
+    <Badge color={badgeColors[status] || 'gray'} variant="light" radius="xl">
       {label}
-    </span>
+    </Badge>
   )
 }

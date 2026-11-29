@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react'
+import { Card, Group, SimpleGrid, Text, ThemeIcon, Title } from '@mantine/core'
 import {
   ArrowRight,
   Boxes,
@@ -37,49 +38,66 @@ export default function Home({ stats }: { stats: Stats }) {
   return (
     <div>
       <Head title="倉庫管理システム" />
-      <div className="mb-8 overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-violet-600 p-8 text-white shadow-lg shadow-indigo-200">
-        <h1 className="text-3xl font-bold tracking-tight">倉庫管理システム</h1>
-        <p className="mt-2 text-indigo-100">
+      <Card
+        radius="lg"
+        mb="lg"
+        padding="xl"
+        style={{
+          background: 'linear-gradient(135deg, var(--mantine-color-indigo-6), var(--mantine-color-violet-6))',
+          color: 'white',
+        }}
+      >
+        <Title order={1} c="white">
+          倉庫管理システム
+        </Title>
+        <Text c="indigo.1" mt="xs">
           商品・在庫・注文・引当・伝票・検品・出庫までをひとつの流れで管理します。
-        </p>
-      </div>
+        </Text>
+      </Card>
 
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <SimpleGrid cols={{ base: 2, lg: 5 }} mb="lg">
         {cards.map((card) => (
-          <div
-            key={card.label}
-            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-          >
-            <p className="text-xs font-medium tracking-wide text-slate-500">{card.label}</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900 text-slate-900">
+          <Card key={card.label} withBorder radius="md" padding="md">
+            <Text size="xs" c="dimmed" fw={500}>
+              {card.label}
+            </Text>
+            <Text size="xl" fw={700} mt={4}>
               {card.value.toLocaleString()}
-              <span className="ml-1 text-sm font-medium text-slate-400">{card.suffix}</span>
-            </p>
-          </div>
+              <Text span size="sm" c="dimmed" fw={500} ml={4}>
+                {card.suffix}
+              </Text>
+            </Text>
+          </Card>
         ))}
-      </div>
+      </SimpleGrid>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
         {MENU.map((item) => {
           const Icon = item.icon
           return (
-            <Link
+            <Card
               key={item.href}
+              component={Link}
               href={item.href}
-              className="group rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              withBorder
+              radius="md"
+              padding="lg"
+              className="transition hover:shadow-md"
             >
-              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600 transition group-hover:bg-brand-600 group-hover:text-white">
-                <Icon className="h-5 w-5" />
-              </div>
-              <div className="mb-1 flex items-center gap-1 text-base font-semibold text-slate-900">
-                {item.label}
-                <ArrowRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600" />
-              </div>
-              <div className="text-sm text-slate-500">{item.description}</div>
-            </Link>
+              <ThemeIcon size={40} radius="md" variant="light" color="indigo" mb="sm">
+                <Icon size={20} />
+              </ThemeIcon>
+              <Group gap={4}>
+                <Text fw={600}>{item.label}</Text>
+                <ArrowRight size={16} className="text-slate-400" />
+              </Group>
+              <Text size="sm" c="dimmed" mt={2}>
+                {item.description}
+              </Text>
+            </Card>
           )
         })}
-      </div>
+      </SimpleGrid>
     </div>
   )
 }

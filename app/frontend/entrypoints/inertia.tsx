@@ -1,15 +1,29 @@
 import { createInertiaApp } from '@inertiajs/react'
 import { createRoot } from 'react-dom/client'
+import { createTheme, MantineProvider } from '@mantine/core'
+import '@mantine/core/styles.css'
+import '@mantine/dates/styles.css'
 import AppLayout from '../components/AppLayout'
+
+const theme = createTheme({
+  primaryColor: 'indigo',
+  fontFamily: "'Inter', 'Noto Sans JP', ui-sans-serif, system-ui, sans-serif",
+  headings: {
+    fontFamily: "'Inter', 'Noto Sans JP', ui-sans-serif, system-ui, sans-serif",
+  },
+  defaultRadius: 'md',
+})
 
 void createInertiaApp({
   pages: "../pages",
 
   setup({ el, App, props }) {
     createRoot(el!).render(
-      <AppLayout>
-        <App {...props} />
-      </AppLayout>,
+      <MantineProvider theme={theme}>
+        <AppLayout>
+          <App {...props} />
+        </AppLayout>
+      </MantineProvider>,
     )
   },
 
