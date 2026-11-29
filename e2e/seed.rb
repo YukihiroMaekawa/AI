@@ -1,32 +1,106 @@
 # frozen_string_literal: true
 
 # E2Eテスト用の初期データ投入スクリプト。
-# 実行: bin/rails runner -e test e2e/seed.rb
-# 全データを消してから決まったデータを作り直し、検品用QRコードの内容を
-# e2e/.seed.json に書き出す。
+# 実行: bin/rails runner -e test e2e/seed.rb（Playwright の global-setup から呼ばれる）
+# 全データを消してから決まったデータを作り直し、画面テストで使う注文番号や
+# 検品用QRコードの内容を e2e/.seed.json に書き出す。
+#
+# 用意するデータ:
+# - 倉庫2件（メイン/サブ）、ロケーション・棚
+# - 商品4件（通常・容積率あり/なし、メール便、クール便）
+# - 状態の異なる注文（未出荷×2、引当済み、箱割り済み×2）
 
 require "json"
 
+ShipmentBoxItem.delete_all
+ShipmentBox.delete_all
 Allocation.delete_all
+BatchRun.delete_all
+OrderLine.delete_all
 Order.delete_all
 Stock.delete_all
+ProductStock.delete_all
 Shelf.delete_all
 Location.delete_all
 Product.delete_all
+Warehouse.delete_all
 
-product = Product.create!(code: "E2E-001", name: "E2E商品", category: "食品", weight_grams: 500, packing_type: "small")
-location = Location.create!(code: "E2EL", name: "E2E倉庫")
-shelf = Shelf.create!(location: location, code: "001", name: "E2E棚")
-Stock.create!(product: product, shelf: shelf, quantity: 30)
+main = Warehouse.create!(code: "E2EWH", name: "E2Eメイン倉庫")
+sub = Warehouse.create!(code: "E2ESUB", name: "E2Eサブ倉庫")
 
-order = Order.create!(
-  order_number: "E2E-ORD-001", product: product, quantity: 10,
-  recipient_name: "E2E太郎", recipient_address: "東京都千代田区1-1-1",
-  recipient_phone: "090-0000-0000", delivery_date: Date.new(2026, 12, 25),
-  status: "pending", carrier: "yamato"
-)
-OrderAllocator.new(order).allocate!
+loc = Location.create!(code: "E2EL", name: "E2E第1ロケーション", warehouse: main)
+sub_loc = Location.create!(code: "E2EL2", name: "E2Eサブロケーション", warehouse: sub)
+shelf1 = Shelf.create!(location: loc, code: "001")
+shelf2 = Shelf.create!(location: loc, code: "002")
+sub_shelf = Shelf.create!(location: sub_loc, code: "001")
 
-payloads = order.allocations.order(:id).map(&:qr_payload)
-File.write(File.expand_path(".seed.json", __dir__), JSON.generate({ order_number: order.order_number, payloads: payloads }))
-puts "seeded: #{payloads.size} allocations"
+p1 = Product.create!(code: "E2E-001", name: "E2E通常商品", category: "食品",
+                     weight_grams: 500, packing_type: "small", volume_rate: 20)
+p2 = Product.create!(code: "E2E-002", name: "E2Eサブ商品", category: "雑貨",
+                     weight_grams: 300, packing_type: "medium")
+mail_p = Product.create!(code: "E2E-MAIL", name: "E2Eメール便商品", category: "印刷物",
+                         weight_grams: 100, packing_type: "small",
+                         mail_delivery: true, volume_rate: 10)
+cool_p = Product.create!(code: "E2E-COOL", name: "E2Eクール商品", category: "食品",
+                         weight_grams: 800, packing_type: "medium",
+                         cool_delivery: true, volume_rate: 50)
+
+Stock.create!(product: p1, shelf: shelf1, quantity: 30)
+Stock.create!(product: p1, shelf: shelf2, quantity: 30)
+Stock.create!(product: mail_p, shelf: shelf1, quantity: 10)
+Stock.create!(product: cool_p, shelf: shelf2, quantity: 10)
+Stock.create!(product: p2, shelf: shelf2, quantity: 15)
+Stock.create!(product: p1, shelf: sub_shelf, quantity: 7)
+
+def build_order(number, lines)
+  order = Order.new(
+    order_number: number, recipient_name: "E2E太郎",
+    recipient_address: "東京都千代田区1-1-1", recipient_phone: "090-0000-0000",
+    delivery_date: Date.new(2026, 12, 25), status: "pending", carrier: "yamato"
+  )
+  lines.each { |product, qty| order.order_lines.build(product: product, quantity: qty) }
+  order.save!
+  order
+end
+
+# 未出荷（引当テスト用）
+pending_order = build_order("E2E-ORD-001", [ [ p1, 5 ] ])
+# 未出荷（一括引当・バッチテスト用）
+bulk_order = build_order("E2E-ORD-006", [ [ p2, 3 ] ])
+# 引当済み（箱割りテスト用）: 棚001から30 + 棚002から10 の2引当になる
+allocated_order = build_order("E2E-ORD-002", [ [ p1, 40 ] ])
+OrderAllocator.new(allocated_order, warehouse: main).allocate!
+# 箱割り済み（伝票・出庫テスト用）: 通常2箱 + メール便1箱 + クール便1箱 = 4箱
+packed_order = build_order("E2E-ORD-003", [ [ p1, 6 ], [ mail_p, 3 ], [ cool_p, 1 ] ])
+OrderAllocator.new(packed_order, warehouse: main).allocate!
+BoxPacker.new(packed_order.reload).pack!
+# 箱割り済み（検品テスト用）: 1箱のみ
+inspection_order = build_order("E2E-ORD-007", [ [ p2, 2 ] ])
+OrderAllocator.new(inspection_order, warehouse: main).allocate!
+BoxPacker.new(inspection_order.reload).pack!
+
+def box_payloads(order)
+  order.shipment_boxes.ordered.map do |box|
+    {
+      slip_number: box.slip_number,
+      delivery_type: box.delivery_type,
+      payloads: box.items.map { |item| item.allocation.qr_payload }.uniq
+    }
+  end
+end
+
+seed = {
+  orders: {
+    pending: pending_order.order_number,
+    pending_bulk: bulk_order.order_number,
+    allocated: allocated_order.order_number,
+    packed: packed_order.order_number,
+    packed_inspection: inspection_order.order_number
+  },
+  boxes: {
+    packed_order.order_number => box_payloads(packed_order),
+    inspection_order.order_number => box_payloads(inspection_order)
+  }
+}
+File.write(File.expand_path(".seed.json", __dir__), JSON.generate(seed))
+puts "seeded: orders=#{Order.count} boxes=#{ShipmentBox.count}"

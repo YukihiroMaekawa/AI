@@ -1,0 +1,61 @@
+import { test, expect } from '@playwright/test'
+import { field, row, selectField } from './helpers'
+
+test.describe('注文', () => {
+  test('複数明細の注文を登録できる', async ({ page }) => {
+    const orderNumber = `E2E-O-${Date.now()}`
+    await page.goto('/orders')
+    await page.getByRole('link', { name: '新規登録' }).click()
+    await field(page, '注文番号').fill(orderNumber)
+    await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
+    await field(page, '個数').fill('2')
+    // 2行目を追加
+    await page.getByRole('button', { name: '明細を追加' }).click()
+    const selects = page.locator('select')
+    await selects.nth(1).selectOption({ label: 'E2E-MAIL E2Eメール便商品' })
+    const secondRow = page
+      .locator('xpath=//button[@aria-label="明細を削除"]/ancestor::div[1]')
+      .last()
+    await secondRow.locator('input').fill('1')
+    await field(page, '出荷先名').fill('E2E花子')
+    await field(page, '出荷先住所').fill('大阪府大阪市1-1-1')
+    await field(page, '配送予定日').fill('2026-12-26')
+    await page.getByRole('button', { name: '登録する' }).click()
+
+    const created = row(page, orderNumber)
+    await expect(created).toBeVisible()
+    // 一覧は明細ごとに商品を表示する。2明細とも登録されていることを確認
+    await expect(created).toContainText('E2E-001 E2E通常商品')
+    await expect(created).toContainText('E2E-MAIL E2Eメール便商品')
+    await expect(created.getByText('未出荷')).toBeVisible()
+  })
+
+  test('注文番号で検索できる', async ({ page }) => {
+    await page.goto('/orders')
+    await field(page, '注文番号').fill('E2E-ORD-002')
+    await page.getByRole('button', { name: '検索' }).click()
+    const target = row(page, 'E2E-ORD-002')
+    await expect(target).toBeVisible()
+    await expect(target.getByText('引当済')).toBeVisible()
+    await expect(page.getByText('E2E-ORD-007')).toHaveCount(0)
+  })
+
+  test('CSV取り込みはバッチとして開始される', async ({ page }) => {
+    const orderNumber = `E2E-CSV-${Date.now()}`
+    const csv = [
+      'order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,status',
+      `${orderNumber},E2E-001,2,CSV太郎,東京都,090-0000-0000,2026-12-27,pending`,
+      `${orderNumber},E2E-MAIL,1,CSV太郎,東京都,090-0000-0000,2026-12-27,pending`,
+    ].join('\n')
+    await page.goto('/orders/import')
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'orders.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csv),
+    })
+    await page.getByRole('button', { name: '取り込む' }).click()
+    // バッチ詳細画面に遷移し、種別が表示される
+    await expect(page.getByText('注文CSV取り込み')).toBeVisible()
+    await expect(page.getByText(/対象 2 \//)).toBeVisible()
+  })
+})

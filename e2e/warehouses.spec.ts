@@ -1,0 +1,42 @@
+import { test, expect } from '@playwright/test'
+import { field, row, selectField } from './helpers'
+
+test.describe('倉庫・ロケーション・棚マスター', () => {
+  test('倉庫一覧にシード倉庫が表示され、新規登録できる', async ({ page }) => {
+    const code = `E2EW${Date.now() % 100000}`
+    await page.goto('/warehouses')
+    await expect(row(page, 'E2EWH')).toContainText('E2Eメイン倉庫')
+    await expect(row(page, 'E2ESUB')).toContainText('E2Eサブ倉庫')
+
+    await page.getByRole('link', { name: '新規登録' }).click()
+    await field(page, '倉庫コード').fill(code)
+    await field(page, '名称').fill('E2E追加倉庫')
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(row(page, code)).toContainText('E2E追加倉庫')
+  })
+
+  test('ロケーションを登録できる', async ({ page }) => {
+    const code = `E2L${Date.now() % 100000}`
+    await page.goto('/locations')
+    await expect(row(page, 'E2E第1ロケーション')).toContainText('E2EL')
+
+    await page.getByRole('link', { name: '新規登録' }).click()
+    await selectField(page, '倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    await field(page, 'ロケーションコード').fill(code)
+    await field(page, '名称').fill('E2E追加ロケーション')
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(row(page, code)).toContainText('E2E追加ロケーション')
+  })
+
+  test('棚を登録できる', async ({ page }) => {
+    const code = `E${Date.now() % 10000}`
+    await page.goto('/shelves')
+    await expect(row(page, 'E2E第1ロケーション').first()).toBeVisible()
+
+    await page.getByRole('link', { name: '新規登録' }).click()
+    await selectField(page, 'ロケーション').selectOption({ label: 'E2EL E2E第1ロケーション' })
+    await field(page, '棚コード').fill(code)
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(row(page, code)).toBeVisible()
+  })
+})
