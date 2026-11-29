@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { Head, router } from '@inertiajs/react'
 import AllocationListView, { AllocationOrderRow, AllocationResult } from './indexView'
 import { confirmAction } from '../../lib/confirm'
+import { useBulkSelection } from '../../lib/useBulkSelection'
 
 // コンテナコンポーネント: 選択状態と引当の実行を担当し、描画は View に委ねる
 export default function AllocationList({
@@ -15,15 +15,10 @@ export default function AllocationList({
   warehouses: { id: number; label: string }[]
   warehouse_id: number | null
 }) {
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
-
-  const toggle = (id: number) =>
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
-
-  const toggleAll = () => {
-    const selectable = orders.filter((o) => o.status === 'pending' && o.sufficient).map((o) => o.id)
-    setSelectedIds((prev) => (prev.length === selectable.length ? [] : selectable))
-  }
+  const { selectedIds, setSelectedIds, toggle, toggleAll } = useBulkSelection(
+    orders,
+    (o) => o.status === 'pending' && o.sufficient,
+  )
 
   const changeWarehouse = (id: string) => {
     setSelectedIds([])

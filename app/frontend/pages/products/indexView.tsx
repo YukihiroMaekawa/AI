@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Badge, Button, Group, Paper, Table, Text, TextInput, Title } from '@mantine/core'
 import { Plus, Search } from 'lucide-react'
+import Pager, { Pagination } from '../../components/Pager'
 
 export type Product = {
   id: number
@@ -17,7 +18,7 @@ export type Product = {
 }
 
 export type ProductFilters = { code: string; name: string; category: string }
-export type Pagination = { page: number; total_pages: number; total_count: number }
+export type { Pagination }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function ProductsIndexView({
@@ -148,27 +149,7 @@ export default function ProductsIndexView({
         </Paper>
       )}
 
-      <Group mt="md" gap="sm">
-        <Text size="sm" c="dimmed">
-          全{pagination.total_count}件 / {pagination.page}ページ目（全{pagination.total_pages}ページ）
-        </Text>
-        <Button
-          size="xs"
-          variant="subtle"
-          disabled={pagination.page <= 1}
-          onClick={() => onPageChange(pagination.page - 1)}
-        >
-          前へ
-        </Button>
-        <Button
-          size="xs"
-          variant="subtle"
-          disabled={pagination.page >= pagination.total_pages}
-          onClick={() => onPageChange(pagination.page + 1)}
-        >
-          次へ
-        </Button>
-      </Group>
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }

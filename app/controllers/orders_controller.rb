@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class OrdersController < ApplicationController
-  PER_PAGE = 20
-
   # wrap_parameters の include はモデル属性の代替になるため、フォームが送る
   # 全項目を列挙する。lines は Order のカラムではないので、含めないと
   # params[:order] から明細が落ちてしまう
@@ -10,15 +8,11 @@ class OrdersController < ApplicationController
                                      :recipient_phone, :delivery_date, :status, :carrier, :lines ]
 
   def index
-    orders = filtered_orders.order(:delivery_date, :order_number)
-    total_count = orders.count
-    page = [ params[:page].to_i, 1 ].max
-    total_pages = [ (total_count / PER_PAGE.to_f).ceil, 1 ].max
-    page_orders = orders.offset((page - 1) * PER_PAGE).limit(PER_PAGE)
+    page_orders, pagination = paginate(filtered_orders.order(:delivery_date, :order_number))
 
     render inertia: {
       orders: page_orders.map { |order| serialize(order) },
-      pagination: { page: page, total_pages: total_pages, total_count: total_count },
+      pagination: pagination,
       products: Product.labeled_options,
       statuses: Order.status_options,
       filters: filter_params

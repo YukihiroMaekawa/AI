@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { Head, router } from '@inertiajs/react'
 import PackingListView, { PackingOrderRow, PackingResult } from './indexView'
 import { confirmAction } from '../../lib/confirm'
+import { useBulkSelection } from '../../lib/useBulkSelection'
 
 // コンテナコンポーネント: 選択状態と箱割りの実行を担当し、描画は View に委ねる
 export default function PackingList({
@@ -11,15 +11,10 @@ export default function PackingList({
   orders: PackingOrderRow[]
   result: PackingResult | null
 }) {
-  const [selectedIds, setSelectedIds] = useState<number[]>([])
-
-  const toggle = (id: number) =>
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
-
-  const toggleAll = () => {
-    const selectable = orders.filter((o) => o.status === 'allocated').map((o) => o.id)
-    setSelectedIds((prev) => (prev.length === selectable.length ? [] : selectable))
-  }
+  const { selectedIds, toggle, toggleAll } = useBulkSelection(
+    orders,
+    (o) => o.status === 'allocated',
+  )
 
   const packOne = (id: number) => router.post(`/packings/${id}/pack`)
 
