@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class OrdersController < InertiaController
+class OrdersController < ApplicationController
   PER_PAGE = 20
 
   def index

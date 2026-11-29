@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class ShelvesController < InertiaController
+class ShelvesController < ApplicationController
   def index
     scope = Shelf.ordered.in_location(params[:location_id])
     render inertia: {

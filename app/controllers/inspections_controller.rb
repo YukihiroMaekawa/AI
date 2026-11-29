@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class InspectionsController < InertiaController
+class InspectionsController < ApplicationController
   before_action :set_order
   before_action :require_allocated
 

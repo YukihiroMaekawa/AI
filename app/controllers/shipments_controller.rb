@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-class ShipmentsController < InertiaController
+class ShipmentsController < ApplicationController
   def index
     waiting = Order.in_status("allocated").includes(:product, allocations: [])
               .order(:delivery_date, :id).map { |order| summary(order) }
