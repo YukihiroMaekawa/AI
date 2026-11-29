@@ -3,10 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { createTheme, MantineProvider } from '@mantine/core'
 import '@mantine/core/styles.css'
 import '@mantine/dates/styles.css'
+import '@mantine/charts/styles.css'
 import AppLayout from '../components/AppLayout'
 
 const theme = createTheme({
-  primaryColor: 'indigo',
+  primaryColor: 'blue',
   primaryShade: { light: 6, dark: 5 },
   fontFamily: "'Inter', 'Noto Sans JP', ui-sans-serif, system-ui, sans-serif",
   headings: {
