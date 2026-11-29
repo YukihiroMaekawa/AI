@@ -29,9 +29,10 @@ class BulkAllocationJobTest < ActiveJob::TestCase
     assert_match "在庫が不足", failure["reason"]
   end
 
-  test "batch is marked failed when an unexpected error occurs" do
+  test "nonexistent orders are out of scope and the batch still completes" do
     batch = BatchRun.create!(kind: "bulk_allocation", total_count: 1, input: { order_ids: [ 999_999 ] })
-    # 対象が存在しない場合は全件対象外として完了する（例外にはならない）
+    # 対象が存在しない場合は全件対象外として完了する（例外にはならない）。
+    # バッチ自体が失敗する経路は BatchJobTest で担保する
     BulkAllocationJob.perform_now(batch.id)
     assert_equal "completed", batch.reload.status
     assert_equal 0, batch.success_count
