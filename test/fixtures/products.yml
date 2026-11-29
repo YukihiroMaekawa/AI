@@ -1,0 +1,13 @@
+one:
+  code: SKU-001
+  name: 商品A
+  category: 食品
+  weight_grams: 500
+  packing_type: small
+
+two:
+  code: SKU-002
+  name: 商品B
+  category: 日用品
+  weight_grams: 1200
+  packing_type: medium
