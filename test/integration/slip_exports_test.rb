@@ -25,6 +25,22 @@ class SlipExportsIntegrationTest < ActionDispatch::IntegrationTest
     assert_match '"exported":false', response.body
   end
 
+  test "index paginates packing runs" do
+    Stock.where(product: products(:one)).update_all(quantity: 1000)
+    get slip_exports_path
+    before = response.body[/"total_count":(\d+)/, 1].to_i
+
+    21.times { |i| packed_run(number: format("ORD-SE-P%02d", i + 1)) }
+
+    get slip_exports_path
+    assert_equal before + 21, response.body[/"total_count":(\d+)/, 1].to_i
+    assert_equal 20, response.body.scan(/"boxes_count":/).size
+
+    get slip_exports_path, params: { page: 2 }
+    assert_response :success
+    assert_equal before + 1, response.body.scan(/"boxes_count":/).size
+  end
+
   test "individual export starts a slip_export batch and redirects to it" do
     run = packed_run
 

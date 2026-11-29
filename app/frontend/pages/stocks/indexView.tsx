@@ -1,7 +1,10 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Stack, Table, Text, TextInput, Title } from '@mantine/core'
 import { Plus } from 'lucide-react'
+import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
+
+export type { Pagination }
 
 export type StockRow = {
   id: number
@@ -25,20 +28,24 @@ export type StockFilters = { code: string; name: string; location_id: string; wa
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function StocksIndexView({
   groups,
+  pagination,
   locations,
   warehouses,
   form,
   onFormChange,
   onSearch,
   onDelete,
+  onPageChange,
 }: {
   groups: StockGroup[]
+  pagination: Pagination
   locations: { id: number; label: string }[]
   warehouses: { id: number; label: string }[]
   form: StockFilters
   onFormChange: (form: StockFilters) => void
   onSearch: () => void
   onDelete: (row: StockRow) => void
+  onPageChange: (page: number) => void
 }) {
   return (
     <div>
@@ -150,6 +157,8 @@ export default function StocksIndexView({
           ))}
         </Stack>
       )}
+
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }
