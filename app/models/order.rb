@@ -2,9 +2,11 @@
 
 class Order < ApplicationRecord
   belongs_to :product
+  has_many :allocations, dependent: :destroy
 
   STATUSES = {
     "pending" => "未出荷",
+    "allocated" => "引当済",
     "shipped" => "出荷済",
     "cancelled" => "キャンセル"
   }.freeze
