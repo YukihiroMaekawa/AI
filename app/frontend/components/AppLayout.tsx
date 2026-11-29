@@ -16,6 +16,7 @@ import {
 import {
   Boxes,
   ClipboardList,
+  History,
   Home,
   Layers,
   Link2,
@@ -48,6 +49,7 @@ const NAV_GROUPS = [
       { href: '/orders', label: '注文', title: '注文管理', icon: ClipboardList },
       { href: '/allocations', label: '在庫引当', title: '在庫引当', icon: Link2 },
       { href: '/shipments', label: '出庫登録', title: '出庫登録', icon: Truck },
+      { href: '/batch_runs', label: 'バッチ管理', title: 'バッチ管理', icon: History },
     ],
   },
 ]

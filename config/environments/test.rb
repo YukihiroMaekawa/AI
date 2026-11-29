@@ -51,3 +51,8 @@ Rails.application.configure do
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
 end
+
+# テストではジョブを即時実行せず、enqueue のみにして perform_now で明示的に実行する
+Rails.application.configure do
+  config.good_job.execution_mode = :external
+end

@@ -10,6 +10,7 @@ Rails.application.routes.draw do
   resources :shelves, only: %i[index new create edit update destroy]
   resources :stocks, only: %i[index new create edit update destroy]
   resources :shipments, only: %i[index]
+  resources :batch_runs, only: %i[index show]
   get "allocations", to: "allocation_list#index", as: :allocations
   post "allocations/bulk", to: "allocation_list#bulk_allocate", as: :bulk_allocate_allocations
   post "allocations/:id/allocate", to: "allocation_list#allocate", as: :allocate_allocation

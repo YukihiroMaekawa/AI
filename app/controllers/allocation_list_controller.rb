@@ -24,21 +24,16 @@ class AllocationListController < ApplicationController
     redirect_to allocations_path
   end
 
-  # 一括引当（選択した未出荷の注文をまとめて引当する。在庫不足の注文は失敗として報告）
+  # 一括引当（バッチ化: バッチ履歴を作ってワーカに渡し、バッチ管理画面で進捗を見る）
   def bulk_allocate
     ids = Array(params[:order_ids]).map(&:to_i)
-    allocated = []
-    failed = []
-    Order.where(id: ids).in_status("pending").order(:delivery_date, :id).each do |order|
-      begin
-        OrderAllocator.new(order).allocate!
-        allocated << order.order_number
-      rescue OrderAllocator::InsufficientStock, OrderAllocator::InvalidStatus => e
-        failed << { order_number: order.order_number, reason: e.message }
-      end
-    end
-    store_result(allocated: allocated, failed: failed)
-    redirect_to allocations_path
+    batch = BatchRun.create!(
+      kind: "bulk_allocation",
+      total_count: ids.size,
+      input: { order_ids: ids }
+    )
+    BulkAllocationJob.perform_later(batch.id)
+    redirect_to batch_run_path(batch), notice: "一括引当をバッチで開始しました"
   end
 
   # 引当の取り消し（引当済みの注文を未出荷に戻す）
