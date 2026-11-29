@@ -73,7 +73,7 @@ class OrdersController < InertiaController
 
   def import_form
     result = session.delete(:import_result)
-    render inertia: { result: result }
+    render inertia: "orders/import", props: { result: result }
   end
 
   def import_csv

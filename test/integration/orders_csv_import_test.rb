@@ -7,6 +7,12 @@ class OrdersCsvImportIntegrationTest < ActionDispatch::IntegrationTest
     Rack::Test::UploadedFile.new(Rails.root.join(path), "text/csv")
   end
 
+  test "import page renders the orders/import component" do
+    get import_orders_path
+    assert_response :success
+    assert_match '"component":"orders/import"', response.body
+  end
+
   test "import creates valid rows and reports skipped rows with reasons" do
     assert_difference "Order.count", 2 do
       post import_orders_path, params: { file: upload("test/fixtures/files/orders.csv") }
