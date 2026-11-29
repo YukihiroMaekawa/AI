@@ -14,6 +14,8 @@ Rails.application.routes.draw do
     member do
       get :delivery_slip, to: "delivery_slips#show"
       get "delivery_slip/pdf", to: "delivery_slips#pdf", as: :delivery_slip_pdf
+      get :inspection, to: "inspections#show"
+      post "inspection/check", to: "inspections#check", as: :inspection_check
     end
     collection do
       get :import, action: :import_form

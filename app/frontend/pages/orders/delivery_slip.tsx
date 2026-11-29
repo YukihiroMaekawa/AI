@@ -28,6 +28,12 @@ export default function DeliverySlip({ slip }: { slip: Slip }) {
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">配送伝票</h1>
         <div className="flex gap-2">
+          <Link
+            href={`/orders/${slip.order_id}/inspection`}
+            className="rounded bg-slate-700 px-4 py-2 text-white"
+          >
+            検品する
+          </Link>
           <a
             href={`/orders/${slip.order_id}/delivery_slip/pdf`}
             className="rounded bg-slate-900 px-4 py-2 text-white"
