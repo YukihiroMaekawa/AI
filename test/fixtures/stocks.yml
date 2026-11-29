@@ -1,0 +1,14 @@
+a_001:
+  product: one
+  shelf: a001_001
+  quantity: 10
+
+a_002:
+  product: one
+  shelf: a001_002
+  quantity: 20
+
+b_001:
+  product: two
+  shelf: a002_001
+  quantity: 5
