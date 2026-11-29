@@ -1,7 +1,17 @@
 import { createInertiaApp } from '@inertiajs/react'
+import { createRoot } from 'react-dom/client'
+import AppLayout from '../components/AppLayout'
 
 void createInertiaApp({
   pages: "../pages",
+
+  setup({ el, App, props }) {
+    createRoot(el!).render(
+      <AppLayout>
+        <App {...props} />
+      </AppLayout>,
+    )
+  },
 
   serverHead: true,
 

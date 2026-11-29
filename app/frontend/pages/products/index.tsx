@@ -40,14 +40,14 @@ export default function ProductsIndex({
     }
   }
 
-  const inputClass = 'rounded border border-slate-300 px-3 py-2'
+  const inputClass = 'rounded-lg border-slate-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500'
 
   return (
-    <div className="mx-auto max-w-5xl p-6">
+    <div>
       <Head title="商品マスター" />
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">商品マスター</h1>
-        <Link href="/products/new" className="rounded bg-slate-900 px-4 py-2 text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">商品マスター</h1>
+        <Link href="/products/new" className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40">
           新規登録
         </Link>
       </div>
@@ -77,7 +77,7 @@ export default function ProductsIndex({
             onChange={(e) => setForm({ ...form, category: e.target.value })}
           />
         </div>
-        <button type="submit" className="rounded bg-slate-700 px-4 py-2 text-white">
+        <button type="submit" className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-40">
           検索
         </button>
       </form>
@@ -109,10 +109,10 @@ export default function ProductsIndex({
                 <td className="py-2 pr-4">{product.weight_grams}</td>
                 <td className="py-2 pr-4">{product.packing_label}</td>
                 <td className="py-2">
-                  <Link href={`/products/${product.id}/edit`} className="mr-3 underline">
+                  <Link href={`/products/${product.id}/edit`} className="mr-3 text-sm font-medium text-brand-600 hover:text-brand-500">
                     編集
                   </Link>
-                  <button onClick={() => destroy(product)} className="text-red-600 underline">
+                  <button onClick={() => destroy(product)} className="text-sm font-medium text-rose-600 hover:text-rose-500">
                     削除
                   </button>
                 </td>

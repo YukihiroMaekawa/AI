@@ -39,14 +39,14 @@ export default function StocksIndex({
     }
   }
 
-  const inputClass = 'rounded border border-slate-300 px-3 py-2'
+  const inputClass = 'rounded-lg border-slate-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500'
 
   return (
-    <div className="mx-auto max-w-5xl p-6">
+    <div>
       <Head title="在庫管理" />
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">在庫管理</h1>
-        <Link href="/stocks/new" className="rounded bg-slate-900 px-4 py-2 text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">在庫管理</h1>
+        <Link href="/stocks/new" className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40">
           在庫登録
         </Link>
       </div>
@@ -83,7 +83,7 @@ export default function StocksIndex({
             ))}
           </select>
         </div>
-        <button type="submit" className="rounded bg-slate-700 px-4 py-2 text-white">
+        <button type="submit" className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-40">
           検索
         </button>
       </form>
@@ -121,10 +121,10 @@ export default function StocksIndex({
                         </span>
                       </td>
                       <td className="py-2 text-right">
-                        <Link href={`/stocks/${row.id}/edit`} className="mr-3 underline">
+                        <Link href={`/stocks/${row.id}/edit`} className="mr-3 text-sm font-medium text-brand-600 hover:text-brand-500">
                           数量編集
                         </Link>
-                        <button onClick={() => destroy(row)} className="text-red-600 underline">
+                        <button onClick={() => destroy(row)} className="text-sm font-medium text-rose-600 hover:text-rose-500">
                           削除
                         </button>
                       </td>

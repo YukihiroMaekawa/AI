@@ -2,9 +2,14 @@
 
 class HomeController < InertiaController
   def index
-    render inertia: {
-      message: "Hello World",
-      description: "倉庫管理システムの土台が動作しています（Rails + Inertia + React + PostgreSQL）"
+    render inertia: "home/index", props: {
+      stats: {
+        products: Product.count,
+        stock_quantity: Stock.sum(:quantity),
+        pending_orders: Order.where(status: "pending").count,
+        allocated_orders: Order.where(status: "allocated").count,
+        shipped_orders: Order.where(status: "shipped").count
+      }
     }
   end
 end

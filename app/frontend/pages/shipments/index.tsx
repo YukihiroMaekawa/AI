@@ -22,9 +22,9 @@ export default function ShipmentsIndex({
   shipped: Summary[]
 }) {
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div>
       <Head title="出庫登録" />
-      <h1 className="mb-6 text-2xl font-bold">出庫登録</h1>
+      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">出庫登録</h1>
 
       <h2 className="mb-3 text-lg font-semibold">出庫待ち（引当済み）</h2>
       {waiting.length === 0 ? (

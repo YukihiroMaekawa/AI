@@ -15,9 +15,9 @@ export default function OrderImport({ result }: { result: ImportResult }) {
   }
 
   return (
-    <div className="mx-auto max-w-2xl p-6">
+    <div>
       <Head title="注文CSV取り込み" />
-      <h1 className="mb-6 text-2xl font-bold">注文CSV取り込み</h1>
+      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">注文CSV取り込み</h1>
 
       <p className="mb-4 text-sm text-slate-600">
         CSVの列: order_number, product_code, quantity, recipient_name, recipient_address,
@@ -38,7 +38,7 @@ export default function OrderImport({ result }: { result: ImportResult }) {
         <button
           type="submit"
           disabled={processing}
-          className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
+          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40 disabled:opacity-50"
         >
           取り込む
         </button>
@@ -73,7 +73,7 @@ export default function OrderImport({ result }: { result: ImportResult }) {
       )}
 
       <p className="mt-6 text-sm">
-        <Link href="/orders" className="text-slate-600 underline">
+        <Link href="/orders" className="text-sm font-medium text-slate-500 hover:text-slate-700">
           注文一覧に戻る
         </Link>
       </p>

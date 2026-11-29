@@ -11,7 +11,7 @@ export default function ShelfEdit({
   return (
     <div>
       <Head title="棚編集" />
-      <h1 className="mx-auto max-w-xl px-6 pt-6 text-2xl font-bold">棚編集</h1>
+      <h1 className="mx-auto max-w-xl px-6 pt-6 text-2xl font-bold tracking-tight text-slate-900">棚編集</h1>
       <ShelfForm
         initial={shelf}
         locations={locations}

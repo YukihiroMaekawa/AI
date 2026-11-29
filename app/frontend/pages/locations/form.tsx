@@ -21,7 +21,7 @@ export default function LocationForm({
     if (method === 'post') post(url)
     else patch(url)
   }
-  const inputClass = 'w-full rounded border border-slate-300 px-3 py-2 focus:outline-none'
+  const inputClass = 'w-full rounded-lg border-slate-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500 focus:outline-none'
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-xl space-y-4 p-6">
@@ -48,11 +48,11 @@ export default function LocationForm({
         <button
           type="submit"
           disabled={processing}
-          className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
+          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40 disabled:opacity-50"
         >
           {submitLabel}
         </button>
-        <Link href="/locations" className="text-sm text-slate-600 underline">
+        <Link href="/locations" className="text-sm text-sm font-medium text-slate-500 hover:text-slate-700">
           一覧に戻る
         </Link>
       </div>

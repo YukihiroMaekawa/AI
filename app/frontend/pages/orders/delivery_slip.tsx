@@ -23,20 +23,20 @@ type Slip = {
 
 export default function DeliverySlip({ slip }: { slip: Slip }) {
   return (
-    <div className="mx-auto max-w-4xl p-6">
+    <div>
       <Head title="配送伝票" />
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">配送伝票</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">配送伝票</h1>
         <div className="flex gap-2">
           <Link
             href={`/orders/${slip.order_id}/inspection`}
-            className="rounded bg-slate-700 px-4 py-2 text-white"
+            className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-40"
           >
             検品する
           </Link>
           <a
             href={`/orders/${slip.order_id}/delivery_slip/pdf`}
-            className="rounded bg-slate-900 px-4 py-2 text-white"
+            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40"
           >
             PDFをダウンロード
           </a>
@@ -84,7 +84,7 @@ export default function DeliverySlip({ slip }: { slip: Slip }) {
       </div>
 
       <p className="mt-6 text-sm">
-        <Link href="/orders" className="text-slate-600 underline">
+        <Link href="/orders" className="text-sm font-medium text-slate-500 hover:text-slate-700">
           注文一覧に戻る
         </Link>
       </p>

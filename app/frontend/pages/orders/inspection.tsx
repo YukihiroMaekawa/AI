@@ -92,9 +92,9 @@ export default function OrderInspection({ inspection }: { inspection: Inspection
   useEffect(() => stopCamera, [])
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
+    <div>
       <Head title="検品" />
-      <h1 className="mb-2 text-2xl font-bold">検品</h1>
+      <h1 className="mb-2 text-2xl font-bold tracking-tight text-slate-900">検品</h1>
       <p className="mb-6 text-slate-600">
         注文番号: {data.order_number} / 伝票番号: {data.slip_number}
       </p>
@@ -119,23 +119,23 @@ export default function OrderInspection({ inspection }: { inspection: Inspection
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <input
-          className="min-w-72 flex-1 rounded border border-slate-300 px-3 py-2"
+          className="min-w-72 flex-1 rounded-lg border-slate-300 px-3 py-2 shadow-sm focus:border-brand-500 focus:ring-brand-500"
           placeholder="QRコードの内容を手入力（CHK1:...）"
           value={code}
           onChange={(e) => setCode(e.target.value)}
         />
         <button
           onClick={() => void submitCode(code)}
-          className="rounded bg-slate-900 px-4 py-2 text-white"
+          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40"
         >
           照合する
         </button>
         {!scanning ? (
-          <button onClick={() => void startCamera()} className="rounded bg-slate-700 px-4 py-2 text-white">
+          <button onClick={() => void startCamera()} className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-40">
             カメラで読み取る
           </button>
         ) : (
-          <button onClick={stopCamera} className="rounded bg-red-600 px-4 py-2 text-white">
+          <button onClick={stopCamera} className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-rose-500 disabled:opacity-40">
             カメラを止める
           </button>
         )}
@@ -171,7 +171,7 @@ export default function OrderInspection({ inspection }: { inspection: Inspection
       </div>
 
       <p className="mt-6 text-sm">
-        <Link href={`/orders/${data.order_id}/delivery_slip`} className="text-slate-600 underline">
+        <Link href={`/orders/${data.order_id}/delivery_slip`} className="text-sm font-medium text-slate-500 hover:text-slate-700">
           配送伝票に戻る
         </Link>
       </p>

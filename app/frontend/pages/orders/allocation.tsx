@@ -48,9 +48,9 @@ export default function OrderAllocation({
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
+    <div>
       <Head title="在庫引当" />
-      <h1 className="mb-6 text-2xl font-bold">在庫引当</h1>
+      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">在庫引当</h1>
 
       <div className="mb-6 rounded border border-slate-200 p-4">
         <p className="mb-1">
@@ -100,16 +100,16 @@ export default function OrderAllocation({
           <button
             onClick={allocate}
             disabled={!sufficient}
-            className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-40"
+            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40 disabled:opacity-40"
           >
             引当を確定する
           </button>
         ) : (
-          <button onClick={release} className="rounded bg-red-600 px-4 py-2 text-white">
+          <button onClick={release} className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-rose-500 disabled:opacity-40">
             引当を取り消す
           </button>
         )}
-        <Link href="/orders" className="text-sm text-slate-600 underline">
+        <Link href="/orders" className="text-sm text-sm font-medium text-slate-500 hover:text-slate-700">
           注文一覧に戻る
         </Link>
       </div>

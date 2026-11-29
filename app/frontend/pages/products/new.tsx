@@ -11,7 +11,7 @@ export default function ProductNew({
   return (
     <div>
       <Head title="商品登録" />
-      <h1 className="mx-auto max-w-xl px-6 pt-6 text-2xl font-bold">商品登録</h1>
+      <h1 className="mx-auto max-w-xl px-6 pt-6 text-2xl font-bold tracking-tight text-slate-900">商品登録</h1>
       <ProductForm
         initial={product}
         packingTypes={packing_types}

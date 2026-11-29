@@ -10,11 +10,11 @@ export default function LocationsIndex({ locations }: { locations: Location[] })
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
+    <div>
       <Head title="ロケーションマスター" />
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">ロケーションマスター</h1>
-        <Link href="/locations/new" className="rounded bg-slate-900 px-4 py-2 text-white">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">ロケーションマスター</h1>
+        <Link href="/locations/new" className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-brand-500 disabled:opacity-40">
           新規登録
         </Link>
       </div>
@@ -37,10 +37,10 @@ export default function LocationsIndex({ locations }: { locations: Location[] })
                 <td className="py-2 pr-4">{location.name}</td>
                 <td className="py-2 pr-4">{location.shelves_count}</td>
                 <td className="py-2">
-                  <Link href={`/locations/${location.id}/edit`} className="mr-3 underline">
+                  <Link href={`/locations/${location.id}/edit`} className="mr-3 text-sm font-medium text-brand-600 hover:text-brand-500">
                     編集
                   </Link>
-                  <button onClick={() => destroy(location)} className="text-red-600 underline">
+                  <button onClick={() => destroy(location)} className="text-sm font-medium text-rose-600 hover:text-rose-500">
                     削除
                   </button>
                 </td>

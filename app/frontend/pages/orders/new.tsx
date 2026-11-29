@@ -15,7 +15,7 @@ export default function OrderNew({
   return (
     <div>
       <Head title="注文登録" />
-      <h1 className="mx-auto max-w-xl px-6 pt-6 text-2xl font-bold">注文登録</h1>
+      <h1 className="mx-auto max-w-xl px-6 pt-6 text-2xl font-bold tracking-tight text-slate-900">注文登録</h1>
       <OrderForm
         initial={order}
         products={products}
