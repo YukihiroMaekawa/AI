@@ -3,7 +3,7 @@
 class LocationsController < ApplicationController
   def index
     locations = Location.ordered.with_shelves_count.includes(:warehouse)
-    render inertia: {
+    render inertia: "locations/index", props: {
       locations: locations.map { |loc|
         { id: loc.id, code: loc.code, name: loc.name, shelves_count: loc.shelves_count,
           warehouse_label: loc.warehouse.label }
@@ -12,7 +12,7 @@ class LocationsController < ApplicationController
   end
 
   def new
-    render inertia: {
+    render inertia: "locations/new", props: {
       location: { code: "", name: "", warehouse_id: "" },
       warehouses: Warehouse.labeled_options
     }
@@ -29,7 +29,7 @@ class LocationsController < ApplicationController
 
   def edit
     location = Location.find(params[:id])
-    render inertia: {
+    render inertia: "locations/edit", props: {
       location: { id: location.id, code: location.code, name: location.name,
                   warehouse_id: location.warehouse_id },
       warehouses: Warehouse.labeled_options

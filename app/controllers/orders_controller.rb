@@ -10,7 +10,7 @@ class OrdersController < ApplicationController
   def index
     page_orders, pagination = paginate(filtered_orders.order(:delivery_date, :order_number))
 
-    render inertia: {
+    render inertia: "orders/index", props: {
       orders: page_orders.map { |order| serialize(order) },
       pagination: pagination,
       products: Product.labeled_options,
@@ -20,7 +20,7 @@ class OrdersController < ApplicationController
   end
 
   def new
-    render inertia: {
+    render inertia: "orders/new", props: {
       order: {
         order_number: "", recipient_name: "",
         recipient_address: "", recipient_phone: "", delivery_date: "", status: "pending",
@@ -45,7 +45,7 @@ class OrdersController < ApplicationController
 
   def edit
     order = Order.find(params[:id])
-    render inertia: {
+    render inertia: "orders/edit", props: {
       order: serialize(order).merge(
         carrier: order.carrier || "yamato",
         lines: order.order_lines.map { |line| { product_id: line.product_id, quantity: line.quantity } }

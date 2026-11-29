@@ -3,7 +3,7 @@
 class ShelvesController < ApplicationController
   def index
     scope = Shelf.ordered.in_location(params[:location_id])
-    render inertia: {
+    render inertia: "shelves/index", props: {
       shelves: scope.map { |shelf| serialize(shelf) },
       locations: Location.labeled_options,
       filters: { location_id: params[:location_id] || "" }
@@ -13,7 +13,7 @@ class ShelvesController < ApplicationController
   # 棚QRラベルの表示・印刷用ページ（検品で棚に貼るQRを確認する）
   def qr_labels
     shelves = Shelf.ordered.includes(location: :warehouse)
-    render inertia: {
+    render inertia: "shelves/qr_labels", props: {
       shelves: shelves.map { |shelf|
         {
           id: shelf.id,
@@ -29,7 +29,7 @@ class ShelvesController < ApplicationController
   end
 
   def new
-    render inertia: {
+    render inertia: "shelves/new", props: {
       shelf: { location_id: "", code: "", name: "" },
       locations: Location.labeled_options
     }
@@ -46,7 +46,7 @@ class ShelvesController < ApplicationController
 
   def edit
     shelf = Shelf.find(params[:id])
-    render inertia: {
+    render inertia: "shelves/edit", props: {
       shelf: serialize(shelf),
       locations: Location.labeled_options
     }

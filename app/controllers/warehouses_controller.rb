@@ -6,7 +6,7 @@ class WarehousesController < ApplicationController
                  .left_joins(:locations)
                  .select("warehouses.*, COUNT(locations.id) AS locations_count")
                  .group("warehouses.id")
-    render inertia: {
+    render inertia: "warehouses/index", props: {
       warehouses: warehouses.map { |wh|
         { id: wh.id, code: wh.code, name: wh.name, locations_count: wh.locations_count }
       }
@@ -14,7 +14,7 @@ class WarehousesController < ApplicationController
   end
 
   def new
-    render inertia: { warehouse: { code: "", name: "" } }
+    render inertia: "warehouses/new", props: { warehouse: { code: "", name: "" } }
   end
 
   def create
@@ -28,7 +28,7 @@ class WarehousesController < ApplicationController
 
   def edit
     warehouse = Warehouse.find(params[:id])
-    render inertia: { warehouse: { id: warehouse.id, code: warehouse.code, name: warehouse.name } }
+    render inertia: "warehouses/edit", props: { warehouse: { id: warehouse.id, code: warehouse.code, name: warehouse.name } }
   end
 
   def update
