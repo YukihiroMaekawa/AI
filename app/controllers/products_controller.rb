@@ -16,7 +16,8 @@ class ProductsController < ApplicationController
     render inertia: {
       product: { code: "", name: "", category: "", weight_grams: "", packing_type: "small",
                  mail_delivery: false, cool_delivery: false, volume_rate: "" },
-      packing_types: Product.packing_type_options
+      packing_types: Product.packing_type_options,
+      units_per_box: nil
     }
   end
 
@@ -33,7 +34,9 @@ class ProductsController < ApplicationController
     product = Product.find(params[:id])
     render inertia: {
       product: serialize(product).merge(volume_rate: product.volume_rate || ""),
-      packing_types: Product.packing_type_options
+      packing_types: Product.packing_type_options,
+      # フォームの補足表示用（保存済みの容積率から導いた値。計算はサーバー側だけが持つ）
+      units_per_box: product.units_per_box
     }
   end
 

@@ -19,11 +19,14 @@ export type FormErrors = Partial<Record<keyof ProductFormData, string | string[]
 
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
+// 1箱あたり個数はサーバーが計算した保存済みの値（unitsPerBox）を表示するだけで、
+// フロントでは計算しない
 export default function ProductFormView({
   data,
   errors,
   processing,
   packingTypes,
+  unitsPerBox,
   submitLabel,
   codeReadOnly,
   onFieldChange,
@@ -33,16 +36,12 @@ export default function ProductFormView({
   errors: FormErrors
   processing: boolean
   packingTypes: PackingTypeOption[]
+  unitsPerBox: number | null
   submitLabel: string
   codeReadOnly?: boolean
   onFieldChange: (field: keyof ProductFormData, value: string | number | boolean) => void
   onSubmit: () => void
 }) {
-  const unitsPerBox =
-    data.volume_rate === '' || Number(data.volume_rate) <= 0
-      ? null
-      : Math.floor(100 / Number(data.volume_rate))
-
   return (
     <Paper
       component="form"
@@ -92,7 +91,7 @@ export default function ProductFormView({
         />
         <NumberInput
           label="容積率（箱の容量100に対する1個の割合、1〜100）"
-          description={unitsPerBox ? `1箱に${unitsPerBox}個まで入ります` : '未設定の場合は空欄'}
+          description={unitsPerBox ? `保存済みの容積率では1箱に${unitsPerBox}個まで入ります` : '未設定の場合は空欄'}
           min={1}
           max={100}
           step={1}

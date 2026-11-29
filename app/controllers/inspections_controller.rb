@@ -14,6 +14,16 @@ class InspectionsController < ApplicationController
     render json: result.merge(inspection: inspection_data)
   end
 
+  # 伝票QRの読み取り値から対象明細を返す（ステップ1の対象表示用）。JSONで結果を返す。
+  def lookup
+    result = InspectionVerifier.new(@box).lookup(params[:slip_code])
+    line = nil
+    if result[:result] == "ok"
+      line = inspection_data[:lines].find { |l| l[:allocation_id] == result[:allocation_id] }
+    end
+    render json: result.merge(line: line)
+  end
+
   private
 
   def packed_order_required_message

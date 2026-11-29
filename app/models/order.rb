@@ -48,9 +48,11 @@ class Order < ApplicationRecord
     hash_options(CARRIERS)
   end
 
+  # 採番ルールは SlipNumber に一元化されている
   def generate_slip_number!
     return if slip_number.present?
-    update!(slip_number: "DSP-#{Time.zone.today.strftime('%Y%m%d')}-#{format('%06d', id % 1_000_000)}")
+
+    update!(slip_number: SlipNumber.for_order(self))
   end
 
   def self.status_options

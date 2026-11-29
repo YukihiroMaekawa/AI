@@ -35,7 +35,9 @@ class BoxShipper
                       allocated_quantity: stock.allocated_quantity - item.quantity)
       end
       @box.update!(status: "shipped", shipped_at: Time.current)
-      @order.update!(status: "shipped") if @order.shipment_boxes.all?(&:shipped?)
+      # 「全箱出庫か」はDBへ問い合わせて判定する。メモリ上の関連は、
+      # 関連ロード済みの order から別オブジェクトの箱を出庫した場合に古くなる
+      @order.update!(status: "shipped") unless @order.shipment_boxes.where.not(status: "shipped").exists?
     end
     @box
   end
