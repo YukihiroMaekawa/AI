@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 class InspectionsController < ApplicationController
+  include AllocatedOrderGuard
+
   before_action :set_order
-  before_action :require_allocated
+  before_action -> { guard_allocated_order!("検品は引当済みの注文のみ可能です") }
 
   def show
     render inertia: "orders/inspection", props: { inspection: inspection_data }
@@ -18,12 +20,6 @@ class InspectionsController < ApplicationController
 
   def set_order
     @order = Order.find(params[:id])
-  end
-
-  def require_allocated
-    return if %w[allocated shipped].include?(@order.status)
-
-    redirect_to orders_path, inertia: { errors: { base: "検品は引当済みの注文のみ可能です" } }
   end
 
   def inspection_data

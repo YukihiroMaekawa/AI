@@ -13,6 +13,9 @@ class Order < ApplicationRecord
     "cancelled" => "キャンセル"
   }.freeze
 
+  enum :status, { pending: "pending", allocated: "allocated",
+                  shipped: "shipped", cancelled: "cancelled" }, validate: true
+
   CARRIERS = {
     "yamato" => "ヤマト運輸",
     "sagawa" => "佐川急便",
@@ -27,7 +30,7 @@ class Order < ApplicationRecord
   validates :recipient_name, presence: true
   validates :recipient_address, presence: true
   validates :delivery_date, presence: true
-  validates :status, presence: true, inclusion: { in: STATUSES.keys }
+  validate :not_editable_while_allocated, on: :update
 
   def status_label
     STATUSES[status]
@@ -49,8 +52,6 @@ class Order < ApplicationRecord
   def self.status_options
     STATUSES.map { |value, label| { value: value, label: label } }
   end
-
-  scope :in_status, ->(status) { where(status: status) }
 
   # 注文明細の合計個数
   def total_quantity
@@ -83,5 +84,17 @@ class Order < ApplicationRecord
 
   def must_have_lines
     errors.add(:order_lines, "を1件以上入力してください") if order_lines.empty?
+  end
+
+  # 引当済みの間は内容を変更できない（ステータス遷移と伝票番号の採番は除く）。
+  # 変更したい場合は先に引当を取り消す。
+  def not_editable_while_allocated
+    return unless status_was == "allocated" && status == "allocated"
+
+    header_changed = (changes.keys - %w[slip_number updated_at]).any?
+    lines_changed = order_lines.any? { |line| line.new_record? || line.marked_for_destruction? }
+    return unless header_changed || lines_changed
+
+    errors.add(:base, "引当済みの注文は変更できません。先に引当を取り消してください")
   end
 end

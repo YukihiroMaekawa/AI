@@ -2,16 +2,16 @@
 
 class ShipmentsController < ApplicationController
   def index
-    waiting = Order.in_status("allocated").includes(order_lines: :product, allocations: [])
+    waiting = Order.allocated.includes(order_lines: :product, allocations: [])
               .order(:delivery_date, :id).map { |order| summary(order) }
-    shipped = Order.in_status("shipped").includes(order_lines: :product)
+    shipped = Order.shipped.includes(order_lines: :product)
               .order(updated_at: :desc).limit(20).map { |order| summary(order) }
     render inertia: "shipments/index", props: { waiting: waiting, shipped: shipped }
   end
 
   def show
     order = Order.find(params[:id])
-    unless order.status == "allocated"
+    unless order.allocated?
       return redirect_to shipments_path, inertia: { errors: { base: "出庫登録は引当済みの注文のみ可能です" } }
     end
 

@@ -15,7 +15,7 @@ class OrderShipper
   end
 
   def ship!
-    raise NotAllocated, "引当済みの注文のみ出庫できます" unless @order.status == "allocated"
+    raise NotAllocated, "引当済みの注文のみ出庫できます" unless @order.allocated?
 
     allocations = @order.allocations.includes(:stock)
     if allocations.any? { |alloc| alloc.inspected_at.nil? }

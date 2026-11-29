@@ -68,7 +68,7 @@ class OrderAllocator
   end
 
   def allocate!
-    raise InvalidStatus, "未出荷の注文のみ引当できます" unless @order.status == "pending"
+    raise InvalidStatus, "未出荷の注文のみ引当できます" unless @order.pending?
     raise WarehouseRequired, "引当する倉庫を指定してください" if @warehouse.nil?
 
     line_plans = plans
@@ -93,7 +93,7 @@ class OrderAllocator
   end
 
   def release!
-    raise InvalidStatus, "引当済みの注文のみ取り消せます" unless @order.status == "allocated"
+    raise InvalidStatus, "引当済みの注文のみ取り消せます" unless @order.allocated?
 
     Order.transaction do
       @order.allocations.includes(:stock).each do |alloc|

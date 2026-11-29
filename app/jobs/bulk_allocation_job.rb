@@ -14,7 +14,7 @@ class BulkAllocationJob < ApplicationJob
     ids = Array(batch.input["order_ids"]).map(&:to_i)
     # 倉庫未指定の旧バッチは先頭の倉庫を既定とする
     warehouse = Warehouse.find_by(id: batch.input["warehouse_id"]) || Warehouse.ordered.first
-    Order.where(id: ids).in_status("pending").order(:delivery_date, :id).each do |order|
+    Order.where(id: ids).pending.order(:delivery_date, :id).each do |order|
       begin
         OrderAllocator.new(order, warehouse: warehouse).allocate!
         success += 1
