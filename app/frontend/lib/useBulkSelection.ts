@@ -14,7 +14,9 @@ export function useBulkSelection<T extends { id: number }>(
 
   const toggleAll = () => {
     const ids = items.filter(selectable).map((item) => item.id)
-    setSelectedIds((prev) => (prev.length === ids.length ? [] : ids))
+    // 件数ではなく「選択可能なIDが全て選択中か」で判定する（選択内容が違うのに
+    // 件数だけ一致した場合の誤判定を避ける）
+    setSelectedIds((prev) => (ids.every((id) => prev.includes(id)) ? [] : ids))
   }
 
   return { selectedIds, setSelectedIds, toggle, toggleAll }
