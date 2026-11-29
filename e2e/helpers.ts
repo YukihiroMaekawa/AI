@@ -1,0 +1,61 @@
+import { type Page } from '@playwright/test'
+import fs from 'node:fs'
+import path from 'node:path'
+
+export type SeedBox = {
+  slip_number: string
+  delivery_type: 'normal' | 'mail' | 'cool'
+  payloads: string[]
+}
+
+export type SeedData = {
+  orders: {
+    pending: string
+    pending_bulk: string
+    allocated: string
+    packed: string
+    packed_inspection: string
+  }
+  boxes: Record<string, SeedBox[]>
+}
+
+// seed.rb が書き出す初期データ（注文番号・伝票番号・検品用QRペイロード）
+export const seed = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), 'e2e/.seed.json'), 'utf-8'),
+) as SeedData
+
+// フォームのラベルは htmlFor 未対応のため、ラベル文言の直後にある入力欄を引く
+export const field = (page: Page, label: string) =>
+  page.locator(
+    `xpath=//*[normalize-space(text())="${label}"]/following::*[self::input or self::textarea][1]`,
+  )
+
+export const selectField = (page: Page, label: string) =>
+  page.locator(`xpath=//*[normalize-space(text())="${label}"]/following::select[1]`)
+
+// テーブルの行（テキストを含む行）
+export const row = (page: Page, text: string) => page.locator('tr', { hasText: text })
+
+// window.confirm を自動で承認する
+export function acceptDialogs(page: Page) {
+  page.on('dialog', (dialog) => void dialog.accept())
+}
+
+// 箱割り画面から伝票ページへ移動する（伝票番号リンクをクリック）
+export async function gotoSlip(page: Page, slipNumber: string) {
+  await page.goto('/packings')
+  await page.getByRole('link', { name: slipNumber }).click()
+  await page.getByRole('heading', { name: '配送伝票' }).waitFor()
+}
+
+// 伝票ページから検品ページへ進み、その箱の全ペイロードを照合する
+export async function inspectBox(page: Page, box: SeedBox) {
+  await page.getByRole('link', { name: '検品する' }).click()
+  const input = page.getByPlaceholder('QRコードの内容を手入力（CHK1:...）')
+  for (const payload of box.payloads) {
+    await input.fill(payload)
+    await page.getByRole('button', { name: '照合する' }).click()
+    await page.getByText(/検品OK/).waitFor()
+  }
+  await page.getByText('検品完了: 全ての明細が検品済みです').waitFor()
+}

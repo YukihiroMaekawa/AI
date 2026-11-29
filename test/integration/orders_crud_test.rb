@@ -19,6 +19,20 @@ class OrdersCrudIntegrationTest < ActionDispatch::IntegrationTest
     assert_redirected_to orders_path
   end
 
+  test "create order from flat JSON body like the Inertia form sends" do
+    # Inertia の useForm は order ルートなしのフラットな JSON を送る。
+    # wrap_parameters が lines を params[:order] から落とさないことの回帰テスト
+    assert_difference [ "Order.count", "OrderLine.count" ], 1 do
+      post orders_path, params: {
+        order_number: "ORD-2026-101",
+        lines: [ { product_id: products(:one).id, quantity: 2 } ],
+        recipient_name: "JSON太郎", recipient_address: "東京都新宿区1-1",
+        recipient_phone: "", delivery_date: "2026-12-20", status: "pending", carrier: "yamato"
+      }, as: :json
+    end
+    assert_redirected_to orders_path
+  end
+
   test "create order with multiple lines" do
     params = valid_params
     params[:order][:lines] = [

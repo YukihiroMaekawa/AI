@@ -3,6 +3,12 @@
 class OrdersController < ApplicationController
   PER_PAGE = 20
 
+  # wrap_parameters の include はモデル属性の代替になるため、フォームが送る
+  # 全項目を列挙する。lines は Order のカラムではないので、含めないと
+  # params[:order] から明細が落ちてしまう
+  wrap_parameters :order, include: [ :order_number, :recipient_name, :recipient_address,
+                                     :recipient_phone, :delivery_date, :status, :carrier, :lines ]
+
   def index
     orders = filtered_orders.order(:delivery_date, :order_number)
     total_count = orders.count
