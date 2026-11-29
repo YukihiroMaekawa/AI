@@ -32,4 +32,23 @@ test.describe('在庫引当', () => {
     await expect(page.getByRole('heading', { name: '在庫引当' })).toBeVisible()
     await expect(page.getByText('E2E-001 E2E通常商品').first()).toBeVisible()
   })
+
+  test('在庫不足の注文は引当できず、不足のエラーメッセージが表示される', async ({ page }) => {
+    await page.goto('/allocations')
+    await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+
+    // 一覧では「不足」バッジが出て、引当ボタンが無効化されている
+    const target = row(page, seed.orders.insufficient)
+    await expect(target.getByText('不足', { exact: true })).toBeVisible()
+    await expect(target.getByRole('button', { name: '引当する' })).toBeDisabled()
+
+    // プレビュー画面でも在庫不足のエラーメッセージが表示され、確定できない
+    await target.getByRole('link', { name: 'プレビュー' }).click()
+    await expect(page.getByText(/在庫が不足しています。必要数 999 に対して/)).toBeVisible()
+    await expect(page.getByRole('button', { name: '引当を確定する' })).toBeDisabled()
+
+    // 引当は作成されず、注文は未出荷のまま
+    await page.goto('/orders')
+    await expect(row(page, seed.orders.insufficient).getByText('未出荷')).toBeVisible()
+  })
 })

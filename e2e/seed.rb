@@ -8,7 +8,7 @@
 # 用意するデータ:
 # - 倉庫2件（メイン/サブ）、ロケーション・棚
 # - 商品4件（通常・容積率あり/なし、メール便、クール便）
-# - 状態の異なる注文（未出荷×2、引当済み、箱割り済み×2）
+# - 状態の異なる注文（未出荷×2、引当済み、箱割り済み×2、在庫不足の未出荷×1）
 
 require "json"
 
@@ -64,6 +64,9 @@ def build_order(number, lines)
   order
 end
 
+# 未出荷（在庫不足テスト用）: E2E-002 の在庫は15個しかないため絶対に引当できない。
+# ダッシュボードの「直近の注文」（新しい順に5件）から外れるよう、注文の中で最初に作る
+insufficient_order = build_order("E2E-ORD-008", [ [ p2, 999 ] ])
 # 未出荷（引当テスト用）
 pending_order = build_order("E2E-ORD-001", [ [ p1, 5 ] ])
 # 未出荷（一括引当・バッチテスト用）
@@ -98,6 +101,7 @@ seed = {
   orders: {
     pending: pending_order.order_number,
     pending_bulk: bulk_order.order_number,
+    insufficient: insufficient_order.order_number,
     allocated: allocated_order.order_number,
     packed: packed_order.order_number,
     packed_inspection: inspection_order.order_number

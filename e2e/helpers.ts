@@ -19,6 +19,7 @@ export type SeedData = {
   orders: {
     pending: string
     pending_bulk: string
+    insufficient: string
     allocated: string
     packed: string
     packed_inspection: string
