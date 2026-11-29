@@ -16,17 +16,26 @@ class OrderAllocator
   end
 
   class InvalidStatus < StandardError; end
+  class WarehouseRequired < StandardError; end
 
-  def initialize(order)
+  # warehouse: 引当対象の倉庫（省略時は注文に設定済みの倉庫）。
+  # 1注文の引当は単一倉庫内のみで、倉庫を跨いだ引当はしない。
+  def initialize(order, warehouse: nil)
     @order = order
+    @warehouse = warehouse || order.warehouse
   end
+
+  attr_reader :warehouse
 
   # 明細1件の引当予定内訳（保存はしない）。
   # [{ stock:, stock_quantity:, allocated_quantity:, available_quantity:, take: }, ...]
   def plan_for(line)
+    return [] if @warehouse.nil?
+
     stocks = line.product.stocks
               .includes(shelf: :location)
               .joins(shelf: :location)
+              .where(locations: { warehouse_id: @warehouse.id })
               .order("locations.code", "shelves.code")
 
     remaining = line.quantity
@@ -60,6 +69,7 @@ class OrderAllocator
 
   def allocate!
     raise InvalidStatus, "未出荷の注文のみ引当できます" unless @order.status == "pending"
+    raise WarehouseRequired, "引当する倉庫を指定してください" if @warehouse.nil?
 
     line_plans = plans
     shortage = line_plans.find { |plan| !plan[:sufficient] }
@@ -76,7 +86,7 @@ class OrderAllocator
           stock.update!(allocated_quantity: stock.allocated_quantity + row[:take])
         end
       end
-      @order.update!(status: "allocated")
+      @order.update!(status: "allocated", warehouse: @warehouse)
       @order.generate_slip_number!
     end
     @order
@@ -91,7 +101,7 @@ class OrderAllocator
         stock.update!(allocated_quantity: stock.allocated_quantity - alloc.quantity)
       end
       Allocation.where(order_line: @order.order_lines).destroy_all
-      @order.update!(status: "pending")
+      @order.update!(status: "pending", warehouse: nil)
     end
     @order
   end

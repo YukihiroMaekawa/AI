@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 class Location < ApplicationRecord
+  belongs_to :warehouse
   has_many :shelves, dependent: :restrict_with_error
 
-  validates :code, presence: true, uniqueness: true
+  validates :code, presence: true, uniqueness: { scope: :warehouse_id }
   validates :name, presence: true
 
   def label

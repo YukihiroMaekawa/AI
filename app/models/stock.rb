@@ -21,6 +21,11 @@ class Stock < ApplicationRecord
   after_save :sync_product_stock
   after_destroy :sync_product_stock
 
+  # 所属する倉庫（棚→ロケーション→倉庫）
+  def warehouse
+    shelf.location.warehouse
+  end
+
   private
 
   def quantity_not_below_allocated
@@ -31,17 +36,18 @@ class Stock < ApplicationRecord
   end
 
   def sync_product_stock
-    ProductStock.sync_for!(product)
+    ProductStock.sync_for!(product, shelf.location.warehouse)
   end
 
   # 在庫一覧の検索（商品コード・商品名は部分一致、いずれも任意）
-  def self.search(code: nil, name: nil, location_id: nil)
-    scope = includes(product: [], shelf: :location)
-            .joins(product: [], shelf: :location)
-            .order("products.code", "locations.code", "shelves.code")
+  def self.search(code: nil, name: nil, location_id: nil, warehouse_id: nil)
+    scope = includes(product: [], shelf: { location: :warehouse })
+            .joins(product: [], shelf: { location: :warehouse })
+            .order("warehouses.code", "products.code", "locations.code", "shelves.code")
     scope = scope.where("products.code ILIKE ?", "%#{code}%") if code.present?
     scope = scope.where("products.name ILIKE ?", "%#{name}%") if name.present?
     scope = scope.where(locations: { id: location_id }) if location_id.present?
+    scope = scope.where(locations: { warehouse_id: warehouse_id }) if warehouse_id.present?
     scope
   end
 end

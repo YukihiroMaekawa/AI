@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_114027) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_114422) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -168,7 +168,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_114027) do
     t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["code"], name: "index_locations_on_code", unique: true
+    t.bigint "warehouse_id", null: false
+    t.index ["warehouse_id", "code"], name: "index_locations_on_warehouse_id_and_code", unique: true
+    t.index ["warehouse_id"], name: "index_locations_on_warehouse_id"
   end
 
   create_table "order_lines", force: :cascade do |t|
@@ -193,8 +195,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_114027) do
     t.datetime "updated_at", null: false
     t.string "carrier"
     t.string "slip_number"
+    t.bigint "warehouse_id"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
     t.index ["slip_number"], name: "index_orders_on_slip_number", unique: true
+    t.index ["warehouse_id"], name: "index_orders_on_warehouse_id"
   end
 
   create_table "product_stocks", force: :cascade do |t|
@@ -203,7 +207,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_114027) do
     t.integer "allocated_quantity", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["product_id"], name: "index_product_stocks_on_product_id", unique: true
+    t.bigint "warehouse_id", null: false
+    t.index ["product_id", "warehouse_id"], name: "index_product_stocks_on_product_id_and_warehouse_id", unique: true
+    t.index ["warehouse_id"], name: "index_product_stocks_on_warehouse_id"
   end
 
   create_table "products", force: :cascade do |t|
@@ -239,11 +245,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_114027) do
     t.index ["shelf_id"], name: "index_stocks_on_shelf_id"
   end
 
+  create_table "warehouses", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_warehouses_on_code", unique: true
+  end
+
   add_foreign_key "allocations", "order_lines"
   add_foreign_key "allocations", "stocks"
+  add_foreign_key "locations", "warehouses"
   add_foreign_key "order_lines", "orders"
   add_foreign_key "order_lines", "products"
+  add_foreign_key "orders", "warehouses"
   add_foreign_key "product_stocks", "products"
+  add_foreign_key "product_stocks", "warehouses"
   add_foreign_key "shelves", "locations"
   add_foreign_key "stocks", "products"
   add_foreign_key "stocks", "shelves"

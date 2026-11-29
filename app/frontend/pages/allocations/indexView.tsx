@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react'
-import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Card, Checkbox, Group, NativeSelect, Stack, Table, Text, Title } from '@mantine/core'
 import { ArrowRight, CheckCheck, CircleCheck, TriangleAlert } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 
@@ -19,6 +19,7 @@ export type AllocationOrderRow = {
   delivery_date: string | null
   status: string
   status_label: string
+  warehouse_label: string | null
   total_available: number | null
   sufficient: boolean
   slip_number: string | null
@@ -59,6 +60,11 @@ function AllocationInfo({ order }: { order: AllocationOrderRow }) {
   if (order.status === 'allocated') {
     return (
       <Stack gap={2}>
+        {order.warehouse_label && (
+          <Text size="sm" fw={600}>
+            {order.warehouse_label}
+          </Text>
+        )}
         {order.lines.map((line, i) => (
           <Text size="sm" key={i}>
             {line.product_label} — {line.location_label} / {line.shelf_label} ×{line.quantity}
@@ -81,21 +87,27 @@ function AllocationInfo({ order }: { order: AllocationOrderRow }) {
 export default function AllocationListView({
   orders,
   result,
+  warehouses,
+  warehouseId,
   selectedIds,
   onToggle,
   onToggleAll,
   onAllocateOne,
   onBulkAllocate,
   onRelease,
+  onWarehouseChange,
 }: {
   orders: AllocationOrderRow[]
   result: AllocationResult | null
+  warehouses: { id: number; label: string }[]
+  warehouseId: number | null
   selectedIds: number[]
   onToggle: (id: number) => void
   onToggleAll: () => void
   onAllocateOne: (id: number) => void
   onBulkAllocate: () => void
   onRelease: (order: AllocationOrderRow) => void
+  onWarehouseChange: (id: string) => void
 }) {
   const selectableCount = orders.filter((o) => o.status === 'pending' && o.sufficient).length
 
@@ -104,9 +116,18 @@ export default function AllocationListView({
       <Title order={2} mb="xs">
         在庫引当
       </Title>
-      <Text c="dimmed" size="sm" mb="lg">
-        未出荷の注文はこの画面から個別・一括で引当できます。引当済みの注文は引き当てたロケーション・棚を表示します
+      <Text c="dimmed" size="sm" mb="md">
+        未出荷の注文はこの画面から個別・一括で引当できます。引当は指定した倉庫の中だけで行います（倉庫を跨いだ引当はできません）
       </Text>
+      <Group mb="lg" align="flex-end">
+        <NativeSelect
+          label="引当倉庫"
+          value={warehouseId ?? ''}
+          onChange={(e) => onWarehouseChange(e.target.value)}
+          data={warehouses.map((w) => ({ value: String(w.id), label: w.label }))}
+          w={280}
+        />
+      </Group>
 
       {result && <ResultAlert result={result} />}
 

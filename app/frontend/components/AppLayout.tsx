@@ -37,6 +37,7 @@ const NAV_GROUPS = [
   {
     label: 'マスター',
     items: [
+      { href: '/warehouses', label: '倉庫マスター', title: '倉庫マスター', icon: Warehouse },
       { href: '/products', label: '商品マスター', title: '商品マスター', icon: Package },
       { href: '/locations', label: 'ロケーション', title: 'ロケーションマスター', icon: MapPin },
       { href: '/shelves', label: '棚', title: '棚マスター', icon: Layers },

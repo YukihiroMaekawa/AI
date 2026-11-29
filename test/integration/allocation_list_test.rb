@@ -29,7 +29,7 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
       recipient_name: "引当花子", recipient_address: "大阪府",
       delivery_date: Date.new(2026, 12, 23), status: "pending"
     )
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     get allocations_path
     assert_match '"order_number":"ORD-LIST-901"', response.body
     assert_match(/"slip_number":"DSP-/, response.body)
@@ -53,7 +53,7 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
       recipient_name: "取消太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 25), status: "pending"
     )
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     assert_equal "allocated", order.reload.status
 
     post release_allocation_path(order)

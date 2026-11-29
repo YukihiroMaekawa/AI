@@ -10,7 +10,7 @@ class DeliverySlipsIntegrationTest < ActionDispatch::IntegrationTest
       recipient_phone: "090-0000-0000", delivery_date: Date.new(2026, 12, 20),
       status: "pending", carrier: "sagawa"
     )
-    OrderAllocator.new(order).allocate!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     order.reload
   end
 

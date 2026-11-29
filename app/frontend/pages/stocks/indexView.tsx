@@ -12,18 +12,20 @@ export type StockRow = {
   available_quantity: number
 }
 export type StockGroup = {
+  warehouse: { id: number; code: string; name: string }
   product: { id: number; code: string; name: string }
   total_quantity: number
   total_allocated: number
   total_available: number
   stocks: StockRow[]
 }
-export type StockFilters = { code: string; name: string; location_id: string }
+export type StockFilters = { code: string; name: string; location_id: string; warehouse_id: string }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function StocksIndexView({
   groups,
   locations,
+  warehouses,
   form,
   onFormChange,
   onSearch,
@@ -31,6 +33,7 @@ export default function StocksIndexView({
 }: {
   groups: StockGroup[]
   locations: { id: number; label: string }[]
+  warehouses: { id: number; label: string }[]
   form: StockFilters
   onFormChange: (form: StockFilters) => void
   onSearch: () => void
@@ -68,6 +71,15 @@ export default function StocksIndexView({
             onChange={(e) => onFormChange({ ...form, name: e.target.value })}
           />
           <NativeSelect
+            label="倉庫"
+            value={form.warehouse_id}
+            onChange={(e) => onFormChange({ ...form, warehouse_id: e.target.value })}
+            data={[
+              { value: '', label: 'すべて' },
+              ...warehouses.map((wh) => ({ value: String(wh.id), label: wh.label })),
+            ]}
+          />
+          <NativeSelect
             label="ロケーション"
             value={form.location_id}
             onChange={(e) => onFormChange({ ...form, location_id: e.target.value })}
@@ -87,12 +99,15 @@ export default function StocksIndexView({
       ) : (
         <Stack gap="lg">
           {groups.map((group) => (
-            <Paper key={group.product.id} withBorder radius="md" p="md">
+            <Paper key={`${group.warehouse.id}-${group.product.id}`} withBorder radius="md" p="md">
               <Group justify="space-between" mb="sm">
                 <Title order={4}>
                   {group.product.name}
                   <Text span size="sm" c="dimmed" ml="sm">
                     {group.product.code}
+                  </Text>
+                  <Text span size="sm" c="blue" ml="sm">
+                    {group.warehouse.code} {group.warehouse.name}
                   </Text>
                 </Title>
                 <Group gap="lg">
