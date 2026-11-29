@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react'
+import { Head, Link, router } from '@inertiajs/react'
 import { useState } from 'react'
 
 type Order = {
@@ -54,7 +54,12 @@ export default function OrdersIndex({
   return (
     <div className="mx-auto max-w-6xl p-6">
       <Head title="注文一覧" />
-      <h1 className="mb-6 text-2xl font-bold">注文一覧</h1>
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-bold">注文一覧</h1>
+        <Link href="/orders/new" className="rounded bg-slate-900 px-4 py-2 text-white">
+          新規登録
+        </Link>
+      </div>
 
       <form onSubmit={search} className="mb-6 flex flex-wrap items-end gap-3">
         <div>
@@ -137,7 +142,8 @@ export default function OrdersIndex({
               <th className="py-2 pr-4">個数</th>
               <th className="py-2 pr-4">出荷先</th>
               <th className="py-2 pr-4">配送予定日</th>
-              <th className="py-2">ステータス</th>
+              <th className="py-2 pr-4">ステータス</th>
+              <th className="py-2">操作</th>
             </tr>
           </thead>
           <tbody>
@@ -154,7 +160,22 @@ export default function OrdersIndex({
                   )}
                 </td>
                 <td className="py-2 pr-4">{order.delivery_date}</td>
-                <td className="py-2">{order.status_label}</td>
+                <td className="py-2 pr-4">{order.status_label}</td>
+                <td className="py-2">
+                  <Link href={`/orders/${order.id}/edit`} className="mr-3 underline">
+                    編集
+                  </Link>
+                  <button
+                    onClick={() => {
+                      if (window.confirm(`注文「${order.order_number}」を削除しますか？`)) {
+                        router.delete(`/orders/${order.id}`)
+                      }
+                    }}
+                    className="text-red-600 underline"
+                  >
+                    削除
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
