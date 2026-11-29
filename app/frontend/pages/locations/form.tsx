@@ -1,0 +1,61 @@
+import { Link, useForm } from '@inertiajs/react'
+
+export type LocationFormData = { code: string; name: string }
+
+export default function LocationForm({
+  initial,
+  url,
+  method,
+  submitLabel,
+  codeReadOnly,
+}: {
+  initial: LocationFormData
+  url: string
+  method: 'post' | 'patch'
+  submitLabel: string
+  codeReadOnly?: boolean
+}) {
+  const { data, setData, post, patch, processing, errors } = useForm<LocationFormData>(initial)
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (method === 'post') post(url)
+    else patch(url)
+  }
+  const inputClass = 'w-full rounded border border-slate-300 px-3 py-2 focus:outline-none'
+
+  return (
+    <form onSubmit={submit} className="mx-auto max-w-xl space-y-4 p-6">
+      <div>
+        <label className="mb-1 block text-sm font-medium">ロケーションコード</label>
+        <input
+          className={inputClass}
+          value={data.code}
+          readOnly={codeReadOnly}
+          onChange={(e) => setData('code', e.target.value)}
+        />
+        {errors.code && <p className="mt-1 text-sm text-red-600">{errors.code}</p>}
+      </div>
+      <div>
+        <label className="mb-1 block text-sm font-medium">名称</label>
+        <input
+          className={inputClass}
+          value={data.name}
+          onChange={(e) => setData('name', e.target.value)}
+        />
+        {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
+      </div>
+      <div className="flex items-center gap-3 pt-2">
+        <button
+          type="submit"
+          disabled={processing}
+          className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
+        >
+          {submitLabel}
+        </button>
+        <Link href="/locations" className="text-sm text-slate-600 underline">
+          一覧に戻る
+        </Link>
+      </div>
+    </form>
+  )
+}

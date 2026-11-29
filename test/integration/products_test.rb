@@ -51,7 +51,7 @@ class ProductsIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "destroy removes the product" do
-    product = products(:two)
+    product = Product.create!(code: "SKU-DEL", name: "削除用", category: "食品", weight_grams: 10, packing_type: "small")
     assert_difference "Product.count", -1 do
       delete product_path(product)
     end

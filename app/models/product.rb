@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Product < ApplicationRecord
+  has_many :stocks, dependent: :restrict_with_error
+
   PACKING_TYPES = {
     "small" => "小箱",
     "medium" => "中箱",
