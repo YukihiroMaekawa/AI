@@ -138,7 +138,6 @@ class OrdersController < ApplicationController
   end
 
   def serialize(order)
-    serializer = OrderSerializer.new(order)
-    serializer.base.merge(lines: serializer.lines)
+    OrderSerializer.new(order).with_lines
   end
 end

@@ -1,5 +1,5 @@
-import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
+import { NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
+import FormActions from '../../components/FormActions'
 import { errText } from '../../lib/format'
 
 export type ShelfFormData = { location_id: number | string; code: string; name: string }
@@ -63,14 +63,7 @@ export default function ShelfFormView({
           onChange={(e) => onFieldChange('name', e.target.value)}
           error={errText(errors.name)}
         />
-        <Group mt="xs">
-          <Button type="submit" loading={processing}>
-            {submitLabel}
-          </Button>
-          <Button component={Link} href="/shelves" variant="subtle" color="gray">
-            一覧に戻る
-          </Button>
-        </Group>
+        <FormActions submitLabel={submitLabel} processing={processing} backHref="/shelves" />
       </Stack>
     </Paper>
   )

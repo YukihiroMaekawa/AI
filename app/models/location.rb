@@ -9,6 +9,9 @@ class Location < ApplicationRecord
   validates :code, presence: true, uniqueness: { scope: :warehouse_id }
   validates :name, presence: true
 
+  # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
+  before_destroy :ensure_no_shelves, prepend: true
+
   def label
     "#{code} #{name}"
   end
@@ -20,5 +23,14 @@ class Location < ApplicationRecord
     left_joins(:shelves)
       .select("locations.*, COUNT(shelves.id) AS shelves_count")
       .group("locations.id")
+  end
+
+  private
+
+  def ensure_no_shelves
+    return unless shelves.exists?
+
+    errors.add(:base, "棚が存在するロケーションは削除できません")
+    throw(:abort)
   end
 end

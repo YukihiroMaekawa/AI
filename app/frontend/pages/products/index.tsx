@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react'
-import { useState } from 'react'
 import ProductsIndexView, { Product, ProductFilters, Pagination } from './indexView'
 import { confirmAction } from '../../lib/confirm'
+import { useListSearch } from '../../lib/useListSearch'
 
 // コンテナコンポーネント: 状態と通信（検索・削除・ページ移動）を担当し、描画は View に委ねる
 export default function ProductsIndex({
@@ -13,15 +13,7 @@ export default function ProductsIndex({
   pagination: Pagination
   filters: ProductFilters
 }) {
-  const [form, setForm] = useState<ProductFilters>(filters)
-
-  const search = () => {
-    router.get('/products', { ...form }, { preserveState: true })
-  }
-
-  const movePage = (page: number) => {
-    router.get('/products', { ...filters, page }, { preserveState: true })
-  }
+  const { form, setForm, search, movePage } = useListSearch('/products', filters)
 
   const destroy = (product: Product) => {
     confirmAction(`商品「${product.name}」を削除しますか？`, () => router.delete(`/products/${product.id}`))

@@ -1,8 +1,9 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Table, Text, TextInput, Title } from '@mantine/core'
-import { Plus, Search, Upload } from 'lucide-react'
+import { Plus, Upload } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
+import SearchPanel from '../../components/SearchPanel'
 
 export type Order = {
   id: number
@@ -71,60 +72,45 @@ export default function OrdersIndexView({
         </Group>
       </Group>
 
-      <Paper
-        component="form"
-        onSubmit={(e: React.FormEvent) => {
-          e.preventDefault()
-          onSearch()
-        }}
-        withBorder
-        p="md"
-        mb="lg"
-        radius="md"
-      >
-        <Group align="flex-end">
-          <TextInput
-            label="注文番号"
-            value={form.order_number}
-            onChange={(e) => onFormChange({ ...form, order_number: e.target.value })}
-          />
-          <NativeSelect
-            label="商品"
-            value={form.product_id}
-            onChange={(e) => onFormChange({ ...form, product_id: e.target.value })}
-            data={[
-              { value: '', label: 'すべて' },
-              ...products.map((p) => ({ value: String(p.id), label: p.label })),
-            ]}
-          />
-          <TextInput
-            label="出荷先名"
-            value={form.recipient_name}
-            onChange={(e) => onFormChange({ ...form, recipient_name: e.target.value })}
-          />
-          <NativeSelect
-            label="ステータス"
-            value={form.status}
-            onChange={(e) => onFormChange({ ...form, status: e.target.value })}
-            data={[{ value: '', label: 'すべて' }, ...statuses]}
-          />
-          <TextInput
-            label="配送予定日（から）"
-            type="date"
-            value={form.delivery_from}
-            onChange={(e) => onFormChange({ ...form, delivery_from: e.target.value })}
-          />
-          <TextInput
-            label="配送予定日（まで）"
-            type="date"
-            value={form.delivery_to}
-            onChange={(e) => onFormChange({ ...form, delivery_to: e.target.value })}
-          />
-          <Button type="submit" variant="default" leftSection={<Search size={16} />}>
-            検索
-          </Button>
-        </Group>
-      </Paper>
+      <SearchPanel onSearch={onSearch}>
+        <TextInput
+          label="注文番号"
+          value={form.order_number}
+          onChange={(e) => onFormChange({ ...form, order_number: e.target.value })}
+        />
+        <NativeSelect
+          label="商品"
+          value={form.product_id}
+          onChange={(e) => onFormChange({ ...form, product_id: e.target.value })}
+          data={[
+            { value: '', label: 'すべて' },
+            ...products.map((p) => ({ value: String(p.id), label: p.label })),
+          ]}
+        />
+        <TextInput
+          label="出荷先名"
+          value={form.recipient_name}
+          onChange={(e) => onFormChange({ ...form, recipient_name: e.target.value })}
+        />
+        <NativeSelect
+          label="ステータス"
+          value={form.status}
+          onChange={(e) => onFormChange({ ...form, status: e.target.value })}
+          data={[{ value: '', label: 'すべて' }, ...statuses]}
+        />
+        <TextInput
+          label="配送予定日（から）"
+          type="date"
+          value={form.delivery_from}
+          onChange={(e) => onFormChange({ ...form, delivery_from: e.target.value })}
+        />
+        <TextInput
+          label="配送予定日（まで）"
+          type="date"
+          value={form.delivery_to}
+          onChange={(e) => onFormChange({ ...form, delivery_to: e.target.value })}
+        />
+      </SearchPanel>
 
       {orders.length === 0 ? (
         <Text c="dimmed">該当する注文がありません</Text>

@@ -1,6 +1,10 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Stack, Table, Text, TextInput, Title } from '@mantine/core'
-import { Plus, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
+import Pager, { Pagination } from '../../components/Pager'
+import SearchPanel from '../../components/SearchPanel'
+
+export type { Pagination }
 
 export type StockRow = {
   id: number
@@ -24,20 +28,24 @@ export type StockFilters = { code: string; name: string; location_id: string; wa
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function StocksIndexView({
   groups,
+  pagination,
   locations,
   warehouses,
   form,
   onFormChange,
   onSearch,
   onDelete,
+  onPageChange,
 }: {
   groups: StockGroup[]
+  pagination: Pagination
   locations: { id: number; label: string }[]
   warehouses: { id: number; label: string }[]
   form: StockFilters
   onFormChange: (form: StockFilters) => void
   onSearch: () => void
   onDelete: (row: StockRow) => void
+  onPageChange: (page: number) => void
 }) {
   return (
     <div>
@@ -48,51 +56,36 @@ export default function StocksIndexView({
         </Button>
       </Group>
 
-      <Paper
-        component="form"
-        onSubmit={(e: React.FormEvent) => {
-          e.preventDefault()
-          onSearch()
-        }}
-        withBorder
-        p="md"
-        mb="lg"
-        radius="md"
-      >
-        <Group align="flex-end">
-          <TextInput
-            label="商品コード"
-            value={form.code}
-            onChange={(e) => onFormChange({ ...form, code: e.target.value })}
-          />
-          <TextInput
-            label="商品名"
-            value={form.name}
-            onChange={(e) => onFormChange({ ...form, name: e.target.value })}
-          />
-          <NativeSelect
-            label="倉庫"
-            value={form.warehouse_id}
-            onChange={(e) => onFormChange({ ...form, warehouse_id: e.target.value })}
-            data={[
-              { value: '', label: 'すべて' },
-              ...warehouses.map((wh) => ({ value: String(wh.id), label: wh.label })),
-            ]}
-          />
-          <NativeSelect
-            label="ロケーション"
-            value={form.location_id}
-            onChange={(e) => onFormChange({ ...form, location_id: e.target.value })}
-            data={[
-              { value: '', label: 'すべて' },
-              ...locations.map((loc) => ({ value: String(loc.id), label: loc.label })),
-            ]}
-          />
-          <Button type="submit" variant="default" leftSection={<Search size={16} />}>
-            検索
-          </Button>
-        </Group>
-      </Paper>
+      <SearchPanel onSearch={onSearch}>
+        <TextInput
+          label="商品コード"
+          value={form.code}
+          onChange={(e) => onFormChange({ ...form, code: e.target.value })}
+        />
+        <TextInput
+          label="商品名"
+          value={form.name}
+          onChange={(e) => onFormChange({ ...form, name: e.target.value })}
+        />
+        <NativeSelect
+          label="倉庫"
+          value={form.warehouse_id}
+          onChange={(e) => onFormChange({ ...form, warehouse_id: e.target.value })}
+          data={[
+            { value: '', label: 'すべて' },
+            ...warehouses.map((wh) => ({ value: String(wh.id), label: wh.label })),
+          ]}
+        />
+        <NativeSelect
+          label="ロケーション"
+          value={form.location_id}
+          onChange={(e) => onFormChange({ ...form, location_id: e.target.value })}
+          data={[
+            { value: '', label: 'すべて' },
+            ...locations.map((loc) => ({ value: String(loc.id), label: loc.label })),
+          ]}
+        />
+      </SearchPanel>
 
       {groups.length === 0 ? (
         <Text c="dimmed">在庫が登録されていません</Text>
@@ -164,6 +157,8 @@ export default function StocksIndexView({
           ))}
         </Stack>
       )}
+
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }

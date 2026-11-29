@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react'
 import { Badge, Button, Group, Paper, Table, Text, TextInput, Title } from '@mantine/core'
-import { Plus, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
+import SearchPanel from '../../components/SearchPanel'
 
 export type Product = {
   id: number
@@ -49,38 +50,23 @@ export default function ProductsIndexView({
         </Button>
       </Group>
 
-      <Paper
-        component="form"
-        onSubmit={(e: React.FormEvent) => {
-          e.preventDefault()
-          onSearch()
-        }}
-        withBorder
-        p="md"
-        mb="lg"
-        radius="md"
-      >
-        <Group align="flex-end">
-          <TextInput
-            label="商品コード"
-            value={form.code}
-            onChange={(e) => onFormChange({ ...form, code: e.target.value })}
-          />
-          <TextInput
-            label="商品名"
-            value={form.name}
-            onChange={(e) => onFormChange({ ...form, name: e.target.value })}
-          />
-          <TextInput
-            label="カテゴリ"
-            value={form.category}
-            onChange={(e) => onFormChange({ ...form, category: e.target.value })}
-          />
-          <Button type="submit" variant="default" leftSection={<Search size={16} />}>
-            検索
-          </Button>
-        </Group>
-      </Paper>
+      <SearchPanel onSearch={onSearch}>
+        <TextInput
+          label="商品コード"
+          value={form.code}
+          onChange={(e) => onFormChange({ ...form, code: e.target.value })}
+        />
+        <TextInput
+          label="商品名"
+          value={form.name}
+          onChange={(e) => onFormChange({ ...form, name: e.target.value })}
+        />
+        <TextInput
+          label="カテゴリ"
+          value={form.category}
+          onChange={(e) => onFormChange({ ...form, category: e.target.value })}
+        />
+      </SearchPanel>
 
       {products.length === 0 ? (
         <Text c="dimmed">

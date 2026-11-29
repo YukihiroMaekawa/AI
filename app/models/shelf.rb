@@ -10,6 +10,9 @@ class Shelf < ApplicationRecord
 
   validates :code, presence: true, uniqueness: { scope: :location_id }
 
+  # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
+  before_destroy :ensure_no_stocks, prepend: true
+
   def label
     "#{location.code} / #{code}"
   end
@@ -28,5 +31,14 @@ class Shelf < ApplicationRecord
 
   def self.in_location(location_id)
     location_id.present? ? where(location_id: location_id) : all
+  end
+
+  private
+
+  def ensure_no_stocks
+    return unless stocks.exists?
+
+    errors.add(:base, "在庫が存在する棚は削除できません")
+    throw(:abort)
   end
 end

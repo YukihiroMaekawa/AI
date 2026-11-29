@@ -45,7 +45,7 @@ class WarehousesController < ApplicationController
     if warehouse.destroy
       redirect_to warehouses_path
     else
-      redirect_to warehouses_path, inertia: { errors: { base: "ロケーションが存在する倉庫は削除できません" } }
+      redirect_to warehouses_path, inertia: { errors: { base: warehouse.errors[:base].first } }
     end
   end
 

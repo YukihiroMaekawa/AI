@@ -1,7 +1,10 @@
 import { Button, Card, Checkbox, Group, Table, Text, Title } from '@mantine/core'
 import { CheckCheck, Printer } from 'lucide-react'
+import Pager, { Pagination } from '../../components/Pager'
 import { StatusBadge } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
+
+export type { Pagination }
 
 export type SlipExportRun = {
   id: number
@@ -15,18 +18,22 @@ export type SlipExportRun = {
 // プレゼンテーションコンポーネント: props とコールバックだけで描画する
 export default function SlipExportListView({
   runs,
+  pagination,
   selectedIds,
   onToggle,
   onToggleAll,
   onExportOne,
   onBulkExport,
+  onPageChange,
 }: {
   runs: SlipExportRun[]
+  pagination: Pagination
   selectedIds: number[]
   onToggle: (id: number) => void
   onToggleAll: () => void
   onExportOne: (id: number) => void
   onBulkExport: () => void
+  onPageChange: (page: number) => void
 }) {
   const selectableCount = runs.filter((r) => !r.exported).length
 
@@ -42,7 +49,7 @@ export default function SlipExportListView({
 
       <Card withBorder radius="lg" padding="lg">
         <Group justify="space-between" mb="sm">
-          <Text fw={600}>箱割り番号一覧（{runs.length}件）</Text>
+          <Text fw={600}>箱割り番号一覧（{pagination.total_count}件）</Text>
           <Button
             size="xs"
             leftSection={<CheckCheck size={15} />}
@@ -119,6 +126,8 @@ export default function SlipExportListView({
           </Table>
         )}
       </Card>
+
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }

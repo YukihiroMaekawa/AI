@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react'
+import { useMasterForm } from '../../lib/useMasterForm'
 import ShelfFormView, { LocationOption, ShelfFormData } from './formView'
 
 export type { ShelfFormData, LocationOption } from './formView'
@@ -19,12 +19,7 @@ export default function ShelfForm({
   submitLabel: string
   fixedFields?: boolean
 }) {
-  const { data, setData, post, patch, processing, errors } = useForm<ShelfFormData>(initial)
-
-  const submit = () => {
-    if (method === 'post') post(url)
-    else patch(url)
-  }
+  const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
 
   return (
     <ShelfFormView
@@ -34,7 +29,7 @@ export default function ShelfForm({
       locations={locations}
       submitLabel={submitLabel}
       fixedFields={fixedFields}
-      onFieldChange={(field, value) => setData(field, value as ShelfFormData[typeof field])}
+      onFieldChange={onFieldChange}
       onSubmit={submit}
     />
   )

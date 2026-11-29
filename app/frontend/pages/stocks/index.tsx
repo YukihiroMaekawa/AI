@@ -1,25 +1,24 @@
 import { Head, router } from '@inertiajs/react'
-import { useState } from 'react'
 import StocksIndexView, { StockFilters, StockGroup, StockRow } from './indexView'
+import type { Pagination } from '../../components/Pager'
 import { confirmAction } from '../../lib/confirm'
+import { useListSearch } from '../../lib/useListSearch'
 
 // コンテナコンポーネント: 状態と通信（検索・削除）を担当し、描画は View に委ねる
 export default function StocksIndex({
   groups,
+  pagination,
   locations,
   warehouses,
   filters,
 }: {
   groups: StockGroup[]
+  pagination: Pagination
   locations: { id: number; label: string }[]
   warehouses: { id: number; label: string }[]
   filters: StockFilters
 }) {
-  const [form, setForm] = useState<StockFilters>(filters)
-
-  const search = () => {
-    router.get('/stocks', { ...form }, { preserveState: true })
-  }
+  const { form, setForm, search, movePage } = useListSearch('/stocks', filters)
 
   const destroy = (row: StockRow) => {
     confirmAction('この在庫を削除しますか？', () => router.delete(`/stocks/${row.id}`))
@@ -30,12 +29,14 @@ export default function StocksIndex({
       <Head title="在庫管理" />
       <StocksIndexView
         groups={groups}
+        pagination={pagination}
         locations={locations}
         warehouses={warehouses}
         form={form}
         onFormChange={setForm}
         onSearch={search}
         onDelete={destroy}
+        onPageChange={movePage}
       />
     </>
   )
