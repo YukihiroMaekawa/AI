@@ -1,9 +1,9 @@
-import { Link, useForm } from '@inertiajs/react'
-import { Button, Group, NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
+import { useForm } from '@inertiajs/react'
+import ShelfFormView, { LocationOption, ShelfFormData } from './formView'
 
-export type ShelfFormData = { location_id: number | string; code: string; name: string }
-export type LocationOption = { id: number; label: string }
+export type { ShelfFormData, LocationOption } from './formView'
 
+// コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
 export default function ShelfForm({
   initial,
   locations,
@@ -20,48 +20,22 @@ export default function ShelfForm({
   fixedFields?: boolean
 }) {
   const { data, setData, post, patch, processing, errors } = useForm<ShelfFormData>(initial)
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault()
+
+  const submit = () => {
     if (method === 'post') post(url)
     else patch(url)
   }
 
   return (
-    <Paper component="form" onSubmit={submit} withBorder radius="md" p="lg" maw={600}>
-      <Stack>
-        <NativeSelect
-          label="ロケーション"
-          value={data.location_id}
-          disabled={fixedFields}
-          onChange={(e) => setData('location_id', e.target.value)}
-          data={[
-            { value: '', label: '選択してください' },
-            ...locations.map((loc) => ({ value: String(loc.id), label: loc.label })),
-          ]}
-          error={errors.location_id}
-        />
-        <TextInput
-          label="棚コード"
-          value={data.code}
-          readOnly={fixedFields}
-          onChange={(e) => setData('code', e.target.value)}
-          error={errors.code}
-        />
-        <TextInput
-          label="名称（任意）"
-          value={data.name}
-          onChange={(e) => setData('name', e.target.value)}
-          error={errors.name}
-        />
-        <Group mt="xs">
-          <Button type="submit" loading={processing}>
-            {submitLabel}
-          </Button>
-          <Button component={Link} href="/shelves" variant="subtle" color="gray">
-            一覧に戻る
-          </Button>
-        </Group>
-      </Stack>
-    </Paper>
+    <ShelfFormView
+      data={data}
+      errors={errors}
+      processing={processing}
+      locations={locations}
+      submitLabel={submitLabel}
+      fixedFields={fixedFields}
+      onFieldChange={(field, value) => setData(field, value as ShelfFormData[typeof field])}
+      onSubmit={submit}
+    />
   )
 }

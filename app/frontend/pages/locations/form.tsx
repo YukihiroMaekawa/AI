@@ -1,8 +1,9 @@
-import { Link, useForm } from '@inertiajs/react'
-import { Button, Group, Paper, Stack, TextInput } from '@mantine/core'
+import { useForm } from '@inertiajs/react'
+import LocationFormView, { LocationFormData } from './formView'
 
-export type LocationFormData = { code: string; name: string }
+export type { LocationFormData } from './formView'
 
+// コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
 export default function LocationForm({
   initial,
   url,
@@ -17,37 +18,21 @@ export default function LocationForm({
   codeReadOnly?: boolean
 }) {
   const { data, setData, post, patch, processing, errors } = useForm<LocationFormData>(initial)
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault()
+
+  const submit = () => {
     if (method === 'post') post(url)
     else patch(url)
   }
 
   return (
-    <Paper component="form" onSubmit={submit} withBorder radius="md" p="lg" maw={600}>
-      <Stack>
-        <TextInput
-          label="ロケーションコード"
-          value={data.code}
-          readOnly={codeReadOnly}
-          onChange={(e) => setData('code', e.target.value)}
-          error={errors.code}
-        />
-        <TextInput
-          label="名称"
-          value={data.name}
-          onChange={(e) => setData('name', e.target.value)}
-          error={errors.name}
-        />
-        <Group mt="xs">
-          <Button type="submit" loading={processing}>
-            {submitLabel}
-          </Button>
-          <Button component={Link} href="/locations" variant="subtle" color="gray">
-            一覧に戻る
-          </Button>
-        </Group>
-      </Stack>
-    </Paper>
+    <LocationFormView
+      data={data}
+      errors={errors}
+      processing={processing}
+      submitLabel={submitLabel}
+      codeReadOnly={codeReadOnly}
+      onFieldChange={(field, value) => setData(field, value)}
+      onSubmit={submit}
+    />
   )
 }

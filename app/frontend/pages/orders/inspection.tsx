@@ -1,36 +1,18 @@
-import { Head, Link } from '@inertiajs/react'
+import { Head } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Badge, Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
-import { Camera, CheckCircle2, ScanLine, XCircle } from 'lucide-react'
-
-type Line = {
-  allocation_id: number
-  product_code: string
-  product_name: string
-  location_label: string
-  shelf_label: string
-  quantity: number
-  inspected: boolean
-}
-
-type Inspection = {
-  order_id: number
-  order_number: string
-  slip_number: string
-  lines: Line[]
-  completed: boolean
-}
+import InspectionView, { InspectionData, InspectionMessage } from './inspectionView'
 
 type CheckResponse = {
   result: 'ok' | 'ng'
   message: string
-  inspection: Inspection
+  inspection: InspectionData
 }
 
-export default function OrderInspection({ inspection }: { inspection: Inspection }) {
-  const [data, setData] = useState<Inspection>(inspection)
+// コンテナコンポーネント: 状態・カメラ・照合APIの通信を担当し、描画は View に委ねる
+export default function OrderInspection({ inspection }: { inspection: InspectionData }) {
+  const [data, setData] = useState<InspectionData>(inspection)
   const [code, setCode] = useState('')
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  const [message, setMessage] = useState<InspectionMessage>(null)
   const [scanning, setScanning] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -94,79 +76,19 @@ export default function OrderInspection({ inspection }: { inspection: Inspection
   useEffect(() => stopCamera, [])
 
   return (
-    <div>
+    <>
       <Head title="検品" />
-      <Title order={2} mb="xs">
-        検品
-      </Title>
-      <Text c="dimmed" mb="lg">
-        注文番号: {data.order_number} / 伝票番号: {data.slip_number}
-      </Text>
-
-      {data.completed && (
-        <Alert color="teal" icon={<CheckCircle2 size={16} />} mb="lg">
-          検品完了: 全ての明細が検品済みです
-        </Alert>
-      )}
-
-      {message && (
-        <Alert
-          color={message.ok ? 'teal' : 'red'}
-          icon={message.ok ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
-          mb="lg"
-        >
-          {message.text}
-        </Alert>
-      )}
-
-      <Group align="flex-end" mb="lg">
-        <TextInput
-          placeholder="QRコードの内容を手入力（CHK1:...）"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          style={{ flex: 1, minWidth: 280 }}
-        />
-        <Button onClick={() => void submitCode(code)} leftSection={<ScanLine size={16} />}>
-          照合する
-        </Button>
-        {!scanning ? (
-          <Button variant="default" onClick={() => void startCamera()} leftSection={<Camera size={16} />}>
-            カメラで読み取る
-          </Button>
-        ) : (
-          <Button color="red" onClick={stopCamera}>
-            カメラを止める
-          </Button>
-        )}
-      </Group>
-
-      {scanning && (
-        <video ref={videoRef} className="mb-6 w-full max-w-md rounded-lg border" playsInline muted />
-      )}
-
-      <Stack gap="sm" mb="lg">
-        {data.lines.map((line) => (
-          <Paper key={line.allocation_id} withBorder radius="md" p="md">
-            <Group justify="space-between" wrap="nowrap">
-              <div>
-                <Text fw={600}>
-                  {line.product_code} {line.product_name}
-                </Text>
-                <Text size="sm" c="dimmed">
-                  {line.location_label} / {line.shelf_label} / 数量: {line.quantity}
-                </Text>
-              </div>
-              <Badge color={line.inspected ? 'teal' : 'gray'} variant="light" size="lg">
-                {line.inspected ? '検品済み' : '未検品'}
-              </Badge>
-            </Group>
-          </Paper>
-        ))}
-      </Stack>
-
-      <Button component={Link} href={`/orders/${data.order_id}/delivery_slip`} variant="subtle" color="gray">
-        配送伝票に戻る
-      </Button>
-    </div>
+      <InspectionView
+        data={data}
+        code={code}
+        message={message}
+        scanning={scanning}
+        videoRef={videoRef}
+        onCodeChange={setCode}
+        onSubmitCode={() => void submitCode(code)}
+        onStartCamera={() => void startCamera()}
+        onStopCamera={stopCamera}
+      />
+    </>
   )
 }
