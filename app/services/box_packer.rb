@@ -37,7 +37,7 @@ class BoxPacker
           box = @order.shipment_boxes.create!(
             sequence: sequence,
             delivery_type: type,
-            slip_number: "#{@order.slip_number}-#{format('%02d', sequence)}",
+            slip_number: SlipNumber.for_box(@order, sequence),
             status: "packed",
             packing_run: run
           )
