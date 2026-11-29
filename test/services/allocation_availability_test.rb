@@ -2,9 +2,9 @@
 
 require "test_helper"
 
-# 一覧用集計（availability_summaries）が、注文ごとに plans を実行した場合と
+# 一覧用集計（AllocationAvailability.summaries）が、注文ごとに plans を実行した場合と
 # 同じ total_available / sufficient を返すことを担保する。
-class OrderAllocatorSummariesTest < ActiveSupport::TestCase
+class AllocationAvailabilityTest < ActiveSupport::TestCase
   setup do
     @warehouse = warehouses(:main)
     # P1: 棚001に 10-4=6、棚002に 5 → 合計11。P2: 棚001に 3 → 合計3
@@ -40,7 +40,7 @@ class OrderAllocatorSummariesTest < ActiveSupport::TestCase
       build_order([ [ @p1, 5 ], [ @p2, 4 ] ])     # P2不足で全体不足
     ]
 
-    summaries = OrderAllocator.availability_summaries(orders, warehouse: @warehouse)
+    summaries = AllocationAvailability.summaries(orders, warehouse: @warehouse)
 
     orders.each do |order|
       assert_equal plans_summary(order), summaries[order.id],
@@ -55,11 +55,11 @@ class OrderAllocatorSummariesTest < ActiveSupport::TestCase
 
   test "summaries with no warehouse are all zero and insufficient" do
     order = build_order([ [ @p1, 1 ] ])
-    summaries = OrderAllocator.availability_summaries([ order ], warehouse: nil)
+    summaries = AllocationAvailability.summaries([ order ], warehouse: nil)
     assert_equal({ total_available: 0, sufficient: false }, summaries[order.id])
   end
 
   test "summaries for an empty list are empty" do
-    assert_equal({}, OrderAllocator.availability_summaries([], warehouse: @warehouse))
+    assert_equal({}, AllocationAvailability.summaries([], warehouse: @warehouse))
   end
 end

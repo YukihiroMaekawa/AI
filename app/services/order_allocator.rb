@@ -27,41 +27,6 @@ class OrderAllocator
 
   attr_reader :warehouse
 
-  # 在庫1件の引当可能数の丸め（マイナスは0）。plans の合計と
-  # availability_summaries の集計で共有するルール。
-  def self.clamped_available(stock)
-    [ stock.available_quantity, 0 ].max
-  end
-
-  # 一覧表示用: 複数注文分の「引当可能数の合計」と「充足可否」を、在庫を
-  # まとめて読み込んで計算する（plans のような按分内訳は作らない）。
-  # 商品ごとの合計は plans と同じルール（在庫ごとに丸めて合計）で出すため、
-  # 表示結果は plans を注文ごとに実行した場合と一致する。
-  # 戻り値: { order_id => { total_available:, sufficient: } }
-  def self.availability_summaries(orders, warehouse:)
-    lines_by_order = orders.to_h { |order| [ order.id, order.order_lines ] }
-    product_ids = lines_by_order.values.flat_map { |lines| lines.map(&:product_id) }.uniq
-    totals = available_totals(product_ids, warehouse)
-    lines_by_order.transform_values do |lines|
-      {
-        total_available: lines.sum { |line| totals[line.product_id] },
-        sufficient: lines.all? { |line| totals[line.product_id] >= line.quantity }
-      }
-    end
-  end
-
-  # 商品ごとの「引当可能数の合計」。対象商品の在庫を1クエリで読み込む。
-  def self.available_totals(product_ids, warehouse)
-    return Hash.new(0) if warehouse.nil? || product_ids.empty?
-
-    stocks = Stock.joins(shelf: :location)
-                  .where(product_id: product_ids, locations: { warehouse_id: warehouse.id })
-    stocks.each_with_object(Hash.new(0)) do |stock, totals|
-      totals[stock.product_id] += clamped_available(stock)
-    end
-  end
-  private_class_method :available_totals
-
   # 明細1件の引当予定内訳（保存はしない）。
   # [{ stock:, stock_quantity:, allocated_quantity:, available_quantity:, take: }, ...]
   def plan_for(line)
@@ -76,8 +41,8 @@ class OrderAllocator
     remaining = line.quantity
     stocks.map do |stock|
       allocated = stock.allocated_quantity
-      available = stock.quantity - allocated
-      take = [ [ available, 0 ].max, remaining ].min
+      available = stock.available_quantity
+      take = [ stock.allocatable_quantity, remaining ].min
       remaining -= take
       {
         stock: stock,
@@ -93,7 +58,7 @@ class OrderAllocator
   def plans
     @order.order_lines.map do |line|
       rows = plan_for(line)
-      available = rows.sum { |row| self.class.clamped_available(row[:stock]) }
+      available = rows.sum { |row| row[:stock].allocatable_quantity }
       { line: line, rows: rows, total_available: available, sufficient: available >= line.quantity }
     end
   end

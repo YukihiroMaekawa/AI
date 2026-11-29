@@ -10,6 +10,11 @@ class Stock < ApplicationRecord
     quantity - allocated_quantity
   end
 
+  # 引当可能数（マイナスは0に丸める）。引当プランの合計と一覧用集計で共有するルール
+  def allocatable_quantity
+    [ available_quantity, 0 ].max
+  end
+
   validates :quantity, presence: true,
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :allocated_quantity, presence: true,
