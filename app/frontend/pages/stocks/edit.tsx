@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react'
+import { Button, Group, NumberInput, Paper, Stack, Text, Title } from '@mantine/core'
 
 export default function StockEdit({
   stock,
@@ -6,46 +7,47 @@ export default function StockEdit({
   stock: { id: number; product_label: string; shelf_label: string; quantity: number }
 }) {
   const { data, setData, patch, processing, errors } = useForm({ quantity: stock.quantity })
-  const inputClass = 'w-full rounded border border-slate-300 px-3 py-2 focus:outline-none'
 
   return (
     <div>
       <Head title="在庫数量編集" />
-      <h1 className="mx-auto max-w-xl px-6 pt-6 text-2xl font-bold">在庫数量編集</h1>
-      <form
-        onSubmit={(e) => {
+      <Title order={2} mb="lg">
+        在庫数量編集
+      </Title>
+      <Paper
+        component="form"
+        onSubmit={(e: React.FormEvent) => {
           e.preventDefault()
           patch(`/stocks/${stock.id}`)
         }}
-        className="mx-auto max-w-xl space-y-4 p-6"
+        withBorder
+        radius="md"
+        p="lg"
+        maw={600}
       >
-        <p className="text-slate-700">{stock.product_label}</p>
-        <p className="text-slate-700">{stock.shelf_label}</p>
-        <div>
-          <label className="mb-1 block text-sm font-medium">数量</label>
-          <input
-            className={inputClass}
-            type="number"
+        <Stack>
+          <Text>{stock.product_label}</Text>
+          <Text c="dimmed" size="sm">
+            {stock.shelf_label}
+          </Text>
+          <NumberInput
+            label="数量"
             min={0}
             step={1}
             value={data.quantity}
-            onChange={(e) => setData('quantity', Number(e.target.value))}
+            onChange={(value) => setData('quantity', Number(value))}
+            error={errors.quantity}
           />
-          {errors.quantity && <p className="mt-1 text-sm text-red-600">{errors.quantity}</p>}
-        </div>
-        <div className="flex items-center gap-3 pt-2">
-          <button
-            type="submit"
-            disabled={processing}
-            className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
-          >
-            更新する
-          </button>
-          <Link href="/stocks" className="text-sm text-slate-600 underline">
-            一覧に戻る
-          </Link>
-        </div>
-      </form>
+          <Group mt="xs">
+            <Button type="submit" loading={processing}>
+              更新する
+            </Button>
+            <Button component={Link} href="/stocks" variant="subtle" color="gray">
+              一覧に戻る
+            </Button>
+          </Group>
+        </Stack>
+      </Paper>
     </div>
   )
 }

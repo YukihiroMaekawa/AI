@@ -11,7 +11,7 @@ export default function ShelfNew({
   return (
     <div>
       <Head title="棚登録" />
-      <h1 className="mx-auto max-w-xl px-6 pt-6 text-2xl font-bold">棚登録</h1>
+      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">棚登録</h1>
       <ShelfForm initial={shelf} locations={locations} url="/shelves" method="post" submitLabel="登録する" />
     </div>
   )

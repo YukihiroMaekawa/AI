@@ -1,5 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react'
 import { useState } from 'react'
+import { Button, Group, NativeSelect, Paper, Table, Text, TextInput, Title } from '@mantine/core'
+import { Plus, Search, Upload } from 'lucide-react'
+import { StatusBadge } from '../../components/ui'
 
 type Order = {
   id: number
@@ -49,181 +52,157 @@ export default function OrdersIndex({
     router.get('/orders', { ...filters, page }, { preserveState: true })
   }
 
-  const inputClass = 'rounded border border-slate-300 px-3 py-2'
+  const actionBtn = (href: string, label: string) => (
+    <Button component={Link} href={href} size="xs" variant="subtle">
+      {label}
+    </Button>
+  )
 
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div>
       <Head title="注文一覧" />
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">注文一覧</h1>
-        <div className="flex gap-2">
-          <Link href="/orders/import" className="rounded bg-slate-700 px-4 py-2 text-white">
+      <Group justify="space-between" mb="lg">
+        <Title order={2}>注文一覧</Title>
+        <Group gap="sm">
+          <Button component={Link} href="/orders/import" variant="default" leftSection={<Upload size={16} />}>
             CSV取り込み
-          </Link>
-          <Link href="/orders/new" className="rounded bg-slate-900 px-4 py-2 text-white">
+          </Button>
+          <Button component={Link} href="/orders/new" leftSection={<Plus size={16} />}>
             新規登録
-          </Link>
-        </div>
-      </div>
+          </Button>
+        </Group>
+      </Group>
 
-      <form onSubmit={search} className="mb-6 flex flex-wrap items-end gap-3">
-        <div>
-          <label className="mb-1 block text-sm">注文番号</label>
-          <input
-            className={inputClass}
+      <Paper component="form" onSubmit={search} withBorder p="md" mb="lg" radius="md">
+        <Group align="flex-end">
+          <TextInput
+            label="注文番号"
             value={form.order_number}
             onChange={(e) => setForm({ ...form, order_number: e.target.value })}
           />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm">商品</label>
-          <select
-            className={inputClass}
+          <NativeSelect
+            label="商品"
             value={form.product_id}
             onChange={(e) => setForm({ ...form, product_id: e.target.value })}
-          >
-            <option value="">すべて</option>
-            {products.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm">出荷先名</label>
-          <input
-            className={inputClass}
+            data={[
+              { value: '', label: 'すべて' },
+              ...products.map((p) => ({ value: String(p.id), label: p.label })),
+            ]}
+          />
+          <TextInput
+            label="出荷先名"
             value={form.recipient_name}
             onChange={(e) => setForm({ ...form, recipient_name: e.target.value })}
           />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm">ステータス</label>
-          <select
-            className={inputClass}
+          <NativeSelect
+            label="ステータス"
             value={form.status}
             onChange={(e) => setForm({ ...form, status: e.target.value })}
-          >
-            <option value="">すべて</option>
-            {statuses.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm">配送予定日（から）</label>
-          <input
-            className={inputClass}
+            data={[{ value: '', label: 'すべて' }, ...statuses]}
+          />
+          <TextInput
+            label="配送予定日（から）"
             type="date"
             value={form.delivery_from}
             onChange={(e) => setForm({ ...form, delivery_from: e.target.value })}
           />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm">配送予定日（まで）</label>
-          <input
-            className={inputClass}
+          <TextInput
+            label="配送予定日（まで）"
             type="date"
             value={form.delivery_to}
             onChange={(e) => setForm({ ...form, delivery_to: e.target.value })}
           />
-        </div>
-        <button type="submit" className="rounded bg-slate-700 px-4 py-2 text-white">
-          検索
-        </button>
-      </form>
+          <Button type="submit" variant="default" leftSection={<Search size={16} />}>
+            検索
+          </Button>
+        </Group>
+      </Paper>
 
       {orders.length === 0 ? (
-        <p className="text-slate-600">該当する注文がありません</p>
+        <Text c="dimmed">該当する注文がありません</Text>
       ) : (
-        <table className="w-full border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-slate-300 text-slate-600">
-              <th className="py-2 pr-4">注文番号</th>
-              <th className="py-2 pr-4">商品</th>
-              <th className="py-2 pr-4">個数</th>
-              <th className="py-2 pr-4">出荷先</th>
-              <th className="py-2 pr-4">配送予定日</th>
-              <th className="py-2 pr-4">ステータス</th>
-              <th className="py-2">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((order) => (
-              <tr key={order.id} className="border-b border-slate-200 align-top">
-                <td className="py-2 pr-4">{order.order_number}</td>
-                <td className="py-2 pr-4">{order.product_label}</td>
-                <td className="py-2 pr-4">{order.quantity}</td>
-                <td className="py-2 pr-4">
-                  {order.recipient_name}
-                  <div className="text-slate-500">{order.recipient_address}</div>
-                  {order.recipient_phone && (
-                    <div className="text-slate-500">{order.recipient_phone}</div>
-                  )}
-                </td>
-                <td className="py-2 pr-4">{order.delivery_date}</td>
-                <td className="py-2 pr-4">{order.status_label}</td>
-                <td className="py-2">
-                  {order.status === 'pending' && (
-                    <Link href={`/orders/${order.id}/allocation`} className="mr-3 underline">
-                      引当
-                    </Link>
-                  )}
-                  {order.status === 'allocated' && (
-                    <>
-                      <Link href={`/orders/${order.id}/allocation`} className="mr-3 underline">
-                        引当内容
-                      </Link>
-                      <Link href={`/orders/${order.id}/delivery_slip`} className="mr-3 underline">
-                        伝票
-                      </Link>
-                      <Link href={`/orders/${order.id}/shipment`} className="mr-3 underline">
-                        出庫
-                      </Link>
-                    </>
-                  )}
-                  <Link href={`/orders/${order.id}/edit`} className="mr-3 underline">
-                    編集
-                  </Link>
-                  <button
-                    onClick={() => {
-                      if (window.confirm(`注文「${order.order_number}」を削除しますか？`)) {
-                        router.delete(`/orders/${order.id}`)
-                      }
-                    }}
-                    className="text-red-600 underline"
-                  >
-                    削除
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+          <Table striped highlightOnHover verticalSpacing="sm">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>注文番号</Table.Th>
+                <Table.Th>商品</Table.Th>
+                <Table.Th>個数</Table.Th>
+                <Table.Th>出荷先</Table.Th>
+                <Table.Th>配送予定日</Table.Th>
+                <Table.Th>ステータス</Table.Th>
+                <Table.Th>操作</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {orders.map((order) => (
+                <Table.Tr key={order.id}>
+                  <Table.Td>{order.order_number}</Table.Td>
+                  <Table.Td>{order.product_label}</Table.Td>
+                  <Table.Td>{order.quantity}</Table.Td>
+                  <Table.Td>
+                    {order.recipient_name}
+                    <Text size="xs" c="dimmed">
+                      {order.recipient_address}
+                    </Text>
+                    {order.recipient_phone && (
+                      <Text size="xs" c="dimmed">
+                        {order.recipient_phone}
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td>{order.delivery_date}</Table.Td>
+                  <Table.Td>
+                    <StatusBadge status={order.status} label={order.status_label} />
+                  </Table.Td>
+                  <Table.Td>
+                    <Group gap={2} wrap="nowrap">
+                      {order.status === 'pending' && actionBtn(`/orders/${order.id}/allocation`, '引当')}
+                      {order.status === 'allocated' && (
+                        <>
+                          {actionBtn(`/orders/${order.id}/allocation`, '引当内容')}
+                          {actionBtn(`/orders/${order.id}/delivery_slip`, '伝票')}
+                          {actionBtn(`/orders/${order.id}/shipment`, '出庫')}
+                        </>
+                      )}
+                      {actionBtn(`/orders/${order.id}/edit`, '編集')}
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="red"
+                        onClick={() => {
+                          if (window.confirm(`注文「${order.order_number}」を削除しますか？`)) {
+                            router.delete(`/orders/${order.id}`)
+                          }
+                        }}
+                      >
+                        削除
+                      </Button>
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Paper>
       )}
 
-      <div className="mt-4 flex items-center gap-3 text-sm text-slate-600">
-        <span>
+      <Group mt="md" gap="sm">
+        <Text size="sm" c="dimmed">
           全{pagination.total_count}件 / {pagination.page}ページ目（全{pagination.total_pages}ページ）
-        </span>
-        <button
-          disabled={pagination.page <= 1}
-          onClick={() => movePage(pagination.page - 1)}
-          className="underline disabled:opacity-40"
-        >
+        </Text>
+        <Button size="xs" variant="subtle" disabled={pagination.page <= 1} onClick={() => movePage(pagination.page - 1)}>
           前へ
-        </button>
-        <button
+        </Button>
+        <Button
+          size="xs"
+          variant="subtle"
           disabled={pagination.page >= pagination.total_pages}
           onClick={() => movePage(pagination.page + 1)}
-          className="underline disabled:opacity-40"
         >
           次へ
-        </button>
-      </div>
+        </Button>
+      </Group>
     </div>
   )
 }

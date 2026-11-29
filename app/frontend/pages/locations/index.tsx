@@ -1,4 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react'
+import { Button, Group, Paper, Table, Text, Title } from '@mantine/core'
+import { Plus } from 'lucide-react'
 
 type Location = { id: number; code: string; name: string; shelves_count: number }
 
@@ -10,44 +12,48 @@ export default function LocationsIndex({ locations }: { locations: Location[] })
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
+    <div>
       <Head title="ロケーションマスター" />
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">ロケーションマスター</h1>
-        <Link href="/locations/new" className="rounded bg-slate-900 px-4 py-2 text-white">
+      <Group justify="space-between" mb="lg">
+        <Title order={2}>ロケーションマスター</Title>
+        <Button component={Link} href="/locations/new" leftSection={<Plus size={16} />}>
           新規登録
-        </Link>
-      </div>
+        </Button>
+      </Group>
       {locations.length === 0 ? (
-        <p className="text-slate-600">ロケーションが登録されていません</p>
+        <Text c="dimmed">ロケーションが登録されていません</Text>
       ) : (
-        <table className="w-full border-collapse text-left">
-          <thead>
-            <tr className="border-b border-slate-300 text-sm text-slate-600">
-              <th className="py-2 pr-4">コード</th>
-              <th className="py-2 pr-4">名称</th>
-              <th className="py-2 pr-4">棚の数</th>
-              <th className="py-2">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {locations.map((location) => (
-              <tr key={location.id} className="border-b border-slate-200">
-                <td className="py-2 pr-4">{location.code}</td>
-                <td className="py-2 pr-4">{location.name}</td>
-                <td className="py-2 pr-4">{location.shelves_count}</td>
-                <td className="py-2">
-                  <Link href={`/locations/${location.id}/edit`} className="mr-3 underline">
-                    編集
-                  </Link>
-                  <button onClick={() => destroy(location)} className="text-red-600 underline">
-                    削除
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+          <Table striped highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>コード</Table.Th>
+                <Table.Th>名称</Table.Th>
+                <Table.Th>棚の数</Table.Th>
+                <Table.Th>操作</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {locations.map((location) => (
+                <Table.Tr key={location.id}>
+                  <Table.Td>{location.code}</Table.Td>
+                  <Table.Td>{location.name}</Table.Td>
+                  <Table.Td>{location.shelves_count}</Table.Td>
+                  <Table.Td>
+                    <Group gap="xs">
+                      <Button component={Link} href={`/locations/${location.id}/edit`} size="xs" variant="subtle">
+                        編集
+                      </Button>
+                      <Button size="xs" variant="subtle" color="red" onClick={() => destroy(location)}>
+                        削除
+                      </Button>
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Paper>
       )}
     </div>
   )

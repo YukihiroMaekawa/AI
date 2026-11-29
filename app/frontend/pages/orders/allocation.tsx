@@ -1,4 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react'
+import { Alert, Button, Group, Paper, Table, Text, Title } from '@mantine/core'
+import { AlertCircle } from 'lucide-react'
 
 type OrderInfo = {
   id: number
@@ -48,71 +50,71 @@ export default function OrderAllocation({
   }
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
+    <div>
       <Head title="在庫引当" />
-      <h1 className="mb-6 text-2xl font-bold">在庫引当</h1>
+      <Title order={2} mb="lg">
+        在庫引当
+      </Title>
 
-      <div className="mb-6 rounded border border-slate-200 p-4">
-        <p className="mb-1">
-          注文番号: <span className="font-semibold">{order.order_number}</span>（{order.status_label}）
-        </p>
-        <p className="mb-1">
+      <Paper withBorder radius="md" p="md" mb="lg">
+        <Text mb={4}>
+          注文番号: <Text span fw={600}>{order.order_number}</Text>（{order.status_label}）
+        </Text>
+        <Text mb={4}>
           商品: {order.product_label} / 個数: {order.quantity}
-        </p>
-        <p>
+        </Text>
+        <Text>
           出荷先: {order.recipient_name} / 配送予定日: {order.delivery_date}
-        </p>
-      </div>
+        </Text>
+      </Paper>
 
       {mode === 'preview' && !sufficient && (
-        <div className="mb-6 rounded border border-red-300 bg-red-50 p-4 text-red-700">
+        <Alert color="red" icon={<AlertCircle size={16} />} mb="lg">
           在庫が不足しています。必要数 {required} に対して、引当可能数は {total_available} です。
-        </div>
+        </Alert>
       )}
 
-      <table className="mb-6 w-full border-collapse text-left">
-        <thead>
-          <tr className="border-b border-slate-300 text-sm text-slate-600">
-            <th className="py-2 pr-4">ロケーション</th>
-            <th className="py-2 pr-4">棚</th>
-            <th className="py-2 pr-4">在庫数</th>
-            <th className="py-2 pr-4">引当済み数</th>
-            <th className="py-2 pr-4">引当可能数</th>
-            <th className="py-2">{mode === 'allocated' ? '引当数' : '今回の引当数'}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i} className="border-b border-slate-200">
-              <td className="py-2 pr-4">{row.location_label}</td>
-              <td className="py-2 pr-4">{row.shelf_label}</td>
-              <td className="py-2 pr-4">{row.stock_quantity}</td>
-              <td className="py-2 pr-4">{row.allocated_quantity}</td>
-              <td className="py-2 pr-4">{row.available_quantity}</td>
-              <td className="py-2 font-semibold">{row.take}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <Paper withBorder radius="md" mb="lg" style={{ overflow: 'hidden' }}>
+        <Table striped highlightOnHover>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>ロケーション</Table.Th>
+              <Table.Th>棚</Table.Th>
+              <Table.Th>在庫数</Table.Th>
+              <Table.Th>引当済み数</Table.Th>
+              <Table.Th>引当可能数</Table.Th>
+              <Table.Th>{mode === 'allocated' ? '引当数' : '今回の引当数'}</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {rows.map((row, i) => (
+              <Table.Tr key={i}>
+                <Table.Td>{row.location_label}</Table.Td>
+                <Table.Td>{row.shelf_label}</Table.Td>
+                <Table.Td>{row.stock_quantity}</Table.Td>
+                <Table.Td>{row.allocated_quantity}</Table.Td>
+                <Table.Td>{row.available_quantity}</Table.Td>
+                <Table.Td fw={600}>{row.take}</Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Paper>
 
-      <div className="flex items-center gap-3">
+      <Group>
         {mode === 'preview' ? (
-          <button
-            onClick={allocate}
-            disabled={!sufficient}
-            className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-40"
-          >
+          <Button onClick={allocate} disabled={!sufficient}>
             引当を確定する
-          </button>
+          </Button>
         ) : (
-          <button onClick={release} className="rounded bg-red-600 px-4 py-2 text-white">
+          <Button onClick={release} color="red">
             引当を取り消す
-          </button>
+          </Button>
         )}
-        <Link href="/orders" className="text-sm text-slate-600 underline">
+        <Button component={Link} href="/orders" variant="subtle" color="gray">
           注文一覧に戻る
-        </Link>
-      </div>
+        </Button>
+      </Group>
     </div>
   )
 }

@@ -1,4 +1,6 @@
 import { Link, useForm } from '@inertiajs/react'
+import { Button, Group, NativeSelect, NumberInput, Paper, Stack, Textarea, TextInput } from '@mantine/core'
+import { DateInput } from '@mantine/dates'
 
 export type OrderFormData = {
   order_number: string
@@ -14,11 +16,8 @@ export type OrderFormData = {
 
 export type Option = { id?: number; value?: string; label: string }
 
-function Err({ messages }: { messages?: string | string[] }) {
-  if (!messages) return null
-  const list = Array.isArray(messages) ? messages : [messages]
-  return <p className="mt-1 text-sm text-red-600">{list.join('、')}</p>
-}
+const errText = (messages?: string | string[]) =>
+  messages ? (Array.isArray(messages) ? messages.join('、') : messages) : undefined
 
 export default function OrderForm({
   initial,
@@ -45,128 +44,84 @@ export default function OrderForm({
     if (method === 'post') post(url)
     else patch(url)
   }
-  const inputClass = 'w-full rounded border border-slate-300 px-3 py-2 focus:outline-none'
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-xl space-y-4 p-6">
-      <div>
-        <label className="mb-1 block text-sm font-medium">注文番号</label>
-        <input
-          className={inputClass}
+    <Paper component="form" onSubmit={submit} withBorder radius="md" p="lg" maw={600}>
+      <Stack>
+        <TextInput
+          label="注文番号"
           value={data.order_number}
           readOnly={numberReadOnly}
           onChange={(e) => setData('order_number', e.target.value)}
+          error={errText(errors.order_number)}
         />
-        <Err messages={errors.order_number} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">商品</label>
-        <select
-          className={inputClass}
+        <NativeSelect
+          label="商品"
           value={data.product_id}
           onChange={(e) => setData('product_id', e.target.value)}
-        >
-          <option value="">選択してください</option>
-          {products.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.label}
-            </option>
-          ))}
-        </select>
-        <Err messages={errors.product_id} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">個数</label>
-        <input
-          className={inputClass}
-          type="number"
+          data={[
+            { value: '', label: '選択してください' },
+            ...products.map((p) => ({ value: String(p.id), label: p.label })),
+          ]}
+          error={errText(errors.product_id)}
+        />
+        <NumberInput
+          label="個数"
           min={1}
           step={1}
           value={data.quantity}
-          onChange={(e) => setData('quantity', Number(e.target.value))}
+          onChange={(value) => setData('quantity', Number(value))}
+          error={errText(errors.quantity)}
         />
-        <Err messages={errors.quantity} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">出荷先名</label>
-        <input
-          className={inputClass}
+        <TextInput
+          label="出荷先名"
           value={data.recipient_name}
           onChange={(e) => setData('recipient_name', e.target.value)}
+          error={errText(errors.recipient_name)}
         />
-        <Err messages={errors.recipient_name} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">出荷先住所</label>
-        <textarea
-          className={inputClass}
+        <Textarea
+          label="出荷先住所"
           rows={2}
           value={data.recipient_address}
           onChange={(e) => setData('recipient_address', e.target.value)}
+          error={errText(errors.recipient_address)}
         />
-        <Err messages={errors.recipient_address} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">電話番号（任意）</label>
-        <input
-          className={inputClass}
+        <TextInput
+          label="電話番号（任意）"
           value={data.recipient_phone}
           onChange={(e) => setData('recipient_phone', e.target.value)}
+          error={errText(errors.recipient_phone)}
         />
-        <Err messages={errors.recipient_phone} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">配送予定日</label>
-        <input
-          className={inputClass}
-          type="date"
-          value={data.delivery_date}
-          onChange={(e) => setData('delivery_date', e.target.value)}
+        <DateInput
+          label="配送予定日"
+          valueFormat="YYYY-MM-DD"
+          value={data.delivery_date || null}
+          onChange={(value) => setData('delivery_date', value ?? '')}
+          error={errText(errors.delivery_date)}
         />
-        <Err messages={errors.delivery_date} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">ステータス</label>
-        <select
-          className={inputClass}
+        <NativeSelect
+          label="ステータス"
           value={data.status}
           onChange={(e) => setData('status', e.target.value)}
-        >
-          {statuses.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-        <Err messages={errors.status} />
-      </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">配送業者</label>
-        <select
-          className={inputClass}
+          data={statuses}
+          error={errText(errors.status)}
+        />
+        <NativeSelect
+          label="配送業者"
           value={data.carrier}
           onChange={(e) => setData('carrier', e.target.value)}
-        >
-          {carriers.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-        <Err messages={errors.carrier} />
-      </div>
-      <div className="flex items-center gap-3 pt-2">
-        <button
-          type="submit"
-          disabled={processing}
-          className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
-        >
-          {submitLabel}
-        </button>
-        <Link href="/orders" className="text-sm text-slate-600 underline">
-          一覧に戻る
-        </Link>
-      </div>
-    </form>
+          data={carriers}
+          error={errText(errors.carrier)}
+        />
+        <Group mt="xs">
+          <Button type="submit" loading={processing}>
+            {submitLabel}
+          </Button>
+          <Button component={Link} href="/orders" variant="subtle" color="gray">
+            一覧に戻る
+          </Button>
+        </Group>
+      </Stack>
+    </Paper>
   )
 }

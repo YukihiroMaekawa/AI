@@ -1,5 +1,7 @@
 import { Head, Link } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
+import { Alert, Badge, Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Camera, CheckCircle2, ScanLine, XCircle } from 'lucide-react'
 
 type Line = {
   allocation_id: number
@@ -92,89 +94,79 @@ export default function OrderInspection({ inspection }: { inspection: Inspection
   useEffect(() => stopCamera, [])
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
+    <div>
       <Head title="検品" />
-      <h1 className="mb-2 text-2xl font-bold">検品</h1>
-      <p className="mb-6 text-slate-600">
+      <Title order={2} mb="xs">
+        検品
+      </Title>
+      <Text c="dimmed" mb="lg">
         注文番号: {data.order_number} / 伝票番号: {data.slip_number}
-      </p>
+      </Text>
 
       {data.completed && (
-        <div className="mb-6 rounded border border-green-300 bg-green-50 p-4 font-semibold text-green-700">
+        <Alert color="teal" icon={<CheckCircle2 size={16} />} mb="lg">
           検品完了: 全ての明細が検品済みです
-        </div>
+        </Alert>
       )}
 
       {message && (
-        <div
-          className={`mb-6 rounded border p-4 ${
-            message.ok
-              ? 'border-green-300 bg-green-50 text-green-700'
-              : 'border-red-300 bg-red-50 text-red-700'
-          }`}
+        <Alert
+          color={message.ok ? 'teal' : 'red'}
+          icon={message.ok ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
+          mb="lg"
         >
           {message.text}
-        </div>
+        </Alert>
       )}
 
-      <div className="mb-6 flex flex-wrap items-center gap-3">
-        <input
-          className="min-w-72 flex-1 rounded border border-slate-300 px-3 py-2"
+      <Group align="flex-end" mb="lg">
+        <TextInput
           placeholder="QRコードの内容を手入力（CHK1:...）"
           value={code}
           onChange={(e) => setCode(e.target.value)}
+          style={{ flex: 1, minWidth: 280 }}
         />
-        <button
-          onClick={() => void submitCode(code)}
-          className="rounded bg-slate-900 px-4 py-2 text-white"
-        >
+        <Button onClick={() => void submitCode(code)} leftSection={<ScanLine size={16} />}>
           照合する
-        </button>
+        </Button>
         {!scanning ? (
-          <button onClick={() => void startCamera()} className="rounded bg-slate-700 px-4 py-2 text-white">
+          <Button variant="default" onClick={() => void startCamera()} leftSection={<Camera size={16} />}>
             カメラで読み取る
-          </button>
+          </Button>
         ) : (
-          <button onClick={stopCamera} className="rounded bg-red-600 px-4 py-2 text-white">
+          <Button color="red" onClick={stopCamera}>
             カメラを止める
-          </button>
+          </Button>
         )}
-      </div>
+      </Group>
 
       {scanning && (
-        <video ref={videoRef} className="mb-6 w-full max-w-md rounded border" playsInline muted />
+        <video ref={videoRef} className="mb-6 w-full max-w-md rounded-lg border" playsInline muted />
       )}
 
-      <div className="space-y-3">
+      <Stack gap="sm" mb="lg">
         {data.lines.map((line) => (
-          <div
-            key={line.allocation_id}
-            className="flex items-center justify-between rounded border border-slate-200 p-4"
-          >
-            <div>
-              <p className="font-semibold">
-                {line.product_code} {line.product_name}
-              </p>
-              <p className="text-sm text-slate-600">
-                {line.location_label} / {line.shelf_label} / 数量: {line.quantity}
-              </p>
-            </div>
-            <span
-              className={`rounded px-3 py-1 text-sm font-semibold ${
-                line.inspected ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'
-              }`}
-            >
-              {line.inspected ? '検品済み' : '未検品'}
-            </span>
-          </div>
+          <Paper key={line.allocation_id} withBorder radius="md" p="md">
+            <Group justify="space-between" wrap="nowrap">
+              <div>
+                <Text fw={600}>
+                  {line.product_code} {line.product_name}
+                </Text>
+                <Text size="sm" c="dimmed">
+                  {line.location_label} / {line.shelf_label} / 数量: {line.quantity}
+                </Text>
+              </div>
+              <Badge color={line.inspected ? 'teal' : 'gray'} variant="light" size="lg">
+                {line.inspected ? '検品済み' : '未検品'}
+              </Badge>
+            </Group>
+          </Paper>
         ))}
-      </div>
+      </Stack>
 
-      <p className="mt-6 text-sm">
-        <Link href={`/orders/${data.order_id}/delivery_slip`} className="text-slate-600 underline">
-          配送伝票に戻る
-        </Link>
-      </p>
+      <Button component={Link} href={`/orders/${data.order_id}/delivery_slip`} variant="subtle" color="gray">
+        配送伝票に戻る
+      </Button>
     </div>
   )
 }
