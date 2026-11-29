@@ -4,6 +4,7 @@ import { ArrowRight, CheckCheck, CircleCheck, TriangleAlert } from 'lucide-react
 import { StatusBadge } from '../../components/ui'
 
 export type AllocationLine = {
+  product_label: string
   location_label: string
   shelf_label: string
   quantity: number
@@ -60,7 +61,7 @@ function AllocationInfo({ order }: { order: AllocationOrderRow }) {
       <Stack gap={2}>
         {order.lines.map((line, i) => (
           <Text size="sm" key={i}>
-            {line.location_label} / {line.shelf_label} ×{line.quantity}
+            {line.product_label} — {line.location_label} / {line.shelf_label} ×{line.quantity}
           </Text>
         ))}
       </Stack>

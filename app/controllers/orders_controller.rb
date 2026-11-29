@@ -22,9 +22,10 @@ class OrdersController < ApplicationController
   def new
     render inertia: {
       order: {
-        order_number: "", product_id: "", quantity: 1, recipient_name: "",
+        order_number: "", recipient_name: "",
         recipient_address: "", recipient_phone: "", delivery_date: "", status: "pending",
-        carrier: "yamato"
+        carrier: "yamato",
+        lines: [ { product_id: "", quantity: 1 } ]
       },
       products: Product.labeled_options,
       statuses: Order.status_options,
@@ -33,7 +34,8 @@ class OrdersController < ApplicationController
   end
 
   def create
-    order = Order.new(order_params)
+    order = Order.new(header_params)
+    build_lines(order, line_params)
     if order.save
       redirect_to orders_path
     else
@@ -44,7 +46,10 @@ class OrdersController < ApplicationController
   def edit
     order = Order.find(params[:id])
     render inertia: {
-      order: serialize(order).merge(product_id: order.product_id, carrier: order.carrier || "yamato"),
+      order: serialize(order).merge(
+        carrier: order.carrier || "yamato",
+        lines: order.order_lines.map { |line| { product_id: line.product_id, quantity: line.quantity } }
+      ),
       products: Product.labeled_options,
       statuses: Order.status_options,
       carriers: Order.carrier_options
@@ -59,11 +64,15 @@ class OrdersController < ApplicationController
       return
     end
 
-    if order.update(order_params.except(:order_number))
-      redirect_to orders_path
-    else
-      redirect_to edit_order_path(order), inertia: { errors: order.errors.to_hash(true) }
+    Order.transaction do
+      order.assign_attributes(header_params.except(:order_number))
+      order.order_lines.destroy_all
+      build_lines(order, line_params)
+      order.save!
     end
+    redirect_to orders_path
+  rescue ActiveRecord::RecordInvalid
+    redirect_to edit_order_path(order), inertia: { errors: order.errors.to_hash(true) }
   end
 
   def destroy
@@ -98,9 +107,25 @@ class OrdersController < ApplicationController
 
   private
 
-  def order_params
-    params.require(:order).permit(:order_number, :product_id, :quantity, :recipient_name,
+  def header_params
+    params.require(:order).permit(:order_number, :recipient_name,
                                   :recipient_address, :recipient_phone, :delivery_date, :status, :carrier)
+  end
+
+  # 明細パラメータ [{ product_id:, quantity: }, ...]（空行は除外、同じ商品は合算）
+  def line_params
+    raw = params.require(:order).permit(lines: [ :product_id, :quantity ])[:lines] || []
+    merged = {}
+    raw.each do |line|
+      product_id = line[:product_id].to_i
+      next if product_id <= 0
+      merged[product_id] = (merged[product_id] || 0) + line[:quantity].to_i
+    end
+    merged.map { |product_id, quantity| { product_id: product_id, quantity: quantity } }
+  end
+
+  def build_lines(order, lines)
+    lines.each { |line| order.order_lines.build(line) }
   end
 
   def filtered_orders
@@ -119,11 +144,15 @@ class OrdersController < ApplicationController
   end
 
   def serialize(order)
+    lines = order.order_lines
     {
       id: order.id,
       order_number: order.order_number,
-      product_label: order.product.label,
-      quantity: order.quantity,
+      lines: lines.map { |line|
+        { product_label: line.product.label, quantity: line.quantity }
+      },
+      product_label: order.product_summary_label,
+      quantity: order.total_quantity,
       recipient_name: order.recipient_name,
       recipient_address: order.recipient_address,
       recipient_phone: order.recipient_phone || "",

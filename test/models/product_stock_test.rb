@@ -12,7 +12,7 @@ class ProductStockTest < ActiveSupport::TestCase
   end
 
   def build_order(product, quantity)
-    Order.create!(
+    create_order_with_line(
       order_number: "ORD-PS-#{SecureRandom.hex(3).upcase}", product: product, quantity: quantity,
       recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"

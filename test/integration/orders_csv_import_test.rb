@@ -25,10 +25,20 @@ class OrdersCsvImportIntegrationTest < ActionDispatch::IntegrationTest
     assert_match "商品コードが存在しません", response.body
   end
 
+  test "rows sharing an order number become one order with merged lines" do
+    assert_difference "Order.count", 1 do
+      post import_orders_path, params: { file: upload("test/fixtures/files/orders_multi.csv") }
+    end
+    order = Order.find_by!(order_number: "ORD-CSV-100")
+    assert_equal 2, order.order_lines.count
+    assert_equal 6, order.total_quantity
+    assert_equal 3, order.order_lines.find_by!(product: products(:one)).quantity
+  end
+
   test "imported orders have expected values and default status" do
     post import_orders_path, params: { file: upload("test/fixtures/files/orders.csv") }
     order = Order.find_by(order_number: "ORD-CSV-002")
-    assert_equal products(:two), order.product
+    assert_equal products(:two), order.order_lines.first.product
     assert_equal "pending", order.status
     assert_equal Date.new(2026, 12, 16), order.delivery_date
   end

@@ -54,7 +54,7 @@ class ProductsController < ApplicationController
   def destroy
     product = Product.find(params[:id])
     if (defined?(Stock) && Stock.exists?(product_id: product.id)) ||
-       (defined?(Order) && Order.exists?(product_id: product.id))
+       (defined?(OrderLine) && OrderLine.exists?(product_id: product.id))
       redirect_to products_path, inertia: { errors: { base: "注文または在庫が存在する商品は削除できません" } }
     else
       product.destroy!

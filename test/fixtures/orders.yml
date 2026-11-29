@@ -1,7 +1,5 @@
 ord_001:
   order_number: ORD-2026-001
-  product: one
-  quantity: 3
   recipient_name: 山田太郎
   recipient_address: 東京都千代田区1-1-1
   recipient_phone: "090-0000-0001"
@@ -10,8 +8,6 @@ ord_001:
 
 ord_002:
   order_number: ORD-2026-002
-  product: two
-  quantity: 1
   recipient_name: 佐藤花子
   recipient_address: 大阪府大阪市2-2-2
   recipient_phone: ""
@@ -20,8 +16,6 @@ ord_002:
 
 ord_003:
   order_number: ORD-2026-003
-  product: one
-  quantity: 5
   recipient_name: 山田次郎
   recipient_address: 福岡県福岡市3-3-3
   recipient_phone: ""

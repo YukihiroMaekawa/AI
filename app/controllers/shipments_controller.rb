@@ -2,9 +2,9 @@
 
 class ShipmentsController < ApplicationController
   def index
-    waiting = Order.in_status("allocated").includes(:product, allocations: [])
+    waiting = Order.in_status("allocated").includes(order_lines: :product, allocations: [])
               .order(:delivery_date, :id).map { |order| summary(order) }
-    shipped = Order.in_status("shipped").includes(:product)
+    shipped = Order.in_status("shipped").includes(order_lines: :product)
               .order(updated_at: :desc).limit(20).map { |order| summary(order) }
     render inertia: "shipments/index", props: { waiting: waiting, shipped: shipped }
   end
@@ -35,8 +35,8 @@ class ShipmentsController < ApplicationController
       id: order.id,
       order_number: order.order_number,
       slip_number: order.slip_number,
-      product_label: order.product.label,
-      quantity: order.quantity,
+      product_label: order.product_summary_label,
+      quantity: order.total_quantity,
       recipient_name: order.recipient_name,
       delivery_date: order.delivery_date&.to_s,
       carrier_label: order.carrier_label,

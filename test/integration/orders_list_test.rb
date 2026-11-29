@@ -38,14 +38,29 @@ class OrdersListIntegrationTest < ActionDispatch::IntegrationTest
   end
 
   test "order validations" do
-    base = {
-      order_number: "ORD-X-1", product: products(:one), quantity: 1,
-      recipient_name: "誰か", recipient_address: "どこか", delivery_date: Date.new(2026, 12, 1)
+    build = ->(overrides = {}) {
+      overrides = overrides.dup
+      with_line = overrides.key?(:with_line) ? overrides.delete(:with_line) : true
+      order = Order.new({
+        order_number: "ORD-X-1",
+        recipient_name: "誰か", recipient_address: "どこか", delivery_date: Date.new(2026, 12, 1)
+      }.merge(overrides))
+      order.order_lines.build(product: products(:one), quantity: 1) if with_line
+      order
     }
-    assert Order.new(base).valid?
-    assert_not Order.new(base.merge(order_number: "ORD-2026-001")).valid?
-    assert_not Order.new(base.merge(quantity: 0)).valid?
-    assert_not Order.new(base.merge(status: "unknown")).valid?
-    assert_not Order.new(base.merge(delivery_date: nil)).valid?
+    assert build.call.valid?
+    assert_not build.call(order_number: "ORD-2026-001").valid?
+    assert_not build.call(status: "unknown").valid?
+    assert_not build.call(delivery_date: nil).valid?
+    assert_not build.call(with_line: false).valid?
+  end
+
+  test "order line validations" do
+    line = OrderLine.new(order: orders(:ord_001), product: products(:two), quantity: 0)
+    assert_not line.valid?
+    line.quantity = 1
+    assert line.valid?
+    duplicate = OrderLine.new(order: orders(:ord_001), product: products(:one), quantity: 1)
+    assert_not duplicate.valid?
   end
 end

@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
-# 注文に対する在庫引当。
+# 注文に対する在庫引当（注文明細ごと）。
 # ロケーションコード・棚コードの若い順に、引当可能数（在庫数 − 引当済み数）から按分する。
+# 全明細が引当可能なときだけ引当する（部分引当はしない）。
 # 引当では在庫数を減らさず、引当明細（allocations）を作る。在庫の減算は出庫処理で行う。
 class OrderAllocator
   class InsufficientStock < StandardError
@@ -20,15 +21,15 @@ class OrderAllocator
     @order = order
   end
 
-  # 引当予定の内訳を返す（保存はしない）。
+  # 明細1件の引当予定内訳（保存はしない）。
   # [{ stock:, stock_quantity:, allocated_quantity:, available_quantity:, take: }, ...]
-  def plan
-    stocks = @order.product.stocks
+  def plan_for(line)
+    stocks = line.product.stocks
               .includes(shelf: :location)
               .joins(shelf: :location)
               .order("locations.code", "shelves.code")
 
-    remaining = @order.quantity
+    remaining = line.quantity
     stocks.map do |stock|
       allocated = stock.allocated_quantity
       available = stock.quantity - allocated
@@ -44,29 +45,36 @@ class OrderAllocator
     end
   end
 
-  def total_available
-    plan.sum { |row| [ row[:available_quantity], 0 ].max }
+  # 全明細のプラン: [{ line:, rows:, total_available:, sufficient: }, ...]
+  def plans
+    @order.order_lines.map do |line|
+      rows = plan_for(line)
+      available = rows.sum { |row| [ row[:available_quantity], 0 ].max }
+      { line: line, rows: rows, total_available: available, sufficient: available >= line.quantity }
+    end
   end
 
   def sufficient?
-    total_available >= @order.quantity
+    plans.all? { |plan| plan[:sufficient] }
   end
 
   def allocate!
     raise InvalidStatus, "未出荷の注文のみ引当できます" unless @order.status == "pending"
 
-    rows = plan
-    available = rows.sum { |row| [ row[:available_quantity], 0 ].max }
-    if available < @order.quantity
-      raise InsufficientStock.new(required: @order.quantity, available: available)
+    line_plans = plans
+    shortage = line_plans.find { |plan| !plan[:sufficient] }
+    if shortage
+      raise InsufficientStock.new(required: shortage[:line].quantity, available: shortage[:total_available])
     end
 
     Order.transaction do
-      rows.each do |row|
-        next if row[:take] <= 0
-        stock = row[:stock]
-        Allocation.create!(order: @order, stock: stock, quantity: row[:take])
-        stock.update!(allocated_quantity: stock.allocated_quantity + row[:take])
+      line_plans.each do |plan|
+        plan[:rows].each do |row|
+          next if row[:take] <= 0
+          stock = row[:stock]
+          Allocation.create!(order_line: plan[:line], stock: stock, quantity: row[:take])
+          stock.update!(allocated_quantity: stock.allocated_quantity + row[:take])
+        end
       end
       @order.update!(status: "allocated")
       @order.generate_slip_number!
@@ -82,7 +90,7 @@ class OrderAllocator
         stock = alloc.stock
         stock.update!(allocated_quantity: stock.allocated_quantity - alloc.quantity)
       end
-      @order.allocations.destroy_all
+      Allocation.where(order_line: @order.order_lines).destroy_all
       @order.update!(status: "pending")
     end
     @order

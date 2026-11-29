@@ -5,11 +5,39 @@ require "test_helper"
 class AllocationsIntegrationTest < ActionDispatch::IntegrationTest
   # fixtures: 商品A(one) は A001/棚001 に10個、A001/棚002 に20個（合計30）
   def make_order(quantity, number: "ORD-ALLOC-001")
-    Order.create!(
+    create_order_with_line(
       order_number: number, product: products(:one), quantity: quantity,
       recipient_name: "引当太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
+  end
+
+  test "multi-line order allocates every line and fails atomically when one line is short" do
+    order = create_order_with_line(
+      order_number: "ORD-ALLOC-MULTI", product: products(:one), quantity: 5,
+      recipient_name: "複数明細", recipient_address: "東京都",
+      delivery_date: Date.new(2026, 12, 20), status: "pending"
+    )
+    order.order_lines.create!(product: products(:two), quantity: 3)
+
+    post order_allocation_path(order)
+    assert_redirected_to orders_path
+    assert_equal "allocated", order.reload.status
+    assert_equal 2, order.allocations.count
+    assert_equal 5, order.allocations.where(order_line: order.order_lines.first).sum(:quantity)
+    assert_equal 3, order.allocations.where(order_line: order.order_lines.second).sum(:quantity)
+    assert_equal 5, stocks(:a_001).reload.allocated_quantity
+
+    short = create_order_with_line(
+      order_number: "ORD-ALLOC-SHORT", product: products(:one), quantity: 1,
+      recipient_name: "不足混在", recipient_address: "東京都",
+      delivery_date: Date.new(2026, 12, 20), status: "pending"
+    )
+    short.order_lines.create!(product: products(:two), quantity: 999)
+    assert_no_difference "Allocation.count" do
+      post order_allocation_path(short)
+    end
+    assert_equal "pending", short.reload.status
   end
 
   test "allocation page renders the orders/allocation component" do
@@ -75,10 +103,10 @@ class AllocationsIntegrationTest < ActionDispatch::IntegrationTest
     order = make_order(3)
     OrderAllocator.new(order).allocate!
     patch order_path(order), params: { order: {
-      product_id: products(:one).id, quantity: 5, recipient_name: "変更",
+      lines: [ { product_id: products(:one).id, quantity: 5 } ], recipient_name: "変更",
       recipient_address: "変更", recipient_phone: "", delivery_date: "2026-12-21", status: "allocated"
     } }
-    assert_equal 3, order.reload.quantity
+    assert_equal 3, order.reload.total_quantity
   end
 
   test "allocation page shows preview plan and allocated rows" do

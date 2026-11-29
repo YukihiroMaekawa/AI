@@ -7,6 +7,7 @@ export type Order = {
   id: number
   order_number: string
   product_label: string
+  lines: { product_label: string; quantity: number }[]
   quantity: number
   recipient_name: string
   recipient_address: string
@@ -144,8 +145,20 @@ export default function OrdersIndexView({
               {orders.map((order) => (
                 <Table.Tr key={order.id}>
                   <Table.Td>{order.order_number}</Table.Td>
-                  <Table.Td>{order.product_label}</Table.Td>
-                  <Table.Td>{order.quantity}</Table.Td>
+                  <Table.Td>
+                    {order.lines.map((line, i) => (
+                      <Text key={i} size="sm">
+                        {line.product_label}
+                      </Text>
+                    ))}
+                  </Table.Td>
+                  <Table.Td>
+                    {order.lines.map((line, i) => (
+                      <Text key={i} size="sm">
+                        {line.quantity}
+                      </Text>
+                    ))}
+                  </Table.Td>
                   <Table.Td>
                     {order.recipient_name}
                     <Text size="xs" c="dimmed">
