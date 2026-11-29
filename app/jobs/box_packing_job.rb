@@ -4,32 +4,23 @@
 class BoxPackingJob < ApplicationJob
   queue_as :default
 
-  def perform(batch_run_id)
-    batch = BatchRun.find(batch_run_id)
-    batch.start!
+  private
 
-    details = []
-    success = 0
-    failure = 0
+  def run_batch(batch)
     ids = Array(batch.input["order_ids"]).map(&:to_i)
     # 一括箱割り1回の実行 = 箱割り番号1つ。対象注文全部の箱に同じ run を付ける
     run = PackingRun.create!
-    Order.where(id: ids).allocated.order(:delivery_date, :id).each do |order|
-      begin
-        BoxPacker.new(order).pack!(packing_run: run)
-        details << { "label" => order.order_number, "ok" => true,
-                     "reason" => "#{order.shipment_boxes.count}箱に分割" }
-        success += 1
-      rescue BoxPacker::InvalidStatus => e
-        details << { "label" => order.order_number, "ok" => false, "reason" => e.message }
-        failure += 1
-      end
+    targets = Order.where(id: ids).allocated.order(:delivery_date, :id)
+    details, success, failure = collect_results(
+      targets,
+      rescue_classes: [ BoxPacker::InvalidStatus ],
+      label: ->(order) { order.order_number }
+    ) do |order|
+      BoxPacker.new(order).pack!(packing_run: run)
+      "#{order.shipment_boxes.count}箱に分割"
     end
     # 箱が1つもできなかった run は番号だけ残らないよう削除する
     run.destroy! if run.shipment_boxes.empty?
     batch.finish!(success_count: success, failure_count: failure, details: details)
-  rescue => e
-    batch&.fail!(e)
-    raise
   end
 end

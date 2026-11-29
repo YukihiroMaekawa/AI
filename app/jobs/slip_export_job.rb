@@ -5,39 +5,22 @@
 class SlipExportJob < ApplicationJob
   queue_as :default
 
-  def perform(batch_run_id)
-    batch = BatchRun.find(batch_run_id)
-    batch.start!
+  private
 
-    details = []
-    success = 0
-    failure = 0
-    Array(batch.input["packing_run_ids"]).map(&:to_i).each do |run_id|
+  def run_batch(batch)
+    ids = Array(batch.input["packing_run_ids"]).map(&:to_i)
+    details, success, failure = collect_results(
+      ids,
+      rescue_classes: [ StandardError ],
+      label: ->(run_id) { "箱割り番号 #{run_id}" }
+    ) do |run_id|
       run = PackingRun.find_by(id: run_id)
-      if run.nil?
-        details << { "label" => "箱割り番号 #{run_id}", "ok" => false, "reason" => "対象が見つかりません" }
-        failure += 1
-        next
-      end
-      if run.exported?
-        details << { "label" => "箱割り番号 #{run.id}", "ok" => false, "reason" => "出力済みのためスキップしました" }
-        failure += 1
-        next
-      end
+      raise ItemFailure, "対象が見つかりません" if run.nil?
+      raise ItemFailure, "出力済みのためスキップしました" if run.exported?
 
-      begin
-        count = SlipExporter.new(run).export!
-        details << { "label" => "箱割り番号 #{run.id}", "ok" => true,
-                     "reason" => "#{count}枚の伝票を出力しました" }
-        success += 1
-      rescue => e
-        details << { "label" => "箱割り番号 #{run.id}", "ok" => false, "reason" => e.message }
-        failure += 1
-      end
+      count = SlipExporter.new(run).export!
+      "#{count}枚の伝票を出力しました"
     end
     batch.finish!(success_count: success, failure_count: failure, details: details)
-  rescue => e
-    batch&.fail!(e)
-    raise
   end
 end

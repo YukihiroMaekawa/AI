@@ -4,10 +4,9 @@
 class CsvImportJob < ApplicationJob
   queue_as :default
 
-  def perform(batch_run_id)
-    batch = BatchRun.find(batch_run_id)
-    batch.start!
+  private
 
+  def run_batch(batch)
     result = OrderCsvImporter.new.import(batch.payload.to_s)
     details = result.errors.map do |e|
       { "label" => "#{e[:line]}行目", "ok" => false, "reason" => e[:reason] }
@@ -17,8 +16,5 @@ class CsvImportJob < ApplicationJob
       failure_count: result.skipped,
       details: details
     )
-  rescue => e
-    batch&.fail!(e)
-    raise
   end
 end
