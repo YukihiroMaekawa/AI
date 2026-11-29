@@ -8,6 +8,12 @@ export type SeedBox = {
   payloads: string[]
 }
 
+export type SeedPackingRun = {
+  id: number
+  boxes_count: number
+  orders_count: number
+}
+
 export type SeedData = {
   orders: {
     pending: string
@@ -17,6 +23,7 @@ export type SeedData = {
     packed_inspection: string
   }
   boxes: Record<string, SeedBox[]>
+  packing_runs: SeedPackingRun[]
 }
 
 // seed.rb が書き出す初期データ（注文番号・伝票番号・検品用QRペイロード）

@@ -79,6 +79,57 @@ class BoxPackerTest < ActiveSupport::TestCase
     assert_equal 0, order.shipment_boxes.count
   end
 
+  test "individual packing creates one packing run shared by all boxes" do
+    normal = build_product(code: "BP-PN")
+    mail = build_product(code: "BP-PM", mail: true)
+    order = build_order([ [ normal, 2 ], [ mail, 1 ] ], number: "ORD-BP-101")
+
+    assert_difference "PackingRun.count", 1 do
+      BoxPacker.new(order).pack!
+    end
+
+    runs = order.shipment_boxes.map(&:packing_run).uniq
+    assert_equal 1, runs.size
+    assert_equal 2, runs.first.boxes_count
+    assert_equal 1, runs.first.orders_count
+    assert_not runs.first.exported?
+  end
+
+  test "unpack deletes the packing run when no boxes remain" do
+    order = build_order([ [ build_product(code: "BP-PR"), 1 ] ], number: "ORD-BP-102")
+    BoxPacker.new(order).pack!
+    run = order.shipment_boxes.first.packing_run
+
+    assert_difference "PackingRun.count", -1 do
+      BoxPacker.new(order.reload).unpack!
+    end
+    assert_nil PackingRun.find_by(id: run.id)
+  end
+
+  test "orders packed with the same run keep the run when one order is unpacked" do
+    run = PackingRun.create!
+    order_a = build_order([ [ build_product(code: "BP-SA"), 1 ] ], number: "ORD-BP-103")
+    order_b = build_order([ [ build_product(code: "BP-SB"), 1 ] ], number: "ORD-BP-104")
+    BoxPacker.new(order_a).pack!(packing_run: run)
+    BoxPacker.new(order_b).pack!(packing_run: run)
+    assert_equal 2, run.reload.orders_count
+
+    BoxPacker.new(order_a.reload).unpack!
+
+    assert PackingRun.exists?(run.id)
+    assert_equal 1, run.reload.boxes_count
+    assert_equal 1, run.orders_count
+  end
+
+  test "unpack is allowed even after the slips were exported" do
+    order = build_order([ [ build_product(code: "BP-EX"), 1 ] ], number: "ORD-BP-105")
+    BoxPacker.new(order).pack!
+    order.shipment_boxes.first.packing_run.update!(exported_at: Time.current)
+
+    BoxPacker.new(order.reload).unpack!
+    assert_equal "allocated", order.reload.status
+  end
+
   test "shipping one box keeps the order packed until every box is shipped" do
     product = build_product(code: "BP-S", volume_rate: 20)
     order = build_order([ [ product, 6 ] ], number: "ORD-BP-006")

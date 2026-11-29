@@ -1,0 +1,124 @@
+import { Button, Card, Checkbox, Group, Table, Text, Title } from '@mantine/core'
+import { CheckCheck, Printer } from 'lucide-react'
+import { StatusBadge } from '../../components/ui'
+import { formatDateTime } from '../../lib/format'
+
+export type SlipExportRun = {
+  id: number
+  boxes_count: number
+  orders_count: number
+  packed_at: string | null
+  exported: boolean
+  exported_at: string | null
+}
+
+// プレゼンテーションコンポーネント: props とコールバックだけで描画する
+export default function SlipExportListView({
+  runs,
+  selectedIds,
+  onToggle,
+  onToggleAll,
+  onExportOne,
+  onBulkExport,
+}: {
+  runs: SlipExportRun[]
+  selectedIds: number[]
+  onToggle: (id: number) => void
+  onToggleAll: () => void
+  onExportOne: (id: number) => void
+  onBulkExport: () => void
+}) {
+  const selectableCount = runs.filter((r) => !r.exported).length
+
+  return (
+    <div>
+      <Title order={2} mb="xs">
+        伝票出力
+      </Title>
+      <Text c="dimmed" size="sm" mb="lg">
+        箱割り番号ごとに伝票PDFを出力します。PDFは保存先フォルダの「出力日／箱割り番号」の中に、
+        伝票ごとのPDFと番号分をまとめたPDFの両方を保存します。出力はバッチ処理で実行されます
+      </Text>
+
+      <Card withBorder radius="lg" padding="lg">
+        <Group justify="space-between" mb="sm">
+          <Text fw={600}>箱割り番号一覧（{runs.length}件）</Text>
+          <Button
+            size="xs"
+            leftSection={<CheckCheck size={15} />}
+            disabled={selectedIds.length === 0}
+            onClick={onBulkExport}
+          >
+            選択した{selectedIds.length}件を一括出力
+          </Button>
+        </Group>
+        {runs.length === 0 ? (
+          <Text c="dimmed" size="sm">
+            箱割り番号はまだありません
+          </Text>
+        ) : (
+          <Table highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th w={36}>
+                  <Checkbox
+                    aria-label="未出力の箱割り番号をすべて選択"
+                    checked={selectableCount > 0 && selectedIds.length === selectableCount}
+                    onChange={onToggleAll}
+                  />
+                </Table.Th>
+                <Table.Th>箱割り番号</Table.Th>
+                <Table.Th>伝票数</Table.Th>
+                <Table.Th>注文件数</Table.Th>
+                <Table.Th>箱割り日時</Table.Th>
+                <Table.Th>出力状態</Table.Th>
+                <Table.Th />
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {runs.map((run) => (
+                <Table.Tr key={run.id}>
+                  <Table.Td>
+                    {!run.exported && (
+                      <Checkbox
+                        aria-label={`箱割り番号 ${run.id} を選択`}
+                        checked={selectedIds.includes(run.id)}
+                        onChange={() => onToggle(run.id)}
+                      />
+                    )}
+                  </Table.Td>
+                  <Table.Td>{run.id}</Table.Td>
+                  <Table.Td>{run.boxes_count}</Table.Td>
+                  <Table.Td>{run.orders_count}</Table.Td>
+                  <Table.Td>{formatDateTime(run.packed_at)}</Table.Td>
+                  <Table.Td>
+                    {run.exported ? (
+                      <Group gap="xs" wrap="nowrap">
+                        <StatusBadge status="exported" label="出力済" />
+                        <Text size="xs" c="dimmed">
+                          {formatDateTime(run.exported_at)}
+                        </Text>
+                      </Group>
+                    ) : (
+                      <StatusBadge status="unexported" label="未出力" />
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    <Button
+                      size="xs"
+                      leftSection={<Printer size={14} />}
+                      disabled={run.exported}
+                      onClick={() => onExportOne(run.id)}
+                    >
+                      出力
+                    </Button>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        )}
+      </Card>
+    </div>
+  )
+}

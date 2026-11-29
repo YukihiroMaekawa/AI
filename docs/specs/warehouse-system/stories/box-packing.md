@@ -26,5 +26,7 @@
 ## モデル
 
 - shipment_boxes: order, sequence, delivery_type（normal/mail/cool）,
-  slip_number（一意）, status（packed/shipped）, shipped_at
+  slip_number（一意）, status（packed/shipped）, shipped_at, packing_run_id
 - shipment_box_items: shipment_box, allocation, quantity
+- packing_runs: 箱割り番号（US-13）。1回の箱割り実行で1レコードを作り、
+  その実行でできた箱が全て属する。詳細は stories/slip-export.md

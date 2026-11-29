@@ -4,6 +4,7 @@
 # 1注文が配送種別（通常／メール便／クール便）と容積率の都合で複数箱に分かれる。
 class ShipmentBox < ApplicationRecord
   belongs_to :order
+  belongs_to :packing_run
   has_many :items, class_name: "ShipmentBoxItem", dependent: :destroy, inverse_of: :shipment_box
   has_many :allocations, through: :items
 
