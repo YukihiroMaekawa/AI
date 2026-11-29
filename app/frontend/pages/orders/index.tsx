@@ -180,6 +180,9 @@ export default function OrdersIndex({
                       <Link href={`/orders/${order.id}/delivery_slip`} className="mr-3 underline">
                         伝票
                       </Link>
+                      <Link href={`/orders/${order.id}/shipment`} className="mr-3 underline">
+                        出庫
+                      </Link>
                     </>
                   )}
                   <Link href={`/orders/${order.id}/edit`} className="mr-3 underline">

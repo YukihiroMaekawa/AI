@@ -9,6 +9,7 @@ Rails.application.routes.draw do
   resources :locations, only: %i[index new create edit update destroy]
   resources :shelves, only: %i[index new create edit update destroy]
   resources :stocks, only: %i[index new create edit update destroy]
+  resources :shipments, only: %i[index]
   resources :orders, only: %i[index new create edit update destroy] do
     resource :allocation, only: %i[show create destroy]
     member do
@@ -16,6 +17,8 @@ Rails.application.routes.draw do
       get "delivery_slip/pdf", to: "delivery_slips#pdf", as: :delivery_slip_pdf
       get :inspection, to: "inspections#show"
       post "inspection/check", to: "inspections#check", as: :inspection_check
+      get :shipment, to: "shipments#show"
+      post :ship, to: "shipments#create"
     end
     collection do
       get :import, action: :import_form
