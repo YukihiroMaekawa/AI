@@ -32,17 +32,15 @@ class DeliverySlipsController < ApplicationController
   end
 
   def slip_data
+    order_fields = OrderSerializer.new(@order).base.slice(
+      :order_number, :carrier_label, :recipient_name, :recipient_address, :recipient_phone, :delivery_date
+    )
     {
       box_id: @box.id,
       order_id: @order.id,
-      order_number: @order.order_number,
       slip_number: @box.slip_number,
       delivery_type_label: @box.delivery_type_label,
-      carrier_label: @order.carrier_label,
-      recipient_name: @order.recipient_name,
-      recipient_address: @order.recipient_address,
-      recipient_phone: @order.recipient_phone || "",
-      delivery_date: @order.delivery_date&.iso8601,
+      **order_fields,
       lines: @box.items.includes(allocation: { stock: [ :product, { shelf: :location } ] }).map { |item|
         alloc = item.allocation
         serializer = AllocationSerializer.new(alloc)

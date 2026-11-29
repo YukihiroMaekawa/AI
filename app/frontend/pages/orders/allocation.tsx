@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react'
 import AllocationView, { AllocationOrderInfo, AllocationRow, LinePlan } from './allocationView'
+import { confirmAction } from '../../lib/confirm'
 
 // コンテナコンポーネント: 通信（引当倉庫の選択・引当の確定・取消）を担当し、描画は View に委ねる
 export default function OrderAllocation({
@@ -24,15 +25,11 @@ export default function OrderAllocation({
   }
 
   const allocate = () => {
-    if (window.confirm('この内訳で引当を確定しますか？')) {
-      router.post(`/orders/${order.id}/allocation`, { warehouse_id })
-    }
+    confirmAction('この内訳で引当を確定しますか？', () => router.post(`/orders/${order.id}/allocation`, { warehouse_id }))
   }
 
   const release = () => {
-    if (window.confirm('引当を取り消しますか？在庫は元の状態に戻ります。')) {
-      router.delete(`/orders/${order.id}/allocation`)
-    }
+    confirmAction('引当を取り消しますか？在庫は元の状態に戻ります。', () => router.delete(`/orders/${order.id}/allocation`))
   }
 
   return (

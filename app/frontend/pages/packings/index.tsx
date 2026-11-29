@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Head, router } from '@inertiajs/react'
 import PackingListView, { PackingOrderRow, PackingResult } from './indexView'
+import { confirmAction } from '../../lib/confirm'
 
 // コンテナコンポーネント: 選択状態と箱割りの実行を担当し、描画は View に委ねる
 export default function PackingList({
@@ -23,9 +24,7 @@ export default function PackingList({
   const packOne = (id: number) => router.post(`/packings/${id}/pack`)
 
   const unpack = (order: PackingOrderRow) => {
-    if (window.confirm(`${order.order_number} の箱割りを取り消しますか？引当済みの状態に戻ります。`)) {
-      router.post(`/packings/${order.id}/unpack`)
-    }
+    confirmAction(`${order.order_number} の箱割りを取り消しますか？引当済みの状態に戻ります。`, () => router.post(`/packings/${order.id}/unpack`))
   }
 
   const bulkPack = () => router.post('/packings/bulk', { order_ids: selectedIds })

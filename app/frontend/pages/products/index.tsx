@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react'
 import { useState } from 'react'
 import ProductsIndexView, { Product, ProductFilters, Pagination } from './indexView'
+import { confirmAction } from '../../lib/confirm'
 
 // コンテナコンポーネント: 状態と通信（検索・削除・ページ移動）を担当し、描画は View に委ねる
 export default function ProductsIndex({
@@ -23,9 +24,7 @@ export default function ProductsIndex({
   }
 
   const destroy = (product: Product) => {
-    if (window.confirm(`商品「${product.name}」を削除しますか？`)) {
-      router.delete(`/products/${product.id}`)
-    }
+    confirmAction(`商品「${product.name}」を削除しますか？`, () => router.delete(`/products/${product.id}`))
   }
 
   return (

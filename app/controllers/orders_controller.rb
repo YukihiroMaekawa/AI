@@ -87,12 +87,11 @@ class OrdersController < ApplicationController
     end
 
     content = file.read
-    batch = BatchRun.create!(
-      kind: "csv_import",
+    batch = BatchStarter.start!(
+      kind: "csv_import", job: CsvImportJob,
       total_count: [ content.lines.count - 1, 0 ].max,
       payload: content
     )
-    CsvImportJob.perform_later(batch.id)
     redirect_to batch_run_path(batch), notice: "CSV取り込みをバッチで開始しました"
   end
 
@@ -139,21 +138,7 @@ class OrdersController < ApplicationController
   end
 
   def serialize(order)
-    lines = order.order_lines
-    {
-      id: order.id,
-      order_number: order.order_number,
-      lines: lines.map { |line|
-        { product_label: line.product.label, quantity: line.quantity }
-      },
-      product_label: order.product_summary_label,
-      quantity: order.total_quantity,
-      recipient_name: order.recipient_name,
-      recipient_address: order.recipient_address,
-      recipient_phone: order.recipient_phone || "",
-      delivery_date: order.delivery_date&.iso8601,
-      status: order.status,
-      status_label: order.status_label
-    }
+    serializer = OrderSerializer.new(order)
+    serializer.base.merge(lines: serializer.lines)
   end
 end

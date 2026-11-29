@@ -31,12 +31,11 @@ class AllocationListController < ApplicationController
   # 一括引当（バッチ化: バッチ履歴を作ってワーカに渡し、バッチ管理画面で進捗を見る）
   def bulk_allocate
     ids = Array(params[:order_ids]).map(&:to_i)
-    batch = BatchRun.create!(
-      kind: "bulk_allocation",
+    batch = BatchStarter.start!(
+      kind: "bulk_allocation", job: BulkAllocationJob,
       total_count: ids.size,
       input: { order_ids: ids, warehouse_id: selected_warehouse&.id }
     )
-    BulkAllocationJob.perform_later(batch.id)
     redirect_to batch_run_path(batch), notice: "一括引当をバッチで開始しました"
   end
 
@@ -63,18 +62,7 @@ class AllocationListController < ApplicationController
   end
 
   def order_row(order, warehouse)
-    lines = order.order_lines
-    base = {
-      id: order.id,
-      order_number: order.order_number,
-      product_label: order.product_summary_label,
-      quantity: order.total_quantity,
-      recipient_name: order.recipient_name,
-      delivery_date: order.delivery_date&.iso8601,
-      status: order.status,
-      status_label: order.status_label,
-      warehouse_label: order.warehouse&.label
-    }
+    base = OrderSerializer.new(order).base
     if order.pending?
       plans = OrderAllocator.new(order, warehouse: warehouse).plans
       available = plans.sum { |plan| plan[:total_available] }

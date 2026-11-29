@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Table, Text, Title } from '@mantine/core'
 import { CheckCheck, Package, Undo2 } from 'lucide-react'
+import { StatusBadge } from '../../components/ui'
 
 export type PackingBox = {
   id: number
@@ -161,9 +162,7 @@ export default function PackingListView({
                   <Table.Td>{order.recipient_name}</Table.Td>
                   <Table.Td>{order.delivery_date}</Table.Td>
                   <Table.Td>
-                    <Badge variant="light" color={order.status === 'packed' ? 'violet' : 'blue'}>
-                      {order.status_label}
-                    </Badge>
+                    <StatusBadge status={order.status} label={order.status_label} />
                   </Table.Td>
                   <Table.Td>{order.status === 'packed' ? <BoxChips order={order} /> : '−'}</Table.Td>
                   <Table.Td>

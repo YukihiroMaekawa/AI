@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react'
 import { useState } from 'react'
 import StocksIndexView, { StockFilters, StockGroup, StockRow } from './indexView'
+import { confirmAction } from '../../lib/confirm'
 
 // コンテナコンポーネント: 状態と通信（検索・削除）を担当し、描画は View に委ねる
 export default function StocksIndex({
@@ -21,9 +22,7 @@ export default function StocksIndex({
   }
 
   const destroy = (row: StockRow) => {
-    if (window.confirm('この在庫を削除しますか？')) {
-      router.delete(`/stocks/${row.id}`)
-    }
+    confirmAction('この在庫を削除しますか？', () => router.delete(`/stocks/${row.id}`))
   }
 
   return (

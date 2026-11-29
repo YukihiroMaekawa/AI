@@ -23,6 +23,7 @@ import {
   Truck,
 } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
+import { formatNumber } from '../../lib/format'
 
 export type HomeStats = {
   products: number
@@ -79,7 +80,7 @@ function StatCard({
       </Group>
       <Group gap="xs" align="baseline">
         <Text size="28px" fw={700} lh={1.1}>
-          {value.toLocaleString()}
+          {formatNumber(value)}
         </Text>
         <Text size="sm" c="dimmed">
           {suffix}

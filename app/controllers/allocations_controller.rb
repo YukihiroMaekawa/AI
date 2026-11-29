@@ -57,19 +57,8 @@ class AllocationsController < ApplicationController
   end
 
   def serialize_order
-    {
-      id: @order.id,
-      order_number: @order.order_number,
-      warehouse_label: @order.warehouse&.label,
-      lines: @order.order_lines.map { |line|
-        { product_label: line.product.label, quantity: line.quantity }
-      },
-      quantity: @order.total_quantity,
-      recipient_name: @order.recipient_name,
-      delivery_date: @order.delivery_date&.iso8601,
-      status: @order.status,
-      status_label: @order.status_label
-    }
+    serializer = OrderSerializer.new(@order)
+    serializer.base.merge(lines: serializer.lines)
   end
 
   def serialize_plan_row(row)

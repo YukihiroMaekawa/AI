@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Product < ApplicationRecord
+  include LabeledOptions
   has_many :stocks, dependent: :restrict_with_error
   has_many :order_lines, dependent: :restrict_with_error
   has_one :product_stock, dependent: :destroy
@@ -46,7 +47,7 @@ class Product < ApplicationRecord
   end
 
   def self.packing_type_options
-    PACKING_TYPES.map { |value, label| { value: value, label: label } }
+    hash_options(PACKING_TYPES)
   end
 
   scope :ordered, -> { order(:code) }
@@ -58,10 +59,5 @@ class Product < ApplicationRecord
     scope = scope.where("name ILIKE ?", "%#{name}%") if name.present?
     scope = scope.where("category ILIKE ?", "%#{category}%") if category.present?
     scope
-  end
-
-  # 選択肢リスト用（注文・在庫フォームの商品セレクト）
-  def self.labeled_options
-    ordered.map { |product| { id: product.id, label: product.label } }
   end
 end

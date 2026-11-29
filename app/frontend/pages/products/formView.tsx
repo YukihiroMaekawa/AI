@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
 import { Button, Checkbox, Group, NativeSelect, NumberInput, Paper, Stack, Text, TextInput } from '@mantine/core'
+import { errText } from '../../lib/format'
 
 export type ProductFormData = {
   code: string
@@ -16,8 +17,6 @@ export type PackingTypeOption = { value: string; label: string }
 
 export type FormErrors = Partial<Record<keyof ProductFormData, string | string[]>>
 
-const errText = (messages?: string | string[]) =>
-  messages ? (Array.isArray(messages) ? messages.join('、') : messages) : undefined
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
 export default function ProductFormView({

@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react'
 import { useState } from 'react'
 import OrdersIndexView, { Order, OrderFilters, Pagination } from './indexView'
+import { confirmAction } from '../../lib/confirm'
 
 // コンテナコンポーネント: 状態と通信（検索・削除・ページ移動）を担当し、描画は View に委ねる
 export default function OrdersIndex({
@@ -27,9 +28,7 @@ export default function OrdersIndex({
   }
 
   const destroy = (order: Order) => {
-    if (window.confirm(`注文「${order.order_number}」を削除しますか？`)) {
-      router.delete(`/orders/${order.id}`)
-    }
+    confirmAction(`注文「${order.order_number}」を削除しますか？`, () => router.delete(`/orders/${order.id}`))
   }
 
   return (

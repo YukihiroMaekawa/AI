@@ -2,6 +2,7 @@
 
 # 倉庫マスター。在庫管理の最上位キー（倉庫 > ロケーション > 棚）。
 class Warehouse < ApplicationRecord
+  include LabeledOptions
   has_many :locations, dependent: :restrict_with_error
   has_many :product_stocks, dependent: :restrict_with_error
 
@@ -13,8 +14,4 @@ class Warehouse < ApplicationRecord
   end
 
   scope :ordered, -> { order(:code) }
-
-  def self.labeled_options
-    ordered.map { |warehouse| { id: warehouse.id, label: warehouse.label } }
-  end
 end

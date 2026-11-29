@@ -37,15 +37,15 @@ class ShipmentsController < ApplicationController
     allocations = box.allocations
     total = allocations.size
     inspected = allocations.count { |a| a.inspected_at.present? }
+    order_fields = OrderSerializer.new(order).base.slice(
+      :order_number, :recipient_name, :delivery_date, :carrier_label
+    )
     {
       id: box.id,
       order_id: order.id,
-      order_number: order.order_number,
       slip_number: box.slip_number,
       delivery_type_label: box.delivery_type_label,
-      recipient_name: order.recipient_name,
-      delivery_date: order.delivery_date&.to_s,
-      carrier_label: order.carrier_label,
+      **order_fields,
       total_quantity: box.items.sum(&:quantity),
       inspected_count: inspected,
       total_count: total,
