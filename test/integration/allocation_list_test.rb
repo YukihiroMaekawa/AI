@@ -1,0 +1,64 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
+  test "index renders with pending and allocated orders" do
+    get allocations_path
+    assert_response :success
+    assert_match '"component":"allocations/index"', response.body
+    # fixtures: ord_001 (pending, product one, qty 3)
+    assert_match '"order_number":"ORD-2026-001"', response.body
+    assert_match '"sufficient":true', response.body
+  end
+
+  test "pending order with insufficient stock is flagged" do
+    Order.create!(
+      order_number: "ORD-LIST-900", product: products(:one), quantity: 999,
+      recipient_name: "大量太郎", recipient_address: "東京都",
+      delivery_date: Date.new(2026, 12, 22), status: "pending"
+    )
+    get allocations_path
+    assert_match '"order_number":"ORD-LIST-900"', response.body
+    assert_match '"sufficient":false', response.body
+  end
+
+  test "allocated orders appear with slip number and allocated location lines" do
+    order = Order.create!(
+      order_number: "ORD-LIST-901", product: products(:one), quantity: 25,
+      recipient_name: "引当花子", recipient_address: "大阪府",
+      delivery_date: Date.new(2026, 12, 23), status: "pending"
+    )
+    OrderAllocator.new(order).allocate!
+    get allocations_path
+    assert_match '"order_number":"ORD-LIST-901"', response.body
+    assert_match(/"slip_number":"DSP-/, response.body)
+    # 25個は棚001（10個）と棚002（15個）に按分される
+    assert_match '"location_label":"A001 第1倉庫","shelf_label":"棚001","quantity":10', response.body
+    assert_match '"location_label":"A001 第1倉庫","shelf_label":"棚002","quantity":15', response.body
+  end
+
+  test "allocate action allocates a single order from the list" do
+    order = orders(:ord_001)
+    post allocate_allocation_path(order)
+    assert_redirected_to allocations_path
+    assert_equal "allocated", order.reload.status
+    follow_redirect!
+    assert_match '"allocated":["ORD-2026-001"]', response.body
+  end
+
+  test "bulk allocate allocates selected orders and reports insufficient ones" do
+    big = Order.create!(
+      order_number: "ORD-LIST-902", product: products(:one), quantity: 999,
+      recipient_name: "大量太郎", recipient_address: "東京都",
+      delivery_date: Date.new(2026, 12, 24), status: "pending"
+    )
+    post bulk_allocate_allocations_path, params: { order_ids: [ orders(:ord_001).id, big.id ] }
+    assert_redirected_to allocations_path
+    assert_equal "allocated", orders(:ord_001).reload.status
+    assert_equal "pending", big.reload.status
+    follow_redirect!
+    assert_match '"allocated":["ORD-2026-001"]', response.body
+    assert_match '"order_number":"ORD-LIST-902"', response.body
+  end
+end
