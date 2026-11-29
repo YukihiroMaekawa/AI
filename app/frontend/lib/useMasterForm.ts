@@ -1,8 +1,9 @@
+import type { FormDataKeys, FormDataType } from '@inertiajs/core'
 import { useForm } from '@inertiajs/react'
 
 // マスターフォーム共通の useForm ラッパー。
 // 送信（post/patch の分岐）とフィールド変更（setData への値の受け渡し）を共通化する。
-export function useMasterForm<T extends Record<string, string | number | boolean>>(
+export function useMasterForm<T extends FormDataType<T>>(
   initial: T,
   url: string,
   method: 'post' | 'patch',
@@ -15,7 +16,7 @@ export function useMasterForm<T extends Record<string, string | number | boolean
   }
 
   const onFieldChange = (field: keyof T, value: string | number | boolean) => {
-    setData(field, value as T[keyof T])
+    setData(field as FormDataKeys<T>, value as T[keyof T])
   }
 
   return { data, errors, processing, submit, onFieldChange }
