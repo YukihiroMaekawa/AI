@@ -15,12 +15,11 @@ class DeliverySlipsIntegrationTest < ActionDispatch::IntegrationTest
     order.reload
   end
 
-  test "allocation generates a slip number and packing adds box slip numbers" do
+  test "packing assigns a slip number to each box" do
     order = packed_order
-    assert_match(/\ADSP-\d{8}-\d{6}\z/, order.slip_number)
     assert_equal "佐川急便", order.carrier_label
     box = order.shipment_boxes.first
-    assert_equal "#{order.slip_number}-01", box.slip_number
+    assert_match(/\ADSP-\d{8}-\d{6}-01\z/, box.slip_number)
   end
 
   test "slip page shows order, slip number, carrier, recipient and lines with QR" do

@@ -77,7 +77,7 @@ class ApiV1OrdersTest < ActionDispatch::IntegrationTest
     assert_equal "pending", body["status"]
     assert_equal "yamato", body["carrier"]
     assert_equal "2026-12-25", body["delivery_date"]
-    assert_nil body["slip_number"]
+    assert_not body.key?("slip_number")
     assert_equal [ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 2 } ],
                  body["lines"]
 

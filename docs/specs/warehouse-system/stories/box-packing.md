@@ -16,8 +16,10 @@
   - 容積率が未設定の商品は容積を消費せず、同種別の箱に同梱する
   - 1箱の中でロケ棚は混ざってよい（伝票には明細ごとに棚を記載する）
   - 1つの引当が複数箱に分かれることもある（箱明細が数量を持つ）
-- 伝票番号は注文の伝票番号＋枝番（例: DSP-20261129-000012-01、-02）。
-  枝番は 通常 → メール便 → クール便 の順に振る
+- 伝票番号は箱割り時に箱ごとに採番する（例: DSP-20261129-000012-01、-02）。
+  形式は `DSP-YYYYMMDD-注文ID(6桁)-連番(2桁)` で、日付は箱割り日。
+  連番は 通常 → メール便 → クール便 の順に振る。引当では採番しない
+  （引当は在庫確保のみで、注文は伝票番号を持たない）
 - 箱割り画面（業務メニュー）で個別・一括の箱割りができる。一括はバッチ化し、
   バッチ管理画面で結果を確認する。箱割り取消もできる（出庫済みの箱がある場合は不可）
 - 検品・出庫は箱（伝票）単位に変更する。全部の箱が出庫されたら注文は「出荷済」になる
@@ -26,7 +28,8 @@
 ## モデル
 
 - shipment_boxes: order, sequence, delivery_type（normal/mail/cool）,
-  slip_number（一意）, status（packed/shipped）, shipped_at, packing_run_id
+  slip_number（一意。箱割り時に `DSP-YYYYMMDD-注文ID(6桁)-連番(2桁)` で採番）,
+  status（packed/shipped）, shipped_at, packing_run_id
 - shipment_box_items: shipment_box, allocation, quantity
 - packing_runs: 箱割り番号（US-13）。1回の箱割り実行で1レコードを作り、
   その実行でできた箱が全て属する。詳細は stories/slip-export.md

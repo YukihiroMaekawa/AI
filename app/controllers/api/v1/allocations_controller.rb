@@ -81,7 +81,6 @@ module Api
           recipient_phone: order.recipient_phone,
           carrier: order.carrier.presence || "yamato",
           delivery_date: order.delivery_date&.iso8601,
-          slip_number: order.slip_number,
           warehouse_code: order.warehouse&.code,
           lines: order.order_lines.map do |line|
             { product_code: line.product.code, product_name: line.product.name,

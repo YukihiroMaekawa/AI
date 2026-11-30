@@ -23,7 +23,7 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
     assert_match '"sufficient":false', response.body
   end
 
-  test "allocated orders appear with slip number and allocated location lines" do
+  test "allocated orders appear with allocated location lines" do
     order = create_order_with_line(
       order_number: "ORD-LIST-901", product: products(:one), quantity: 25,
       recipient_name: "引当花子", recipient_address: "大阪府",
@@ -32,7 +32,7 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     get allocations_path
     assert_match '"order_number":"ORD-LIST-901"', response.body
-    assert_match(/"slip_number":"DSP-/, response.body)
+    assert_no_match(/"slip_number"/, response.body)
     # 25個は棚001（10個）と棚002（15個）に按分される
     assert_match '"location_label":"A001 第1倉庫","shelf_label":"棚001","quantity":10', response.body
     assert_match '"location_label":"A001 第1倉庫","shelf_label":"棚002","quantity":15', response.body

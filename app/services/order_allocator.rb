@@ -87,7 +87,6 @@ class OrderAllocator
         end
       end
       @order.update!(status: "allocated", warehouse: @warehouse)
-      @order.generate_slip_number!
     end
     @order
   end

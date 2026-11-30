@@ -56,23 +56,9 @@ class OrderTest < ActiveSupport::TestCase
     assert order.errors[:base].present?
   end
 
-  test "an allocated order can still transition status and update its slip number" do
+  test "an allocated order can still transition status" do
     order = allocated_order(number: "ORD-MDL-103")
 
-    assert order.update(slip_number: "DSP-20991231-000099")
     assert order.update(status: "packed")
-  end
-
-  test "generate_slip_number! assigns a DSP number once and keeps it" do
-    order = build_order(number: "ORD-MDL-104")
-    assert_nil order.slip_number
-
-    order.generate_slip_number!
-
-    expected = "DSP-#{Time.zone.today.strftime('%Y%m%d')}-#{format('%06d', order.id % 1_000_000)}"
-    assert_equal expected, order.slip_number
-
-    order.generate_slip_number!
-    assert_equal expected, order.reload.slip_number
   end
 end

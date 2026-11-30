@@ -22,7 +22,6 @@ class OrderSerializer
       carrier_label: @order.carrier_label,
       status: @order.status,
       status_label: @order.status_label,
-      slip_number: @order.slip_number,
       warehouse_id: @order.warehouse_id,
       warehouse_label: @order.warehouse&.label
     }

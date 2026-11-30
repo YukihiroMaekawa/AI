@@ -36,9 +36,18 @@ class BoxPackerTest < ActiveSupport::TestCase
     assert_equal "packed", order.reload.status
     boxes = order.shipment_boxes.ordered
     assert_equal %w[normal mail cool], boxes.map(&:delivery_type)
-    assert_equal "#{order.slip_number}-01", boxes[0].slip_number
-    assert_equal "#{order.slip_number}-02", boxes[1].slip_number
-    assert_equal "#{order.slip_number}-03", boxes[2].slip_number
+    # 伝票番号は箱割り時に箱ごとに採番する（日付は箱割り日、連番は通常→メール便→クール便）
+    base = "DSP-#{Time.zone.today.strftime('%Y%m%d')}-#{format('%06d', order.id % 1_000_000)}"
+    assert_equal "#{base}-01", boxes[0].slip_number
+    assert_equal "#{base}-02", boxes[1].slip_number
+    assert_equal "#{base}-03", boxes[2].slip_number
+  end
+
+  test "allocation alone does not assign slip numbers" do
+    order = build_order([ [ build_product(code: "BP-NO"), 1 ] ], number: "ORD-BP-201")
+
+    assert_equal "allocated", order.status
+    assert_equal 0, order.shipment_boxes.count
   end
 
   test "volume overflow starts a new box and can split one allocation" do

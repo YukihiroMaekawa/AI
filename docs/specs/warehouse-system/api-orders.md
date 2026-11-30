@@ -80,7 +80,6 @@ curl -X POST http://localhost:3100/api/v1/orders \
   "recipient_phone": "090-0000-0000",
   "carrier": "yamato",
   "delivery_date": "2026-12-20",
-  "slip_number": null,
   "lines": [
     { "product_code": "SKU-001", "product_name": "商品A", "quantity": 2 }
   ]
@@ -89,7 +88,7 @@ curl -X POST http://localhost:3100/api/v1/orders \
 
 - `status` は pending / allocated / packed / shipped / cancelled のいずれか
 - `carrier` は実効値（未指定で保存された場合も yamato）を返す
-- `slip_number` は引当時に採番されるまでは null
+- 伝票番号は注文の表現には含まれない（伝票番号は箱割り時に箱ごとに採番される）
 - 削除（キャンセル）成功時は、cancelled になった注文の表現を返す
 
 ## エラー形式
@@ -156,7 +155,6 @@ curl -X POST http://localhost:3100/api/v1/orders/EXT-2026-001/allocations \
   "recipient_phone": "090-0000-0000",
   "carrier": "yamato",
   "delivery_date": "2026-12-20",
-  "slip_number": "DSP-20261201-000001",
   "warehouse_code": "MAIN",
   "lines": [
     { "product_code": "SKU-001", "product_name": "商品A", "quantity": 15 }
@@ -169,7 +167,7 @@ curl -X POST http://localhost:3100/api/v1/orders/EXT-2026-001/allocations \
 ```
 
 - 引当では在庫数を減らさず、棚別の「引当済み数」を増やす（在庫の減算は出庫処理で行う）
-- 引当時に伝票番号（slip_number）が自動採番される
+- 引当は在庫確保のみで、伝票番号は採番されない（伝票番号は箱割り時に箱ごとに採番される）
 - **在庫不足の場合は部分引当をせず、注文全体をエラーにする**。
   422 で、不足している明細ごとに商品コード・必要数・引当可能数が分かる形で返す
 
@@ -183,7 +181,6 @@ curl -X POST http://localhost:3100/api/v1/orders/EXT-2026-001/allocations \
 
 成功時は 200 で、取消後の注文の表現を返す（status は pending に戻り、
 `warehouse_code` は null、`allocations` は空になる）。
-なお伝票番号は取消後も保持され、再引当した場合は同じ伝票番号を使う。
 
 ### 引当APIのエラー
 

@@ -26,6 +26,7 @@ class BoxPacker
 
     Order.transaction do
       run = packing_run || PackingRun.create!
+      packed_on = Time.zone.today
       sequence = 0
       grouped = @order.allocations.ordered.group_by { |alloc| delivery_type_of(alloc) }
       GROUP_ORDER.each do |type|
@@ -37,7 +38,7 @@ class BoxPacker
           box = @order.shipment_boxes.create!(
             sequence: sequence,
             delivery_type: type,
-            slip_number: SlipNumber.for_box(@order, sequence),
+            slip_number: SlipNumber.for_box(@order, sequence, on: packed_on),
             status: "packed",
             packing_run: run
           )
