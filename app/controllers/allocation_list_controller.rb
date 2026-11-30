@@ -8,7 +8,11 @@ class AllocationListController < ApplicationController
 
   def index
     warehouse = selected_warehouse
-    records = Order.where(status: %w[pending allocated]).includes(order_lines: :product)
+    # 引当済み行の明細（引当→在庫→商品・棚→ロケーション）と倉庫ラベルまで
+    # 一括で読み込み、注文ごとのクエリ（N+1）を発生させない
+    records = Order.where(status: %w[pending allocated])
+              .includes(:warehouse, order_lines: :product,
+                        allocations: { stock: [ :product, { shelf: :location } ] })
               .order(:delivery_date, :id).to_a
     # 未出荷分の引当可能数・充足可否は在庫をまとめて読む一覧用集計で出す
     summaries = AllocationAvailability.summaries(records.select(&:pending?), warehouse: warehouse)
@@ -73,9 +77,13 @@ class AllocationListController < ApplicationController
   end
 
   def allocation_lines(order)
-    order.allocations.ordered.map { |alloc|
-      serializer = AllocationSerializer.new(alloc)
-      serializer.base.merge(product_label: serializer.product_label)
-    }
+    # 表示順は Allocation.ordered と同じ（ロケーション・棚コードの若い順、同順は id 順）。
+    # allocations は index で一括読み込み済みのため、並び替えはメモリ上で行う
+    order.allocations
+         .sort_by { |alloc| [ alloc.stock.shelf.location.code, alloc.stock.shelf.code, alloc.id ] }
+         .map { |alloc|
+           serializer = AllocationSerializer.new(alloc)
+           serializer.base.merge(product_label: serializer.product_label)
+         }
   end
 end

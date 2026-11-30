@@ -3,12 +3,15 @@
 # 出庫登録は箱（伝票）単位で行う
 class ShipmentsController < ApplicationController
   def index
+    # summary が使う注文の明細・商品・倉庫まで一括で読み込み、箱ごとのクエリを防ぐ
     waiting = ShipmentBox.where(status: "packed").ordered
-              .includes(:order, :allocations, items: { allocation: :stock })
+              .includes(:allocations, items: { allocation: :stock },
+                        order: [ :warehouse, { order_lines: :product } ])
               .order("orders.delivery_date", :id)
               .joins(:order).map { |box| summary(box) }
     shipped = ShipmentBox.where(status: "shipped")
-              .includes(:order, :allocations, items: { allocation: :stock })
+              .includes(:allocations, items: { allocation: :stock },
+                        order: [ :warehouse, { order_lines: :product } ])
               .order(shipped_at: :desc).limit(20).map { |box| summary(box) }
     render inertia: "shipments/index", props: { waiting: waiting, shipped: shipped }
   end

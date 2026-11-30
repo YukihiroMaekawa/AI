@@ -107,7 +107,7 @@ class Order < ApplicationRecord
   # 注文一覧の絞り込み（いずれも任意、部分一致は ILIKE）
   def self.filtered(order_number: nil, product_id: nil, recipient_name: nil,
                     status: nil, delivery_from: nil, delivery_to: nil)
-    scope = includes(order_lines: :product)
+    scope = includes(:warehouse, order_lines: :product)
     scope = scope.where("orders.order_number ILIKE ?", "%#{order_number}%") if order_number.present?
     if product_id.present?
       scope = scope.joins(:order_lines).where(order_lines: { product_id: product_id }).distinct

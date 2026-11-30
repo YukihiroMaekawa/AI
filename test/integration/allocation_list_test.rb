@@ -105,4 +105,22 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
     # ワーカー未実行の間はまだ引当されない
     assert_equal "pending", orders(:ord_001).reload.status
   end
+
+  test "index issues a constant number of queries regardless of order count" do
+    stocked = create_stocked_product(code: "LIST-N1", quantity: 100_000)
+    5.times do |i|
+      create_order_with_line(order_number: "ORD-LIST-N1-P#{i}", product: stocked[:product],
+                             quantity: 2, delivery_date: Date.new(2026, 12, 27))
+      create_allocated_order(order_number: "ORD-LIST-N1-A#{i}", product: stocked[:product],
+                             quantity: 2, warehouse: stocked[:warehouse],
+                             delivery_date: Date.new(2026, 12, 27))
+    end
+
+    queries = count_sql_queries { get allocations_path }
+    assert_response :success
+    assert_match '"order_number":"ORD-LIST-N1-A4"', response.body
+    # 一括読み込みにより注文件数によらず一定（実測12件）。
+    # 注文ごとのクエリ（N+1）が再発すると、この規模でも50件を超える
+    assert_operator queries, :<=, 20, "クエリ数が多すぎます（#{queries}件）: N+1 が再発している可能性があります"
+  end
 end

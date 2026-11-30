@@ -65,4 +65,23 @@ class PackingListIntegrationTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_match "箱割り済みの注文のみ取り消せます", response.body
   end
+
+  test "index issues a constant number of queries regardless of order count" do
+    stocked = create_stocked_product(code: "PK-N1", quantity: 100_000)
+    5.times do |i|
+      create_allocated_order(order_number: "ORD-PK-N1-A#{i}", product: stocked[:product],
+                             quantity: 2, warehouse: stocked[:warehouse],
+                             delivery_date: Date.new(2026, 12, 20))
+      create_packed_order(order_number: "ORD-PK-N1-K#{i}", product: stocked[:product],
+                          quantity: 2, warehouse: stocked[:warehouse],
+                          delivery_date: Date.new(2026, 12, 20))
+    end
+
+    queries = count_sql_queries { get packings_path }
+    assert_response :success
+    assert_match '"order_number":"ORD-PK-N1-K4"', response.body
+    # 一括読み込みにより注文件数によらず一定（実測6件）。
+    # 注文・箱ごとのクエリ（N+1）が再発すると、この規模でも40件を超える
+    assert_operator queries, :<=, 12, "クエリ数が多すぎます（#{queries}件）: N+1 が再発している可能性があります"
+  end
 end

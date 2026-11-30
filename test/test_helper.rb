@@ -75,6 +75,20 @@ module ActiveSupport
       Webhook.create!(name: name, url: "https://example.com/hook", events: events)
     end
 
+    # ブロック実行中に発行された SQL クエリ数を数える（一覧の N+1 再発検出用）。
+    # SCHEMA・トランザクション管理のクエリは数えない。統合テストではリクエスト間で
+    # クエリキャッシュが残るため、実リクエスト相当になるよう先にキャッシュを空にする
+    # （キャッシュ済みの発行も「コードが投げたクエリ」として数える）。
+    def count_sql_queries
+      count = 0
+      counter = lambda do |event|
+        count += 1 unless %w[SCHEMA TRANSACTION].include?(event.payload[:name].to_s)
+      end
+      ActiveRecord::Base.connection.clear_query_cache
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
+      count
+    end
+
     # 注文（ヘッダー＋明細1行）を作るテスト用ヘルパー。
     # 明細が複数必要な場合は order.order_lines.build で追加してから使うこと。
     def create_order_with_line(order_number:, product:, quantity:, **attrs)
