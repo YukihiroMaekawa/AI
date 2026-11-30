@@ -11,6 +11,7 @@
 | [data-model.md](./data-model.md) | データモデル（商品・注文の項目、制約、列挙値） |
 | [screens.md](./screens.md) | 画面仕様（商品マスター、ロケーション・棚マスター、在庫、注文一覧） |
 | [csv-import.md](./csv-import.md) | CSV一括取り込み仕様 |
+| [api-orders.md](./api-orders.md) | 注文API仕様（外部システム連携） |
 | [user-stories.md](./user-stories.md) | ユーザーストーリーと受け入れ条件、PR分割 |
 
 ## 決定事項（2026-11-29）
