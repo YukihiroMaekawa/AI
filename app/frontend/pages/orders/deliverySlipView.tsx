@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react'
 import { Button, Group, Paper, Stack, Text, Title } from '@mantine/core'
 import { ClipboardCheck, Download } from 'lucide-react'
 
-export type SlipLine = {
+type SlipLine = {
   product_code: string
   product_name: string
   location_label: string

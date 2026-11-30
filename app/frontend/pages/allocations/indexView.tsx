@@ -3,7 +3,7 @@ import { Alert, Badge, Button, Card, Checkbox, Group, NativeSelect, Stack, Table
 import { ArrowRight, CheckCheck, CircleCheck, TriangleAlert } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 
-export type AllocationLine = {
+type AllocationLine = {
   product_label: string
   location_label: string
   shelf_label: string

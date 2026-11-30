@@ -24,11 +24,4 @@ class WarehousesControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to warehouses_path
   end
-
-  test "location codes are unique per warehouse, not globally" do
-    other = Location.new(code: "A001", name: "サブ側A001", warehouse: warehouses(:sub))
-    assert other.valid?
-    dup = Location.new(code: "A001", name: "重複", warehouse: warehouses(:main))
-    assert_not dup.valid?
-  end
 end

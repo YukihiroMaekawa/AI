@@ -15,7 +15,7 @@ export type ProductFormData = {
 
 export type PackingTypeOption = { value: string; label: string }
 
-export type FormErrors = Partial<Record<keyof ProductFormData, string | string[]>>
+type FormErrors = Partial<Record<keyof ProductFormData, string | string[]>>
 
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない

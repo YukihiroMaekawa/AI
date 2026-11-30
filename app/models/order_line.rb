@@ -9,9 +9,4 @@ class OrderLine < ApplicationRecord
   validates :quantity, presence: true,
             numericality: { only_integer: true, greater_than: 0 }
   validates :product_id, uniqueness: { scope: :order_id }
-
-  # この明細の引当済み数（引当明細の合計）
-  def allocated_quantity
-    allocations.sum(:quantity)
-  end
 end

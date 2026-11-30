@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react'
 import { Alert, Button, Group, Paper, Table, Text, Title } from '@mantine/core'
 import { AlertCircle, Truck } from 'lucide-react'
 
-export type ShipmentLine = {
+type ShipmentLine = {
   product_label: string
   location_label: string
   shelf_label: string
