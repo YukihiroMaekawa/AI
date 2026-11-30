@@ -60,7 +60,7 @@ class ApiV1AllocationsTest < ActionDispatch::IntegrationTest
     assert_equal order.order_number, body["order_number"]
     assert_equal "allocated", body["status"]
     assert_equal "MAIN", body["warehouse_code"]
-    assert body["slip_number"].present?
+    assert_not body.key?("slip_number")
     assert_equal [ { "product_code" => "SKU-001", "quantity" => 3,
                      "location_code" => "A001", "shelf_code" => "001" } ],
                  body["allocations"]

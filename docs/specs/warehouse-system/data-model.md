@@ -74,7 +74,8 @@
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
 | carrier | string | 任意 | 配送業者（yamato: ヤマト運輸 / sagawa: 佐川急便 / japan_post: 日本郵便 / seino: 西濃運輸） |
-| slip_number | string | UNIQUE, 任意 | 伝票番号。引当確定時に `DSP-YYYYMMDD-注文ID(6桁)` で自動採番 |
+
+伝票番号は注文には持たせない。箱割り時に箱（shipment_boxes）ごとに採番する（詳細は stories/box-packing.md）。
 
 ## orders（注文）
 

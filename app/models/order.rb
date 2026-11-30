@@ -29,7 +29,6 @@ class Order < ApplicationRecord
 
   validates :order_number, presence: true, uniqueness: true
   validates :carrier, inclusion: { in: CARRIERS.keys }, allow_blank: true
-  validates :slip_number, uniqueness: true, allow_nil: true
   validate :must_have_lines
   validates :recipient_name, presence: true
   validates :recipient_address, presence: true
@@ -46,13 +45,6 @@ class Order < ApplicationRecord
 
   def self.carrier_options
     hash_options(CARRIERS)
-  end
-
-  # 採番ルールは SlipNumber に一元化されている
-  def generate_slip_number!
-    return if slip_number.present?
-
-    update!(slip_number: SlipNumber.for_order(self))
   end
 
   # 明細パラメータ（正規化済みの [{ product_id:, quantity: }, ...]）から
@@ -109,12 +101,12 @@ class Order < ApplicationRecord
     errors.add(:order_lines, "を1件以上入力してください") if order_lines.empty?
   end
 
-  # 引当済み・箱割り済の間は内容を変更できない（ステータス遷移と伝票番号の採番は除く）。
+  # 引当済み・箱割り済の間は内容を変更できない（ステータス遷移は除く）。
   # 変更したい場合は先に引当を取り消す。
   def not_editable_while_allocated
     return unless %w[allocated packed].include?(status_was) && status == status_was
 
-    header_changed = (changes.keys - %w[slip_number updated_at]).any?
+    header_changed = (changes.keys - %w[updated_at]).any?
     lines_changed = order_lines.any? { |line| line.new_record? || line.marked_for_destruction? }
     return unless header_changed || lines_changed
 

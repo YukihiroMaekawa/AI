@@ -34,7 +34,6 @@ export type AllocationOrderRow = {
   warehouse_label: string | null
   total_available: number | null
   sufficient: boolean
-  slip_number: string | null
   lines: AllocationLine[]
 }
 
