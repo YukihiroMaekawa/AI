@@ -27,6 +27,9 @@ class Order < ApplicationRecord
     "seino" => "西濃運輸"
   }.freeze
 
+  # 配送業者の既定値（SSoT）。未指定（nil・空）の注文はこの業者として扱う。
+  DEFAULT_CARRIER = "yamato"
+
   validates :order_number, presence: true, uniqueness: true
   validates :carrier, inclusion: { in: CARRIERS.keys }, allow_blank: true
   validate :must_have_lines
@@ -39,8 +42,13 @@ class Order < ApplicationRecord
     STATUSES[status]
   end
 
+  # 実効の配送業者（未指定なら既定値）
+  def effective_carrier
+    carrier.presence || DEFAULT_CARRIER
+  end
+
   def carrier_label
-    CARRIERS[carrier.presence || "yamato"]
+    CARRIERS[effective_carrier]
   end
 
   def self.carrier_options

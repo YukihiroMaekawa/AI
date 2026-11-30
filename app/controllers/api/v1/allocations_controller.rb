@@ -21,9 +21,9 @@ module Api
         return render_unprocessable(shortage_errors(shortages)) if shortages.any?
 
         allocator.allocate!
-        render json: allocation_json(@order.reload), status: :created
+        render json: AllocationSerializer.new(@order.reload).as_json, status: :created
       rescue OrderAllocator::InvalidStatus => e
-        render json: { errors: [ e.message ] }, status: :conflict
+        render_conflict_errors([ e.message ])
       rescue OrderAllocator::InsufficientStock => e
         render_unprocessable([ e.message ])
       end
@@ -34,9 +34,9 @@ module Api
         return render_destroy_conflict unless @order.allocated?
 
         OrderAllocator.new(@order).release!
-        render json: allocation_json(@order.reload)
+        render json: AllocationSerializer.new(@order.reload).as_json
       rescue OrderAllocator::InvalidStatus => e
-        render json: { errors: [ e.message ] }, status: :conflict
+        render_conflict_errors([ e.message ])
       end
 
       private
@@ -72,28 +72,6 @@ module Api
         end
       end
 
-      def allocation_json(order)
-        {
-          order_number: order.order_number,
-          status: order.status,
-          recipient_name: order.recipient_name,
-          recipient_address: order.recipient_address,
-          recipient_phone: order.recipient_phone,
-          carrier: order.carrier.presence || "yamato",
-          delivery_date: order.delivery_date&.iso8601,
-          warehouse_code: order.warehouse&.code,
-          lines: order.order_lines.map do |line|
-            { product_code: line.product.code, product_name: line.product.name,
-              quantity: line.quantity }
-          end,
-          allocations: order.allocations.ordered.map do |alloc|
-            { product_code: alloc.stock.product.code, quantity: alloc.quantity,
-              location_code: alloc.stock.shelf.location.code,
-              shelf_code: alloc.stock.shelf.code }
-          end
-        }
-      end
-
       def render_create_conflict
         reason =
           case @order.status
@@ -106,7 +84,7 @@ module Api
           when "cancelled"
             "キャンセル済みの注文は引当できません"
           end
-        render json: { errors: [ reason ] }, status: :conflict
+        render_conflict_errors([ reason ])
       end
 
       def render_destroy_conflict
@@ -121,11 +99,7 @@ module Api
           when "cancelled"
             "キャンセル済みの注文の引当は取り消せません"
           end
-        render json: { errors: [ reason ] }, status: :conflict
-      end
-
-      def render_unprocessable(errors)
-        render json: { errors: errors }, status: :unprocessable_entity
+        render_conflict_errors([ reason ])
       end
     end
   end

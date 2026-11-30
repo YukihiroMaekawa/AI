@@ -17,10 +17,13 @@ class Shelf < ApplicationRecord
     "#{location.code} #{location.name} / 棚#{code}"
   end
 
+  # 棚QRコードの接頭辞（SSoT）。照合側（InspectionVerifier）もこれを参照する
+  QR_PREFIX = "SHELF1"
+
   # 棚QRコードの内容（倉庫コード・ロケーションコード・棚コード）。
   # 検品時に伝票QRと照合し、この棚のQRであることを確認するために使う。
   def qr_payload
-    "SHELF1:#{location.warehouse.code}:#{location.code}:#{code}"
+    "#{QR_PREFIX}:#{location.warehouse.code}:#{location.code}:#{code}"
   end
 
   scope :ordered, -> { includes(:location).joins(:location).order("locations.code", :code) }

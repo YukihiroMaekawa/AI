@@ -10,7 +10,7 @@ module Api
       # GET /api/v1/warehouses
       def index
         warehouses, pagination = paginate_scope(Warehouse.ordered)
-        render json: { warehouses: warehouses.map { |warehouse| warehouse_json(warehouse) },
+        render json: { warehouses: warehouses.map { |warehouse| WarehouseSerializer.new(warehouse).as_json },
                        pagination: pagination }
       end
 
@@ -18,7 +18,7 @@ module Api
       def create
         warehouse = Warehouse.new(warehouse_params)
         if warehouse.save
-          render json: warehouse_json(warehouse), status: :created
+          render json: WarehouseSerializer.new(warehouse).as_json, status: :created
         else
           render_unprocessable(model_errors(warehouse))
         end
@@ -26,14 +26,14 @@ module Api
 
       # GET /api/v1/warehouses/:code
       def show
-        render json: warehouse_json(@warehouse)
+        render json: WarehouseSerializer.new(@warehouse).as_json
       end
 
       # PATCH /api/v1/warehouses/:code
       # 送られた項目だけを更新する。倉庫コードは変更不可（ボディの値は無視する）。
       def update
         if @warehouse.update(warehouse_params.except(:code))
-          render json: warehouse_json(@warehouse)
+          render json: WarehouseSerializer.new(@warehouse).as_json
         else
           render_unprocessable(model_errors(@warehouse))
         end
@@ -44,9 +44,9 @@ module Api
       # 理由を 409 で返す。
       def destroy
         if @warehouse.destroy
-          render json: warehouse_json(@warehouse)
+          render json: WarehouseSerializer.new(@warehouse).as_json
         else
-          render json: { errors: model_errors(@warehouse) }, status: :conflict
+          render_conflict_errors(model_errors(@warehouse))
         end
       end
 
@@ -62,13 +62,6 @@ module Api
 
       def warehouse_params
         params.permit(:code, :name)
-      end
-
-      def warehouse_json(warehouse)
-        {
-          code: warehouse.code,
-          name: warehouse.name
-        }
       end
     end
   end

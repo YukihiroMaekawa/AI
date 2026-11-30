@@ -52,7 +52,7 @@ class InspectionVerifier
   # 伝票QRを検証し、対象の引当を返す。失敗時は VerificationError を raise する。
   def find_allocation(code)
     parts = code.to_s.strip.split(":")
-    unless parts.size == 6 && parts[0] == "CHK1"
+    unless parts.size == 6 && parts[0] == Allocation::QR_PREFIX
       raise VerificationError, "伝票QRコードの形式が正しくありません"
     end
 
@@ -80,7 +80,7 @@ class InspectionVerifier
   # 棚QRを検証し、対象の棚を返す。失敗時は VerificationError を raise する。
   def find_shelf(code)
     parts = code.to_s.strip.split(":")
-    unless parts.size == 4 && parts[0] == "SHELF1"
+    unless parts.size == 4 && parts[0] == Shelf::QR_PREFIX
       raise VerificationError, "棚QRコードの形式が正しくありません"
     end
 
