@@ -6,6 +6,9 @@ module Api
     # 画面側の ApplicationController（セッション・CSRF・ブラウザ判定）は使わず、
     # APIキー（Bearer トークン）認証だけを行う。
     class BaseController < ActionController::API
+      # 一覧のページングは画面側と共通の Pagination concern を使う
+      include Pagination
+
       before_action :authenticate_api_key!
 
       private
@@ -15,6 +18,11 @@ module Api
         render json: { errors: errors }, status: :unprocessable_entity
       end
 
+      # 競合（業務ガード抵触など）の共通レスポンス
+      def render_conflict_errors(errors)
+        render json: { errors: errors }, status: :conflict
+      end
+
       # モデルの検証エラーを「項目: メッセージ」の形に整える（:base はそのまま）
       def model_errors(record)
         record.errors.map do |error|
@@ -22,14 +30,9 @@ module Api
         end
       end
 
-      # 一覧のページング（画面側 ApplicationController#paginate と同じ規則: 20件/ページ）。
-      # [records, { page:, total_pages:, total_count: }] を返す。
+      # 一覧のページング（Pagination#paginate の別名。規則は画面側と共通）
       def paginate_scope(scope, per_page: 20)
-        total_count = scope.count
-        page = [ params[:page].to_i, 1 ].max
-        total_pages = [ (total_count / per_page.to_f).ceil, 1 ].max
-        records = scope.offset((page - 1) * per_page).limit(per_page)
-        [ records, { page: page, total_pages: total_pages, total_count: total_count } ]
+        paginate(scope, per_page: per_page)
       end
 
       def authenticate_api_key!

@@ -15,7 +15,7 @@ module Api
       # GET /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves
       def index
         shelves, pagination = paginate_scope(@location.shelves.order(:code))
-        render json: { shelves: shelves.map { |shelf| shelf_json(shelf) },
+        render json: { shelves: shelves.map { |shelf| ShelfSerializer.new(shelf).as_json },
                        pagination: pagination }
       end
 
@@ -23,7 +23,7 @@ module Api
       def create
         shelf = @location.shelves.new(shelf_params)
         if shelf.save
-          render json: shelf_json(shelf), status: :created
+          render json: ShelfSerializer.new(shelf).as_json, status: :created
         else
           render_unprocessable(model_errors(shelf))
         end
@@ -31,14 +31,14 @@ module Api
 
       # GET /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves/:code
       def show
-        render json: shelf_json(@shelf)
+        render json: ShelfSerializer.new(@shelf).as_json
       end
 
       # PATCH /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves/:code
       # 送られた項目だけを更新する。棚コードは変更不可。
       def update
         if @shelf.update(shelf_params.except(:code))
-          render json: shelf_json(@shelf)
+          render json: ShelfSerializer.new(@shelf).as_json
         else
           render_unprocessable(model_errors(@shelf))
         end
@@ -48,9 +48,9 @@ module Api
       # 物理削除。在庫が存在する棚はモデル側のガードで失敗し、理由を 409 で返す。
       def destroy
         if @shelf.destroy
-          render json: shelf_json(@shelf)
+          render json: ShelfSerializer.new(@shelf).as_json
         else
-          render json: { errors: model_errors(@shelf) }, status: :conflict
+          render_conflict_errors(model_errors(@shelf))
         end
       end
 
@@ -84,15 +84,6 @@ module Api
 
       def shelf_params
         params.permit(:code, :name)
-      end
-
-      def shelf_json(shelf)
-        {
-          code: shelf.code,
-          name: shelf.name,
-          warehouse_code: @warehouse.code,
-          location_code: @location.code
-        }
       end
     end
   end

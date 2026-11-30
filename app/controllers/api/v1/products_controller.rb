@@ -10,7 +10,7 @@ module Api
       # GET /api/v1/products
       def index
         products, pagination = paginate_scope(Product.ordered)
-        render json: { products: products.map { |product| product_json(product) },
+        render json: { products: products.map { |product| ProductSerializer.new(product).as_json },
                        pagination: pagination }
       end
 
@@ -18,7 +18,7 @@ module Api
       def create
         product = Product.new(product_params)
         if product.save
-          render json: product_json(product), status: :created
+          render json: ProductSerializer.new(product).as_json, status: :created
         else
           render_unprocessable(model_errors(product))
         end
@@ -26,14 +26,14 @@ module Api
 
       # GET /api/v1/products/:code
       def show
-        render json: product_json(@product)
+        render json: ProductSerializer.new(@product).as_json
       end
 
       # PATCH /api/v1/products/:code
       # 送られた項目だけを更新する。商品コードは変更不可（ボディの値は無視する）。
       def update
         if @product.update(product_params.except(:code))
-          render json: product_json(@product)
+          render json: ProductSerializer.new(@product).as_json
         else
           render_unprocessable(model_errors(@product))
         end
@@ -44,9 +44,9 @@ module Api
       # 理由を 409 で返す。
       def destroy
         if @product.destroy
-          render json: product_json(@product)
+          render json: ProductSerializer.new(@product).as_json
         else
-          render json: { errors: model_errors(@product) }, status: :conflict
+          render_conflict_errors(model_errors(@product))
         end
       end
 
@@ -63,20 +63,6 @@ module Api
       def product_params
         params.permit(:code, :name, :category, :weight_grams, :packing_type,
                       :mail_delivery, :cool_delivery, :volume_rate)
-      end
-
-      def product_json(product)
-        {
-          code: product.code,
-          name: product.name,
-          category: product.category,
-          weight_grams: product.weight_grams,
-          packing_type: product.packing_type,
-          mail_delivery: product.mail_delivery,
-          cool_delivery: product.cool_delivery,
-          volume_rate: product.volume_rate,
-          units_per_box: product.units_per_box
-        }
       end
     end
   end

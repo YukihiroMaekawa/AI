@@ -1,0 +1,27 @@
+# frozen_string_literal: true
+
+module Api
+  module V1
+    # 商品マスターAPIのレスポンス形式（識別子は商品コード）。
+    # units_per_box は容積率からの導出値（未設定なら null）。
+    class ProductSerializer
+      def initialize(product)
+        @product = product
+      end
+
+      def as_json
+        {
+          code: @product.code,
+          name: @product.name,
+          category: @product.category,
+          weight_grams: @product.weight_grams,
+          packing_type: @product.packing_type,
+          mail_delivery: @product.mail_delivery,
+          cool_delivery: @product.cool_delivery,
+          volume_rate: @product.volume_rate,
+          units_per_box: @product.units_per_box
+        }
+      end
+    end
+  end
+end

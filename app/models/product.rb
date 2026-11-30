@@ -19,9 +19,10 @@ class Product < ApplicationRecord
   validates :weight_grams, presence: true,
             numericality: { only_integer: true, greater_than: 0 }
   validates :packing_type, presence: true, inclusion: { in: PACKING_TYPES.keys }
+  # 容積率の上限は箱の容量（BoxCapacity::CAPACITY）と一致する
   validates :volume_rate, numericality: { only_integer: true,
                                             greater_than_or_equal_to: 1,
-                                            less_than_or_equal_to: 100 },
+                                            less_than_or_equal_to: BoxCapacity::CAPACITY },
             allow_nil: true
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）

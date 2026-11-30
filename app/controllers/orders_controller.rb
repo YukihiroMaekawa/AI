@@ -24,7 +24,7 @@ class OrdersController < ApplicationController
       order: {
         order_number: "", recipient_name: "",
         recipient_address: "", recipient_phone: "", delivery_date: "", status: "pending",
-        carrier: "yamato",
+        carrier: Order::DEFAULT_CARRIER,
         lines: [ { product_id: "", quantity: 1 } ]
       },
       products: Product.labeled_options,
@@ -47,7 +47,7 @@ class OrdersController < ApplicationController
     order = Order.find(params[:id])
     render inertia: "orders/edit", props: {
       order: serialize(order).merge(
-        carrier: order.carrier || "yamato",
+        carrier: order.carrier || Order::DEFAULT_CARRIER,
         lines: order.order_lines.map { |line| { product_id: line.product_id, quantity: line.quantity } }
       ),
       products: Product.labeled_options,

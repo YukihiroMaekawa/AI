@@ -14,7 +14,7 @@ module Api
       # GET /api/v1/warehouses/:warehouse_code/locations
       def index
         locations, pagination = paginate_scope(@warehouse.locations.ordered)
-        render json: { locations: locations.map { |location| location_json(location) },
+        render json: { locations: locations.map { |location| LocationSerializer.new(location).as_json },
                        pagination: pagination }
       end
 
@@ -22,7 +22,7 @@ module Api
       def create
         location = @warehouse.locations.new(location_params)
         if location.save
-          render json: location_json(location), status: :created
+          render json: LocationSerializer.new(location).as_json, status: :created
         else
           render_unprocessable(model_errors(location))
         end
@@ -30,14 +30,14 @@ module Api
 
       # GET /api/v1/warehouses/:warehouse_code/locations/:code
       def show
-        render json: location_json(@location)
+        render json: LocationSerializer.new(@location).as_json
       end
 
       # PATCH /api/v1/warehouses/:warehouse_code/locations/:code
       # 送られた項目だけを更新する。ロケーションコードは変更不可。
       def update
         if @location.update(location_params.except(:code))
-          render json: location_json(@location)
+          render json: LocationSerializer.new(@location).as_json
         else
           render_unprocessable(model_errors(@location))
         end
@@ -48,9 +48,9 @@ module Api
       # 理由を 409 で返す。
       def destroy
         if @location.destroy
-          render json: location_json(@location)
+          render json: LocationSerializer.new(@location).as_json
         else
-          render json: { errors: model_errors(@location) }, status: :conflict
+          render_conflict_errors(model_errors(@location))
         end
       end
 
@@ -75,14 +75,6 @@ module Api
 
       def location_params
         params.permit(:code, :name)
-      end
-
-      def location_json(location)
-        {
-          code: location.code,
-          name: location.name,
-          warehouse_code: location.warehouse.code
-        }
       end
     end
   end

@@ -16,7 +16,7 @@ module Api
         order = Order.new(create_attributes)
         order.build_lines(lines)
         if order.save
-          render json: order_json(order), status: :created
+          render json: OrderSerializer.new(order).as_json, status: :created
         else
           render_unprocessable(model_errors(order))
         end
@@ -24,7 +24,7 @@ module Api
 
       # GET /api/v1/orders/:order_number
       def show
-        render json: order_json(@order)
+        render json: OrderSerializer.new(@order).as_json
       end
 
       # PATCH /api/v1/orders/:order_number
@@ -45,7 +45,7 @@ module Api
         elsif !@order.update(update_attributes)
           return render_unprocessable(model_errors(@order))
         end
-        render json: order_json(@order.reload)
+        render json: OrderSerializer.new(@order.reload).as_json
       end
 
       # DELETE /api/v1/orders/:order_number
@@ -53,13 +53,12 @@ module Api
       # 既に cancelled の注文への再削除は 409（冪等にはしない）。
       def destroy
         if @order.cancelled?
-          return render json: { errors: [ "注文 #{@order.order_number} は既にキャンセル済みです" ] },
-                        status: :conflict
+          return render_conflict_errors([ "注文 #{@order.order_number} は既にキャンセル済みです" ])
         end
         return render_conflict(@order, "キャンセル") unless @order.pending?
 
         @order.update!(status: "cancelled")
-        render json: order_json(@order)
+        render json: OrderSerializer.new(@order).as_json
       end
 
       private
@@ -81,13 +80,13 @@ module Api
 
       def create_attributes
         attrs = order_params.except(:lines).to_h.symbolize_keys
-        attrs[:carrier] = "yamato" if attrs[:carrier].blank?
+        attrs[:carrier] = Order::DEFAULT_CARRIER if attrs[:carrier].blank?
         attrs
       end
 
       def update_attributes
         attrs = order_params.except(:order_number, :lines).to_h.symbolize_keys
-        attrs[:carrier] = "yamato" if attrs.key?(:carrier) && attrs[:carrier].blank?
+        attrs[:carrier] = Order::DEFAULT_CARRIER if attrs.key?(:carrier) && attrs[:carrier].blank?
         attrs
       end
 
@@ -131,26 +130,6 @@ module Api
         [ lines, errors ]
       end
 
-      def order_json(order)
-        {
-          order_number: order.order_number,
-          status: order.status,
-          recipient_name: order.recipient_name,
-          recipient_address: order.recipient_address,
-          recipient_phone: order.recipient_phone,
-          carrier: order.carrier.presence || "yamato",
-          delivery_date: order.delivery_date&.iso8601,
-          lines: order.order_lines.map do |line|
-            { product_code: line.product.code, product_name: line.product.name,
-              quantity: line.quantity }
-          end
-        }
-      end
-
-      def render_unprocessable(errors)
-        render json: { errors: errors }, status: :unprocessable_entity
-      end
-
       def render_conflict(order, action)
         reason =
           case order.status
@@ -161,14 +140,7 @@ module Api
           when "cancelled"
             "キャンセル済みの注文は#{action}できません"
           end
-        render json: { errors: [ reason ] }, status: :conflict
-      end
-
-      # モデルの検証エラーを「項目: メッセージ」の形に整える（:base はそのまま）
-      def model_errors(record)
-        record.errors.map do |error|
-          error.attribute == :base ? error.message : "#{error.attribute}: #{error.message}"
-        end
+        render_conflict_errors([ reason ])
       end
     end
   end
