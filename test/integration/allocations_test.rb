@@ -44,6 +44,7 @@ class AllocationsIntegrationTest < ActionDispatch::IntegrationTest
     get order_allocation_path(orders(:ord_001))
     assert_response :success
     assert_match '"component":"orders/allocation"', response.body
+    assert_match '"order_number":"ORD-2026-001"', response.body
   end
 
   test "allocation splits from the youngest shelf first and keeps stock quantities" do

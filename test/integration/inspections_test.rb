@@ -137,5 +137,7 @@ class InspectionsIntegrationTest < ActionDispatch::IntegrationTest
                                        packing_run: PackingRun.create!)
     get inspection_shipment_box_path(box)
     assert_redirected_to packings_path
+    follow_redirect!
+    assert_match "検品は箱割り済みの注文のみ可能です", response.body
   end
 end

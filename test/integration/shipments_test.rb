@@ -71,5 +71,7 @@ class ShipmentsIntegrationTest < ActionDispatch::IntegrationTest
     BoxShipper.new(box).ship!
     get shipment_shipment_box_path(box)
     assert_redirected_to shipments_path
+    follow_redirect!
+    assert_match "この箱は出庫済みです", response.body
   end
 end

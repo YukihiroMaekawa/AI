@@ -51,17 +51,20 @@ class ApiV1OrdersTest < ActionDispatch::IntegrationTest
   test "request with wrong api key is unauthorized" do
     get api_v1_order_path("ORD-2026-001"), headers: auth_headers("wrong-key"), as: :json
     assert_response :unauthorized
+    assert response_json["errors"].present?
   end
 
   test "request is unauthorized when no keys are configured (fail-closed)" do
     ENV.delete("ORDER_API_KEYS")
     get api_v1_order_path("ORD-2026-001"), headers: auth_headers, as: :json
     assert_response :unauthorized
+    assert response_json["errors"].present?
   end
 
   test "request with second configured key succeeds" do
     get api_v1_order_path("ORD-2026-001"), headers: auth_headers("second-key"), as: :json
     assert_response :success
+    assert_equal "ORD-2026-001", response_json["order_number"]
   end
 
   # ---- 登録 ----
@@ -268,6 +271,8 @@ class ApiV1OrdersTest < ActionDispatch::IntegrationTest
           params: { recipient_name: "変更不可" },
           headers: auth_headers, as: :json
     assert_response :conflict
+    assert response_json["errors"].any? { |e| e.include?("キャンセル済みの注文は変更できません") }
+    assert_equal "山田次郎", orders(:ord_003).reload.recipient_name
   end
 
   test "update unknown order is not found" do
@@ -275,6 +280,7 @@ class ApiV1OrdersTest < ActionDispatch::IntegrationTest
           params: { recipient_name: "誰か" },
           headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 
   # ---- 削除（論理削除） ----
@@ -308,5 +314,6 @@ class ApiV1OrdersTest < ActionDispatch::IntegrationTest
   test "delete unknown order is not found" do
     delete api_v1_order_path("ORD-9999-999"), headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 end

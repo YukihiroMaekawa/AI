@@ -207,6 +207,8 @@ class WebhooksIntegrationTest < ActionDispatch::IntegrationTest
       CsvImportJob.perform_now(batch.id)
     end
     events = webhook.webhook_deliveries.map { |d| d.payload.dig("data", "order_number") }
+    # 取込めた2件とも発火していること（片方だけでは、もう片方の発火漏れを検出できない）
+    assert_includes events, "ORD-CSV-001"
     assert_includes events, "ORD-CSV-002"
   end
 end

@@ -157,6 +157,7 @@ class ApiV1ProductsTest < ActionDispatch::IntegrationTest
           params: { name: "誰か" },
           headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 
   # ---- 削除 ----
@@ -182,5 +183,6 @@ class ApiV1ProductsTest < ActionDispatch::IntegrationTest
   test "delete unknown product is not found" do
     delete api_v1_product_path("NO-SUCH-CODE"), headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 end

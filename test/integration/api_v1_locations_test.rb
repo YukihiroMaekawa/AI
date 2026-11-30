@@ -52,6 +52,7 @@ class ApiV1LocationsTest < ActionDispatch::IntegrationTest
   test "index with unknown warehouse is not found" do
     get api_v1_warehouse_locations_path("NOPE"), headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 
   # ---- 登録 ----
@@ -146,6 +147,7 @@ class ApiV1LocationsTest < ActionDispatch::IntegrationTest
           params: { name: "変更不可" },
           headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 
   # ---- 削除 ----
@@ -172,5 +174,6 @@ class ApiV1LocationsTest < ActionDispatch::IntegrationTest
   test "delete unknown location is not found" do
     delete api_v1_warehouse_location_path("MAIN", "NOPE"), headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 end
