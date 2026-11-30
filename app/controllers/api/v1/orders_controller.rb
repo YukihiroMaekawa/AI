@@ -10,7 +10,7 @@ module Api
 
       # POST /api/v1/orders
       def create
-        lines, errors = resolve_lines(lines_param_required)
+        lines, errors = OrderLinesResolver.call(lines_param_required)
         return render_unprocessable(errors) if errors.any?
 
         order = Order.new(create_attributes)
@@ -34,7 +34,7 @@ module Api
         return render_conflict(@order, "変更") unless @order.pending?
 
         if order_params.key?(:lines)
-          lines, errors = resolve_lines(order_params[:lines])
+          lines, errors = OrderLinesResolver.call(order_params[:lines])
           return render_unprocessable(errors) if errors.any?
 
           begin
@@ -91,42 +91,6 @@ module Api
 
       def lines_param_required
         order_params[:lines] || []
-      end
-
-      # 明細の product_code を商品マスターで解決する。
-      # 戻り値は [解決済み明細 [{ product_id:, quantity: }], エラー文字列の配列]。
-      # 同じ商品コードが複数行ある場合は画面・CSVと同じく合算する。
-      # 数量の検証もここで行い、エラーは行番号で特定できる形にする。
-      def resolve_lines(raw_lines)
-        errors = []
-        merged = {}
-        Array(raw_lines).each_with_index do |line, index|
-          unless line.is_a?(ActionController::Parameters) || line.is_a?(Hash)
-            errors << "lines[#{index}]: 形式が不正です"
-            next
-          end
-
-          code = line[:product_code].to_s.strip
-          product = code.present? && Product.find_by(code: code)
-          unless product
-            errors << "lines[#{index}].product_code: 商品コード「#{code}」が存在しません"
-            next
-          end
-
-          quantity = begin
-            Integer(line[:quantity])
-          rescue ArgumentError, TypeError
-            nil
-          end
-          if quantity.nil? || quantity <= 0
-            errors << "lines[#{index}].quantity: は1以上の整数で入力してください"
-            next
-          end
-
-          merged[product.id] = (merged[product.id] || 0) + quantity
-        end
-        lines = merged.map { |product_id, quantity| { product_id: product_id, quantity: quantity } }
-        [ lines, errors ]
       end
 
       def render_conflict(order, action)

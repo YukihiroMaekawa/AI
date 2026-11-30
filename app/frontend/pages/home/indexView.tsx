@@ -22,7 +22,7 @@ import {
   TrendingUp,
   Truck,
 } from 'lucide-react'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, statusChartColors } from '../../components/ui'
 import { formatNumber } from '../../lib/format'
 
 export type HomeStats = {
@@ -36,7 +36,7 @@ export type HomeStats = {
 }
 
 export type DailyOrder = { date: string; orders: number }
-export type StatusBreakdownItem = { name: string; value: number; color: string }
+export type StatusBreakdownItem = { status: string; name: string; value: number }
 export type MonthlyOrder = { month: string; orders: number }
 export type RecentOrder = {
   id: number
@@ -132,6 +132,11 @@ export default function HomeView({
         )
       : null
   const totalOrders = statusBreakdown.reduce((sum, item) => sum + item.value, 0)
+  const donutData = statusBreakdown.map((item) => ({
+    name: item.name,
+    value: item.value,
+    color: statusChartColors[item.status] || 'gray.5',
+  }))
   const today = new Date().toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' })
 
   return (
@@ -224,14 +229,14 @@ export default function HomeView({
               注文ステータスの内訳
             </Text>
             <DonutChart
-              data={statusBreakdown}
+              data={donutData}
               chartLabel={`全 ${totalOrders} 件`}
               size={190}
               thickness={22}
               mx="auto"
             />
             <Group justify="center" gap="lg" mt="md">
-              {statusBreakdown.map((item) => (
+              {donutData.map((item) => (
                 <Group key={item.name} gap={6}>
                   <span
                     style={{

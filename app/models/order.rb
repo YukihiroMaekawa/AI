@@ -86,13 +86,6 @@ class Order < ApplicationRecord
     order_lines.sum(&:quantity)
   end
 
-  # 一覧表示用の商品サマリー（先頭明細のラベル＋他N件）
-  def product_summary_label
-    lines = order_lines
-    return "" if lines.empty?
-    "#{lines.first.product.label}#{lines.size > 1 ? " 他#{lines.size - 1}件" : ''}"
-  end
-
   # 注文一覧の絞り込み（いずれも任意、部分一致は ILIKE）
   def self.filtered(order_number: nil, product_id: nil, recipient_name: nil,
                     status: nil, delivery_from: nil, delivery_to: nil)

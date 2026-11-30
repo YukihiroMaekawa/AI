@@ -7,7 +7,7 @@ Rails.application.routes.draw do
   resources :warehouses, only: %i[index new create edit update destroy]
   resources :products, only: %i[index new create edit update destroy]
   resources :locations, only: %i[index new create edit update destroy]
-  get "shelves/qr_labels", to: "shelves#qr_labels", as: :shelf_qr_labels
+  get "shelves/qr_labels", to: "shelf_qr_labels#show", as: :shelf_qr_labels
   resources :shelves, only: %i[index new create edit update destroy]
   resources :stocks, only: %i[index new create edit update destroy]
   resources :shipments, only: %i[index]
@@ -40,13 +40,12 @@ Rails.application.routes.draw do
       post :ship, to: "shipments#create"
     end
   end
+  # 注文CSV取り込み（入口は OrderImportsController、URLは従来どおり）
+  get "orders/import", to: "order_imports#import_form", as: :import_orders
+  post "orders/import", to: "order_imports#import_csv"
+  get "orders/template", to: "order_imports#template", as: :template_orders
   resources :orders, only: %i[index new create edit update destroy] do
     resource :allocation, only: %i[show create destroy]
-    collection do
-      get :import, action: :import_form
-      post :import, action: :import_csv
-      get :template
-    end
   end
   # 外部システム連携用API（APIキー認証、識別子は注文番号・各マスターのコード）
   namespace :api do

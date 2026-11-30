@@ -19,6 +19,15 @@ const badgeColors: Record<string, string> = {
   unexported: 'gray',
 }
 
+// チャート用の注文ステータス色（ドーナツグラフ等で使う濃淡付きの色名）
+export const statusChartColors: Record<string, string> = {
+  pending: 'yellow.6',
+  allocated: 'blue.6',
+  packed: 'violet.6',
+  shipped: 'teal.6',
+  cancelled: 'gray.5',
+}
+
 export function StatusBadge({ status, label }: { status: string; label: string }) {
   return (
     <Badge color={badgeColors[status] || 'gray'} variant="light" radius="xl">
