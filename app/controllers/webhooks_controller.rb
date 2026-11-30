@@ -115,15 +115,17 @@ class WebhooksController < ApplicationController
       last_error: delivery.last_error,
       last_attempted_at: format_time(delivery.last_attempted_at),
       created_at: format_time(delivery.created_at),
-      attempts: delivery.webhook_delivery_attempts.map do |attempt|
-        {
-          attempt_number: attempt.attempt_number,
-          response_code: attempt.response_code,
-          error_message: attempt.error_message,
-          succeeded: attempt.succeeded,
-          attempted_at: format_time(attempt.created_at)
-        }
-      end
+      attempts: delivery.webhook_delivery_attempts.map { |attempt| serialize_attempt(attempt) }
+    }
+  end
+
+  def serialize_attempt(attempt)
+    {
+      attempt_number: attempt.attempt_number,
+      response_code: attempt.response_code,
+      error_message: attempt.error_message,
+      succeeded: attempt.succeeded,
+      attempted_at: format_time(attempt.created_at)
     }
   end
 

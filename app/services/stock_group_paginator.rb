@@ -53,20 +53,24 @@ class StockGroupPaginator
                   .index_by { |ps| [ ps.product_id, ps.warehouse_id ] }
 
     page_keys.filter_map do |(warehouse_id, product_id)|
-      product_stocks = stocks_by_group[[ warehouse_id, product_id ]]
-      next unless product_stocks
-
-      warehouse = product_stocks.first.warehouse
-      product = product_stocks.first.product
-      summary = summaries[[ product.id, warehouse.id ]]
-      {
-        warehouse: { id: warehouse.id, code: warehouse.code, name: warehouse.name },
-        product: { id: product.id, code: product.code, name: product.name },
-        total_quantity: summary&.quantity || 0,
-        total_allocated: summary&.allocated_quantity || 0,
-        total_available: summary&.available_quantity || 0,
-        stocks: product_stocks
-      }
+      build_group(stocks_by_group[[ warehouse_id, product_id ]], summaries)
     end
+  end
+
+  # グループ1件分の表示用ハッシュ。在庫が再取得できなかったグループは nil（filter_map で落ちる）
+  def build_group(product_stocks, summaries)
+    return if product_stocks.nil?
+
+    warehouse = product_stocks.first.warehouse
+    product = product_stocks.first.product
+    summary = summaries[[ product.id, warehouse.id ]]
+    {
+      warehouse: { id: warehouse.id, code: warehouse.code, name: warehouse.name },
+      product: { id: product.id, code: product.code, name: product.name },
+      total_quantity: summary&.quantity || 0,
+      total_allocated: summary&.allocated_quantity || 0,
+      total_available: summary&.available_quantity || 0,
+      stocks: product_stocks
+    }
   end
 end

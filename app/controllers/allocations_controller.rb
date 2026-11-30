@@ -7,28 +7,11 @@ class AllocationsController < ApplicationController
 
   def show
     warehouse = selected_warehouse(order: @order)
-    allocator = OrderAllocator.new(@order, warehouse: warehouse)
     if @order.allocated?
-      rows = @order.allocations.ordered.map { |alloc| serialize_allocation(alloc) }
-      render inertia: "orders/allocation", props: { order: serialize_order, mode: "allocated", rows: rows }
+      render inertia: "orders/allocation", props: allocated_props
     else
-      line_plans = allocator.plans.map do |plan|
-        {
-          product_label: plan[:line].product.label,
-          quantity: plan[:line].quantity,
-          rows: plan[:rows].map { |row| serialize_plan_row(row) },
-          total_available: plan[:total_available],
-          sufficient: plan[:sufficient]
-        }
-      end
-      render inertia: "orders/allocation", props: {
-        order: serialize_order,
-        mode: "preview",
-        line_plans: line_plans,
-        sufficient: allocator.sufficient?,
-        warehouses: Warehouse.labeled_options,
-        warehouse_id: warehouse&.id
-      }
+      allocator = OrderAllocator.new(@order, warehouse: warehouse)
+      render inertia: "orders/allocation", props: preview_props(allocator, warehouse)
     end
   end
 
@@ -51,6 +34,33 @@ class AllocationsController < ApplicationController
 
   def set_order
     @order = Order.find(params[:order_id])
+  end
+
+  # 引当済みのときの表示項目（確定した引当明細）
+  def allocated_props
+    rows = @order.allocations.ordered.map { |alloc| serialize_allocation(alloc) }
+    { order: serialize_order, mode: "allocated", rows: rows }
+  end
+
+  # 引当前の表示項目（按分プレビューと倉庫の選択肢）
+  def preview_props(allocator, warehouse)
+    line_plans = allocator.plans.map do |plan|
+      {
+        product_label: plan[:line].product.label,
+        quantity: plan[:line].quantity,
+        rows: plan[:rows].map { |row| serialize_plan_row(row) },
+        total_available: plan[:total_available],
+        sufficient: plan[:sufficient]
+      }
+    end
+    {
+      order: serialize_order,
+      mode: "preview",
+      line_plans: line_plans,
+      sufficient: allocator.sufficient?,
+      warehouses: Warehouse.labeled_options,
+      warehouse_id: warehouse&.id
+    }
   end
 
   def serialize_order

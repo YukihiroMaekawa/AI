@@ -24,16 +24,7 @@ class BoxShipper
     end
 
     Order.transaction do
-      items.each do |item|
-        stock = item.allocation.stock
-        stock.lock!
-        if stock.quantity < item.quantity
-          raise InsufficientStock, "在庫が不足しています（#{stock.product.code}）"
-        end
-
-        stock.update!(quantity: stock.quantity - item.quantity,
-                      allocated_quantity: stock.allocated_quantity - item.quantity)
-      end
+      decrement_stocks!(items)
       @box.update!(status: "shipped", shipped_at: Time.current)
       # 「全箱出庫か」はDBへ問い合わせて判定する。メモリ上の関連は、
       # 関連ロード済みの order から別オブジェクトの箱を出庫した場合に古くなる
@@ -41,5 +32,21 @@ class BoxShipper
     end
     WebhookDispatcher.dispatch_event("shipment.completed", @box)
     @box
+  end
+
+  private
+
+  # 箱の中身の分だけ、在庫数と引当済み数を減らす（行ロックを取ってから確認する）
+  def decrement_stocks!(items)
+    items.each do |item|
+      stock = item.allocation.stock
+      stock.lock!
+      if stock.quantity < item.quantity
+        raise InsufficientStock, "在庫が不足しています（#{stock.product.code}）"
+      end
+
+      stock.update!(quantity: stock.quantity - item.quantity,
+                    allocated_quantity: stock.allocated_quantity - item.quantity)
+    end
   end
 end

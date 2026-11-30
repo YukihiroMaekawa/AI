@@ -31,45 +31,62 @@ class DeliverySlipPdf
 
   # 1箱分の伝票を pdf の現在ページに描く
   def draw(pdf)
-    box = @box
-    order = @order
+    draw_header(pdf)
+    draw_recipient(pdf)
+    draw_items(pdf)
+  end
 
+  private
+
+  def draw_header(pdf)
     pdf.text "配送伝票", size: 22, style: :bold
     pdf.move_down 6
-    pdf.text "伝票番号: #{box.slip_number}", size: 12
-    pdf.text "注文番号: #{order.order_number}", size: 12
-    pdf.text "配送種別: #{box.delivery_type_label}", size: 12
-    pdf.text "配送業者: #{order.carrier_label}", size: 12
-    pdf.text "配送予定日: #{order.delivery_date}", size: 12
+    pdf.text "伝票番号: #{@box.slip_number}", size: 12
+    pdf.text "注文番号: #{@order.order_number}", size: 12
+    pdf.text "配送種別: #{@box.delivery_type_label}", size: 12
+    pdf.text "配送業者: #{@order.carrier_label}", size: 12
+    pdf.text "配送予定日: #{@order.delivery_date}", size: 12
     pdf.move_down 12
+  end
 
+  def draw_recipient(pdf)
     pdf.text "お届け先", size: 14, style: :bold
-    pdf.text order.recipient_name, size: 12
-    pdf.text order.recipient_address, size: 12
-    pdf.text "電話: #{order.recipient_phone}" if order.recipient_phone.present?
+    pdf.text @order.recipient_name, size: 12
+    pdf.text @order.recipient_address, size: 12
+    pdf.text "電話: #{@order.recipient_phone}" if @order.recipient_phone.present?
     pdf.move_down 12
+  end
 
+  def draw_items(pdf)
     pdf.text "箱の中身", size: 14, style: :bold
     pdf.move_down 4
 
-    items = box.items.includes(allocation: { stock: [ :product, { shelf: :location } ] })
-            .joins(allocation: { stock: { shelf: :location } })
-            .order("locations.code", "shelves.code")
-    items.each do |item|
-      alloc = item.allocation
-      stock = alloc.stock
-      y = pdf.cursor
-      pdf.text_box(
-        "#{stock.product.label}\n" \
-        "#{stock.shelf.full_label}\n" \
-        "数量: #{item.quantity}",
-        at: [ 0, y ], width: 400, size: 11, leading: 4
-      )
-      qr_png = RQRCode::QRCode.new(alloc.qr_payload).as_png(size: 120, border_modules: 2)
-      pdf.image StringIO.new(qr_png.to_s), at: [ 440, y ], width: 70
-      pdf.move_down 62
-      pdf.stroke_horizontal_rule
-      pdf.move_down 8
+    sorted_items.each do |item|
+      draw_item(pdf, item)
     end
+  end
+
+  # 中身はロケーション・棚の順に並べる
+  def sorted_items
+    @box.items.includes(allocation: { stock: [ :product, { shelf: :location } ] })
+        .joins(allocation: { stock: { shelf: :location } })
+        .order("locations.code", "shelves.code")
+  end
+
+  def draw_item(pdf, item)
+    alloc = item.allocation
+    stock = alloc.stock
+    y = pdf.cursor
+    pdf.text_box(
+      "#{stock.product.label}\n" \
+      "#{stock.shelf.full_label}\n" \
+      "数量: #{item.quantity}",
+      at: [ 0, y ], width: 400, size: 11, leading: 4
+    )
+    qr_png = RQRCode::QRCode.new(alloc.qr_payload).as_png(size: 120, border_modules: 2)
+    pdf.image StringIO.new(qr_png.to_s), at: [ 440, y ], width: 70
+    pdf.move_down 62
+    pdf.stroke_horizontal_rule
+    pdf.move_down 8
   end
 end

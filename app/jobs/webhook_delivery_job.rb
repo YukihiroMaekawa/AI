@@ -19,6 +19,14 @@ class WebhookDeliveryJob < ApplicationJob
     response_code, error_message = send_webhook(delivery)
     succeeded = error_message.nil?
 
+    record_attempt!(delivery, attempt_number, response_code, error_message, succeeded)
+    handle_result(delivery, attempt_number, succeeded)
+  end
+
+  private
+
+  # 試行履歴を1件追加し、配送レコード側の最新試行情報を更新する
+  def record_attempt!(delivery, attempt_number, response_code, error_message, succeeded)
     delivery.webhook_delivery_attempts.create!(
       attempt_number: attempt_number,
       response_code: response_code,
@@ -31,7 +39,10 @@ class WebhookDeliveryJob < ApplicationJob
       last_error: error_message,
       last_attempted_at: Time.current
     )
+  end
 
+  # 成功したら完了にし、失敗したら再送を予約するか上限到達で失敗にする
+  def handle_result(delivery, attempt_number, succeeded)
     if succeeded
       delivery.update!(status: "succeeded", delivered_at: Time.current)
     elsif attempt_number < MAX_ATTEMPTS
@@ -40,8 +51,6 @@ class WebhookDeliveryJob < ApplicationJob
       delivery.update!(status: "failed")
     end
   end
-
-  private
 
   # 送信して [レスポンスコード, エラーメッセージ] を返す。成功時はエラー nil。
   def send_webhook(delivery)

@@ -17,35 +17,52 @@ module Api
       end
 
       def call
-        errors = []
-        merged = {}
+        @errors = []
+        @merged = {}
         Array(@raw_lines).each_with_index do |line, index|
-          unless line.is_a?(ActionController::Parameters) || line.is_a?(Hash)
-            errors << "lines[#{index}]: 形式が不正です"
-            next
-          end
-
-          code = line[:product_code].to_s.strip
-          product = code.present? && Product.find_by(code: code)
-          unless product
-            errors << "lines[#{index}].product_code: 商品コード「#{code}」が存在しません"
-            next
-          end
-
-          quantity = begin
-            Integer(line[:quantity])
-          rescue ArgumentError, TypeError
-            nil
-          end
-          if quantity.nil? || quantity <= 0
-            errors << "lines[#{index}].quantity: は1以上の整数で入力してください"
-            next
-          end
-
-          merged[product.id] = (merged[product.id] || 0) + quantity
+          resolve_line(line, index)
         end
-        lines = merged.map { |product_id, quantity| { product_id: product_id, quantity: quantity } }
-        [ lines, errors ]
+        lines = @merged.map { |product_id, quantity| { product_id: product_id, quantity: quantity } }
+        [ lines, @errors ]
+      end
+
+      private
+
+      # 1行を検証し、問題なければ @merged に合算する。問題があれば @errors に積む。
+      def resolve_line(line, index)
+        unless line.is_a?(ActionController::Parameters) || line.is_a?(Hash)
+          @errors << "lines[#{index}]: 形式が不正です"
+          return
+        end
+
+        product = find_product(line, index)
+        return if product.nil?
+
+        quantity = parse_quantity(line, index)
+        return if quantity.nil?
+
+        @merged[product.id] = (@merged[product.id] || 0) + quantity
+      end
+
+      def find_product(line, index)
+        code = line[:product_code].to_s.strip
+        product = code.present? && Product.find_by(code: code)
+        return product if product
+
+        @errors << "lines[#{index}].product_code: 商品コード「#{code}」が存在しません"
+        nil
+      end
+
+      def parse_quantity(line, index)
+        quantity = begin
+          Integer(line[:quantity])
+        rescue ArgumentError, TypeError
+          nil
+        end
+        return quantity if quantity&.positive?
+
+        @errors << "lines[#{index}].quantity: は1以上の整数で入力してください"
+        nil
       end
     end
   end
