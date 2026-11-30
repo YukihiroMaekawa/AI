@@ -25,13 +25,12 @@ class DashboardStats
     end
   end
 
-  # 注文ステータスの内訳（ドーナツグラフ用）
+  # 注文ステータスの内訳（ドーナツグラフ用）。
+  # 色は持たず、フロント側のステータス色マップ（statusChartColors）が決める
   def status_breakdown
-    colors = { "pending" => "yellow.6", "allocated" => "blue.6", "packed" => "violet.6",
-               "shipped" => "teal.6", "cancelled" => "gray.5" }
     counts = Order.group(:status).count
     Order::STATUSES.map do |status, label|
-      { name: label, value: counts[status] || 0, color: colors[status] }
+      { status: status, name: label, value: counts[status] || 0 }
     end
   end
 
@@ -49,19 +48,13 @@ class DashboardStats
     end
   end
 
-  # 直近の注文5件
+  # 直近の注文5件（表示項目は OrderSerializer の共通形から抜き出す）
   def recent_orders
     Order.includes(order_lines: :product).order(created_at: :desc).limit(5).map do |order|
-      {
-        id: order.id,
-        order_number: order.order_number,
-        product_label: order.product_summary_label,
-        quantity: order.total_quantity,
-        recipient_name: order.recipient_name,
-        delivery_date: order.delivery_date&.iso8601,
-        status: order.status,
-        status_label: order.status_label
-      }
+      OrderSerializer.new(order).base.slice(
+        :id, :order_number, :product_label, :quantity, :recipient_name,
+        :delivery_date, :status, :status_label
+      )
     end
   end
 

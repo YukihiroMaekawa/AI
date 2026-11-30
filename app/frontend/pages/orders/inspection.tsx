@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
+import { useQrScanner } from '../../lib/useQrScanner'
 import InspectionView, {
   InspectionData,
   InspectionLine,
@@ -29,18 +30,22 @@ async function postJson(url: string, body: Record<string, string>): Promise<unkn
   return res.json()
 }
 
-// コンテナコンポーネント: 状態・カメラ・照合APIの通信を担当し、描画は View に委ねる
+// コンテナコンポーネント: 状態・照合APIの通信を担当し、描画は View に委ねる。
+// カメラ読み取りは useQrScanner フックが担い、ここでは対象と読み取り結果だけを扱う
 export default function OrderInspection({ inspection }: { inspection: InspectionData }) {
   const [data, setData] = useState<InspectionData>(inspection)
   const [slipCode, setSlipCode] = useState('')
   const [shelfCode, setShelfCode] = useState('')
   const [pendingLine, setPendingLine] = useState<InspectionLine | null>(null)
   const [message, setMessage] = useState<InspectionMessage>(null)
-  const [scanning, setScanning] = useState<ScanTarget>(null)
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const streamRef = useRef<MediaStream | null>(null)
   const shelfInputRef = useRef<HTMLInputElement>(null)
   const lookupCodeRef = useRef('')
+  const {
+    videoRef,
+    scanning,
+    start: startScanner,
+    stop: stopScanner,
+  } = useQrScanner<Exclude<ScanTarget, null>>((text) => setMessage({ ok: false, text }))
 
   // 伝票QRの読み取り値はそのままサーバーへ送り、対象明細を返してもらう。
   // ペイロード形式の知識はサーバー側だけが持ち、フロントは形式を知らない。
@@ -77,67 +82,15 @@ export default function OrderInspection({ inspection }: { inspection: Inspection
     }
   }
 
-  const stopCamera = () => {
-    streamRef.current?.getTracks().forEach((t) => t.stop())
-    streamRef.current = null
-    setScanning(null)
-  }
-
-  const startCamera = async (target: Exclude<ScanTarget, null>) => {
-    // BarcodeDetector は対応ブラウザのみ。未対応の場合は手入力を使う。
-    const Detector = (
-      window as unknown as {
-        BarcodeDetector?: new (o: object) => {
-          detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]>
-        }
+  const startCamera = (target: Exclude<ScanTarget, null>) =>
+    startScanner(target, (value) => {
+      if (target === 'slip') {
+        setSlipCode(value)
+        shelfInputRef.current?.focus()
+      } else {
+        setShelfCode(value)
       }
-    ).BarcodeDetector
-    if (!Detector || !navigator.mediaDevices?.getUserMedia) {
-      setMessage({
-        ok: false,
-        text: 'このブラウザはカメラ読み取りに対応していません。コードを手入力してください。',
-      })
-      return
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      })
-      streamRef.current = stream
-      setScanning(target)
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
-        await videoRef.current.play()
-      }
-      const detector = new Detector({ formats: ['qr_code'] })
-      const tick = async () => {
-        if (!streamRef.current || !videoRef.current) return
-        try {
-          const codes = await detector.detect(videoRef.current)
-          if (codes.length > 0) {
-            const value = codes[0].rawValue
-            stopCamera()
-            if (target === 'slip') {
-              setSlipCode(value)
-              shelfInputRef.current?.focus()
-            } else {
-              setShelfCode(value)
-            }
-            return
-          }
-        } catch {
-          // 読み取り失敗は無視して続行
-        }
-        setTimeout(() => void tick(), 400)
-      }
-      void tick()
-    } catch {
-      setMessage({ ok: false, text: 'カメラを起動できませんでした。コードを手入力してください。' })
-      setScanning(null)
-    }
-  }
-
-  useEffect(() => stopCamera, [])
+    })
 
   return (
     <>
@@ -154,8 +107,8 @@ export default function OrderInspection({ inspection }: { inspection: Inspection
         onSlipCodeChange={setSlipCode}
         onShelfCodeChange={setShelfCode}
         onSubmitCheck={() => void submitCheck()}
-        onStartCamera={(target) => void startCamera(target)}
-        onStopCamera={stopCamera}
+        onStartCamera={startCamera}
+        onStopCamera={stopScanner}
       />
     </>
   )
