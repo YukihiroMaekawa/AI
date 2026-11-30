@@ -1,5 +1,15 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, NumberInput, Paper, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import {
+  Button,
+  Group,
+  NativeSelect,
+  NumberInput,
+  Paper,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+} from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { Plus, Trash2 } from 'lucide-react'
 import { errText } from '../../lib/format'
@@ -18,7 +28,6 @@ export type OrderFormData = {
 }
 
 export type Option = { id?: number; value?: string; label: string }
-
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
 export default function OrderFormView({

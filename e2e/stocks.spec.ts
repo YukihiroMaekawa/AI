@@ -14,7 +14,9 @@ test.describe('在庫', () => {
     await page.goto('/stocks')
     await page.getByRole('link', { name: '在庫登録' }).click()
     await selectField(page, '商品').selectOption({ label: 'E2E-002 E2Eサブ商品' })
-    await page.getByLabel('棚', { exact: true }).selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
+    await page
+      .getByLabel('棚', { exact: true })
+      .selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
     await field(page, '数量').fill('9')
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(page.getByText('E2Eサブ商品')).toBeVisible()

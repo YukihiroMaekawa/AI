@@ -7,7 +7,9 @@ export default function OrderShipment({ shipment }: { shipment: ShipmentData }) 
   const { errors } = usePage().props as unknown as { errors: Record<string, string> }
 
   const ship = () => {
-    confirmAction('この箱の出庫を確定しますか？在庫が減ります。', () => router.post(`/shipment_boxes/${shipment.id}/ship`))
+    confirmAction('この箱の出庫を確定しますか？在庫が減ります。', () =>
+      router.post(`/shipment_boxes/${shipment.id}/ship`),
+    )
   }
 
   return (

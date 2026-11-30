@@ -93,7 +93,11 @@ export default function AllocationView({
 
       <Paper withBorder radius="md" p="md" mb="lg">
         <Text mb={4}>
-          注文番号: <Text span fw={600}>{order.order_number}</Text>（{order.status_label}）
+          注文番号:{' '}
+          <Text span fw={600}>
+            {order.order_number}
+          </Text>
+          （{order.status_label}）
         </Text>
         <Stack gap={2} mb={4}>
           {order.lines.map((line, i) => (
@@ -117,7 +121,10 @@ export default function AllocationView({
         ) : (
           order.warehouse_label && (
             <Text mt={4}>
-              引当倉庫: <Text span fw={600}>{order.warehouse_label}</Text>
+              引当倉庫:{' '}
+              <Text span fw={600}>
+                {order.warehouse_label}
+              </Text>
             </Text>
           )
         )}

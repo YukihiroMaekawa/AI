@@ -1,5 +1,15 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, Paper, Stack, Table, Text, TextInput, Title } from '@mantine/core'
+import {
+  Button,
+  Group,
+  NativeSelect,
+  Paper,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core'
 import { Plus } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
@@ -141,10 +151,20 @@ export default function StocksIndexView({
                       </Table.Td>
                       <Table.Td style={{ textAlign: 'right' }}>
                         <Group gap="xs" justify="flex-end">
-                          <Button component={Link} href={`/stocks/${row.id}/edit`} size="xs" variant="subtle">
+                          <Button
+                            component={Link}
+                            href={`/stocks/${row.id}/edit`}
+                            size="xs"
+                            variant="subtle"
+                          >
                             数量編集
                           </Button>
-                          <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(row)}>
+                          <Button
+                            size="xs"
+                            variant="subtle"
+                            color="red"
+                            onClick={() => onDelete(row)}
+                          >
                             削除
                           </Button>
                         </Group>

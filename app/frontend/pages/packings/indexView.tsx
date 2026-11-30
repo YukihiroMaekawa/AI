@@ -1,5 +1,16 @@
 import { Link } from '@inertiajs/react'
-import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Table, Text, Title } from '@mantine/core'
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Group,
+  Stack,
+  Table,
+  Text,
+  Title,
+} from '@mantine/core'
 import { CheckCheck, Package, Undo2 } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 
@@ -164,10 +175,16 @@ export default function PackingListView({
                   <Table.Td>
                     <StatusBadge status={order.status} label={order.status_label} />
                   </Table.Td>
-                  <Table.Td>{order.status === 'packed' ? <BoxChips order={order} /> : '−'}</Table.Td>
+                  <Table.Td>
+                    {order.status === 'packed' ? <BoxChips order={order} /> : '−'}
+                  </Table.Td>
                   <Table.Td>
                     {order.status === 'allocated' ? (
-                      <Button size="xs" leftSection={<Package size={14} />} onClick={() => onPackOne(order.id)}>
+                      <Button
+                        size="xs"
+                        leftSection={<Package size={14} />}
+                        onClick={() => onPackOne(order.id)}
+                      >
                         箱割りする
                       </Button>
                     ) : (

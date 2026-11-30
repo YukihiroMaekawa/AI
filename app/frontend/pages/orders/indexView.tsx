@@ -63,7 +63,12 @@ export default function OrdersIndexView({
       <Group justify="space-between" mb="lg">
         <Title order={2}>注文一覧</Title>
         <Group gap="sm">
-          <Button component={Link} href="/orders/import" variant="default" leftSection={<Upload size={16} />}>
+          <Button
+            component={Link}
+            href="/orders/import"
+            variant="default"
+            leftSection={<Upload size={16} />}
+          >
             CSV取り込み
           </Button>
           <Button component={Link} href="/orders/new" leftSection={<Plus size={16} />}>
@@ -163,7 +168,8 @@ export default function OrdersIndexView({
                   </Table.Td>
                   <Table.Td>
                     <Group gap={2} wrap="nowrap">
-                      {order.status === 'pending' && actionBtn(`/orders/${order.id}/allocation`, '引当')}
+                      {order.status === 'pending' &&
+                        actionBtn(`/orders/${order.id}/allocation`, '引当')}
                       {order.status === 'allocated' && (
                         <>
                           {actionBtn(`/orders/${order.id}/allocation`, '引当内容')}
@@ -177,7 +183,12 @@ export default function OrdersIndexView({
                         </>
                       )}
                       {actionBtn(`/orders/${order.id}/edit`, '編集')}
-                      <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(order)}>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="red"
+                        onClick={() => onDelete(order)}
+                      >
                         削除
                       </Button>
                     </Group>

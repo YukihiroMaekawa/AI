@@ -23,7 +23,10 @@ export default function BatchShowView({
       <Paper withBorder radius="md" p="md" mb="lg">
         <Stack gap={4}>
           <Text>
-            種別: <Text span fw={600}>{batch.kind_label}</Text>
+            種別:{' '}
+            <Text span fw={600}>
+              {batch.kind_label}
+            </Text>
           </Text>
           <Group gap="xs">
             <Text>ステータス:</Text>

@@ -125,11 +125,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   })
 
   return (
-    <AppShell
-      header={{ height: 60 }}
-      navbar={{ width: 264, breakpoint: 'sm' }}
-      padding="lg"
-    >
+    <AppShell header={{ height: 60 }} navbar={{ width: 264, breakpoint: 'sm' }} padding="lg">
       <AppShell.Header>
         <Group justify="space-between" h="100%" px="lg">
           <Text fw={700} size="lg">

@@ -5,7 +5,6 @@ import { errText } from '../../lib/format'
 export type StockFormData = { product_id: string; shelf_id: string; quantity: number }
 export type StockOption = { id: number; label: string }
 
-
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
 export default function StockNewView({
   data,

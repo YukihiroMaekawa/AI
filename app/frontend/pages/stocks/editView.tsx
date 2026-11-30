@@ -2,7 +2,6 @@ import { Link } from '@inertiajs/react'
 import { Button, Group, NumberInput, Paper, Stack, Text, Title } from '@mantine/core'
 import { errText } from '../../lib/format'
 
-
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
 export default function StockEditView({
   stock,
