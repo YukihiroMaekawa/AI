@@ -44,11 +44,17 @@ Rails.application.routes.draw do
       get :template
     end
   end
-  # 外部システム連携用の注文API（APIキー認証、識別子は注文番号）
+  # 外部システム連携用API（APIキー認証、識別子は注文番号・各マスターのコード）
   namespace :api do
     namespace :v1 do
       resources :orders, only: %i[show create update destroy], param: :order_number do
         resource :allocations, only: %i[create destroy]
+      end
+      resources :products, only: %i[index show create update destroy], param: :code
+      resources :warehouses, only: %i[index show create update destroy], param: :code do
+        resources :locations, only: %i[index show create update destroy], param: :code do
+          resources :shelves, only: %i[index show create update destroy], param: :code
+        end
       end
     end
   end
