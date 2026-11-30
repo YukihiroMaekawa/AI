@@ -1,0 +1,188 @@
+# マスターAPI仕様（外部システム連携）
+
+外部システム（EC・基幹システムなど）から画面を介さずにマスター
+（商品・倉庫・ロケーション・棚）を登録・参照・更新・削除するための
+Public な JSON API。商品マスターを外部で管理している場合に、注文API
+（[api-orders.md](./api-orders.md)）の前提として商品コードを同期する
+用途を想定する。
+
+- ベースパス: `/api/v1`
+- 識別子は内部IDではなく **各マスターのコード** を使う
+  （ロケーションは倉庫コードとの組、棚は倉庫コード・ロケーションコードとの組）
+- 認証・エラーの形式は注文APIと共通（下記）
+
+## 認証
+
+注文APIと共通。
+
+- 全エンドポイントで API キーが必須。
+  `Authorization: Bearer <APIキー>` ヘッダーで送る
+- 許可キーは環境変数 `ORDER_API_KEYS`（カンマ区切りで複数指定可）から読む
+- **キーが未設定・空の環境では全リクエストを 401 にする**（fail-closed）
+- キーの照合はダイジェスト同士の定数時間比較で行う
+- 認証失敗時は `401` と JSON エラーを返す
+
+## エンドポイント
+
+### 商品
+
+| 操作 | メソッドとパス | 成功時のステータス |
+|---|---|---|
+| 一覧 | GET /api/v1/products | 200 |
+| 登録 | POST /api/v1/products | 201 |
+| 参照 | GET /api/v1/products/:code | 200 |
+| 更新 | PATCH /api/v1/products/:code | 200 |
+| 削除 | DELETE /api/v1/products/:code | 200 |
+
+### 倉庫
+
+| 操作 | メソッドとパス | 成功時のステータス |
+|---|---|---|
+| 一覧 | GET /api/v1/warehouses | 200 |
+| 登録 | POST /api/v1/warehouses | 201 |
+| 参照 | GET /api/v1/warehouses/:code | 200 |
+| 更新 | PATCH /api/v1/warehouses/:code | 200 |
+| 削除 | DELETE /api/v1/warehouses/:code | 200 |
+
+### ロケーション（倉庫配下）
+
+| 操作 | メソッドとパス | 成功時のステータス |
+|---|---|---|
+| 一覧 | GET /api/v1/warehouses/:warehouse_code/locations | 200 |
+| 登録 | POST /api/v1/warehouses/:warehouse_code/locations | 201 |
+| 参照 | GET /api/v1/warehouses/:warehouse_code/locations/:code | 200 |
+| 更新 | PATCH /api/v1/warehouses/:warehouse_code/locations/:code | 200 |
+| 削除 | DELETE /api/v1/warehouses/:warehouse_code/locations/:code | 200 |
+
+### 棚（ロケーション配下）
+
+| 操作 | メソッドとパス | 成功時のステータス |
+|---|---|---|
+| 一覧 | GET /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves | 200 |
+| 登録 | POST /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves | 201 |
+| 参照 | GET /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves/:code | 200 |
+| 更新 | PATCH /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves/:code | 200 |
+| 削除 | DELETE /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves/:code | 200 |
+
+- 階層の親はURLで決まる。親と子の組が実在しない組み合わせ
+  （別倉庫配下のロケーションを指定するなど）は `404` を返す
+- 親を指定する項目（warehouse_id / location_id）はボディでは受け付けない
+
+## リクエスト形式
+
+ボディはフラットな JSON オブジェクト（ラッパーキーなし）。
+
+### 商品
+
+| 項目 | 登録時 | 説明 |
+|---|---|---|
+| code | ○ | 商品コード（一意）。更新では変更不可（URLの値が正で、ボディの値は無視する） |
+| name | ○ | 商品名 |
+| category | ○ | 分類 |
+| weight_grams | ○ | 重量（g、1以上の整数） |
+| packing_type | ○ | 梱包区分（small / medium / large / fragile） |
+| mail_delivery | | メール便フラグ（真偽値、未指定なら false） |
+| cool_delivery | | クール便フラグ（真偽値、未指定なら false） |
+| volume_rate | | 容積率（1〜100の整数、未指定なら null） |
+
+### 倉庫
+
+| 項目 | 登録時 | 説明 |
+|---|---|---|
+| code | ○ | 倉庫コード（一意）。更新では変更不可（ボディの値は無視する） |
+| name | ○ | 倉庫名 |
+
+### ロケーション
+
+| 項目 | 登録時 | 説明 |
+|---|---|---|
+| code | ○ | ロケーションコード（**倉庫単位で一意**）。更新では変更不可（ボディの値は無視する） |
+| name | ○ | ロケーション名 |
+
+### 棚
+
+| 項目 | 登録時 | 説明 |
+|---|---|---|
+| code | ○ | 棚コード（**ロケーション単位で一意**）。更新では変更不可（ボディの値は無視する） |
+| name | | 棚名（任意） |
+
+- 更新（PATCH）は **送られた項目だけ** を更新する（送らない項目は維持する）
+- コードの重複は検証エラーとして `422` を返す（一覧の項目エラーに含まれる）
+
+## レスポンス形式
+
+### 単体
+
+成功時はマスターの JSON 表現を返す。
+
+```json
+// 商品
+{
+  "code": "SKU-001",
+  "name": "商品A",
+  "category": "食品",
+  "weight_grams": 500,
+  "packing_type": "small",
+  "mail_delivery": false,
+  "cool_delivery": true,
+  "volume_rate": 20,
+  "units_per_box": 5
+}
+```
+
+- 商品の `units_per_box` は容積率から導く値（1箱に入る個数）で、
+  計算ルールはサーバー側（BoxCapacity）が持つ。volume_rate 未設定なら null
+- 倉庫は `{ "code", "name" }`、ロケーションは親の `warehouse_code` を、
+  棚は親の `warehouse_code` と `location_code` を含めて返す
+- 削除成功時は、削除したマスターの JSON 表現を `200` で返す
+
+### 一覧
+
+一覧は **20件ごとのページング**（画面と同じ規則）。
+`page` クエリパラメータでページを指定する（未指定は1ページ目）。
+
+```json
+{
+  "products": [ { "code": "SKU-001", "...": "..." } ],
+  "pagination": { "page": 1, "total_pages": 3, "total_count": 45 }
+}
+```
+
+配列のキーはリソース名（products / warehouses / locations / shelves）。
+
+## 削除ガード
+
+削除は **物理削除**。ただし業務データがぶら下がるマスターは削除できず、
+`409` で理由を返す（画面側と同じモデル側のガード）。
+
+| 対象 | 削除できない条件 | 理由の文言 |
+|---|---|---|
+| 商品 | 注文明細または在庫が存在する | 注文または在庫が存在する商品は削除できません |
+| 倉庫 | ロケーションが存在する | ロケーションが存在する倉庫は削除できません |
+| ロケーション | 棚が存在する | 棚が存在するロケーションは削除できません |
+| 棚 | 在庫が存在する | 在庫が存在する棚は削除できません |
+
+## エラー形式
+
+すべてのエラーは `{ "errors": [...] }` 形式で返す。
+検証エラーは「項目: メッセージ」の形（:base のメッセージはそのまま）。
+
+| ステータス | 意味 |
+|---|---|
+| 401 | APIキーがない・不正・未設定（fail-closed） |
+| 404 | 指定したコードのマスターが存在しない（階層の組が違う場合を含む） |
+| 409 | 削除ガードに抵触した |
+| 422 | 検証エラー（必須不足・コード重複・値の範囲外など） |
+
+### 試し方
+
+```bash
+export ORDER_API_KEYS="dev-key-1"
+bin/dev  # または bin/rails server
+
+curl -X POST http://localhost:3100/api/v1/products \
+  -H "Authorization: Bearer dev-key-1" \
+  -H "Content-Type: application/json" \
+  -d '{"code":"SKU-100","name":"連携商品","category":"食品",
+       "weight_grams":300,"packing_type":"small","volume_rate":20}'
+```
