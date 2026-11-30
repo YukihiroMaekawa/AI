@@ -1,6 +1,7 @@
 import { NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
 import { errText } from '../../lib/format'
+import type { LabeledOption } from '../../types'
 
 export type LocationFormData = { code: string; name: string; warehouse_id: number | string }
 
@@ -18,7 +19,7 @@ export default function LocationFormView({
   data: LocationFormData
   errors: Partial<Record<keyof LocationFormData, string | string[]>>
   processing: boolean
-  warehouses: { id: number; label: string }[]
+  warehouses: LabeledOption[]
   submitLabel: string
   codeReadOnly?: boolean
   onFieldChange: (field: keyof LocationFormData, value: string) => void

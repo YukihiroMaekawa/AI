@@ -8,6 +8,16 @@ class WebhookDispatcher
     new(event: event, data: data, subject_label: subject_label).dispatch
   end
 
+  # 業務イベント発火の共通形。対象（subject）からペイロードと対象ラベルを
+  # 組み立てて配送する。発火側はイベント名と対象を渡すだけでよい。
+  def self.dispatch_event(event, subject, packing_run: nil)
+    dispatch(
+      event: event,
+      data: WebhookPayload.data_for(event, subject, packing_run: packing_run),
+      subject_label: WebhookPayload.subject_label(subject)
+    )
+  end
+
   def initialize(event:, data:, subject_label: nil)
     @event = event
     @data = data

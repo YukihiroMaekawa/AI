@@ -4,14 +4,11 @@ require "test_helper"
 
 class InspectionsIntegrationTest < ActionDispatch::IntegrationTest
   def packed_order
-    order = create_order_with_line(
+    create_packed_order(
       order_number: "ORD-CHK-001", product: products(:one), quantity: 25,
       recipient_name: "検品太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
-    order.reload
   end
 
   def check_params(allocation)

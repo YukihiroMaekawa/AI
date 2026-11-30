@@ -9,7 +9,7 @@ class ShelfQrLabelsController < ApplicationController
       shelves: shelves.map { |shelf|
         {
           id: shelf.id,
-          warehouse_label: "#{shelf.location.warehouse.code} #{shelf.location.warehouse.name}",
+          warehouse_label: shelf.location.warehouse.label,
           location_label: shelf.location.label,
           code: shelf.code,
           name: shelf.name || "",

@@ -60,8 +60,8 @@ class DeliverySlipPdf
       stock = alloc.stock
       y = pdf.cursor
       pdf.text_box(
-        "#{stock.product.code} #{stock.product.name}\n" \
-        "#{stock.shelf.location.code} #{stock.shelf.location.name} / 棚#{stock.shelf.code}\n" \
+        "#{stock.product.label}\n" \
+        "#{stock.shelf.full_label}\n" \
         "数量: #{item.quantity}",
         at: [ 0, y ], width: 400, size: 11, leading: 4
       )

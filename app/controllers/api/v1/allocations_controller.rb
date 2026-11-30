@@ -6,7 +6,8 @@ module Api
     # 按分・業務ガードは画面・バッチと共通で、既存の OrderAllocator を使う
     # （単一倉庫内、ロケーション・棚コードの若い順に自動按分、部分引当はしない）。
     class AllocationsController < BaseController
-      before_action :set_order
+      # ネストしたルートのため、注文番号は order_order_number で渡ってくる
+      before_action -> { set_order_by_number(:order_order_number) }
 
       # POST /api/v1/orders/:order_number/allocations
       # ボディ: { "warehouse_code": "MAIN" }（必須）
@@ -40,15 +41,6 @@ module Api
       end
 
       private
-
-      def set_order
-        # ネストしたルートのため、注文番号は order_order_number で渡ってくる
-        @order = Order.includes(order_lines: :product)
-                      .find_by(order_number: params[:order_order_number])
-        return if @order
-
-        render_not_found("注文番号 #{params[:order_order_number]} の注文が見つかりません")
-      end
 
       # 倉庫コードを倉庫マスターで解決する。
       # 戻り値は [倉庫, エラー文字列の配列]。

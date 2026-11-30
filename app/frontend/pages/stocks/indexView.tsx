@@ -13,6 +13,7 @@ import {
 import { Plus } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
+import type { LabeledOption } from '../../types'
 
 export type { Pagination }
 
@@ -49,8 +50,8 @@ export default function StocksIndexView({
 }: {
   groups: StockGroup[]
   pagination: Pagination
-  locations: { id: number; label: string }[]
-  warehouses: { id: number; label: string }[]
+  locations: LabeledOption[]
+  warehouses: LabeledOption[]
   form: StockFilters
   onFormChange: (form: StockFilters) => void
   onSearch: () => void

@@ -4,15 +4,12 @@ require "test_helper"
 
 class DeliverySlipsIntegrationTest < ActionDispatch::IntegrationTest
   def packed_order
-    order = create_order_with_line(
+    create_packed_order(
       order_number: "ORD-SLIP-001", product: products(:one), quantity: 25,
       recipient_name: "伝票太郎", recipient_address: "東京都千代田区1-1-1",
       recipient_phone: "090-0000-0000", delivery_date: Date.new(2026, 12, 20),
       status: "pending", carrier: "sagawa"
     )
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
-    order.reload
   end
 
   test "packing assigns a slip number to each box" do

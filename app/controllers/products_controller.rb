@@ -50,12 +50,7 @@ class ProductsController < ApplicationController
   end
 
   def destroy
-    product = Product.find(params[:id])
-    if product.destroy
-      redirect_to products_path
-    else
-      redirect_to products_path, inertia: { errors: { base: product.errors[:base].first } }
-    end
+    destroy_and_redirect(Product.find(params[:id]), products_path)
   end
 
   private

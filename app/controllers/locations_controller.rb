@@ -46,12 +46,7 @@ class LocationsController < ApplicationController
   end
 
   def destroy
-    location = Location.find(params[:id])
-    if location.destroy
-      redirect_to locations_path
-    else
-      redirect_to locations_path, inertia: { errors: { base: location.errors[:base].first } }
-    end
+    destroy_and_redirect(Location.find(params[:id]), locations_path)
   end
 
   private

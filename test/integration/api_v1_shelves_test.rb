@@ -7,28 +7,7 @@ require "test_helper"
 # のリクエストスペック。
 # 仕様は docs/specs/warehouse-system/api-masters.md を参照。
 class ApiV1ShelvesTest < ActionDispatch::IntegrationTest
-  API_KEY = "test-api-key"
-
-  setup do
-    @original_keys = ENV["ORDER_API_KEYS"]
-    ENV["ORDER_API_KEYS"] = API_KEY
-  end
-
-  teardown do
-    if @original_keys.nil?
-      ENV.delete("ORDER_API_KEYS")
-    else
-      ENV["ORDER_API_KEYS"] = @original_keys
-    end
-  end
-
-  def auth_headers(key = API_KEY)
-    { "Authorization" => "Bearer #{key}" }
-  end
-
-  def response_json
-    JSON.parse(response.body)
-  end
+  include ApiKeyAuth
 
   def shelves_path(warehouse_code = "MAIN", location_code = "A001")
     api_v1_warehouse_location_shelves_path(warehouse_code, location_code)

@@ -1,9 +1,10 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, NumberInput, Paper, Stack, Title } from '@mantine/core'
 import { errText } from '../../lib/format'
+import type { LabeledOption } from '../../types'
 
 export type StockFormData = { product_id: string; shelf_id: string; quantity: number }
-export type StockOption = { id: number; label: string }
+export type StockOption = LabeledOption
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
 export default function StockNewView({

@@ -5,27 +5,11 @@ require "test_helper"
 # Webhook 管理画面（登録・編集・削除・履歴）と、業務イベントの発火を
 # 実際の経路（画面・API・引当・CSV取込）で確認する統合テスト。
 class WebhooksIntegrationTest < ActionDispatch::IntegrationTest
-  API_KEY = "<redacted>"
+  include ApiKeyAuth
 
-  setup do
-    @original_keys = ENV["ORDER_API_KEYS"]
-    ENV["ORDER_API_KEYS"] = API_KEY
-  end
-
-  teardown do
-    if @original_keys.nil?
-      ENV.delete("ORDER_API_KEYS")
-    else
-      ENV["ORDER_API_KEYS"] = @original_keys
-    end
-  end
-
-  def auth_headers
-    { "Authorization" => "Bearer #{API_KEY}" }
-  end
-
-  def create_webhook(events, name: "テスト連携先")
-    Webhook.create!(name: name, url: "https://example.com/hook", events: events)
+  # このファイルでは従来どおりのキー値を使う
+  def api_keys
+    "<redacted>"
   end
 
   # ---- 管理画面 ----

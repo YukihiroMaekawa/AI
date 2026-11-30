@@ -4,6 +4,7 @@ import { Plus, Upload } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
+import type { LabeledOption } from '../../types'
 
 export type Order = {
   id: number
@@ -44,7 +45,7 @@ export default function OrdersIndexView({
 }: {
   orders: Order[]
   pagination: Pagination
-  products: { id: number; label: string }[]
+  products: LabeledOption[]
   statuses: { value: string; label: string }[]
   form: OrderFilters
   onFormChange: (form: OrderFilters) => void

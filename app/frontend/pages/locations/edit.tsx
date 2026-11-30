@@ -1,12 +1,13 @@
 import { Head } from '@inertiajs/react'
 import LocationForm, { LocationFormData } from './form'
+import type { LabeledOption } from '../../types'
 
 export default function LocationEdit({
   location,
   warehouses,
 }: {
   location: LocationFormData & { id: number }
-  warehouses: { id: number; label: string }[]
+  warehouses: LabeledOption[]
 }) {
   return (
     <div>

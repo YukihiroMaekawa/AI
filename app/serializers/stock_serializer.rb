@@ -10,7 +10,7 @@ class StockSerializer
   def as_json
     {
       id: @stock.id,
-      location_label: "#{@stock.shelf.location.code} #{@stock.shelf.location.name}",
+      location_label: @stock.shelf.location.label,
       shelf_code: @stock.shelf.code,
       shelf_name: @stock.shelf.name || "",
       quantity: @stock.quantity,

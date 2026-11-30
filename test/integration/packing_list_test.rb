@@ -5,13 +5,11 @@ require "test_helper"
 # 箱割り画面（PackingListController）の一覧表示と個別箱割り・取消の統合テスト。
 class PackingListIntegrationTest < ActionDispatch::IntegrationTest
   def allocated_order(number, quantity: 2)
-    order = create_order_with_line(
+    create_allocated_order(
       order_number: number, product: products(:one), quantity: quantity,
       recipient_name: "箱割り太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    order.reload
   end
 
   test "index lists allocated orders without boxes and packed orders with boxes" do

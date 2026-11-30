@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Table, Text, Title } from '@mantine/core'
 import { Plus, QrCode } from 'lucide-react'
+import type { LabeledOption } from '../../types'
 
 export type Shelf = {
   id: number
@@ -9,7 +10,7 @@ export type Shelf = {
   code: string
   name: string
 }
-export type LocationOption = { id: number; label: string }
+export type LocationOption = LabeledOption
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function ShelvesIndexView({

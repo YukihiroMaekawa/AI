@@ -5,28 +5,7 @@ require "test_helper"
 # 外部連携用の在庫引当API（/api/v1/orders/:order_number/allocations）のリクエストスペック。
 # 仕様は docs/specs/warehouse-system/api-orders.md を参照。
 class ApiV1AllocationsTest < ActionDispatch::IntegrationTest
-  API_KEY = "test-api-key"
-
-  setup do
-    @original_keys = ENV["ORDER_API_KEYS"]
-    ENV["ORDER_API_KEYS"] = API_KEY
-  end
-
-  teardown do
-    if @original_keys.nil?
-      ENV.delete("ORDER_API_KEYS")
-    else
-      ENV["ORDER_API_KEYS"] = @original_keys
-    end
-  end
-
-  def auth_headers(key = API_KEY)
-    { "Authorization" => "Bearer #{key}" }
-  end
-
-  def response_json
-    JSON.parse(response.body)
-  end
+  include ApiKeyAuth
 
   def allocate_via_api(order_number, warehouse_code: "MAIN")
     post api_v1_order_allocations_path(order_number),

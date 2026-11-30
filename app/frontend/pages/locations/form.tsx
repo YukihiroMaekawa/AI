@@ -1,5 +1,6 @@
 import { useMasterForm } from '../../lib/useMasterForm'
 import LocationFormView, { LocationFormData } from './formView'
+import type { LabeledOption } from '../../types'
 
 export type { LocationFormData } from './formView'
 
@@ -13,7 +14,7 @@ export default function LocationForm({
   codeReadOnly,
 }: {
   initial: LocationFormData
-  warehouses: { id: number; label: string }[]
+  warehouses: LabeledOption[]
   url: string
   method: 'post' | 'patch'
   submitLabel: string

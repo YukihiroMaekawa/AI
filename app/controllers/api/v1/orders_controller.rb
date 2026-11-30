@@ -6,7 +6,7 @@ module Api
     # 業務ガードは画面側と共通で、変更・削除（キャンセル）は
     # 未出荷（pending）の注文だけに許可する。
     class OrdersController < BaseController
-      before_action :set_order, only: %i[show update destroy]
+      before_action -> { set_order_by_number(:order_number) }, only: %i[show update destroy]
 
       # POST /api/v1/orders
       def create
@@ -62,14 +62,6 @@ module Api
       end
 
       private
-
-      def set_order
-        @order = Order.includes(order_lines: :product)
-                      .find_by(order_number: params[:order_number])
-        return if @order
-
-        render_not_found("注文番号 #{params[:order_number]} の注文が見つかりません")
-      end
 
       def order_params
         params.permit(:order_number, :recipient_name, :recipient_address,

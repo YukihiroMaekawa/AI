@@ -10,7 +10,7 @@ class AllocationSerializer
   end
 
   def location_label
-    "#{@stock.shelf.location.code} #{@stock.shelf.location.name}"
+    @stock.shelf.location.label
   end
 
   def shelf_label

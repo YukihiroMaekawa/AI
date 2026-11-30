@@ -14,13 +14,11 @@ class OrderTest < ActiveSupport::TestCase
   end
 
   def allocated_order(number: "ORD-MDL-101")
-    order = create_order_with_line(
+    create_allocated_order(
       order_number: number, product: products(:one), quantity: 5,
       recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    order.reload
   end
 
   test "status must be one of the defined enum values" do

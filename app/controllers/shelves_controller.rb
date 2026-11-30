@@ -44,12 +44,7 @@ class ShelvesController < ApplicationController
   end
 
   def destroy
-    shelf = Shelf.find(params[:id])
-    if shelf.destroy
-      redirect_to shelves_path
-    else
-      redirect_to shelves_path, inertia: { errors: { base: shelf.errors[:base].first } }
-    end
+    destroy_and_redirect(Shelf.find(params[:id]), shelves_path)
   end
 
   private

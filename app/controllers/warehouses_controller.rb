@@ -38,12 +38,7 @@ class WarehousesController < ApplicationController
   end
 
   def destroy
-    warehouse = Warehouse.find(params[:id])
-    if warehouse.destroy
-      redirect_to warehouses_path
-    else
-      redirect_to warehouses_path, inertia: { errors: { base: warehouse.errors[:base].first } }
-    end
+    destroy_and_redirect(Warehouse.find(params[:id]), warehouses_path)
   end
 
   private
