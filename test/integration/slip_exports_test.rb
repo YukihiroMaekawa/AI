@@ -41,6 +41,28 @@ class SlipExportsIntegrationTest < ActionDispatch::IntegrationTest
     assert_equal before + 1, response.body.scan(/"boxes_count":/).size
   end
 
+  test "index shows exported_at for exported runs" do
+    run = packed_run(number: "ORD-SE-201")
+    run.update!(exported_at: Time.current)
+
+    get slip_exports_path
+    assert_response :success
+    assert_match '"exported":true', response.body
+    assert_match(/"exported_at":"\d{4}-\d{2}-\d{2}T/, response.body)
+  end
+
+  test "bulk export with no unexported runs does not start a batch" do
+    exported = packed_run(number: "ORD-SE-202")
+    exported.update!(exported_at: Time.current)
+
+    assert_no_difference "BatchRun.count" do
+      post bulk_export_slip_exports_path, params: { packing_run_ids: [ exported.id ] }
+    end
+    assert_redirected_to slip_exports_path
+    follow_redirect!
+    assert_match "出力対象が選択されていません", response.body
+  end
+
   test "individual export starts a slip_export batch and redirects to it" do
     run = packed_run
 

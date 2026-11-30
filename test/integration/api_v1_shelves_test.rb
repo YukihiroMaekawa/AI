@@ -64,6 +64,12 @@ class ApiV1ShelvesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "index with unknown warehouse is not found" do
+    get shelves_path("NOPE", "A001"), headers: auth_headers, as: :json
+    assert_response :not_found
+    assert response_json["errors"].any? { |e| e.include?("NOPE") }
+  end
+
   # ---- 登録 ----
 
   test "create shelf returns 201" do

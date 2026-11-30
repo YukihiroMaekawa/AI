@@ -47,6 +47,30 @@ class AllocationListIntegrationTest < ActionDispatch::IntegrationTest
     assert_match '"allocated":["ORD-2026-001"]', response.body
   end
 
+  test "allocate action reports failure when stock is insufficient" do
+    order = create_order_with_line(
+      order_number: "ORD-LIST-904", product: products(:one), quantity: 999,
+      recipient_name: "大量太郎", recipient_address: "東京都",
+      delivery_date: Date.new(2026, 12, 26), status: "pending"
+    )
+    post allocate_allocation_path(order)
+    assert_redirected_to allocations_path
+    assert_equal "pending", order.reload.status
+    assert_equal 0, order.allocations.count
+    follow_redirect!
+    assert_match '"failed":[{"order_number":"ORD-LIST-904"', response.body
+    assert_match "在庫が不足しています", response.body
+  end
+
+  test "release action reports failure for a pending order" do
+    post release_allocation_path(orders(:ord_001))
+    assert_redirected_to allocations_path
+    assert_equal "pending", orders(:ord_001).reload.status
+    follow_redirect!
+    assert_match '"failed":[{"order_number":"ORD-2026-001"', response.body
+    assert_match "引当済みの注文のみ取り消せます", response.body
+  end
+
   test "release action cancels an allocation from the list" do
     order = create_order_with_line(
       order_number: "ORD-LIST-903", product: products(:one), quantity: 5,

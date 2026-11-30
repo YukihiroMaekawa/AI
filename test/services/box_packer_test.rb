@@ -81,6 +81,27 @@ class BoxPackerTest < ActiveSupport::TestCase
     assert_raises(BoxPacker::InvalidStatus) { BoxPacker.new(order.reload).pack! }
   end
 
+  test "unpack requires a packed order" do
+    order = build_order([ [ build_product(code: "BP-NP"), 1 ] ], number: "ORD-BP-007")
+    assert_equal "allocated", order.status
+
+    assert_raises(BoxPacker::InvalidStatus) { BoxPacker.new(order).unpack! }
+    assert_equal "allocated", order.reload.status
+  end
+
+  test "unpack is rejected when any box has already shipped" do
+    product = build_product(code: "BP-AS", volume_rate: 20) # 6個で2箱になる
+    order = build_order([ [ product, 6 ] ], number: "ORD-BP-008")
+    BoxPacker.new(order).pack!
+    order.allocations.update_all(inspected_at: Time.current)
+    BoxShipper.new(order.shipment_boxes.ordered.first).ship!
+    assert_equal "packed", order.reload.status
+
+    assert_raises(BoxPacker::AlreadyShipped) { BoxPacker.new(order.reload).unpack! }
+    assert_equal "packed", order.reload.status
+    assert_equal 2, order.shipment_boxes.count
+  end
+
   test "unpack returns the order to allocated and removes boxes" do
     order = build_order([ [ build_product(code: "BP-Y"), 1 ] ], number: "ORD-BP-005")
     BoxPacker.new(order).pack!

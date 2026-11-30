@@ -56,6 +56,26 @@ class OrderTest < ActiveSupport::TestCase
     assert order.errors[:base].present?
   end
 
+  test "normalize_lines skips blank rows and merges duplicate products" do
+    lines = Order.normalize_lines([
+      { product_id: "", quantity: 3 },
+      { product_id: 0, quantity: 5 },
+      { product_id: products(:one).id, quantity: 2 },
+      { product_id: products(:one).id, quantity: 4 },
+      { product_id: products(:two).id, quantity: 1 }
+    ])
+
+    assert_equal [ { product_id: products(:one).id, quantity: 6 },
+                   { product_id: products(:two).id, quantity: 1 } ], lines
+  end
+
+  test "an allocated order with no content changes is valid" do
+    order = allocated_order(number: "ORD-MDL-104")
+
+    assert order.valid?
+    assert order.save
+  end
+
   test "an allocated order can still transition status" do
     order = allocated_order(number: "ORD-MDL-103")
 

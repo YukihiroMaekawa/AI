@@ -24,6 +24,18 @@ class BatchRunsIntegrationTest < ActionDispatch::IntegrationTest
     assert_match "商品コードが存在しません", response.body
   end
 
+  test "show displays a running batch with started_at and no finished_at" do
+    batch = BatchRun.create!(kind: "bulk_allocation", total_count: 3)
+    batch.start!
+
+    get batch_run_path(batch)
+    assert_response :success
+    assert_match '"component":"batches/show"', response.body
+    assert_match(/"started_at":"\d{4}-\d{2}-\d{2}T/, response.body)
+    assert_match '"finished_at":null', response.body
+    assert_match '"running":true', response.body
+  end
+
   test "csv import endpoint creates a batch and redirects to it" do
     file = Rack::Test::UploadedFile.new(Rails.root.join("test/fixtures/files/orders.csv"), "text/csv")
     batch = nil

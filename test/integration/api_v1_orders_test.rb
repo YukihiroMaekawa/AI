@@ -205,6 +205,51 @@ class ApiV1OrdersTest < ActionDispatch::IntegrationTest
     assert_equal 1, order.order_lines.count
   end
 
+  test "update with an unknown product code in lines is unprocessable and keeps lines" do
+    order = orders(:ord_001)
+    patch api_v1_order_path(order.order_number),
+          params: { lines: [ { product_code: "NO-SUCH", quantity: 1 } ] },
+          headers: auth_headers, as: :json
+    assert_response :unprocessable_entity
+    assert response_json["errors"].any? { |e| e.include?("NO-SUCH") }
+    assert_equal [ products(:one) ], order.reload.order_lines.map(&:product)
+  end
+
+  test "update with a blank recipient name is unprocessable" do
+    order = orders(:ord_001)
+    patch api_v1_order_path(order.order_number),
+          params: { recipient_name: "" },
+          headers: auth_headers, as: :json
+    assert_response :unprocessable_entity
+    assert response_json["errors"].present?
+    assert_equal "山田太郎", order.reload.recipient_name
+  end
+
+  test "update with a blank carrier resets it to the default carrier" do
+    order = orders(:ord_001)
+    order.update!(carrier: "sagawa")
+
+    patch api_v1_order_path(order.order_number),
+          params: { carrier: "" },
+          headers: auth_headers, as: :json
+    assert_response :success
+    assert_equal "yamato", response_json["carrier"]
+    assert_equal "yamato", order.reload.carrier
+  end
+
+  test "update shipped order is conflict" do
+    order = create_order_with_line(order_number: "API-2026-102",
+                                   product: products(:one), quantity: 1)
+    order.update!(status: "shipped")
+
+    patch api_v1_order_path(order.order_number),
+          params: { recipient_name: "変更不可" },
+          headers: auth_headers, as: :json
+    assert_response :conflict
+    assert response_json["errors"].any? { |e| e.include?("出荷済みの注文は変更できません") }
+    assert_not_equal "変更不可", order.reload.recipient_name
+  end
+
   test "update allocated order is conflict" do
     order = create_order_with_line(order_number: "API-2026-100",
                                    product: products(:one), quantity: 1)

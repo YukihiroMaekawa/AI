@@ -51,6 +51,30 @@ class LocationsShelvesIntegrationTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "location update changes the name but not the code" do
+    location = locations(:a002)
+    patch location_path(location), params: { location: { code: "ZZZ", name: "変更ロケ" } }
+    assert_redirected_to locations_path
+    location.reload
+    assert_equal "A002", location.code
+    assert_equal "変更ロケ", location.name
+  end
+
+  test "location update with a blank name does not save" do
+    location = locations(:a002)
+    patch location_path(location), params: { location: { name: "" } }
+    assert_redirected_to edit_location_path(location)
+    assert_equal "第2倉庫", location.reload.name
+  end
+
+  test "shelf without stocks can be destroyed" do
+    shelf = Shelf.create!(location: locations(:a001), code: "900", name: "空き棚")
+    assert_difference "Shelf.count", -1 do
+      delete shelf_path(shelf)
+    end
+    assert_redirected_to shelves_path
+  end
+
   test "shelf update does not change code or location" do
     shelf = shelves(:a001_001)
     patch shelf_path(shelf), params: { shelf: { location_id: locations(:a002).id, code: "999", name: "変更名" } }

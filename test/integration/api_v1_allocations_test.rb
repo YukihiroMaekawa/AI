@@ -127,6 +127,31 @@ class ApiV1AllocationsTest < ActionDispatch::IntegrationTest
     assert response_json["errors"].any? { |e| e.include?("引当済み") }
   end
 
+  test "allocate a packed order is conflict" do
+    order = create_order_with_line(order_number: "API-2026-203",
+                                   product: products(:one), quantity: 2)
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    BoxPacker.new(order.reload).pack!
+    assert order.reload.packed?
+
+    allocate_via_api(order.order_number)
+    assert_response :conflict
+    assert response_json["errors"].any? { |e| e.include?("箱割り済みの注文は引当できません") }
+    assert order.reload.packed?
+  end
+
+  test "allocate a shipped order is conflict" do
+    allocate_via_api(orders(:ord_002).order_number)
+    assert_response :conflict
+    assert response_json["errors"].any? { |e| e.include?("出荷済みの注文は引当できません") }
+  end
+
+  test "allocate a cancelled order is conflict" do
+    allocate_via_api(orders(:ord_003).order_number)
+    assert_response :conflict
+    assert response_json["errors"].any? { |e| e.include?("キャンセル済みの注文は引当できません") }
+  end
+
   test "allocate unknown order is not found" do
     allocate_via_api("ORD-9999-999")
     assert_response :not_found
@@ -173,6 +198,20 @@ class ApiV1AllocationsTest < ActionDispatch::IntegrationTest
     assert_response :conflict
     assert order.reload.packed?
     assert_equal 2, stocks(:a_001).reload.allocated_quantity
+  end
+
+  test "release a shipped order is conflict" do
+    delete api_v1_order_allocations_path(orders(:ord_002).order_number), headers: auth_headers, as: :json
+    assert_response :conflict
+    assert response_json["errors"].any? { |e| e.include?("出荷済みの注文の引当は取り消せません") }
+    assert orders(:ord_002).reload.shipped?
+  end
+
+  test "release a cancelled order is conflict" do
+    delete api_v1_order_allocations_path(orders(:ord_003).order_number), headers: auth_headers, as: :json
+    assert_response :conflict
+    assert response_json["errors"].any? { |e| e.include?("キャンセル済みの注文の引当は取り消せません") }
+    assert orders(:ord_003).reload.cancelled?
   end
 
   test "release unknown order is not found" do

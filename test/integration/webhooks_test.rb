@@ -81,6 +81,28 @@ class WebhooksIntegrationTest < ActionDispatch::IntegrationTest
     assert_equal %w[stock.updated], webhook.events
   end
 
+  test "update with invalid params does not save" do
+    webhook = create_webhook(%w[order.created])
+    patch webhook_path(webhook), params: { webhook: {
+      name: "", url: "not-a-url", events: %w[order.created]
+    } }
+    assert_redirected_to edit_webhook_path(webhook)
+    assert_equal "テスト連携先", webhook.reload.name
+  end
+
+  test "show displays a delivery that has never been attempted" do
+    webhook = create_webhook(%w[product.created])
+    webhook.webhook_deliveries.create!(
+      event: "product.created", payload: { "event" => "product.created" },
+      subject_label: "商品 SKU-002", status: "pending", attempts_count: 0
+    )
+
+    get webhook_path(webhook)
+    assert_response :success
+    assert_match "商品 SKU-002", response.body
+    assert_match '"last_attempted_at":null', response.body
+  end
+
   test "destroy removes the webhook" do
     webhook = create_webhook(%w[order.created])
     assert_difference "Webhook.count", -1 do
