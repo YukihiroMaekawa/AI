@@ -38,7 +38,14 @@ class InspectionVerifier
       return { result: "ng", message: "棚が一致しません" }
     end
 
-    allocation.update!(inspected_at: Time.current) if allocation.inspected_at.nil?
+    if allocation.inspected_at.nil?
+      allocation.update!(inspected_at: Time.current)
+      WebhookDispatcher.dispatch(
+        event: "inspection.completed",
+        data: WebhookPayload.data_for("inspection.completed", allocation),
+        subject_label: WebhookPayload.subject_label(allocation)
+      )
+    end
     stock = allocation.stock
     { result: "ok",
       message: "検品OK: #{stock.product.code} / #{stock.shelf.location.code} 棚#{stock.shelf.code}",

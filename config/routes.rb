@@ -12,6 +12,11 @@ Rails.application.routes.draw do
   resources :stocks, only: %i[index new create edit update destroy]
   resources :shipments, only: %i[index]
   resources :batch_runs, only: %i[index show]
+  resources :webhooks, only: %i[index show new create edit update destroy] do
+    member do
+      post :regenerate_secret
+    end
+  end
   get "allocations", to: "allocation_list#index", as: :allocations
   post "allocations/bulk", to: "allocation_list#bulk_allocate", as: :bulk_allocate_allocations
   post "allocations/:id/allocate", to: "allocation_list#allocate", as: :allocate_allocation

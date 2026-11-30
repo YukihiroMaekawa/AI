@@ -29,6 +29,7 @@ import {
   Sun,
   Truck,
   Warehouse,
+  Webhook,
 } from 'lucide-react'
 
 const NAV_GROUPS = [
@@ -56,6 +57,10 @@ const NAV_GROUPS = [
       { href: '/shipments', label: '出庫登録', title: '出庫登録', icon: Truck },
       { href: '/batch_runs', label: 'バッチ管理', title: 'バッチ管理', icon: History },
     ],
+  },
+  {
+    label: 'システム',
+    items: [{ href: '/webhooks', label: 'Webhook', title: 'Webhook管理', icon: Webhook }],
   },
 ]
 

@@ -88,6 +88,11 @@ class OrderAllocator
       end
       @order.update!(status: "allocated", warehouse: @warehouse)
     end
+    WebhookDispatcher.dispatch(
+      event: "allocation.created",
+      data: WebhookPayload.data_for("allocation.created", @order),
+      subject_label: WebhookPayload.subject_label(@order)
+    )
     @order
   end
 
@@ -102,6 +107,11 @@ class OrderAllocator
       Allocation.where(order_line: @order.order_lines).destroy_all
       @order.update!(status: "pending", warehouse: nil)
     end
+    WebhookDispatcher.dispatch(
+      event: "allocation.released",
+      data: WebhookPayload.data_for("allocation.released", @order),
+      subject_label: WebhookPayload.subject_label(@order)
+    )
     @order
   end
 end

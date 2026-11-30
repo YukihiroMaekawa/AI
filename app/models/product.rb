@@ -2,6 +2,7 @@
 
 class Product < ApplicationRecord
   include LabeledOptions
+  include WebhookNotifiable
   has_many :stocks, dependent: :restrict_with_error
   has_many :order_lines, dependent: :restrict_with_error
   has_many :product_stocks, dependent: :destroy
