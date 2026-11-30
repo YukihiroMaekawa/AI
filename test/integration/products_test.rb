@@ -50,6 +50,17 @@ class ProductsIntegrationTest < ActionDispatch::IntegrationTest
     assert_equal 900, product.weight_grams
   end
 
+  test "update with invalid params does not save" do
+    product = products(:one)
+    patch product_path(product), params: { product: {
+      name: "変更後", category: "日用品", weight_grams: 0, packing_type: "fragile"
+    } }
+    assert_redirected_to edit_product_path(product)
+    product.reload
+    assert_equal "商品A", product.name
+    assert_equal 500, product.weight_grams
+  end
+
   test "destroy removes the product" do
     product = Product.create!(code: "SKU-DEL", name: "削除用", category: "食品", weight_grams: 10, packing_type: "small")
     assert_difference "Product.count", -1 do

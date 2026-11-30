@@ -1,6 +1,9 @@
 require "simplecov"
 SimpleCov.start do
   cover "app/**/*.rb"
+  # 分岐カバレッジ（C1）も計測する。主指標は従来どおり行カバレッジのままにする。
+  enable_coverage :branch
+  primary_coverage :line
 end
 
 ENV["RAILS_ENV"] ||= "test"

@@ -48,6 +48,22 @@ class OrderAllocatorWarehouseTest < ActiveSupport::TestCase
     end
   end
 
+  test "plan_for returns no rows when no warehouse is determined" do
+    order = build_order(1)
+    allocator = OrderAllocator.new(order)
+
+    assert_nil allocator.warehouse
+    assert_equal [], allocator.plan_for(order.order_lines.first)
+  end
+
+  test "release on a pending order raises" do
+    order = build_order(1)
+    assert_raises(OrderAllocator::InvalidStatus) do
+      OrderAllocator.new(order).release!
+    end
+    assert_equal "pending", order.reload.status
+  end
+
   test "product stocks are aggregated per warehouse" do
     main_summary = ProductStock.find_by!(product: @product, warehouse: warehouses(:main))
     sub_summary = ProductStock.find_by!(product: @product, warehouse: warehouses(:sub))

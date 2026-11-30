@@ -101,6 +101,15 @@ class ApiV1WarehousesTest < ActionDispatch::IntegrationTest
     assert_equal "本社倉庫", warehouses(:main).reload.name
   end
 
+  test "update with a blank name is unprocessable" do
+    patch api_v1_warehouse_path("MAIN"),
+          params: { name: "" },
+          headers: auth_headers, as: :json
+    assert_response :unprocessable_entity
+    assert response_json["errors"].present?
+    assert_equal "メイン倉庫", warehouses(:main).reload.name
+  end
+
   test "update unknown warehouse is not found" do
     patch api_v1_warehouse_path("NOPE"),
           params: { name: "誰か" },

@@ -76,6 +76,20 @@ class StockGroupPaginatorTest < ActiveSupport::TestCase
     assert_equal 1, paginator.groups.size
   end
 
+  test "a group without a product stock summary falls back to zero totals" do
+    product = stock_product(code: "PG-NS", shelf: @shelf1, quantity: 9, allocated_quantity: 2)
+    ProductStock.where(product: product, warehouse: @main).delete_all
+
+    paginator = StockGroupPaginator.new(scope_for(product), page: 1)
+
+    assert_equal 1, paginator.groups.size
+    group = paginator.groups.first
+    assert_equal 0, group[:total_quantity]
+    assert_equal 0, group[:total_allocated]
+    assert_equal 0, group[:total_available]
+    assert_equal 1, group[:stocks].size
+  end
+
   test "empty scope returns no groups and a single empty page" do
     paginator = StockGroupPaginator.new(Stock.search.where(product_id: []), page: 1)
     assert_equal [], paginator.groups

@@ -70,6 +70,23 @@ class OrdersCsvImportIntegrationTest < ActionDispatch::IntegrationTest
     assert_match "order_number,product_code,quantity", response.body
   end
 
+  test "rows that fail order validation are skipped with the validation reason" do
+    content = <<~CSV
+      order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,status
+      ORD-CSV-900,SKU-001,2,,東京都千代田区1-1-1,,2026-12-20,pending
+    CSV
+
+    result = nil
+    assert_no_difference "Order.count" do
+      result = OrderCsvImporter.new.import(content)
+    end
+    assert_equal 0, result.imported
+    assert_equal 1, result.skipped
+    assert_equal 1, result.errors.size
+    assert_equal 2, result.errors.first[:line]
+    assert result.errors.first[:reason].present?
+  end
+
   test "importer handles BOM and duplicate rows inside the file" do
     content = "\uFEFF" + File.read(Rails.root.join("test/fixtures/files/orders.csv"))
     result = OrderCsvImporter.new.import(content)

@@ -132,6 +132,15 @@ class ApiV1LocationsTest < ActionDispatch::IntegrationTest
     assert_equal "第1倉庫（改）", locations(:a001).reload.name
   end
 
+  test "update with a blank name is unprocessable" do
+    patch api_v1_warehouse_location_path("MAIN", "A001"),
+          params: { name: "" },
+          headers: auth_headers, as: :json
+    assert_response :unprocessable_entity
+    assert response_json["errors"].present?
+    assert_equal "第1倉庫", locations(:a001).reload.name
+  end
+
   test "update location under another warehouse is not found" do
     patch api_v1_warehouse_location_path("SUB", "A001"),
           params: { name: "変更不可" },

@@ -100,6 +100,24 @@ class InspectionVerifierTest < ActiveSupport::TestCase
     assert_nil alloc.reload.inspected_at
   end
 
+  test "shelf code with an unknown warehouse code is rejected" do
+    order = allocated_order
+    alloc = order.allocations.first
+    result = InspectionVerifier.new(packed_box(order)).verify(alloc.qr_payload, "SHELF1:NOPE:A001:001")
+    assert_equal "ng", result[:result]
+    assert_match "棚が見つかりません", result[:message]
+    assert_nil alloc.reload.inspected_at
+  end
+
+  test "shelf code with an unknown location code is rejected" do
+    order = allocated_order
+    alloc = order.allocations.first
+    result = InspectionVerifier.new(packed_box(order)).verify(alloc.qr_payload, "SHELF1:MAIN:Z999:001")
+    assert_equal "ng", result[:result]
+    assert_match "棚が見つかりません", result[:message]
+    assert_nil alloc.reload.inspected_at
+  end
+
   test "rescanning keeps the original inspected_at" do
     order = allocated_order
     alloc = order.allocations.first
