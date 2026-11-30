@@ -23,3 +23,7 @@ docker compose up --build
 - db: PostgreSQL 16（ポート 5432、データは Docker volume に保存）
 
 停止は `docker compose down`、データごと消す場合は `docker compose down -v` です。
+
+## ドキュメント
+
+- [開発ルール](docs/development-rules.md) — 設計・テスト・業務ルール・運用の約束事
