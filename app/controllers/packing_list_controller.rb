@@ -54,7 +54,7 @@ class PackingListController < ApplicationController
       base.merge(boxes: order.shipment_boxes.map { |box|
         { id: box.id, slip_number: box.slip_number, delivery_type_label: box.delivery_type_label,
           status_label: box.status_label, shipped: box.shipped?,
-          items_count: box.items.size, total_quantity: box.items.sum(&:quantity) }
+          items_count: box.items.size, total_quantity: box.total_quantity }
       })
     else
       base.merge(boxes: [])

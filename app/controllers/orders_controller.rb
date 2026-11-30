@@ -76,16 +76,10 @@ class OrdersController < ApplicationController
                                   :recipient_address, :recipient_phone, :delivery_date, :status, :carrier)
   end
 
-  # 明細パラメータ [{ product_id:, quantity: }, ...]（空行は除外、同じ商品は合算）
+  # 明細パラメータ [{ product_id:, quantity: }, ...]（正規化は Order.normalize_lines）
   def line_params
     raw = params.require(:order).permit(lines: [ :product_id, :quantity ])[:lines] || []
-    merged = {}
-    raw.each do |line|
-      product_id = line[:product_id].to_i
-      next if product_id <= 0
-      merged[product_id] = (merged[product_id] || 0) + line[:quantity].to_i
-    end
-    merged.map { |product_id, quantity| { product_id: product_id, quantity: quantity } }
+    Order.normalize_lines(raw)
   end
 
   def filtered_orders

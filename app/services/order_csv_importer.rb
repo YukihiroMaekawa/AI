@@ -13,6 +13,11 @@ class OrderCsvImporter
 
   Result = Struct.new(:imported, :skipped, :errors, keyword_init: true)
 
+  # データ行数（ヘッダー行を除く）。バッチの総件数表示用
+  def self.data_row_count(content)
+    [ content.lines.count - 1, 0 ].max
+  end
+
   def self.template_csv
     CSV.generate do |csv|
       csv << HEADERS

@@ -8,6 +8,9 @@ class PackingRun < ApplicationRecord
 
   scope :recent, -> { order(id: :desc) }
 
+  # 伝票未出力のものだけ
+  scope :unexported, -> { where(exported_at: nil) }
+
   def boxes_count
     shipment_boxes.size
   end

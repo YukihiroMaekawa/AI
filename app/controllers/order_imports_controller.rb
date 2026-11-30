@@ -18,7 +18,7 @@ class OrderImportsController < ApplicationController
     content = file.read
     batch = BatchStarter.start!(
       kind: "csv_import", job: CsvImportJob,
-      total_count: [ content.lines.count - 1, 0 ].max,
+      total_count: OrderCsvImporter.data_row_count(content),
       payload: content
     )
     redirect_to batch_run_path(batch), notice: "CSV取り込みをバッチで開始しました"

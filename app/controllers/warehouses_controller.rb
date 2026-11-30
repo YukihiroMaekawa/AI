@@ -2,10 +2,7 @@
 
 class WarehousesController < ApplicationController
   def index
-    warehouses = Warehouse.ordered
-                 .left_joins(:locations)
-                 .select("warehouses.*, COUNT(locations.id) AS locations_count")
-                 .group("warehouses.id")
+    warehouses = Warehouse.ordered.with_locations_count
     render inertia: "warehouses/index", props: {
       warehouses: warehouses.map { |wh|
         { id: wh.id, code: wh.code, name: wh.name, locations_count: wh.locations_count }

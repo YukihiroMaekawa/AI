@@ -29,7 +29,7 @@ class SlipExportsController < ApplicationController
   # 一括出力（未出力の箱割り番号だけを対象にする）
   def bulk_export
     ids = Array(params[:packing_run_ids]).map(&:to_i)
-    runs = PackingRun.where(id: ids, exported_at: nil)
+    runs = PackingRun.unexported.where(id: ids)
     if runs.empty?
       redirect_to slip_exports_path, inertia: { errors: { base: "出力対象が選択されていません" } }
       return
