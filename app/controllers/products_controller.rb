@@ -5,7 +5,7 @@ class ProductsController < ApplicationController
     scope = Product.search(code: params[:code], name: params[:name], category: params[:category])
     products, pagination = paginate(scope)
 
-    render inertia: {
+    render inertia: "products/index", props: {
       products: products.map { |product| serialize(product) },
       pagination: pagination,
       filters: { code: params[:code] || "", name: params[:name] || "", category: params[:category] || "" }
@@ -13,7 +13,7 @@ class ProductsController < ApplicationController
   end
 
   def new
-    render inertia: {
+    render inertia: "products/new", props: {
       product: { code: "", name: "", category: "", weight_grams: "", packing_type: "small",
                  mail_delivery: false, cool_delivery: false, volume_rate: "" },
       packing_types: Product.packing_type_options,
@@ -32,7 +32,7 @@ class ProductsController < ApplicationController
 
   def edit
     product = Product.find(params[:id])
-    render inertia: {
+    render inertia: "products/edit", props: {
       product: serialize(product).merge(volume_rate: product.volume_rate || ""),
       packing_types: Product.packing_type_options,
       # フォームの補足表示用（保存済みの容積率から導いた値。計算はサーバー側だけが持つ）

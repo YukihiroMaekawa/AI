@@ -11,7 +11,7 @@ class StocksController < ApplicationController
       group.merge(stocks: group[:stocks].map { |stock| StockSerializer.new(stock).as_json })
     end
 
-    render inertia: {
+    render inertia: "stocks/index", props: {
       groups: groups,
       pagination: paginator.pagination,
       locations: Location.labeled_options,
@@ -22,7 +22,7 @@ class StocksController < ApplicationController
   end
 
   def new
-    render inertia: {
+    render inertia: "stocks/new", props: {
       stock: { product_id: "", shelf_id: "", quantity: 0 },
       products: Product.labeled_options,
       shelves: Shelf.labeled_options
@@ -40,7 +40,7 @@ class StocksController < ApplicationController
 
   def edit
     stock = Stock.includes(product: [], shelf: :location).find(params[:id])
-    render inertia: {
+    render inertia: "stocks/edit", props: {
       stock: {
         id: stock.id,
         product_label: stock.product.label,
