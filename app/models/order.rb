@@ -43,6 +43,11 @@ class Order < ApplicationRecord
     STATUSES[status]
   end
 
+  # 注文をキャンセルする（状態遷移）。可否の判定は呼び出し側が行う
+  def cancel!
+    update!(status: :cancelled)
+  end
+
   # 実効の配送業者（未指定なら既定値）
   def effective_carrier
     carrier.presence || DEFAULT_CARRIER
@@ -54,6 +59,19 @@ class Order < ApplicationRecord
 
   def self.carrier_options
     hash_options(CARRIERS)
+  end
+
+  # 画面フォームの明細パラメータ（生の [{ product_id:, quantity: }, ...]）を
+  # 正規化する。空行（商品未選択）は除外し、同じ商品は数量を合算する
+  def self.normalize_lines(raw_lines)
+    merged = {}
+    raw_lines.each do |line|
+      product_id = line[:product_id].to_i
+      next if product_id <= 0
+
+      merged[product_id] = (merged[product_id] || 0) + line[:quantity].to_i
+    end
+    merged.map { |product_id, quantity| { product_id: product_id, quantity: quantity } }
   end
 
   # 明細パラメータ（正規化済みの [{ product_id:, quantity: }, ...]）から

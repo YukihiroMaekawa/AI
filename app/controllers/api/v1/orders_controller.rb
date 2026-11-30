@@ -57,7 +57,7 @@ module Api
         end
         return render_conflict(@order, "キャンセル") unless @order.pending?
 
-        @order.update!(status: "cancelled")
+        @order.cancel!
         render json: OrderSerializer.new(@order).as_json
       end
 

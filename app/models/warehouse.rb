@@ -19,6 +19,13 @@ class Warehouse < ApplicationRecord
 
   scope :ordered, -> { order(:code) }
 
+  # ロケーションの件数を locations_count として持つ一覧用クエリ
+  def self.with_locations_count
+    left_joins(:locations)
+      .select("warehouses.*, COUNT(locations.id) AS locations_count")
+      .group("warehouses.id")
+  end
+
   private
 
   def ensure_no_locations

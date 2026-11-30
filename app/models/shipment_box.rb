@@ -36,5 +36,20 @@ class ShipmentBox < ApplicationRecord
     status == "shipped"
   end
 
+  # 箱に入っている明細の合計個数
+  def total_quantity
+    items.sum(&:quantity)
+  end
+
+  # 検品済みの引当の件数
+  def inspected_allocations_count
+    allocations.count { |allocation| allocation.inspected_at.present? }
+  end
+
+  # 出庫可能か（引当があり、その全てが検品済みのときだけ true）
+  def ready_to_ship?
+    allocations.size.positive? && inspected_allocations_count == allocations.size
+  end
+
   scope :ordered, -> { order(:sequence) }
 end

@@ -34,9 +34,6 @@ class ShipmentsController < ApplicationController
 
   def summary(box)
     order = box.order
-    allocations = box.allocations
-    total = allocations.size
-    inspected = allocations.count { |a| a.inspected_at.present? }
     order_fields = OrderSerializer.new(order).base.slice(
       :order_number, :recipient_name, :delivery_date, :carrier_label
     )
@@ -46,10 +43,10 @@ class ShipmentsController < ApplicationController
       slip_number: box.slip_number,
       delivery_type_label: box.delivery_type_label,
       **order_fields,
-      total_quantity: box.items.sum(&:quantity),
-      inspected_count: inspected,
-      total_count: total,
-      ready: total.positive? && inspected == total
+      total_quantity: box.total_quantity,
+      inspected_count: box.inspected_allocations_count,
+      total_count: box.allocations.size,
+      ready: box.ready_to_ship?
     }
   end
 
