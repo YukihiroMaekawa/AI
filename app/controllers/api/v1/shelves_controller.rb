@@ -14,7 +14,7 @@ module Api
 
       # GET /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves
       def index
-        shelves, pagination = paginate_scope(@location.shelves.order(:code))
+        shelves, pagination = paginate(@location.shelves.order(:code))
         render json: { shelves: shelves.map { |shelf| ShelfSerializer.new(shelf).as_json },
                        pagination: pagination }
       end
@@ -60,8 +60,7 @@ module Api
         @warehouse = Warehouse.find_by(code: params[:warehouse_code])
         return if @warehouse
 
-        render json: { errors: [ "倉庫コード #{params[:warehouse_code]} の倉庫が見つかりません" ] },
-               status: :not_found
+        render_not_found("倉庫コード #{params[:warehouse_code]} の倉庫が見つかりません")
       end
 
       # 親倉庫の配下から探すため、別倉庫のロケーションは 404 になる
@@ -69,8 +68,7 @@ module Api
         @location = @warehouse.locations.find_by(code: params[:location_code])
         return if @location
 
-        render json: { errors: [ "ロケーションコード #{params[:location_code]} のロケーションが見つかりません" ] },
-               status: :not_found
+        render_not_found("ロケーションコード #{params[:location_code]} のロケーションが見つかりません")
       end
 
       # 親ロケーションの配下から探すため、別ロケーションの棚は 404 になる
@@ -78,8 +76,7 @@ module Api
         @shelf = @location.shelves.find_by(code: params[:code])
         return if @shelf
 
-        render json: { errors: [ "棚コード #{params[:code]} の棚が見つかりません" ] },
-               status: :not_found
+        render_not_found("棚コード #{params[:code]} の棚が見つかりません")
       end
 
       def shelf_params

@@ -1,4 +1,5 @@
-import { Head, useForm } from '@inertiajs/react'
+import { Head } from '@inertiajs/react'
+import { useMasterForm } from '../../lib/useMasterForm'
 import StockEditView from './editView'
 
 // コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
@@ -13,7 +14,11 @@ export default function StockEdit({
     allocated_quantity: number
   }
 }) {
-  const { data, setData, patch, processing, errors } = useForm({ quantity: stock.quantity })
+  const { data, errors, processing, submit, onFieldChange } = useMasterForm(
+    { quantity: stock.quantity },
+    `/stocks/${stock.id}`,
+    'patch',
+  )
 
   return (
     <>
@@ -23,8 +28,8 @@ export default function StockEdit({
         quantity={data.quantity}
         error={errors.quantity}
         processing={processing}
-        onQuantityChange={(value) => setData('quantity', value)}
-        onSubmit={() => patch(`/stocks/${stock.id}`)}
+        onQuantityChange={(value) => onFieldChange('quantity', value)}
+        onSubmit={submit}
       />
     </>
   )

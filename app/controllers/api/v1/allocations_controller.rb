@@ -47,8 +47,7 @@ module Api
                       .find_by(order_number: params[:order_order_number])
         return if @order
 
-        render json: { errors: [ "注文番号 #{params[:order_order_number]} の注文が見つかりません" ] },
-               status: :not_found
+        render_not_found("注文番号 #{params[:order_order_number]} の注文が見つかりません")
       end
 
       # 倉庫コードを倉庫マスターで解決する。
