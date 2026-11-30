@@ -62,6 +62,7 @@ class ApiV1ShelvesTest < ActionDispatch::IntegrationTest
   test "index under location of another warehouse is not found" do
     get shelves_path("SUB", "A001"), headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 
   test "index with unknown warehouse is not found" do
@@ -151,6 +152,7 @@ class ApiV1ShelvesTest < ActionDispatch::IntegrationTest
           params: { name: "変更不可" },
           headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 
   # ---- 削除 ----
@@ -175,5 +177,6 @@ class ApiV1ShelvesTest < ActionDispatch::IntegrationTest
   test "delete unknown shelf is not found" do
     delete shelf_path("MAIN", "A001", "NOPE"), headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 end

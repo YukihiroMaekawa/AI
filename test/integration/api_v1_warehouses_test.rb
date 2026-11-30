@@ -115,6 +115,7 @@ class ApiV1WarehousesTest < ActionDispatch::IntegrationTest
           params: { name: "誰か" },
           headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 
   # ---- 削除 ----
@@ -138,5 +139,6 @@ class ApiV1WarehousesTest < ActionDispatch::IntegrationTest
   test "delete unknown warehouse is not found" do
     delete api_v1_warehouse_path("NOPE"), headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 end

@@ -43,13 +43,23 @@ class ApiV1AllocationsTest < ActionDispatch::IntegrationTest
   end
 
   test "release without api key is unauthorized" do
-    delete api_v1_order_allocations_path(orders(:ord_001).order_number), as: :json
+    # 取消可能な状態（引当済み）まで進めてから、キーなしで取消を試みる。
+    # 未引当の注文だと「認証で弾かれた」のか「状態ガードで弾かれた」のか
+    # 区別がつかないため、状態が変わっていないことまで確認する。
+    order = orders(:ord_001)
+    allocate_via_api(order.order_number)
+    assert_response :created
+
+    delete api_v1_order_allocations_path(order.order_number), as: :json
     assert_response :unauthorized
+    assert order.reload.allocated?
+    assert_equal 1, order.allocations.count
+    assert_equal 3, stocks(:a_001).reload.allocated_quantity
   end
 
   # ---- 引当 ----
 
-  test "allocate returns 201 with split result and slip number" do
+  test "allocate returns 201 with split result and no slip number" do
     order = orders(:ord_001) # SKU-001 ×3、メイン倉庫に 10 + 20 個
     stock = stocks(:a_001)
 
@@ -217,5 +227,6 @@ class ApiV1AllocationsTest < ActionDispatch::IntegrationTest
   test "release unknown order is not found" do
     delete api_v1_order_allocations_path("ORD-9999-999"), headers: auth_headers, as: :json
     assert_response :not_found
+    assert response_json["errors"].present?
   end
 end
