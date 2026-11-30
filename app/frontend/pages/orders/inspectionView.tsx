@@ -63,7 +63,8 @@ export default function InspectionView({
         検品
       </Title>
       <Text c="dimmed" mb="lg">
-        注文番号: {data.order_number} / 伝票番号: {data.slip_number} / 配送種別: {data.delivery_type_label}
+        注文番号: {data.order_number} / 伝票番号: {data.slip_number} / 配送種別:{' '}
+        {data.delivery_type_label}
       </Text>
 
       {data.completed && (
@@ -100,7 +101,11 @@ export default function InspectionView({
                   カメラを止める
                 </Button>
               ) : (
-                <Button variant="default" onClick={() => onStartCamera('slip')} leftSection={<Camera size={16} />}>
+                <Button
+                  variant="default"
+                  onClick={() => onStartCamera('slip')}
+                  leftSection={<Camera size={16} />}
+                >
                   カメラで読み取る
                 </Button>
               )}
@@ -109,8 +114,9 @@ export default function InspectionView({
 
           {pendingLine && (
             <Alert color="blue" variant="light">
-              対象明細: {pendingLine.product_code} {pendingLine.product_name}（{pendingLine.location_label} /{' '}
-              {pendingLine.shelf_label} / 数量: {pendingLine.quantity}）— この棚のQRを読み取ってください
+              対象明細: {pendingLine.product_code} {pendingLine.product_name}（
+              {pendingLine.location_label} / {pendingLine.shelf_label} / 数量:{' '}
+              {pendingLine.quantity}）— この棚のQRを読み取ってください
             </Alert>
           )}
 
@@ -131,17 +137,27 @@ export default function InspectionView({
                   カメラを止める
                 </Button>
               ) : (
-                <Button variant="default" onClick={() => onStartCamera('shelf')} leftSection={<Camera size={16} />}>
+                <Button
+                  variant="default"
+                  onClick={() => onStartCamera('shelf')}
+                  leftSection={<Camera size={16} />}
+                >
                   カメラで読み取る
                 </Button>
               )}
-              <Button onClick={onSubmitCheck} leftSection={<ScanLine size={16} />} disabled={!slipCode || !shelfCode}>
+              <Button
+                onClick={onSubmitCheck}
+                leftSection={<ScanLine size={16} />}
+                disabled={!slipCode || !shelfCode}
+              >
                 照合する
               </Button>
             </Group>
           </div>
 
-          {scanning && <video ref={videoRef} className="w-full max-w-md rounded-lg border" playsInline muted />}
+          {scanning && (
+            <video ref={videoRef} className="w-full max-w-md rounded-lg border" playsInline muted />
+          )}
         </Stack>
       </Paper>
 
@@ -165,7 +181,12 @@ export default function InspectionView({
         ))}
       </Stack>
 
-      <Button component={Link} href={`/shipment_boxes/${data.box_id}/delivery_slip`} variant="subtle" color="gray">
+      <Button
+        component={Link}
+        href={`/shipment_boxes/${data.box_id}/delivery_slip`}
+        variant="subtle"
+        color="gray"
+      >
         配送伝票に戻る
       </Button>
     </div>

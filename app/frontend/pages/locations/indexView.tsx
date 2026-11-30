@@ -49,10 +49,20 @@ export default function LocationsIndexView({
                   <Table.Td>{location.shelves_count}</Table.Td>
                   <Table.Td>
                     <Group gap="xs">
-                      <Button component={Link} href={`/locations/${location.id}/edit`} size="xs" variant="subtle">
+                      <Button
+                        component={Link}
+                        href={`/locations/${location.id}/edit`}
+                        size="xs"
+                        variant="subtle"
+                      >
                         編集
                       </Button>
-                      <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(location)}>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="red"
+                        onClick={() => onDelete(location)}
+                      >
                         削除
                       </Button>
                     </Group>

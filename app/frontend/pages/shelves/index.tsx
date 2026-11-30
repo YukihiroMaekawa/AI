@@ -17,7 +17,9 @@ export default function ShelvesIndex({
   }
 
   const destroy = (shelf: Shelf) => {
-    confirmAction(`棚「${shelf.code}」を削除しますか？`, () => router.delete(`/shelves/${shelf.id}`))
+    confirmAction(`棚「${shelf.code}」を削除しますか？`, () =>
+      router.delete(`/shelves/${shelf.id}`),
+    )
   }
 
   return (

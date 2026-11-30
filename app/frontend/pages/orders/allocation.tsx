@@ -25,11 +25,15 @@ export default function OrderAllocation({
   }
 
   const allocate = () => {
-    confirmAction('この内訳で引当を確定しますか？', () => router.post(`/orders/${order.id}/allocation`, { warehouse_id }))
+    confirmAction('この内訳で引当を確定しますか？', () =>
+      router.post(`/orders/${order.id}/allocation`, { warehouse_id }),
+    )
   }
 
   const release = () => {
-    confirmAction('引当を取り消しますか？在庫は元の状態に戻ります。', () => router.delete(`/orders/${order.id}/allocation`))
+    confirmAction('引当を取り消しますか？在庫は元の状態に戻ります。', () =>
+      router.delete(`/orders/${order.id}/allocation`),
+    )
   }
 
   return (

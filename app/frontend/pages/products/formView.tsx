@@ -17,7 +17,6 @@ export type PackingTypeOption = { value: string; label: string }
 
 type FormErrors = Partial<Record<keyof ProductFormData, string | string[]>>
 
-
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
 // 1箱あたり個数はサーバーが計算した保存済みの値（unitsPerBox）を表示するだけで、
 // フロントでは計算しない
@@ -91,7 +90,11 @@ export default function ProductFormView({
         />
         <NumberInput
           label="容積率（箱の容量100に対する1個の割合、1〜100）"
-          description={unitsPerBox ? `保存済みの容積率では1箱に${unitsPerBox}個まで入ります` : '未設定の場合は空欄'}
+          description={
+            unitsPerBox
+              ? `保存済みの容積率では1箱に${unitsPerBox}個まで入ります`
+              : '未設定の場合は空欄'
+          }
           min={1}
           max={100}
           step={1}

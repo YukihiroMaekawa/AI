@@ -50,7 +50,12 @@ export default function OrderForm({
       onFieldChange={(field, value) => setData(field as keyof OrderFormData, value as never)}
       onLineChange={changeLine}
       onAddLine={() => setData('lines', [...data.lines, { product_id: '', quantity: 1 }])}
-      onRemoveLine={(index) => setData('lines', data.lines.filter((_, i) => i !== index))}
+      onRemoveLine={(index) =>
+        setData(
+          'lines',
+          data.lines.filter((_, i) => i !== index),
+        )
+      }
       onSubmit={submit}
     />
   )

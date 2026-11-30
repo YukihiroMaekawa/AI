@@ -5,7 +5,6 @@ import { errText } from '../../lib/format'
 export type ShelfFormData = { location_id: number | string; code: string; name: string }
 export type LocationOption = { id: number; label: string }
 
-
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
 export default function ShelfFormView({
   data,

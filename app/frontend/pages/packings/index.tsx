@@ -19,7 +19,10 @@ export default function PackingList({
   const packOne = (id: number) => router.post(`/packings/${id}/pack`)
 
   const unpack = (order: PackingOrderRow) => {
-    confirmAction(`${order.order_number} の箱割りを取り消しますか？引当済みの状態に戻ります。`, () => router.post(`/packings/${order.id}/unpack`))
+    confirmAction(
+      `${order.order_number} の箱割りを取り消しますか？引当済みの状態に戻ります。`,
+      () => router.post(`/packings/${order.id}/unpack`),
+    )
   }
 
   const bulkPack = () => router.post('/packings/bulk', { order_ids: selectedIds })
