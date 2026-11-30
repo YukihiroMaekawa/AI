@@ -27,27 +27,7 @@ class BoxPacker
     run = nil
     Order.transaction do
       run = packing_run || PackingRun.create!
-      packed_on = Time.zone.today
-      sequence = 0
-      grouped = @order.allocations.ordered.group_by { |alloc| delivery_type_of(alloc) }
-      GROUP_ORDER.each do |type|
-        allocations = grouped[type]
-        next if allocations.blank?
-
-        fill_boxes(allocations).each do |box_items|
-          sequence += 1
-          box = @order.shipment_boxes.create!(
-            sequence: sequence,
-            delivery_type: type,
-            slip_number: SlipNumber.for_box(@order, sequence, on: packed_on),
-            status: "packed",
-            packing_run: run
-          )
-          box_items.each do |item|
-            box.items.create!(allocation: item[:allocation], quantity: item[:quantity])
-          end
-        end
-      end
+      pack_boxes(run, packed_on: Time.zone.today)
       @order.update!(status: "packed")
     end
     WebhookDispatcher.dispatch_event("packing.completed", @order, packing_run: run)
@@ -75,6 +55,35 @@ class BoxPacker
 
   private
 
+  # 配送種別の順に箱を作る。枝番（sequence）は種別をまたいで通し番号にする
+  def pack_boxes(run, packed_on:)
+    sequence = 0
+    grouped = @order.allocations.ordered.group_by { |alloc| delivery_type_of(alloc) }
+    GROUP_ORDER.each do |type|
+      allocations = grouped[type]
+      next if allocations.blank?
+
+      fill_boxes(allocations).each do |box_items|
+        sequence += 1
+        create_box(run, type, sequence, box_items, packed_on)
+      end
+    end
+  end
+
+  def create_box(run, type, sequence, box_items, packed_on)
+    box = @order.shipment_boxes.create!(
+      sequence: sequence,
+      delivery_type: type,
+      slip_number: SlipNumber.for_box(@order, sequence, on: packed_on),
+      status: "packed",
+      packing_run: run
+    )
+    box_items.each do |item|
+      box.items.create!(allocation: item[:allocation], quantity: item[:quantity])
+    end
+    box
+  end
+
   def delivery_type_of(allocation)
     product = allocation.stock.product
     return "mail" if product.mail_delivery
@@ -91,21 +100,30 @@ class BoxPacker
       rate = BoxCapacity.per_unit(allocation.stock.product.volume_rate)
       remaining = allocation.quantity
       while remaining.positive?
-        box = boxes.last
-        if box.nil? || (rate.positive? && box[:used] + rate > BoxCapacity::CAPACITY)
-          box = { items: [], used: 0 }
-          boxes << box
-        end
-        take = if rate.zero?
-                 remaining
-        else
-                 [ remaining, (BoxCapacity::CAPACITY - box[:used]) / rate ].min
-        end
+        box = current_box(boxes, rate)
+        take = take_quantity(box, rate, remaining)
         box[:items] << { allocation: allocation, quantity: take }
         box[:used] += rate * take
         remaining -= take
       end
     end
     boxes.map { |box| box[:items] }
+  end
+
+  # 詰め込み中の最後の箱を返す。まだ無い場合と、次の1個で容量を超える場合は新しい箱にする
+  def current_box(boxes, rate)
+    box = boxes.last
+    return box if box && !(rate.positive? && box[:used] + rate > BoxCapacity::CAPACITY)
+
+    new_box = { items: [], used: 0 }
+    boxes << new_box
+    new_box
+  end
+
+  # この箱に入れる個数。容積率未設定（rate 0）の商品は残り全部を同梱する
+  def take_quantity(box, rate, remaining)
+    return remaining if rate.zero?
+
+    [ remaining, (BoxCapacity::CAPACITY - box[:used]) / rate ].min
   end
 end

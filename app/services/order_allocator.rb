@@ -72,20 +72,10 @@ class OrderAllocator
     raise WarehouseRequired, "引当する倉庫を指定してください" if @warehouse.nil?
 
     line_plans = plans
-    shortage = line_plans.find { |plan| !plan[:sufficient] }
-    if shortage
-      raise InsufficientStock.new(required: shortage[:line].quantity, available: shortage[:total_available])
-    end
+    ensure_sufficient!(line_plans)
 
     Order.transaction do
-      line_plans.each do |plan|
-        plan[:rows].each do |row|
-          next if row[:take] <= 0
-          stock = row[:stock]
-          Allocation.create!(order_line: plan[:line], stock: stock, quantity: row[:take])
-          stock.update!(allocated_quantity: stock.allocated_quantity + row[:take])
-        end
-      end
+      create_allocations!(line_plans)
       @order.update!(status: "allocated", warehouse: @warehouse)
     end
     WebhookDispatcher.dispatch_event("allocation.created", @order)
@@ -105,5 +95,28 @@ class OrderAllocator
     end
     WebhookDispatcher.dispatch_event("allocation.released", @order)
     @order
+  end
+
+  private
+
+  # 不足している明細があれば、最初の1件分を InsufficientStock で伝える
+  def ensure_sufficient!(line_plans)
+    shortage = line_plans.find { |plan| !plan[:sufficient] }
+    return if shortage.nil?
+
+    raise InsufficientStock.new(required: shortage[:line].quantity, available: shortage[:total_available])
+  end
+
+  # プランどおりに引当明細を作り、在庫の引当済み数を積み上げる
+  def create_allocations!(line_plans)
+    line_plans.each do |plan|
+      plan[:rows].each do |row|
+        next if row[:take] <= 0
+
+        stock = row[:stock]
+        Allocation.create!(order_line: plan[:line], stock: stock, quantity: row[:take])
+        stock.update!(allocated_quantity: stock.allocated_quantity + row[:take])
+      end
+    end
   end
 end

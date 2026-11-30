@@ -20,13 +20,19 @@ class BulkAllocationJob < ApplicationJob
       OrderAllocator.new(order, warehouse: warehouse).allocate!
       nil
     end
-    # 対象から外れた（既に引当済みなど）注文は失敗として記録する
-    processed = details.map { |d| d["label"] }
-    Order.where(id: ids).where.not(order_number: processed).find_each do |order|
-      failure += 1
-      details << { "label" => order.order_number, "ok" => false, "reason" => "未出荷ではないため対象外でした" }
-    end
+    failure += record_out_of_scope_orders(ids, details)
 
     batch.finish!(success_count: success, failure_count: failure, details: details)
+  end
+
+  # 対象から外れた（既に引当済みなど）注文を失敗として details に追加し、その件数を返す
+  def record_out_of_scope_orders(ids, details)
+    processed = details.map { |d| d["label"] }
+    count = 0
+    Order.where(id: ids).where.not(order_number: processed).find_each do |order|
+      count += 1
+      details << { "label" => order.order_number, "ok" => false, "reason" => "未出荷ではないため対象外でした" }
+    end
+    count
   end
 end

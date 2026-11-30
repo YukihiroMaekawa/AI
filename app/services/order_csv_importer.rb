@@ -28,8 +28,7 @@ class OrderCsvImporter
 
   def import(content)
     result = Result.new(imported: 0, skipped: 0, errors: [])
-    text = content.to_s.dup.force_encoding(Encoding::UTF_8).scrub.sub("\uFEFF", "")
-    table = CSV.parse(text, headers: true)
+    table = parse_table(content)
 
     missing = HEADERS - (table.headers || []).compact
     unless missing.empty?
@@ -37,12 +36,7 @@ class OrderCsvImporter
       return result
     end
 
-    groups = {}
-    table.each.with_index(2) do |row, line|
-      key = row["order_number"].to_s.strip
-      (groups[key] ||= []) << [ row, line ]
-    end
-    groups.each_value { |rows| import_group(rows, result) }
+    group_rows(table).each_value { |rows| import_group(rows, result) }
     result
   rescue CSV::MalformedCSVError, ArgumentError => e
     result ||= Result.new(imported: 0, skipped: 0, errors: [])
@@ -52,18 +46,55 @@ class OrderCsvImporter
 
   private
 
+  # 文字コードを UTF-8 にそろえ、BOM を取り除いてからパースする
+  def parse_table(content)
+    text = content.to_s.dup.force_encoding(Encoding::UTF_8).scrub.sub("\uFEFF", "")
+    CSV.parse(text, headers: true)
+  end
+
+  # 注文番号ごとに [row, 行番号] をまとめる
+  def group_rows(table)
+    groups = {}
+    table.each.with_index(2) do |row, line|
+      key = row["order_number"].to_s.strip
+      (groups[key] ||= []) << [ row, line ]
+    end
+    groups
+  end
+
   def import_group(rows, result)
     first_row, first_line = rows.first
 
     if Order.exists?(order_number: first_row["order_number"].to_s.strip)
-      rows.each do |_row, line|
-        result.skipped += 1
-        result.errors << { line: line, reason: "注文番号が重複しています: #{first_row['order_number']}" }
-      end
+      skip_duplicate_group(rows, result)
       return
     end
 
-    quantities = {} # product => 合計個数（同じ商品の行は合算）
+    quantities = collect_quantities(rows, result)
+    return if quantities.empty?
+
+    order = build_order(first_row, quantities)
+    if order.save
+      result.imported += 1
+    else
+      result.skipped += quantities.size
+      result.errors << { line: first_line, reason: order.errors.full_messages.join("、") }
+    end
+  end
+
+  # 既に存在する注文番号のグループは、全行を重複としてスキップ記録する
+  def skip_duplicate_group(rows, result)
+    first_row = rows.first.first
+    rows.each do |_row, line|
+      result.skipped += 1
+      result.errors << { line: line, reason: "注文番号が重複しています: #{first_row['order_number']}" }
+    end
+  end
+
+  # 行ごとに商品と個数を検証し、product => 合計個数 を返す（同じ商品の行は合算）。
+  # 検証に失敗した行はスキップとして記録する。
+  def collect_quantities(rows, result)
+    quantities = {}
     rows.each do |row, line|
       product = Product.find_by(code: row["product_code"].to_s.strip)
       if product.nil?
@@ -79,8 +110,11 @@ class OrderCsvImporter
       end
       quantities[product] = (quantities[product] || 0) + quantity
     end
-    return if quantities.empty?
+    quantities
+  end
 
+  # ヘッダー項目はグループの先頭行から、明細は集計済みの数量から組み立てる
+  def build_order(first_row, quantities)
     order = Order.new(
       order_number: first_row["order_number"].to_s.strip,
       recipient_name: first_row["recipient_name"].to_s.strip,
@@ -92,12 +126,6 @@ class OrderCsvImporter
     quantities.each do |product, quantity|
       order.order_lines.build(product: product, quantity: quantity)
     end
-
-    if order.save
-      result.imported += 1
-    else
-      result.skipped += quantities.size
-      result.errors << { line: first_line, reason: order.errors.full_messages.join("、") }
-    end
+    order
   end
 end
