@@ -74,45 +74,51 @@ class WebhookDeliveryJobTest < ActiveJob::TestCase
     at.is_a?(Numeric) ? at.to_f : Time.zone.parse(at.to_s).to_f
   end
 
+  # 再送スケジュールは現在時刻から計算されるため、時刻を固定して
+  # 実行タイミング（処理の遅延）に検証結果が左右されないようにする
   test "failed delivery schedules a retry after 1 minute" do
-    perform_with_stubbed_http(response: WebhookHttpClient::Response.new(500))
+    travel_to Time.zone.local(2026, 12, 1, 12, 0, 0) do
+      perform_with_stubbed_http(response: WebhookHttpClient::Response.new(500))
 
-    @delivery.reload
-    assert_equal "pending", @delivery.status
-    assert_equal 1, @delivery.attempts_count
-    assert_equal 500, @delivery.last_response_code
-    assert_equal "HTTP 500", @delivery.last_error
+      @delivery.reload
+      assert_equal "pending", @delivery.status
+      assert_equal 1, @delivery.attempts_count
+      assert_equal 500, @delivery.last_response_code
+      assert_equal "HTTP 500", @delivery.last_error
 
-    attempt = @delivery.webhook_delivery_attempts.sole
-    assert_not attempt.succeeded
-    assert_equal "HTTP 500", attempt.error_message
+      attempt = @delivery.webhook_delivery_attempts.sole
+      assert_not attempt.succeeded
+      assert_equal "HTTP 500", attempt.error_message
 
-    job = enqueued_jobs.last
-    assert_equal "WebhookDeliveryJob", job["job_class"]
-    assert_in_delta 1.minute.from_now.to_f, scheduled_at_of(job), 5
+      job = enqueued_jobs.last
+      assert_equal "WebhookDeliveryJob", job["job_class"]
+      assert_in_delta 1.minute.from_now.to_f, scheduled_at_of(job), 5
+    end
   end
 
   test "retry delays widen (1m, 5m, 30m) and the delivery fails after the last retry" do
-    # 1回目失敗 → 1分後に再送
-    perform_with_stubbed_http(response: WebhookHttpClient::Response.new(503))
-    assert_in_delta 1.minute.from_now.to_f, scheduled_at_of(enqueued_jobs.last), 5
-
-    # 2回目失敗 → 5分後に再送
-    perform_with_stubbed_http(response: WebhookHttpClient::Response.new(503))
-    assert_in_delta 5.minutes.from_now.to_f, scheduled_at_of(enqueued_jobs.last), 5
-
-    # 3回目失敗 → 30分後に再送
-    perform_with_stubbed_http(response: WebhookHttpClient::Response.new(503))
-    assert_in_delta 30.minutes.from_now.to_f, scheduled_at_of(enqueued_jobs.last), 5
-
-    # 4回目（再送3回目）失敗 → failed で確定し、それ以上 enqueue しない
-    assert_no_enqueued_jobs only: WebhookDeliveryJob do
+    travel_to Time.zone.local(2026, 12, 1, 12, 0, 0) do
+      # 1回目失敗 → 1分後に再送
       perform_with_stubbed_http(response: WebhookHttpClient::Response.new(503))
+      assert_in_delta 1.minute.from_now.to_f, scheduled_at_of(enqueued_jobs.last), 5
+
+      # 2回目失敗 → 5分後に再送
+      perform_with_stubbed_http(response: WebhookHttpClient::Response.new(503))
+      assert_in_delta 5.minutes.from_now.to_f, scheduled_at_of(enqueued_jobs.last), 5
+
+      # 3回目失敗 → 30分後に再送
+      perform_with_stubbed_http(response: WebhookHttpClient::Response.new(503))
+      assert_in_delta 30.minutes.from_now.to_f, scheduled_at_of(enqueued_jobs.last), 5
+
+      # 4回目（再送3回目）失敗 → failed で確定し、それ以上 enqueue しない
+      assert_no_enqueued_jobs only: WebhookDeliveryJob do
+        perform_with_stubbed_http(response: WebhookHttpClient::Response.new(503))
+      end
+      @delivery.reload
+      assert_equal "failed", @delivery.status
+      assert_equal 4, @delivery.attempts_count
+      assert_equal 4, @delivery.webhook_delivery_attempts.count
     end
-    @delivery.reload
-    assert_equal "failed", @delivery.status
-    assert_equal 4, @delivery.attempts_count
-    assert_equal 4, @delivery.webhook_delivery_attempts.count
   end
 
   test "network errors are recorded as failed attempts and retried" do

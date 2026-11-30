@@ -53,10 +53,15 @@ class DashboardStatsTest < ActiveSupport::TestCase
   end
 
   test "monthly_orders covers 6 months" do
-    monthly = @dashboard.monthly_orders
-    assert_equal 6, monthly.size
-    december = monthly.find { |m| m[:month] == "2026/12" }
-    assert_equal 3, december[:orders]
+    # フィクスチャの配送予定日は 2026年12月 で固定されているため、
+    # 実行日が離れると「2026/12」が直近6か月の枠から外れてしまう。
+    # 末月の決定に使う今日の日付を固定し、実行日に依存しないようにする。
+    travel_to Time.zone.local(2026, 12, 15, 12, 0, 0) do
+      monthly = @dashboard.monthly_orders
+      assert_equal 6, monthly.size
+      december = monthly.find { |m| m[:month] == "2026/12" }
+      assert_equal 3, december[:orders]
+    end
   end
 
   test "recent_orders returns fixture orders with product labels" do
