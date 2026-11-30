@@ -36,6 +36,11 @@ class SlipExporter
     File.binwrite(File.join(dir, "packing_#{@run.id}_all.pdf"), DeliverySlipPdf.render_boxes(boxes))
 
     @run.update!(exported_at: Time.current)
+    WebhookDispatcher.dispatch(
+      event: "slip_export.completed",
+      data: WebhookPayload.data_for("slip_export.completed", @run),
+      subject_label: WebhookPayload.subject_label(@run)
+    )
     boxes.size
   end
 end

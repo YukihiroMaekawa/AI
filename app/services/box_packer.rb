@@ -24,6 +24,7 @@ class BoxPacker
   def pack!(packing_run: nil)
     raise InvalidStatus, "引当済みの注文のみ箱割りできます" unless @order.allocated?
 
+    run = nil
     Order.transaction do
       run = packing_run || PackingRun.create!
       packed_on = Time.zone.today
@@ -49,6 +50,11 @@ class BoxPacker
       end
       @order.update!(status: "packed")
     end
+    WebhookDispatcher.dispatch(
+      event: "packing.completed",
+      data: WebhookPayload.data_for("packing.completed", @order, packing_run: run),
+      subject_label: WebhookPayload.subject_label(@order)
+    )
     @order
   end
 
@@ -67,6 +73,11 @@ class BoxPacker
         run.destroy! if run.shipment_boxes.empty?
       end
     end
+    WebhookDispatcher.dispatch(
+      event: "packing.released",
+      data: WebhookPayload.data_for("packing.released", @order),
+      subject_label: WebhookPayload.subject_label(@order)
+    )
     @order
   end
 

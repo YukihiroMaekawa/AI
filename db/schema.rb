@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_125754) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_140117) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -286,6 +286,46 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_125754) do
     t.index ["code"], name: "index_warehouses_on_code", unique: true
   end
 
+  create_table "webhook_deliveries", force: :cascade do |t|
+    t.bigint "webhook_id", null: false
+    t.string "event", null: false
+    t.jsonb "payload", default: {}, null: false
+    t.string "subject_label"
+    t.string "status", default: "pending", null: false
+    t.integer "attempts_count", default: 0, null: false
+    t.integer "last_response_code"
+    t.text "last_error"
+    t.datetime "last_attempted_at"
+    t.datetime "delivered_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_webhook_deliveries_on_created_at"
+    t.index ["status"], name: "index_webhook_deliveries_on_status"
+    t.index ["webhook_id"], name: "index_webhook_deliveries_on_webhook_id"
+  end
+
+  create_table "webhook_delivery_attempts", force: :cascade do |t|
+    t.bigint "webhook_delivery_id", null: false
+    t.integer "attempt_number", null: false
+    t.integer "response_code"
+    t.text "error_message"
+    t.boolean "succeeded", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["webhook_delivery_id", "attempt_number"], name: "index_webhook_attempts_on_delivery_and_number", unique: true
+    t.index ["webhook_delivery_id"], name: "index_webhook_delivery_attempts_on_webhook_delivery_id"
+  end
+
+  create_table "webhooks", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "url", null: false
+    t.string "secret", null: false
+    t.boolean "enabled", default: true, null: false
+    t.jsonb "events", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   add_foreign_key "allocations", "order_lines"
   add_foreign_key "allocations", "stocks"
   add_foreign_key "locations", "warehouses"
@@ -301,4 +341,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_125754) do
   add_foreign_key "shipment_boxes", "packing_runs"
   add_foreign_key "stocks", "products"
   add_foreign_key "stocks", "shelves"
+  add_foreign_key "webhook_deliveries", "webhooks"
+  add_foreign_key "webhook_delivery_attempts", "webhook_deliveries"
 end

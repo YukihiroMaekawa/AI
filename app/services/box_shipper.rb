@@ -39,6 +39,11 @@ class BoxShipper
       # 関連ロード済みの order から別オブジェクトの箱を出庫した場合に古くなる
       @order.update!(status: "shipped") unless @order.shipment_boxes.where.not(status: "shipped").exists?
     end
+    WebhookDispatcher.dispatch(
+      event: "shipment.completed",
+      data: WebhookPayload.data_for("shipment.completed", @box),
+      subject_label: WebhookPayload.subject_label(@box)
+    )
     @box
   end
 end

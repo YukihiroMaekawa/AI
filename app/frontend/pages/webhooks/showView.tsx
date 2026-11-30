@@ -1,0 +1,189 @@
+import { Link } from '@inertiajs/react'
+import { Badge, Button, Code, Group, Paper, Stack, Table, Text, Title } from '@mantine/core'
+
+export type WebhookDetail = {
+  id: number
+  name: string
+  url: string
+  enabled: boolean
+  events: string[]
+  secret: string
+  events_with_labels: { name: string; label: string }[]
+}
+
+export type DeliveryAttempt = {
+  attempt_number: number
+  response_code: number | null
+  error_message: string | null
+  succeeded: boolean
+  attempted_at: string | null
+}
+
+export type WebhookDelivery = {
+  id: number
+  event: string
+  event_label: string
+  subject_label: string | null
+  status: string
+  status_label: string
+  attempts_count: number
+  last_response_code: number | null
+  last_error: string | null
+  last_attempted_at: string | null
+  created_at: string | null
+  attempts: DeliveryAttempt[]
+}
+
+const STATUS_COLORS: Record<string, string> = {
+  pending: 'yellow',
+  succeeded: 'green',
+  failed: 'red',
+}
+
+// プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
+export default function WebhookShowView({
+  webhook,
+  deliveries,
+  onRegenerateSecret,
+  onDelete,
+}: {
+  webhook: WebhookDetail
+  deliveries: WebhookDelivery[]
+  onRegenerateSecret: () => void
+  onDelete: () => void
+}) {
+  return (
+    <div>
+      <Group justify="space-between" mb="lg">
+        <Title order={2}>Webhook詳細</Title>
+        <Group gap="xs">
+          <Button component={Link} href={`/webhooks/${webhook.id}/edit`} variant="subtle">
+            編集
+          </Button>
+          <Button variant="subtle" color="red" onClick={onDelete}>
+            削除
+          </Button>
+          <Button component={Link} href="/webhooks" variant="subtle" color="gray">
+            一覧に戻る
+          </Button>
+        </Group>
+      </Group>
+
+      <Paper withBorder radius="md" p="lg" mb="lg" maw={720}>
+        <Stack gap="sm">
+          <Group>
+            <Text fw={600} w={120}>
+              名前
+            </Text>
+            <Text>{webhook.name}</Text>
+          </Group>
+          <Group>
+            <Text fw={600} w={120}>
+              URL
+            </Text>
+            <Text>{webhook.url}</Text>
+          </Group>
+          <Group>
+            <Text fw={600} w={120}>
+              状態
+            </Text>
+            <Badge color={webhook.enabled ? 'green' : 'gray'}>
+              {webhook.enabled ? '有効' : '無効'}
+            </Badge>
+          </Group>
+          <Group align="flex-start">
+            <Text fw={600} w={120}>
+              対象イベント
+            </Text>
+            <Stack gap={2}>
+              {webhook.events_with_labels.length === 0 ? (
+                <Text c="dimmed">なし</Text>
+              ) : (
+                webhook.events_with_labels.map((event) => (
+                  <Text key={event.name} size="sm">
+                    {event.label}（{event.name}）
+                  </Text>
+                ))
+              )}
+            </Stack>
+          </Group>
+          <Group align="flex-start">
+            <Text fw={600} w={120}>
+              シークレット
+            </Text>
+            <Stack gap="xs">
+              <Code>{webhook.secret}</Code>
+              <div>
+                <Button size="xs" variant="subtle" onClick={onRegenerateSecret}>
+                  シークレットを再発行
+                </Button>
+              </div>
+            </Stack>
+          </Group>
+        </Stack>
+      </Paper>
+
+      <Title order={3} mb="md">
+        送信履歴
+      </Title>
+      {deliveries.length === 0 ? (
+        <Text c="dimmed">送信履歴はまだありません</Text>
+      ) : (
+        <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+          <Table striped highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>発生日時</Table.Th>
+                <Table.Th>イベント</Table.Th>
+                <Table.Th>対象</Table.Th>
+                <Table.Th>状態</Table.Th>
+                <Table.Th>試行</Table.Th>
+                <Table.Th>最終試行</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {deliveries.map((delivery) => (
+                <Table.Tr key={delivery.id}>
+                  <Table.Td>{delivery.created_at}</Table.Td>
+                  <Table.Td>
+                    {delivery.event_label}
+                    <Text size="xs" c="dimmed">
+                      {delivery.event}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>{delivery.subject_label}</Table.Td>
+                  <Table.Td>
+                    <Badge color={STATUS_COLORS[delivery.status] ?? 'gray'}>
+                      {delivery.status_label}
+                    </Badge>
+                    {delivery.last_error && (
+                      <Text size="xs" c="red">
+                        {delivery.last_error}
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    {delivery.attempts_count}回
+                    {delivery.attempts.length > 0 && (
+                      <Stack gap={0}>
+                        {delivery.attempts.map((attempt) => (
+                          <Text key={attempt.attempt_number} size="xs" c="dimmed">
+                            {attempt.attempt_number}回目:{' '}
+                            {attempt.succeeded
+                              ? `成功（${attempt.response_code}）`
+                              : `失敗 ${attempt.error_message ?? ''}`}
+                          </Text>
+                        ))}
+                      </Stack>
+                    )}
+                  </Table.Td>
+                  <Table.Td>{delivery.last_attempted_at ?? '-'}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Paper>
+      )}
+    </div>
+  )
+}

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class Stock < ApplicationRecord
+  include WebhookNotifiable
+
   belongs_to :product
   belongs_to :shelf
   has_many :allocations, dependent: :restrict_with_error
@@ -32,6 +34,17 @@ class Stock < ApplicationRecord
   end
 
   private
+
+  # Webhook の更新イベントの振り分け（WebhookNotifiable のオーバーライド）。
+  # 引当・出庫による内部更新（引当済み数が変わる変更）は業務イベント側で
+  # 通知するため、在庫そのものの編集（数量・商品・棚の変更）だけを発火する
+  def webhook_update_event
+    return if saved_change_to_allocated_quantity?
+    return "stock.updated" if saved_change_to_quantity?
+    return "stock.updated" if (saved_changes.keys & %w[product_id shelf_id]).any?
+
+    nil
+  end
 
   def quantity_not_below_allocated
     return if quantity.nil? || allocated_quantity.nil?

@@ -1,0 +1,9 @@
+# Webhook の fixtures。テストでは都度作成するのが基本で、
+# ここでは「無効・イベントなし」の1件だけを置き、テーブルが
+# fixtures の初期化対象になる（他プロセスの残存データが消える）ようにする。
+disabled_sample:
+  name: 無効なサンプル
+  url: https://example.com/disabled
+  secret: fixture-secret
+  enabled: false
+  events: []

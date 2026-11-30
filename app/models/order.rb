@@ -2,6 +2,7 @@
 
 class Order < ApplicationRecord
   include LabeledOptions
+  include WebhookNotifiable
   # 引当時に決まる出荷元倉庫（未引当は nil）。1注文の引当は単一倉庫内のみ
   belongs_to :warehouse, optional: true
   has_many :order_lines, -> { order(:id) }, dependent: :destroy, inverse_of: :order
@@ -69,6 +70,10 @@ class Order < ApplicationRecord
       order_lines.destroy_all
       build_lines(lines)
       save!
+      # Webhook の order.updated 判定用（明細だけの変更でも発火させる）。
+      # ヘッダーに変更がなければ after_commit が発火しないため touch で保証する
+      @webhook_lines_replaced = true
+      touch if saved_changes.except("updated_at").empty?
     end
   end
 
@@ -104,6 +109,21 @@ class Order < ApplicationRecord
   end
 
   private
+
+  # Webhook の更新イベントの振り分け（WebhookNotifiable のオーバーライド）。
+  # - ステータスが cancelled へ変わったら order.cancelled
+  # - ヘッダー（ステータス・倉庫を除く）または明細が変わったら order.updated
+  # - ステータス遷移だけの更新は業務イベント（引当・箱割り・出庫など）側で通知するため発火しない
+  def webhook_update_event
+    # フラグは1回の保存に対するものなので、判定したらクリアする
+    lines_replaced = @webhook_lines_replaced
+    @webhook_lines_replaced = false
+    if saved_change_to_status? && cancelled?
+      "order.cancelled"
+    elsif lines_replaced || (saved_changes.keys - %w[status warehouse_id updated_at]).any?
+      "order.updated"
+    end
+  end
 
   def must_have_lines
     errors.add(:order_lines, "を1件以上入力してください") if order_lines.empty?

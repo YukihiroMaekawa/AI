@@ -1,0 +1,28 @@
+# frozen_string_literal: true
+
+module Api
+  module V1
+    # 在庫のコード形式の表現（Webhook のペイロードで使う）。
+    # 商品・倉庫・ロケーション・棚はすべてコードで表す。
+    class StockSerializer
+      def initialize(stock)
+        @stock = stock
+      end
+
+      def as_json
+        shelf = @stock.shelf
+        location = shelf.location
+        {
+          product_code: @stock.product.code,
+          product_name: @stock.product.name,
+          warehouse_code: location.warehouse.code,
+          location_code: location.code,
+          shelf_code: shelf.code,
+          quantity: @stock.quantity,
+          allocated_quantity: @stock.allocated_quantity,
+          available_quantity: @stock.available_quantity
+        }
+      end
+    end
+  end
+end
