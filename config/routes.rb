@@ -47,7 +47,9 @@ Rails.application.routes.draw do
   # 外部システム連携用の注文API（APIキー認証、識別子は注文番号）
   namespace :api do
     namespace :v1 do
-      resources :orders, only: %i[show create update destroy], param: :order_number
+      resources :orders, only: %i[show create update destroy], param: :order_number do
+        resource :allocations, only: %i[create destroy]
+      end
     end
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
