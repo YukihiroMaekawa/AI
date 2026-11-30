@@ -9,7 +9,7 @@ module Api
 
       # GET /api/v1/products
       def index
-        products, pagination = paginate_scope(Product.ordered)
+        products, pagination = paginate(Product.ordered)
         render json: { products: products.map { |product| ProductSerializer.new(product).as_json },
                        pagination: pagination }
       end
@@ -56,8 +56,7 @@ module Api
         @product = Product.find_by(code: params[:code])
         return if @product
 
-        render json: { errors: [ "商品コード #{params[:code]} の商品が見つかりません" ] },
-               status: :not_found
+        render_not_found("商品コード #{params[:code]} の商品が見つかりません")
       end
 
       def product_params

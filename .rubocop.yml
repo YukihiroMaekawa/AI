@@ -6,3 +6,9 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 # # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
 # Layout/SpaceInsideArrayLiteralBrackets:
 #   Enabled: false
+
+# good_job の生成マイグレーションは履歴としてそのまま残すため、
+# 配列ブラケットのスペース規則だけを対象外にする
+Layout/SpaceInsideArrayLiteralBrackets:
+  Exclude:
+    - "db/migrate/20261129114023_create_good_jobs.rb"

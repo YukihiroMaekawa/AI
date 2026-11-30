@@ -1,9 +1,10 @@
 import { NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
 import { errText } from '../../lib/format'
+import type { LocationOption } from './indexView'
 
 export type ShelfFormData = { location_id: number | string; code: string; name: string }
-export type LocationOption = { id: number; label: string }
+export type { LocationOption }
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
 export default function ShelfFormView({

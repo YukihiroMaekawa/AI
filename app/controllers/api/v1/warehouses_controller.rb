@@ -9,7 +9,7 @@ module Api
 
       # GET /api/v1/warehouses
       def index
-        warehouses, pagination = paginate_scope(Warehouse.ordered)
+        warehouses, pagination = paginate(Warehouse.ordered)
         render json: { warehouses: warehouses.map { |warehouse| WarehouseSerializer.new(warehouse).as_json },
                        pagination: pagination }
       end
@@ -56,8 +56,7 @@ module Api
         @warehouse = Warehouse.find_by(code: params[:code])
         return if @warehouse
 
-        render json: { errors: [ "倉庫コード #{params[:code]} の倉庫が見つかりません" ] },
-               status: :not_found
+        render_not_found("倉庫コード #{params[:code]} の倉庫が見つかりません")
       end
 
       def warehouse_params

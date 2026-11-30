@@ -23,16 +23,16 @@ module Api
         render json: { errors: errors }, status: :conflict
       end
 
+      # 対象が見つからない場合の共通レスポンス
+      def render_not_found(message)
+        render json: { errors: [ message ] }, status: :not_found
+      end
+
       # モデルの検証エラーを「項目: メッセージ」の形に整える（:base はそのまま）
       def model_errors(record)
         record.errors.map do |error|
           error.attribute == :base ? error.message : "#{error.attribute}: #{error.message}"
         end
-      end
-
-      # 一覧のページング（Pagination#paginate の別名。規則は画面側と共通）
-      def paginate_scope(scope, per_page: 20)
-        paginate(scope, per_page: per_page)
       end
 
       def authenticate_api_key!

@@ -13,7 +13,7 @@ module Api
 
       # GET /api/v1/warehouses/:warehouse_code/locations
       def index
-        locations, pagination = paginate_scope(@warehouse.locations.ordered)
+        locations, pagination = paginate(@warehouse.locations.ordered)
         render json: { locations: locations.map { |location| LocationSerializer.new(location).as_json },
                        pagination: pagination }
       end
@@ -60,8 +60,7 @@ module Api
         @warehouse = Warehouse.find_by(code: params[:warehouse_code])
         return if @warehouse
 
-        render json: { errors: [ "倉庫コード #{params[:warehouse_code]} の倉庫が見つかりません" ] },
-               status: :not_found
+        render_not_found("倉庫コード #{params[:warehouse_code]} の倉庫が見つかりません")
       end
 
       # 親倉庫の配下から探すため、別倉庫のロケーションは 404 になる
@@ -69,8 +68,7 @@ module Api
         @location = @warehouse.locations.find_by(code: params[:code])
         return if @location
 
-        render json: { errors: [ "ロケーションコード #{params[:code]} のロケーションが見つかりません" ] },
-               status: :not_found
+        render_not_found("ロケーションコード #{params[:code]} のロケーションが見つかりません")
       end
 
       def location_params

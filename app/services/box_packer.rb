@@ -95,9 +95,9 @@ class BoxPacker
         end
         take = if rate.zero?
                  remaining
-               else
+        else
                  [ remaining, (BoxCapacity::CAPACITY - box[:used]) / rate ].min
-               end
+        end
         box[:items] << { allocation: allocation, quantity: take }
         box[:used] += rate * take
         remaining -= take
