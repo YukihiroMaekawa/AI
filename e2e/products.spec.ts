@@ -19,6 +19,8 @@ test.describe('商品マスター', () => {
     await field(page, '重量（g）').fill('300')
     await field(page, '容積率（箱の容量100に対する1個の割合、1〜100）').fill('25')
     await page.getByText('メール便対応', { exact: true }).click()
+    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
+    await field(page, '商品コード').fill(code)
     await page.getByRole('button', { name: '登録する' }).click()
 
     await expect(row(page, code)).toContainText('25（1箱4個まで）')

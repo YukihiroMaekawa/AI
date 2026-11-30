@@ -1,4 +1,5 @@
 import { type Page } from '@playwright/test'
+import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -32,6 +33,21 @@ export type SeedData = {
 export const seed = JSON.parse(
   fs.readFileSync(path.resolve(process.cwd(), 'e2e/.seed.json'), 'utf-8'),
 ) as SeedData
+
+// 画面操作で作った注文の箱情報と箱割り番号を、テスト用DBから取得する。
+// 検品の手入力フォールバックに必要な QR ペイロードは、QR を実際に読み取る
+// 代わりに seed.rb と同じ経路（rails runner）で得る。
+export function fetchOrderBoxes(orderNumber: string): {
+  packing_run_id: number
+  boxes: SeedBox[]
+} {
+  const out = execSync(`bin/rails runner -e test e2e/payloads.rb ${orderNumber}`, {
+    cwd: process.cwd(),
+    encoding: 'utf-8',
+  })
+  const lastLine = out.trim().split('\n').at(-1)!
+  return JSON.parse(lastLine) as { packing_run_id: number; boxes: SeedBox[] }
+}
 
 // フォームのラベルは htmlFor 未対応のため、ラベル文言の直後にある入力欄を引く
 export const field = (page: Page, label: string) =>
