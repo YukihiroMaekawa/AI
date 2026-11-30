@@ -10,6 +10,28 @@ module Api
 
       private
 
+      # 検証エラーの共通レスポンス
+      def render_unprocessable(errors)
+        render json: { errors: errors }, status: :unprocessable_entity
+      end
+
+      # モデルの検証エラーを「項目: メッセージ」の形に整える（:base はそのまま）
+      def model_errors(record)
+        record.errors.map do |error|
+          error.attribute == :base ? error.message : "#{error.attribute}: #{error.message}"
+        end
+      end
+
+      # 一覧のページング（画面側 ApplicationController#paginate と同じ規則: 20件/ページ）。
+      # [records, { page:, total_pages:, total_count: }] を返す。
+      def paginate_scope(scope, per_page: 20)
+        total_count = scope.count
+        page = [ params[:page].to_i, 1 ].max
+        total_pages = [ (total_count / per_page.to_f).ceil, 1 ].max
+        records = scope.offset((page - 1) * per_page).limit(per_page)
+        [ records, { page: page, total_pages: total_pages, total_count: total_count } ]
+      end
+
       def authenticate_api_key!
         return if api_key_valid?
 
