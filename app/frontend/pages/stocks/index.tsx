@@ -3,6 +3,7 @@ import StocksIndexView, { StockFilters, StockGroup, StockRow } from './indexView
 import type { Pagination } from '../../components/Pager'
 import { confirmAction } from '../../lib/confirm'
 import { useListSearch } from '../../lib/useListSearch'
+import type { LabeledOption } from '../../types'
 
 // コンテナコンポーネント: 状態と通信（検索・削除）を担当し、描画は View に委ねる
 export default function StocksIndex({
@@ -14,8 +15,8 @@ export default function StocksIndex({
 }: {
   groups: StockGroup[]
   pagination: Pagination
-  locations: { id: number; label: string }[]
-  warehouses: { id: number; label: string }[]
+  locations: LabeledOption[]
+  warehouses: LabeledOption[]
   filters: StockFilters
 }) {
   const { form, setForm, search, movePage } = useListSearch('/stocks', filters)

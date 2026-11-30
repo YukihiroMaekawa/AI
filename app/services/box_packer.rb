@@ -50,11 +50,7 @@ class BoxPacker
       end
       @order.update!(status: "packed")
     end
-    WebhookDispatcher.dispatch(
-      event: "packing.completed",
-      data: WebhookPayload.data_for("packing.completed", @order, packing_run: run),
-      subject_label: WebhookPayload.subject_label(@order)
-    )
+    WebhookDispatcher.dispatch_event("packing.completed", @order, packing_run: run)
     @order
   end
 
@@ -73,11 +69,7 @@ class BoxPacker
         run.destroy! if run.shipment_boxes.empty?
       end
     end
-    WebhookDispatcher.dispatch(
-      event: "packing.released",
-      data: WebhookPayload.data_for("packing.released", @order),
-      subject_label: WebhookPayload.subject_label(@order)
-    )
+    WebhookDispatcher.dispatch_event("packing.released", @order)
     @order
   end
 

@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Alert, Button, Group, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { AlertCircle } from 'lucide-react'
+import type { LabeledOption } from '../../types'
 
 export type AllocationOrderInfo = {
   id: number
@@ -79,7 +80,7 @@ export default function AllocationView({
   rows?: AllocationRow[]
   linePlans?: LinePlan[]
   sufficient?: boolean
-  warehouses?: { id: number; label: string }[]
+  warehouses?: LabeledOption[]
   warehouseId?: number | null
   onWarehouseChange?: (id: string) => void
   onAllocate: () => void

@@ -40,11 +40,7 @@ class InspectionVerifier
 
     if allocation.inspected_at.nil?
       allocation.update!(inspected_at: Time.current)
-      WebhookDispatcher.dispatch(
-        event: "inspection.completed",
-        data: WebhookPayload.data_for("inspection.completed", allocation),
-        subject_label: WebhookPayload.subject_label(allocation)
-      )
+      WebhookDispatcher.dispatch_event("inspection.completed", allocation)
     end
     stock = allocation.stock
     { result: "ok",

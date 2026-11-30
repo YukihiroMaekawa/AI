@@ -5,24 +5,7 @@ require "test_helper"
 # 外部連携用の商品マスターAPI（/api/v1/products）のリクエストスペック。
 # 仕様は docs/specs/warehouse-system/api-masters.md を参照。
 class ApiV1ProductsTest < ActionDispatch::IntegrationTest
-  API_KEY = "test-api-key"
-
-  setup do
-    @original_keys = ENV["ORDER_API_KEYS"]
-    ENV["ORDER_API_KEYS"] = API_KEY
-  end
-
-  teardown do
-    if @original_keys.nil?
-      ENV.delete("ORDER_API_KEYS")
-    else
-      ENV["ORDER_API_KEYS"] = @original_keys
-    end
-  end
-
-  def auth_headers(key = API_KEY)
-    { "Authorization" => "Bearer #{key}" }
-  end
+  include ApiKeyAuth
 
   def valid_payload(overrides = {})
     {
@@ -35,10 +18,6 @@ class ApiV1ProductsTest < ActionDispatch::IntegrationTest
       cool_delivery: false,
       volume_rate: 20
     }.merge(overrides)
-  end
-
-  def response_json
-    JSON.parse(response.body)
   end
 
   # ---- 認証 ----

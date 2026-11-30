@@ -8,8 +8,8 @@ module Api
     # コードは変更不可（画面側と同じく、更新時はボディの code を無視する）。
     # 親倉庫はURLで決まるため、ボディで warehouse_id は受け付けない。
     class LocationsController < BaseController
-      before_action :set_warehouse
-      before_action :set_location, only: %i[show update destroy]
+      before_action :set_parent_warehouse
+      before_action -> { set_parent_location(:code) }, only: %i[show update destroy]
 
       # GET /api/v1/warehouses/:warehouse_code/locations
       def index
@@ -55,21 +55,6 @@ module Api
       end
 
       private
-
-      def set_warehouse
-        @warehouse = Warehouse.find_by(code: params[:warehouse_code])
-        return if @warehouse
-
-        render_not_found("倉庫コード #{params[:warehouse_code]} の倉庫が見つかりません")
-      end
-
-      # 親倉庫の配下から探すため、別倉庫のロケーションは 404 になる
-      def set_location
-        @location = @warehouse.locations.find_by(code: params[:code])
-        return if @location
-
-        render_not_found("ロケーションコード #{params[:code]} のロケーションが見つかりません")
-      end
 
       def location_params
         params.permit(:code, :name)

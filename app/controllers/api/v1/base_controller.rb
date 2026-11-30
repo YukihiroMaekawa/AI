@@ -28,6 +28,34 @@ module Api
         render json: { errors: [ message ] }, status: :not_found
       end
 
+      # 階層形APIの親倉庫を warehouse_code パラメータから解決する
+      def set_parent_warehouse
+        @warehouse = Warehouse.find_by(code: params[:warehouse_code])
+        return if @warehouse
+
+        render_not_found("倉庫コード #{params[:warehouse_code]} の倉庫が見つかりません")
+      end
+
+      # 階層形APIの親ロケーションを、親倉庫の配下からコードで解決する。
+      # 親倉庫の配下から探すため、別倉庫のロケーションは 404 になる。
+      # コードのパラメータ名は入口ごとに異なる（:code / :location_code）ため引数で受ける。
+      def set_parent_location(code_param)
+        @location = @warehouse.locations.find_by(code: params[code_param])
+        return if @location
+
+        render_not_found("ロケーションコード #{params[code_param]} のロケーションが見つかりません")
+      end
+
+      # 注文番号から注文（明細・商品つき）を解決する。
+      # パラメータ名は入口ごとに異なる（:order_number / :order_order_number）ため引数で受ける。
+      def set_order_by_number(number_param)
+        @order = Order.includes(order_lines: :product)
+                      .find_by(order_number: params[number_param])
+        return if @order
+
+        render_not_found("注文番号 #{params[number_param]} の注文が見つかりません")
+      end
+
       # モデルの検証エラーを「項目: メッセージ」の形に整える（:base はそのまま）
       def model_errors(record)
         record.errors.map do |error|

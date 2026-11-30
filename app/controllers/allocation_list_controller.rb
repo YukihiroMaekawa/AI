@@ -75,12 +75,7 @@ class AllocationListController < ApplicationController
   def allocation_lines(order)
     order.allocations.ordered.map { |alloc|
       serializer = AllocationSerializer.new(alloc)
-      {
-        product_label: serializer.product_label,
-        location_label: serializer.location_label,
-        shelf_label: serializer.shelf_label,
-        quantity: alloc.quantity
-      }
+      serializer.base.merge(product_label: serializer.product_label)
     }
   end
 end

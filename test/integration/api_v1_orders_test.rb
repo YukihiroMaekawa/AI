@@ -5,24 +5,13 @@ require "test_helper"
 # 外部連携用の注文API（/api/v1/orders）のリクエストスペック。
 # 仕様は docs/specs/warehouse-system/api-orders.md を参照。
 class ApiV1OrdersTest < ActionDispatch::IntegrationTest
-  API_KEY = "test-api-key"
+  include ApiKeyAuth
+
   NEW_ORDER_NUMBER = "API-2026-001"
 
-  setup do
-    @original_keys = ENV["ORDER_API_KEYS"]
-    ENV["ORDER_API_KEYS"] = "#{API_KEY}, second-key"
-  end
-
-  teardown do
-    if @original_keys.nil?
-      ENV.delete("ORDER_API_KEYS")
-    else
-      ENV["ORDER_API_KEYS"] = @original_keys
-    end
-  end
-
-  def auth_headers(key = API_KEY)
-    { "Authorization" => "Bearer #{key}" }
+  # 2番目の登録キーでも認証できることを検証するため、許可キーは2つ登録する
+  def api_keys
+    "#{API_KEY}, second-key"
   end
 
   def valid_payload(overrides = {})
@@ -34,10 +23,6 @@ class ApiV1OrdersTest < ActionDispatch::IntegrationTest
       delivery_date: "2026-12-25",
       lines: [ { product_code: "SKU-001", quantity: 2 } ]
     }.merge(overrides)
-  end
-
-  def response_json
-    JSON.parse(response.body)
   end
 
   # ---- 認証 ----

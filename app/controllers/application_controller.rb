@@ -11,4 +11,15 @@ class ApplicationController < ActionController::Base
   def redirect_with_errors(path, record)
     redirect_to path, inertia: { errors: record.errors.to_hash(true) }
   end
+
+  # 削除して一覧へ戻す共通処理（マスター系の destroy 用）。
+  # モデル側の削除ガードで失敗した場合は、理由（:base の最初のエラー）を
+  # 一覧側に表示する。
+  def destroy_and_redirect(record, path)
+    if record.destroy
+      redirect_to path
+    else
+      redirect_to path, inertia: { errors: { base: record.errors[:base].first } }
+    end
+  end
 end

@@ -9,6 +9,7 @@ end
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+require_relative "support/api_key_auth"
 
 module ActiveSupport
   class TestCase
@@ -48,6 +49,30 @@ module ActiveSupport
                             quantity: quantity, allocated_quantity: allocated_quantity)
       { warehouse: shelf.location.warehouse, location: shelf.location,
         shelf: shelf, product: product, stock: stock }
+    end
+
+    # 注文を作って引当まで済ませた状態で返すテスト用ヘルパー。
+    # 倉庫は warehouses(:main) が既定（別の倉庫で引当する場合は warehouse: で渡す）。
+    def create_allocated_order(order_number:, product:, quantity:, warehouse: nil, **attrs)
+      order = create_order_with_line(order_number: order_number, product: product,
+                                     quantity: quantity, **attrs)
+      OrderAllocator.new(order, warehouse: warehouse || warehouses(:main)).allocate!
+      order.reload
+    end
+
+    # 注文を作って箱割りまで済ませた状態で返すテスト用ヘルパー。
+    # inspect: true の場合は全明細を検品済みにして出庫可能な状態にする。
+    def create_packed_order(order_number:, product:, quantity:, warehouse: nil, inspect: false, **attrs)
+      order = create_allocated_order(order_number: order_number, product: product,
+                                     quantity: quantity, warehouse: warehouse, **attrs)
+      BoxPacker.new(order).pack!
+      order.allocations.update_all(inspected_at: Time.current) if inspect
+      order.reload
+    end
+
+    # Webhook の購読先を作るテスト用ヘルパー。
+    def create_webhook(events, name: "テスト連携先")
+      Webhook.create!(name: name, url: "https://example.com/hook", events: events)
     end
 
     # 注文（ヘッダー＋明細1行）を作るテスト用ヘルパー。

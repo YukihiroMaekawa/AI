@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react'
 import AllocationListView, { AllocationOrderRow, AllocationResult } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useBulkSelection } from '../../lib/useBulkSelection'
+import type { LabeledOption } from '../../types'
 
 // コンテナコンポーネント: 選択状態と引当の実行を担当し、描画は View に委ねる
 export default function AllocationList({
@@ -12,7 +13,7 @@ export default function AllocationList({
 }: {
   orders: AllocationOrderRow[]
   result: AllocationResult | null
-  warehouses: { id: number; label: string }[]
+  warehouses: LabeledOption[]
   warehouse_id: number | null
 }) {
   const { selectedIds, setSelectedIds, toggle, toggleAll } = useBulkSelection(

@@ -15,7 +15,7 @@ class Shelf < ApplicationRecord
   before_destroy :ensure_no_stocks, prepend: true
 
   def full_label
-    "#{location.code} #{location.name} / 棚#{code}"
+    "#{location.label} / 棚#{code}"
   end
 
   # 棚QRコードの接頭辞（SSoT）。照合側（InspectionVerifier）もこれを参照する

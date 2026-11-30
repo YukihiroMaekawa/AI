@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react'
 import AllocationView, { AllocationOrderInfo, AllocationRow, LinePlan } from './allocationView'
 import { confirmAction } from '../../lib/confirm'
+import type { LabeledOption } from '../../types'
 
 // コンテナコンポーネント: 通信（引当倉庫の選択・引当の確定・取消）を担当し、描画は View に委ねる
 export default function OrderAllocation({
@@ -17,7 +18,7 @@ export default function OrderAllocation({
   rows?: AllocationRow[]
   line_plans?: LinePlan[]
   sufficient?: boolean
-  warehouses?: { id: number; label: string }[]
+  warehouses?: LabeledOption[]
   warehouse_id?: number | null
 }) {
   const changeWarehouse = (id: string) => {

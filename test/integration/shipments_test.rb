@@ -4,15 +4,11 @@ require "test_helper"
 
 class ShipmentsIntegrationTest < ActionDispatch::IntegrationTest
   def packed_order(inspect: true)
-    order = create_order_with_line(
-      order_number: "ORD-SHIP-001", product: products(:one), quantity: 25,
+    create_packed_order(
+      order_number: "ORD-SHIP-001", product: products(:one), quantity: 25, inspect: inspect,
       recipient_name: "出庫太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
-    order.allocations.update_all(inspected_at: Time.current) if inspect
-    order.reload
   end
 
   test "shipping a box decrements stocks and marks the order shipped when all boxes are out" do

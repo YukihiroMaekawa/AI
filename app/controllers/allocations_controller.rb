@@ -60,7 +60,7 @@ class AllocationsController < ApplicationController
   def serialize_plan_row(row)
     stock = row[:stock]
     {
-      location_label: "#{stock.shelf.location.code} #{stock.shelf.location.name}",
+      location_label: stock.shelf.location.label,
       shelf_label: "棚#{stock.shelf.code}",
       stock_quantity: row[:stock_quantity],
       allocated_quantity: row[:allocated_quantity],

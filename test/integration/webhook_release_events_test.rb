@@ -8,35 +8,14 @@ require "test_helper"
 # 発火を検証するテストが無く、バッチ経由の引当も経路が未確認だった。
 # 改修で発火呼び出しが落ちても検出できるよう、実際の入口から検証する。
 class WebhookReleaseEventsIntegrationTest < ActionDispatch::IntegrationTest
-  API_KEY = "test-api-key"
-
-  setup do
-    @original_keys = ENV["ORDER_API_KEYS"]
-    ENV["ORDER_API_KEYS"] = API_KEY
-  end
-
-  teardown do
-    if @original_keys.nil?
-      ENV.delete("ORDER_API_KEYS")
-    else
-      ENV["ORDER_API_KEYS"] = @original_keys
-    end
-  end
-
-  def create_webhook(events)
-    Webhook.create!(name: "テスト連携先", url: "https://example.com/hook", events: events)
-  end
+  include ApiKeyAuth
 
   def deliveries(event)
     WebhookDelivery.where(event: event)
   end
 
   def allocated_order(number, quantity: 5)
-    order = create_order_with_line(
-      order_number: number, product: products(:one), quantity: quantity
-    )
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    order.reload
+    create_allocated_order(order_number: number, product: products(:one), quantity: quantity)
   end
 
   test "releasing an allocation from the screen fires allocation.released" do

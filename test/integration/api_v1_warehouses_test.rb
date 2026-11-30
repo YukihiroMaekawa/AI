@@ -5,28 +5,7 @@ require "test_helper"
 # 外部連携用の倉庫マスターAPI（/api/v1/warehouses）のリクエストスペック。
 # 仕様は docs/specs/warehouse-system/api-masters.md を参照。
 class ApiV1WarehousesTest < ActionDispatch::IntegrationTest
-  API_KEY = "test-api-key"
-
-  setup do
-    @original_keys = ENV["ORDER_API_KEYS"]
-    ENV["ORDER_API_KEYS"] = API_KEY
-  end
-
-  teardown do
-    if @original_keys.nil?
-      ENV.delete("ORDER_API_KEYS")
-    else
-      ENV["ORDER_API_KEYS"] = @original_keys
-    end
-  end
-
-  def auth_headers(key = API_KEY)
-    { "Authorization" => "Bearer #{key}" }
-  end
-
-  def response_json
-    JSON.parse(response.body)
-  end
+  include ApiKeyAuth
 
   # ---- 認証 ----
 

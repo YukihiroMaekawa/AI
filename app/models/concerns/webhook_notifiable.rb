@@ -31,23 +31,14 @@ module WebhookNotifiable
   end
 
   def dispatch_webhook_created
-    event = "#{webhook_event_prefix}.created"
-    WebhookDispatcher.dispatch(
-      event: event,
-      data: WebhookPayload.data_for(event, self),
-      subject_label: WebhookPayload.subject_label(self)
-    )
+    WebhookDispatcher.dispatch_event("#{webhook_event_prefix}.created", self)
   end
 
   def dispatch_webhook_updated
     event = webhook_update_event
     return if event.nil?
 
-    WebhookDispatcher.dispatch(
-      event: event,
-      data: WebhookPayload.data_for(event, self),
-      subject_label: WebhookPayload.subject_label(self)
-    )
+    WebhookDispatcher.dispatch_event(event, self)
   end
 
   # 更新時に発火するイベント名。既定は "<prefix>.updated"。

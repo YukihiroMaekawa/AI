@@ -13,6 +13,7 @@ import {
 import { DateInput } from '@mantine/dates'
 import { Plus, Trash2 } from 'lucide-react'
 import { errText } from '../../lib/format'
+import type { LabeledOption } from '../../types'
 
 export type OrderLineForm = { product_id: number | string; quantity: number }
 
@@ -48,7 +49,7 @@ export default function OrderFormView({
   data: OrderFormData
   errors: Partial<Record<string, string | string[]>>
   processing: boolean
-  products: { id: number; label: string }[]
+  products: LabeledOption[]
   statuses: { value: string; label: string }[]
   carriers: { value: string; label: string }[]
   submitLabel: string

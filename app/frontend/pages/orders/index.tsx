@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react'
 import OrdersIndexView, { Order, OrderFilters, Pagination } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useListSearch } from '../../lib/useListSearch'
+import type { LabeledOption } from '../../types'
 
 // コンテナコンポーネント: 状態と通信（検索・削除・ページ移動）を担当し、描画は View に委ねる
 export default function OrdersIndex({
@@ -13,7 +14,7 @@ export default function OrdersIndex({
 }: {
   orders: Order[]
   pagination: Pagination
-  products: { id: number; label: string }[]
+  products: LabeledOption[]
   statuses: { value: string; label: string }[]
   filters: OrderFilters
 }) {

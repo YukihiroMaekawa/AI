@@ -14,6 +14,7 @@ import {
 } from '@mantine/core'
 import { ArrowRight, CheckCheck, CircleCheck, TriangleAlert } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
+import type { LabeledOption } from '../../types'
 
 type AllocationLine = {
   product_label: string
@@ -110,7 +111,7 @@ export default function AllocationListView({
 }: {
   orders: AllocationOrderRow[]
   result: AllocationResult | null
-  warehouses: { id: number; label: string }[]
+  warehouses: LabeledOption[]
   warehouseId: number | null
   selectedIds: number[]
   onToggle: (id: number) => void
