@@ -11,7 +11,7 @@ class AllocationListController < ApplicationController
     records = Order.where(status: %w[pending allocated]).includes(order_lines: :product)
               .order(:delivery_date, :id).to_a
     # 未出荷分の引当可能数・充足可否は在庫をまとめて読む一覧用集計で出す
-    summaries = OrderAllocator.availability_summaries(records.select(&:pending?), warehouse: warehouse)
+    summaries = AllocationAvailability.summaries(records.select(&:pending?), warehouse: warehouse)
     orders = records.map { |order| order_row(order, summaries[order.id]) }
     render inertia: "allocations/index", props: {
       orders: orders,

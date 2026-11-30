@@ -35,7 +35,7 @@ class OrdersController < ApplicationController
 
   def create
     order = Order.new(header_params)
-    build_lines(order, line_params)
+    order.build_lines(line_params)
     if order.save
       redirect_to orders_path
     else
@@ -58,12 +58,7 @@ class OrdersController < ApplicationController
 
   def update
     order = Order.find(params[:id])
-    Order.transaction do
-      order.assign_attributes(header_params.except(:order_number))
-      order.order_lines.destroy_all
-      build_lines(order, line_params)
-      order.save!
-    end
+    order.update_with_lines(header_params.except(:order_number), line_params)
     redirect_to orders_path
   rescue ActiveRecord::RecordInvalid
     redirect_with_errors(edit_order_path(order), order)
@@ -116,10 +111,6 @@ class OrdersController < ApplicationController
       merged[product_id] = (merged[product_id] || 0) + line[:quantity].to_i
     end
     merged.map { |product_id, quantity| { product_id: product_id, quantity: quantity } }
-  end
-
-  def build_lines(order, lines)
-    lines.each { |line| order.order_lines.build(line) }
   end
 
   def filtered_orders
