@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { spawn, type ChildProcess } from 'node:child_process'
-import { field, row, selectField } from './helpers'
+import { fetchOrderBoxes, field, row, selectField } from './helpers'
 
 // バッチが「完了」まで進むことを確認する spec。
 // E2E 用サーバーは test 環境（GoodJob は :external）で動くため、通常はジョブが
@@ -97,5 +97,88 @@ test.describe('バッチの完了（ワーカー連動）', () => {
 
     await page.goto('/allocations')
     await expect(row(page, orderNumber).getByText('引当済')).toBeVisible()
+  })
+
+  test('CSV取り込みバッチは不正な行を失敗として完了する', async ({ page }) => {
+    const orderNumber = `E2E-CSV-PARTIAL-${Date.now()}`
+    const csv = [
+      'order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,status',
+      `${orderNumber},E2E-001,2,CSV太郎,東京都,090-0000-0000,2026-12-27,pending`,
+      `${orderNumber},E2E-NOPE,1,CSV太郎,東京都,090-0000-0000,2026-12-27,pending`,
+    ].join('\n')
+    await page.goto('/orders/import')
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'orders.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csv),
+    })
+    await page.getByRole('button', { name: '取り込む' }).click()
+
+    await expect(page.getByText('注文CSV取り込み')).toBeVisible()
+    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    // 正常な行だけが取り込まれ、不正な行は失敗として件数と理由が表示される
+    await expect(page.getByText(/対象 2 \/ 成功 1 \/ 失敗 1/)).toBeVisible()
+    await expect(page.getByText('3行目')).toBeVisible()
+    await expect(page.getByText('商品コードが存在しません: E2E-NOPE')).toBeVisible()
+
+    // 取り込まれた注文には正常な明細だけが入っている
+    await page.goto('/orders')
+    const target = row(page, orderNumber)
+    await expect(target.getByText('未出荷')).toBeVisible()
+    await expect(target).toContainText('E2E-001 E2E通常商品')
+  })
+
+  test('一括箱割りバッチが完了し、伝票出力まで完了する', async ({ page }) => {
+    // このテスト専用の注文を作り、個別引当まで進める
+    const orderNumber = `E2E-PACK-DONE-${Date.now()}`
+    await page.goto('/orders')
+    await page.getByRole('link', { name: '新規登録' }).click()
+    await field(page, '注文番号').fill(orderNumber)
+    await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
+    await field(page, '個数').fill('2')
+    await field(page, '出荷先名').fill('E2E花子')
+    await field(page, '出荷先住所').fill('大阪府大阪市1-1-1')
+    await field(page, '配送予定日').fill('2026-12-26')
+    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
+    await field(page, '注文番号').fill(orderNumber)
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(row(page, orderNumber)).toBeVisible()
+
+    await page.goto('/allocations')
+    await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    await row(page, orderNumber).getByRole('button', { name: '引当する' }).click()
+    await expect(row(page, orderNumber).getByText('引当済')).toBeVisible()
+
+    // 一括箱割りを開始し、ワーカーで完了するまで待つ
+    await page.goto('/packings')
+    await page.getByRole('checkbox', { name: `${orderNumber} を選択` }).check()
+    await page.getByRole('button', { name: /選択した1件を一括箱割り/ }).click()
+    await expect(page.getByText('一括箱割り', { exact: true })).toBeVisible()
+    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(/対象 1 \/ 成功 1 \/ 失敗 0/)).toBeVisible()
+
+    await page.goto('/packings')
+    const packed = row(page, orderNumber)
+    await expect(packed.getByText('箱割り済').first()).toBeVisible()
+    await expect(packed.getByRole('link', { name: /DSP-/ }).first()).toBeVisible()
+
+    // 伝票出力もワーカーで完了させ、一覧で出力済になることを確認する
+    const { packing_run_id } = fetchOrderBoxes(orderNumber)
+    await page.goto('/slip_exports')
+    const runRow = page.locator('tr', {
+      has: page.getByRole('checkbox', { name: `箱割り番号 ${packing_run_id} を選択` }),
+    })
+    await runRow.getByRole('button', { name: '出力' }).click()
+    await expect(page.getByRole('heading', { name: /バッチ詳細/ })).toBeVisible()
+    await expect(page.locator('main').getByText('伝票出力', { exact: true })).toBeVisible()
+    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(/対象 1 \/ 成功 1 \/ 失敗 0/)).toBeVisible()
+
+    await page.goto('/slip_exports')
+    // 出力済みの run は選択チェックボックスが描画されないため、番号のセルで特定する
+    const exportedRow = page.locator('tr', {
+      has: page.getByRole('cell', { name: String(packing_run_id), exact: true }),
+    })
+    await expect(exportedRow.getByText('出力済')).toBeVisible()
   })
 })
