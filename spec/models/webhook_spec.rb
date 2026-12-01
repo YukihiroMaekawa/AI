@@ -22,6 +22,32 @@ RSpec.describe Webhook do
     expect(Webhook.new(valid_attributes.merge(url: "http://example.com/hook")).valid?).to be_truthy
   end
 
+  it "accepts legitimate url patterns (host, port, path, query, fragment, userinfo)" do
+    %w[
+      https://example.com
+      https://example.com/hook
+      http://example.com:8080/hook
+      https://example.com:8443/hook?token=abc&x=1
+      https://example.com/hook#fragment
+      https://user:password@example.com/hook
+      http://localhost:3000/hook
+    ].each do |url|
+      expect(Webhook.new(valid_attributes.merge(url: url)).valid?).to be_truthy, "expected #{url} to be valid"
+    end
+  end
+
+  it "rejects urls with invalid suffixes" do
+    [
+      "https://example.com/hook\nhttps://evil.example.com/hook",
+      "https://example.com/hook extra",
+      "https://example.com/hook\n",
+      "https://example.com/ho ok",
+      "http://"
+    ].each do |url|
+      expect(Webhook.new(valid_attributes.merge(url: url)).valid?).to be_falsey, "expected #{url.inspect} to be invalid"
+    end
+  end
+
   it "unknown events are rejected" do
     webhook = Webhook.new(valid_attributes.merge(events: %w[product.created unknown.event]))
     expect(webhook.valid?).to be_falsey
