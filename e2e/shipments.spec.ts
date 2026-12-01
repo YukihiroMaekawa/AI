@@ -20,6 +20,10 @@ test.describe('出庫登録', () => {
     // 検品未完了の箱は警告が表示され、出庫確定ボタンが無効化される
     await expect(page.getByText(/検品が完了していません/)).toBeVisible()
     await expect(page.getByRole('button', { name: '出庫を確定する' })).toBeDisabled()
+    // 警告内の「検品」リンクから箱の検品画面へ遷移できる
+    await page.getByRole('link', { name: '検品' }).click()
+    await expect(page).toHaveURL(/\/shipment_boxes\/\d+\/inspection$/)
+    await expect(page.getByRole('heading', { name: '検品' })).toBeVisible()
   })
 
   test('全ての箱を出庫すると注文が出荷済になる', async ({ page }) => {
