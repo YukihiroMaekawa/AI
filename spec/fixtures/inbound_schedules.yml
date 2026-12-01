@@ -1,0 +1,13 @@
+inb_001:
+  schedule_number: INB-2026-001
+  supplier: sup_one
+  warehouse: main
+  scheduled_date: 2026-12-15
+  status: pending
+
+inb_002:
+  schedule_number: INB-2026-002
+  supplier: sup_two
+  warehouse: main
+  scheduled_date: 2026-12-18
+  status: received

@@ -19,6 +19,9 @@ Allocation.delete_all
 BatchRun.delete_all
 OrderLine.delete_all
 Order.delete_all
+InboundScheduleLine.delete_all
+InboundSchedule.delete_all
+Supplier.delete_all
 Stock.delete_all
 ProductStock.delete_all
 Shelf.delete_all

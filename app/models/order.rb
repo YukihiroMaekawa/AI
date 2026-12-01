@@ -2,6 +2,7 @@
 
 class Order < ApplicationRecord
   include LabeledOptions
+  include NormalizesLines
   include WebhookNotifiable
   # 引当時に決まる出荷元倉庫（未引当は nil）。1注文の引当は単一倉庫内のみ
   belongs_to :warehouse, optional: true
@@ -69,19 +70,6 @@ class Order < ApplicationRecord
 
   def self.carrier_options
     hash_options(CARRIERS)
-  end
-
-  # 画面フォームの明細パラメータ（生の [{ product_id:, quantity: }, ...]）を
-  # 正規化する。空行（商品未選択）は除外し、同じ商品は数量を合算する
-  def self.normalize_lines(raw_lines)
-    merged = {}
-    raw_lines.each do |line|
-      product_id = line[:product_id].to_i
-      next if product_id <= 0
-
-      merged[product_id] = (merged[product_id] || 0) + line[:quantity].to_i
-    end
-    merged.map { |product_id, quantity| { product_id: product_id, quantity: quantity } }
   end
 
   # 明細パラメータ（正規化済みの [{ product_id:, quantity: }, ...]）から

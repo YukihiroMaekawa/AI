@@ -1,0 +1,9 @@
+sup_one:
+  code: SUP-001
+  name: 仕入先A
+  address: 東京都千代田区1-1-1
+
+sup_two:
+  code: SUP-002
+  name: 仕入先B
+  address: 大阪府大阪市2-2-2

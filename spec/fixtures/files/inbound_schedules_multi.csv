@@ -1,0 +1,4 @@
+schedule_number,supplier_code,warehouse_code,scheduled_date,product_code,quantity
+INB-CSV-100,SUP-001,MAIN,2026-12-20,SKU-001,2
+INB-CSV-100,SUP-001,MAIN,2026-12-20,SKU-002,3
+INB-CSV-100,SUP-001,MAIN,2026-12-20,SKU-001,1
