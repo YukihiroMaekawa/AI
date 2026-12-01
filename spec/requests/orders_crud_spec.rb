@@ -1,0 +1,94 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "Orders CRUD" do
+  def valid_params
+    { order: {
+      order_number: "ORD-2026-100",
+      lines: [ { product_id: products(:one).id, quantity: 2 } ],
+      recipient_name: "新規太郎", recipient_address: "東京都新宿区1-1",
+      recipient_phone: "", delivery_date: "2026-12-20", status: "pending"
+    } }
+  end
+
+  it "create order with valid params" do
+    expect {
+      expect {
+        post orders_path, params: valid_params
+      }.to change { OrderLine.count }.by(1)
+    }.to change { Order.count }.by(1)
+    expect(response).to redirect_to(orders_path)
+  end
+
+  it "create order from flat JSON body like the Inertia form sends" do
+    # Inertia の useForm は order ルートなしのフラットな JSON を送る。
+    # wrap_parameters が lines を params[:order] から落とさないことの回帰テスト
+    expect {
+      expect {
+        post orders_path, params: {
+          order_number: "ORD-2026-101",
+          lines: [ { product_id: products(:one).id, quantity: 2 } ],
+          recipient_name: "JSON太郎", recipient_address: "東京都新宿区1-1",
+          recipient_phone: "", delivery_date: "2026-12-20", status: "pending", carrier: "yamato"
+        }, as: :json
+      }.to change { OrderLine.count }.by(1)
+    }.to change { Order.count }.by(1)
+    expect(response).to redirect_to(orders_path)
+  end
+
+  it "create order with multiple lines" do
+    params = valid_params
+    params[:order][:lines] = [
+      { product_id: products(:one).id, quantity: 2 },
+      { product_id: products(:two).id, quantity: 3 }
+    ]
+    expect {
+      post orders_path, params: params
+    }.to change { OrderLine.count }.by(2)
+    order = Order.find_by!(order_number: "ORD-2026-100")
+    expect(order.total_quantity).to eq(5)
+  end
+
+  it "create with duplicate order number is rejected" do
+    expect {
+      post orders_path, params: valid_params.merge(order: valid_params[:order].merge(order_number: "ORD-2026-001"))
+    }.not_to change { Order.count }
+  end
+
+  it "create with unknown product is rejected" do
+    params = valid_params
+    params[:order][:lines] = [ { product_id: 999_999, quantity: 1 } ]
+    expect {
+      post orders_path, params: params
+    }.not_to change { Order.count }
+  end
+
+  it "update changes fields and lines but not order number, and product with orders cannot be destroyed" do
+    order = orders(:ord_001)
+    patch order_path(order), params: { order: {
+      order_number: "CHANGED",
+      lines: [ { product_id: products(:two).id, quantity: 9 } ],
+      recipient_name: "変更名", recipient_address: "変更住所", recipient_phone: "03-0000",
+      delivery_date: "2026-12-25", status: "shipped"
+    } }
+    expect(response).to redirect_to(orders_path)
+    order.reload
+    expect(order.order_number).to eq("ORD-2026-001")
+    expect(order.total_quantity).to eq(9)
+    expect(order.order_lines.first.product).to eq(products(:two))
+    expect(order.status).to eq("shipped")
+
+    expect {
+      delete product_path(products(:one))
+    }.not_to change { Product.count }
+  end
+
+  it "destroy removes the order" do
+    order = orders(:ord_003)
+    expect {
+      delete order_path(order)
+    }.to change { Order.count }.by(-1)
+    expect(response).to redirect_to(orders_path)
+  end
+end

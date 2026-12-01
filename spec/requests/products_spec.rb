@@ -1,0 +1,71 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "Products" do
+  it "index lists products" do
+    get products_path
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include("SKU-001")
+    expect(response.body).to include("商品A")
+  end
+
+  it "index can be filtered by code, name and category" do
+    get products_path, params: { code: "SKU-001" }
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include("SKU-001")
+    expect(response.body).not_to include("SKU-002")
+
+    get products_path, params: { category: "日用品" }
+    expect(response.body).to include("SKU-002")
+    expect(response.body).not_to include("SKU-001")
+  end
+
+  it "create with valid params" do
+    expect {
+      post products_path, params: { product: {
+        code: "SKU-200", name: "新商品", category: "食品", weight_grams: 100, packing_type: "large"
+      } }
+    }.to change { Product.count }.by(1)
+    expect(response).to redirect_to(products_path)
+  end
+
+  it "create with duplicate code does not save" do
+    expect {
+      post products_path, params: { product: {
+        code: "SKU-001", name: "重複", category: "食品", weight_grams: 100, packing_type: "large"
+      } }
+    }.not_to change { Product.count }
+  end
+
+  it "update changes attributes but not code" do
+    product = products(:one)
+    patch product_path(product), params: { product: {
+      code: "CHANGED", name: "変更後", category: "日用品", weight_grams: 900, packing_type: "fragile"
+    } }
+    expect(response).to redirect_to(products_path)
+    product.reload
+    expect(product.code).to eq("SKU-001")
+    expect(product.name).to eq("変更後")
+    expect(product.weight_grams).to eq(900)
+  end
+
+  it "update with invalid params does not save" do
+    product = products(:one)
+    patch product_path(product), params: { product: {
+      name: "変更後", category: "日用品", weight_grams: 0, packing_type: "fragile"
+    } }
+    expect(response).to redirect_to(edit_product_path(product))
+    product.reload
+    expect(product.name).to eq("商品A")
+    expect(product.weight_grams).to eq(500)
+  end
+
+  it "destroy removes the product" do
+    product = Product.create!(code: "SKU-DEL", name: "削除用", category: "食品", weight_grams: 10, packing_type: "small")
+    expect {
+      delete product_path(product)
+    }.to change { Product.count }.by(-1)
+    expect(response).to redirect_to(products_path)
+  end
+end
