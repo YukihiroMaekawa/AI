@@ -6,15 +6,27 @@ class Stock < ApplicationRecord
   belongs_to :product
   belongs_to :shelf
   has_many :allocations, dependent: :restrict_with_error
+  has_many :stock_disposals, dependent: :restrict_with_error
+
+  # 廃棄（StockDisposer）だけが立てるフラグ。通常は在庫数が引当済み数を
+  # 下回らないよう検証するが、引当済み分の廃棄では在庫数だけを減らすため、
+  # その経路に限って検証を外す（出庫時に在庫不足エラーとして表面化する）
+  attr_accessor :allow_quantity_below_allocated
 
   # 引当可能数（在庫数 − 引当済み数。引当済み数はカラムで管理する）
   def available_quantity
     quantity - allocated_quantity
   end
 
-  # 引当可能数（マイナスは0に丸める）。引当プランの合計と一覧用集計で共有するルール
+  # 引当可能数（マイナスは0に丸める）。引当プランの合計と一覧用集計で共有するルール。
+  # 期限切れ数（ExpiredStockRefresher が管理）は引当対象外として差し引く
   def allocatable_quantity
-    [ available_quantity, 0 ].max
+    [ available_quantity - expired_quantity, 0 ].max
+  end
+
+  # 賞味期限を過ぎているロットかどうか（期限なしは対象外）
+  def expired?(today: Date.current)
+    expiry_date.present? && expiry_date < today
   end
 
   # 指定した倉庫にある在庫（棚→ロケーション経由で絞り込む）
@@ -26,12 +38,19 @@ class Stock < ApplicationRecord
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :allocated_quantity, presence: true,
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
-  validates :shelf_id, uniqueness: { scope: :product_id }
+  validates :expired_quantity, presence: true,
+            numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :lot_number, uniqueness: true, allow_nil: true
+  # 在庫は「商品 × 棚 × 賞味期限（ロット）」で一意。期限が違えば別ロットになる
+  validates :shelf_id, uniqueness: { scope: %i[product_id expiry_date] }
   validate :quantity_not_below_allocated
 
   # 商品単位の集計（product_stocks）を合計に追随させる
   after_save :sync_product_stock
   after_destroy :sync_product_stock
+
+  # ロット番号はシステムが自動採番する（LotNumber が形式のSSOT）
+  after_create :assign_lot_number
 
   # 所属する倉庫（棚→ロケーション→倉庫）
   def warehouse
@@ -45,17 +64,25 @@ class Stock < ApplicationRecord
   # 通知するため、在庫そのものの編集（数量・商品・棚の変更）だけを発火する
   def webhook_update_event
     return if saved_change_to_allocated_quantity?
+    return if saved_change_to_expired_quantity?
     return "stock.updated" if saved_change_to_quantity?
-    return "stock.updated" if (saved_changes.keys & %w[product_id shelf_id]).any?
+    return "stock.updated" if (saved_changes.keys & %w[product_id shelf_id expiry_date]).any?
 
     nil
   end
 
   def quantity_not_below_allocated
+    return if allow_quantity_below_allocated
     return if quantity.nil? || allocated_quantity.nil?
     return if quantity >= allocated_quantity
 
     errors.add(:quantity, "は引当済み数（#{allocated_quantity}）以上にしてください")
+  end
+
+  def assign_lot_number
+    return if lot_number.present?
+
+    update!(lot_number: LotNumber.for_stock(self))
   end
 
   def sync_product_stock
@@ -66,7 +93,8 @@ class Stock < ApplicationRecord
   def self.search(code: nil, name: nil, location_id: nil, warehouse_id: nil)
     scope = includes(product: [], shelf: { location: :warehouse })
             .joins(product: [], shelf: { location: :warehouse })
-            .order("warehouses.code", "products.code", "locations.code", "shelves.code")
+            .order("warehouses.code", "products.code", "locations.code", "shelves.code",
+                   "stocks.expiry_date ASC NULLS LAST", "stocks.lot_number")
     scope = scope.where("products.code ILIKE ?", "%#{code}%") if code.present?
     scope = scope.where("products.name ILIKE ?", "%#{name}%") if name.present?
     scope = scope.where(locations: { id: location_id }) if location_id.present?

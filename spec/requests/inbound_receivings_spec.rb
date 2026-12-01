@@ -46,6 +46,28 @@ RSpec.describe "Inbound receivings" do
       expect(schedule.reload).to be_received
     end
 
+    it "receives into lots split by the expiry date given per line" do
+      schedule = inbound_schedules(:inb_001)
+
+      post inbound_schedule_receiving_path(schedule), params: {
+        lines: [
+          { id: line_of(schedule, products(:one)).id, shelf_id: shelves(:a001_001).id,
+            expiry_date: "2027-03-31" },
+          { id: line_of(schedule, products(:two)).id, shelf_id: shelves(:a002_001).id }
+        ]
+      }
+
+      expect(response).to redirect_to(inbound_schedules_path)
+      lot = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001),
+                           expiry_date: Date.new(2027, 3, 31))
+      expect(lot.quantity).to eq(10)
+      expect(lot.lot_number).to be_present
+      # 期限を付けた分は期限なしロットへ合算されない
+      no_expiry = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001), expiry_date: nil)
+      expect(no_expiry.quantity).to eq(10)
+      expect(line_of(schedule.reload, products(:one)).expiry_date).to eq(Date.new(2027, 3, 31))
+    end
+
     it "accepts a flat JSON body like the Inertia form sends" do
       schedule = inbound_schedules(:inb_001)
       stock_one = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))

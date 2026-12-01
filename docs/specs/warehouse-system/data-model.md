@@ -49,9 +49,12 @@
 | product_id | bigint | NOT NULL, FK → products | 商品 |
 | shelf_id | bigint | NOT NULL, FK → shelves | 棚（ロケーションは棚から決まる） |
 | quantity | integer | NOT NULL, >= 0 | 数量 |
+| lot_number | string | UNIQUE | ロット番号。作成時にシステムが自動採番する（lots.md 参照） |
+| expiry_date | date | 任意 | 賞味期限。期限なしも許容する |
+| expired_quantity | integer | NOT NULL, >= 0, 既定 0 | 期限切れ数。期限切れワーカーが管理する（lots.md 参照） |
 | created_at / updated_at | datetime | NOT NULL | |
 
-- UNIQUE (product_id, shelf_id): 同じ商品 × 棚は1レコードのみ
+- UNIQUE (product_id, shelf_id, expiry_date): 同じ商品 × 棚 × 賞味期限（ロット）は1レコードのみ
 - 商品の合計在庫数は、その商品の stocks の quantity 合計
 
 ## allocations（引当明細）

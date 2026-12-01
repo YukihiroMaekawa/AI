@@ -14,6 +14,16 @@ module Ai
     # バッチ処理のワーカー（GoodJob / PostgreSQL）。実行は bin/jobs プロセスが担う
     config.active_job.queue_adapter = :good_job
 
+    # 定期実行（GoodJob cron）。期限切れ数の再計算を1日1回（午前3時）に行う
+    config.good_job.enable_cron = true
+    config.good_job.cron = {
+      expired_stock: {
+        cron: "0 3 * * *",
+        class: "ExpiredStockJob",
+        description: "賞味期限を過ぎたロットの期限切れ数を再計算する"
+      }
+    }
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.

@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
-# 在庫移動: ある棚の在庫（商品×棚）を別の棚へ移す。倉庫をまたぐ移動もできる。
+# 在庫移動: ある棚の在庫（商品×棚×ロット）を別の棚へ移す。倉庫をまたぐ移動もできる。
 #
-# 移動できるのは引当可能数（在庫数 − 引当済み数）まで。引当済み分は引当が
+# 移動できるのは引当可能数（在庫数 − 引当済み数 − 期限切れ数）まで。引当済み分は引当が
 # その棚の在庫を参照しているため移動できない。
-# 移動先の棚にその商品の在庫が無ければ新規作成し、移動元の在庫が0に
-# なってもレコードは残す（在庫編集の流儀）。
+# ロット（賞味期限）は移動先でも引き継ぐ: 移動先の棚に同じ期限の在庫が
+# あればそのロットへ合算し、無ければ同じ期限で新規作成する（ロット番号は
+# 移動先のレコードに自動採番される）。
+# 移動元の在庫が0になってもレコードは残す（在庫編集の流儀）。
 # 全体を1つのトランザクションで囲み、在庫行は id 順にロックしてから
 # 更新する（引当・出庫・入庫と同じ流儀）。商品単位の集計（product_stocks）は
 # Stock のコールバックで、移動元・移動先の両倉庫分とも追随する。
@@ -30,7 +32,8 @@ class StockTransfer
 
     Stock.transaction do
       destination = Stock.find_by(product_id: @source_stock.product_id,
-                                  shelf_id: destination_shelf.id)
+                                  shelf_id: destination_shelf.id,
+                                  expiry_date: @source_stock.expiry_date)
       lock_stocks!(destination)
       ensure_transferable!(qty)
       @source_stock.update!(quantity: @source_stock.quantity - qty)
@@ -66,7 +69,8 @@ class StockTransfer
     raise ExceedsTransferable,
           "移動可能数は#{transferable}個までです" \
           "（#{@source_stock.product.label} / #{@source_stock.shelf.full_label}: " \
-          "在庫数#{@source_stock.quantity} − 引当済み数#{@source_stock.allocated_quantity}）"
+          "在庫数#{@source_stock.quantity} − 引当済み数#{@source_stock.allocated_quantity}" \
+          " − 期限切れ数#{@source_stock.expired_quantity}）"
   end
 
   # 移動先の在庫へ加算する。在庫レコードが無ければ作る
@@ -75,7 +79,8 @@ class StockTransfer
       destination.update!(quantity: destination.quantity + quantity)
       destination
     else
-      Stock.create!(product_id: @source_stock.product_id, shelf: shelf, quantity: quantity)
+      Stock.create!(product_id: @source_stock.product_id, shelf: shelf, quantity: quantity,
+                    expiry_date: @source_stock.expiry_date)
     end
   end
 end

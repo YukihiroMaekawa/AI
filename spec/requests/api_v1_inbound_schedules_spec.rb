@@ -48,9 +48,9 @@ RSpec.describe "Api::V1 inbound schedules" do
     expect(body["scheduled_date"]).to eq("2026-12-25")
     expect(body["lines"]).to eq(
       [ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 5,
-          "location_code" => nil, "shelf_code" => nil, "received_at" => nil },
+          "location_code" => nil, "shelf_code" => nil, "expiry_date" => nil, "received_at" => nil },
         { "product_code" => "SKU-002", "product_name" => "商品B", "quantity" => 4,
-          "location_code" => nil, "shelf_code" => nil, "received_at" => nil } ]
+          "location_code" => nil, "shelf_code" => nil, "expiry_date" => nil, "received_at" => nil } ]
     )
   end
 

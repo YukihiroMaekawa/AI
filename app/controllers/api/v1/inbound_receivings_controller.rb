@@ -12,15 +12,17 @@ module Api
 
       # POST /api/v1/inbound_schedules/:schedule_number/receiving
       # ボディ: { "lines": [{ "product_code": "SKU-001",
-      #                       "location_code": "A001", "shelf_code": "001" }, ...] }
-      # 全明細分の棚指定が必須（部分入庫はしない）。
+      #                       "location_code": "A001", "shelf_code": "001",
+      #                       "expiry_date": "2027-03-31" }, ...] }
+      # 全明細分の棚指定が必須（部分入庫はしない）。expiry_date は任意
+      # （省略・null は期限なしロット）。
       def create
         return render_create_conflict unless @schedule.pending?
 
-        shelf_ids, errors = resolve_shelf_assignments
+        shelf_ids, expiry_dates, errors = resolve_shelf_assignments
         return render_unprocessable(errors) if errors.any?
 
-        InboundReceiver.new(@schedule).receive!(shelf_ids)
+        InboundReceiver.new(@schedule).receive!(shelf_ids, expiry_dates)
         render json: InboundScheduleSerializer.new(@schedule.reload).as_json, status: :created
       rescue InboundReceiver::InvalidStatus => e
         render_conflict_errors([ e.message ])
@@ -44,14 +46,15 @@ module Api
 
       private
 
-      # 明細ごとの棚指定を { 明細ID => 棚ID } に解決する。
+      # 明細ごとの棚指定を { 明細ID => 棚ID }、賞味期限を { 明細ID => Date } に解決する。
       # 棚は入庫予定の倉庫配下からロケーションコード＋棚コードで探すため、
       # 別倉庫の棚は「存在しない」として 422 になる。
-      # 戻り値は [棚指定, エラー文字列の配列]。
+      # 戻り値は [棚指定, 賞味期限, エラー文字列の配列]。
       def resolve_shelf_assignments
         entries = assignment_entries
         errors = []
         shelf_ids = {}
+        expiry_dates = {}
         @schedule.inbound_schedule_lines.each do |line|
           entry = entries[line.product.code]
           if entry.nil?
@@ -65,16 +68,35 @@ module Api
           else
             errors << shelf_error(entry)
           end
+
+          expiry_date, expiry_error = parse_expiry_date(entry)
+          if expiry_error
+            errors << expiry_error
+          else
+            expiry_dates[line.id] = expiry_date
+          end
         end
         errors += unknown_product_errors(entries)
-        [ shelf_ids, errors ]
+        [ shelf_ids, expiry_dates, errors ]
+      end
+
+      # 賞味期限のパース。未指定（省略・null・空文字）は nil（期限なし）。
+      # 形式が不正な場合は [nil, エラー文字列] を返す
+      def parse_expiry_date(entry)
+        index, line = entry
+        value = line[:expiry_date]
+        return [ nil, nil ] if value.blank?
+
+        [ Date.parse(value.to_s), nil ]
+      rescue Date::Error
+        [ nil, "lines[#{index}].expiry_date: 賞味期限「#{value}」の日付形式が不正です" ]
       end
 
       # リクエストの lines を { 商品コード => [行番号, 項目] } にする。
       # 同じ商品コードが複数行ある場合は先の行を優先する
       # （明細は商品単位で一意なので、棚の指定先は1つに定まる）。
       def assignment_entries
-        raw_lines = params.permit(lines: [ :product_code, :location_code, :shelf_code ])[:lines] || []
+        raw_lines = params.permit(lines: [ :product_code, :location_code, :shelf_code, :expiry_date ])[:lines] || []
         entries = {}
         Array(raw_lines).each_with_index do |line, index|
           code = line[:product_code].to_s.strip

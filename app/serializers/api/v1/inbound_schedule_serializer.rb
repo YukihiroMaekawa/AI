@@ -24,6 +24,7 @@ module Api
               quantity: line.quantity,
               location_code: line.shelf&.location&.code,
               shelf_code: line.shelf&.code,
+              expiry_date: line.expiry_date&.iso8601,
               received_at: line.received_at&.utc&.iso8601 }
           end
         }

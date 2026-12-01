@@ -36,13 +36,17 @@ class BoxShipper
 
   private
 
-  # 箱の中身の分だけ、在庫数と引当済み数を減らす（行ロックを取ってから確認する）
+  # 箱の中身の分だけ、在庫数と引当済み数を減らす（行ロックを取ってから確認する）。
+  # 引当済み分の廃棄で在庫数が引当済み数を下回っている場合も、ここで
+  # 在庫不足エラーとして表面化させる（廃棄の時点では止めない）
   def decrement_stocks!(items)
     items.each do |item|
       stock = item.allocation.stock
       stock.lock!
-      if stock.quantity < item.quantity
-        raise InsufficientStock, "在庫が不足しています（#{stock.product.code}）"
+      if stock.quantity < item.quantity || stock.quantity < stock.allocated_quantity
+        raise InsufficientStock,
+              "在庫が不足しています（#{stock.product.code}: " \
+              "在庫数#{stock.quantity}、引当済み数#{stock.allocated_quantity}、出庫数#{item.quantity}）"
       end
 
       stock.update!(quantity: stock.quantity - item.quantity,

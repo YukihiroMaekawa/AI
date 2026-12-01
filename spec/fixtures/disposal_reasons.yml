@@ -1,0 +1,7 @@
+expired:
+  code: expired
+  name: 期限切れ
+
+damaged:
+  code: damaged
+  name: 破損

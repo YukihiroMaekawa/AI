@@ -48,6 +48,35 @@ RSpec.describe "Api::V1 inbound receivings" do
     expect(inbound_schedules(:inb_001).reload.received?).to be_truthy
   end
 
+  it "receive with expiry dates creates lots and returns the expiry date per line" do
+    assignments = [
+      { product_code: "SKU-001", location_code: "A001", shelf_code: "001", expiry_date: "2027-03-31" },
+      { product_code: "SKU-002", location_code: "A002", shelf_code: "001" }
+    ]
+    receive_via_api("INB-2026-001", assignments)
+    expect(response).to have_http_status(:created)
+
+    lines = response_json["lines"].index_by { |l| l["product_code"] }
+    expect(lines["SKU-001"]["expiry_date"]).to eq("2027-03-31")
+    expect(lines["SKU-002"]["expiry_date"]).to be_nil
+
+    lot = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001),
+                         expiry_date: Date.new(2027, 3, 31))
+    expect(lot.quantity).to eq(10)
+    expect(stocks(:a_001).reload.quantity).to eq(10)
+  end
+
+  it "receive with an invalid expiry date is unprocessable and changes nothing" do
+    assignments = [
+      { product_code: "SKU-001", location_code: "A001", shelf_code: "001", expiry_date: "2027-13-40" },
+      { product_code: "SKU-002", location_code: "A002", shelf_code: "001" }
+    ]
+    receive_via_api("INB-2026-001", assignments)
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response_json["errors"].any? { |e| e.include?("expiry_date") }).to be_truthy
+    expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
+  end
+
   it "receive with a missing line assignment is unprocessable and changes nothing" do
     receive_via_api("INB-2026-001", full_assignments.first(1))
     expect(response).to have_http_status(:unprocessable_entity)

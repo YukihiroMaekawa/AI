@@ -30,12 +30,13 @@ RSpec.describe "Stocks" do
     expect(product.stocks.sum(&:quantity)).to eq(30)
   end
 
-  it "duplicate product and shelf combination is rejected" do
+  it "duplicate product, shelf and expiry merges into the existing lot" do
     expect {
       post stocks_path, params: { stock: {
         product_id: products(:one).id, shelf_id: shelves(:a001_001).id, quantity: 3
       } }
     }.not_to change { Stock.count }
+    expect(stocks(:a_001).reload.quantity).to eq(13)
   end
 
   it "create stock on a new shelf and update quantity" do

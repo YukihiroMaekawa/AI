@@ -4,10 +4,12 @@
 # （部分入庫はしない）。
 #
 # 確定: 明細ごとに指定された棚の在庫へ予定数量を加算し、明細に棚と
-# 確定日時を記録して、ステータスを「入庫済」にする。
-# 取消: 入庫した棚の在庫から入庫分を差し引いて、明細の記録をクリアし、
-# ステータスを「予定」に戻す。入庫分が引当などで使われている明細が
-# 1つでもあれば取り消せない。
+# 確定日時を記録して、ステータスを「入庫済」にする。明細ごとに賞味期限も
+# 指定でき、在庫は「棚 × 賞味期限（ロット）」単位で振り分ける
+# （同じ棚・同じ期限なら既存ロットへ合算、違えば別ロットになる）。
+# 取消: 入庫した棚・ロットの在庫から入庫分を差し引いて、明細の記録を
+# クリアし、ステータスを「予定」に戻す。入庫分が引当などで使われている
+# 明細が1つでもあれば取り消せない。
 #
 # どちらも全明細を1つのトランザクションで囲み、途中で失敗したら
 # 全て巻き戻す。在庫の更新は行ロックを取ってから行う（引当・出庫と同じ流儀）。
@@ -30,20 +32,21 @@ class InboundReceiver
     @schedule = schedule
   end
 
-  # 入庫確定。shelf_ids は { 明細ID => 棚ID }（キーは文字列でもよい）。
+  # 入庫確定。shelf_ids は { 明細ID => 棚ID }、expiry_dates は
+  # { 明細ID => 賞味期限（Date、未指定は nil） }（キーは文字列でもよい）。
   # 棚は入庫予定の倉庫配下のものだけを受け付ける
-  def receive!(shelf_ids)
+  def receive!(shelf_ids, expiry_dates = {})
     raise InvalidStatus, "予定の入庫予定のみ入庫確定できます" unless @schedule.pending?
 
     InboundSchedule.transaction do
       assignments = @schedule.inbound_schedule_lines.map do |line|
-        [ line, resolve_shelf!(line, shelf_ids) ]
+        [ line, resolve_shelf!(line, shelf_ids), expiry_date_for(line, expiry_dates) ]
       end
       received_at = Time.current
       # ロック順をそろえるため棚ID順に処理する
-      assignments.sort_by { |line, shelf| [ shelf.id, line.id ] }.each do |line, shelf|
-        add_to_stock!(line, shelf)
-        line.update!(shelf: shelf, received_at: received_at)
+      assignments.sort_by { |line, shelf, _expiry| [ shelf.id, line.id ] }.each do |line, shelf, expiry_date|
+        add_to_stock!(line, shelf, expiry_date)
+        line.update!(shelf: shelf, received_at: received_at, expiry_date: expiry_date)
       end
       @schedule.update!(status: "received")
     end
@@ -62,7 +65,7 @@ class InboundReceiver
       ensure_cancellable!(lines, stocks)
       lines.each do |line|
         stocks[line.id].update!(quantity: stocks[line.id].quantity - line.quantity)
-        line.update!(shelf: nil, received_at: nil)
+        line.update!(shelf: nil, received_at: nil, expiry_date: nil)
       end
       @schedule.update!(status: "pending")
     end
@@ -87,15 +90,20 @@ class InboundReceiver
     shelf
   end
 
-  # 棚の在庫へ予定数量を加算する。在庫レコードが無ければ作り、
-  # ある場合は行ロックを取ってから加算する
-  def add_to_stock!(line, shelf)
-    stock = Stock.find_by(product_id: line.product_id, shelf_id: shelf.id)
+  # 明細に指定された賞味期限を取り出す（未指定は nil）
+  def expiry_date_for(line, expiry_dates)
+    expiry_dates[line.id] || expiry_dates[line.id.to_s]
+  end
+
+  # 棚・賞味期限（ロット）の在庫へ予定数量を加算する。在庫レコードが
+  # 無ければ作り（ロット番号は自動採番）、ある場合は行ロックを取ってから加算する
+  def add_to_stock!(line, shelf, expiry_date)
+    stock = Stock.find_by(product_id: line.product_id, shelf_id: shelf.id, expiry_date: expiry_date)
     if stock
       stock.lock!
       stock.update!(quantity: stock.quantity + line.quantity)
     else
-      Stock.create!(product: line.product, shelf: shelf, quantity: line.quantity)
+      Stock.create!(product: line.product, shelf: shelf, quantity: line.quantity, expiry_date: expiry_date)
     end
   end
 
@@ -103,7 +111,10 @@ class InboundReceiver
   # 在庫行は id 順に行ロックし、ロック時に最新値を読み直す
   def received_stocks(lines)
     pairs = lines.map do |line|
-      stock = line.shelf_id ? Stock.find_by(product_id: line.product_id, shelf_id: line.shelf_id) : nil
+      stock = if line.shelf_id
+                Stock.find_by(product_id: line.product_id, shelf_id: line.shelf_id,
+                              expiry_date: line.expiry_date)
+      end
       [ line, stock ]
     end
     pairs.sort_by { |_, stock| stock&.id || 0 }.each { |_, stock| stock&.lock! }

@@ -28,6 +28,7 @@ import {
   PackageOpen,
   PackagePlus,
   Printer,
+  Trash2,
   Search,
   Sun,
   Truck,
@@ -48,6 +49,7 @@ const NAV_GROUPS = [
       { href: '/products', label: '商品マスター', title: '商品マスター', icon: Package },
       { href: '/locations', label: 'ロケーション', title: 'ロケーションマスター', icon: MapPin },
       { href: '/shelves', label: '棚', title: '棚マスター', icon: Layers },
+      { href: '/disposal_reasons', label: '廃棄理由', title: '廃棄理由マスター', icon: Trash2 },
     ],
   },
   {

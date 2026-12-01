@@ -49,7 +49,7 @@
 
 ## 在庫（/stocks/export）
 
-- 棚単位で1行ずつ出す。倉庫・ロケーション・棚・商品はコードで表す
+- 棚・ロット単位で1行ずつ出す。倉庫・ロケーション・棚・商品はコードで表す
 - 引当可能数は在庫数 − 引当済み数
 - 並び順は一覧と同じ（倉庫コード・商品コード・ロケーションコード・棚コード順）
 
@@ -59,6 +59,9 @@
 | 2 | location_code | ロケーションコード |
 | 3 | shelf_code | 棚コード |
 | 4 | product_code | 商品コード |
-| 5 | quantity | 在庫数 |
-| 6 | allocated_quantity | 引当済み数 |
-| 7 | available_quantity | 引当可能数（在庫数 − 引当済み数） |
+| 5 | lot_number | ロット番号 |
+| 6 | expiry_date | 賞味期限（YYYY-MM-DD、期限なしは空） |
+| 7 | quantity | 在庫数 |
+| 8 | allocated_quantity | 引当済み数 |
+| 9 | available_quantity | 引当可能数（在庫数 − 引当済み数） |
+| 10 | expired_quantity | 期限切れ数 |

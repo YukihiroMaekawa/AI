@@ -33,7 +33,7 @@ class InboundScheduleSerializer
     }
   end
 
-  # 入庫確定画面の明細（棚の選択と、入庫済みのときの実績表示用）
+  # 入庫確定画面の明細（棚・賞味期限の選択と、入庫済みのときの実績表示用）
   def receiving_lines
     @schedule.inbound_schedule_lines.map { |line|
       { id: line.id,
@@ -41,6 +41,7 @@ class InboundScheduleSerializer
         quantity: line.quantity,
         shelf_id: line.shelf_id,
         shelf_label: line.shelf&.full_label,
+        expiry_date: line.expiry_date&.iso8601,
         received_at: line.received_at&.strftime("%Y-%m-%d %H:%M") }
     }
   end

@@ -12,7 +12,7 @@ class InboundReceivingsController < ApplicationController
   end
 
   def create
-    InboundReceiver.new(@schedule).receive!(shelf_assignments)
+    InboundReceiver.new(@schedule).receive!(shelf_assignments, expiry_assignments)
     redirect_to inbound_schedules_path
   rescue InboundReceiver::InvalidStatus, InboundReceiver::ShelfNotSpecified,
          InboundReceiver::ShelfOutOfWarehouse => e
@@ -54,8 +54,24 @@ class InboundReceivingsController < ApplicationController
   # フラットな JSON ボディは wrap_parameters で inbound_receiving 配下にも
   # 入るため、両方の形を受け付ける
   def shelf_assignments
+    line_params.to_h { |line| [ line[:id].to_i, line[:shelf_id].presence&.to_i ] }
+  end
+
+  # 明細ごとの賞味期限 { 明細ID => Date }（未入力は nil = 期限なしロット）
+  def expiry_assignments
+    line_params.to_h { |line| [ line[:id].to_i, parse_date(line[:expiry_date]) ] }
+  end
+
+  def line_params
     source = params[:inbound_receiving].present? ? params[:inbound_receiving] : params
-    raw = source.permit(lines: [ :id, :shelf_id ])[:lines] || []
-    raw.to_h { |line| [ line[:id].to_i, line[:shelf_id].presence&.to_i ] }
+    source.permit(lines: [ :id, :shelf_id, :expiry_date ])[:lines] || []
+  end
+
+  def parse_date(value)
+    return nil if value.blank?
+
+    Date.parse(value.to_s)
+  rescue Date::Error
+    nil
   end
 end

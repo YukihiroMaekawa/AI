@@ -7,3 +7,8 @@
 #   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
+
+# 廃棄理由マスターの初期データ（期限切れ・破損）。
+# 期限切れ理由はコード（expired）で判定するため、コードを正とする
+DisposalReason.find_or_create_by!(code: "expired") { |reason| reason.name = "期限切れ" }
+DisposalReason.find_or_create_by!(code: "damaged") { |reason| reason.name = "破損" }
