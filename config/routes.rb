@@ -10,6 +10,7 @@ Rails.application.routes.draw do
   resources :locations, only: %i[index new create edit update destroy]
   get "shelves/qr_labels", to: "shelf_qr_labels#show", as: :shelf_qr_labels
   resources :shelves, only: %i[index new create edit update destroy]
+  get "stocks/export", to: "stock_exports#export", as: :export_stocks
   resources :stocks, only: %i[index new create edit update destroy]
   resources :stock_transfers, only: %i[new create]
   resources :shipments, only: %i[index]
@@ -43,6 +44,7 @@ Rails.application.routes.draw do
     end
   end
   # 注文CSV取り込み（入口は OrderImportsController、URLは従来どおり）
+  get "orders/export", to: "order_exports#export", as: :export_orders
   get "orders/import", to: "order_imports#import_form", as: :import_orders
   post "orders/import", to: "order_imports#import_csv"
   get "orders/template", to: "order_imports#template", as: :template_orders
@@ -50,6 +52,7 @@ Rails.application.routes.draw do
     resource :allocation, only: %i[show create destroy]
   end
   # 入庫予定CSV取り込み（入口は InboundImportsController、注文と同じ方式）
+  get "inbound_schedules/export", to: "inbound_schedule_exports#export", as: :export_inbound_schedules
   get "inbound_schedules/import", to: "inbound_imports#import_form", as: :import_inbound_schedules
   post "inbound_schedules/import", to: "inbound_imports#import_csv"
   get "inbound_schedules/template", to: "inbound_imports#template", as: :template_inbound_schedules

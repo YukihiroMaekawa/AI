@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Table, Text, TextInput, Title } from '@mantine/core'
-import { Plus, Upload } from 'lucide-react'
+import { Download, Plus, Upload } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
@@ -43,6 +43,7 @@ export default function InboundSchedulesIndexView({
   products,
   statuses,
   form,
+  exportHref,
   onFormChange,
   onSearch,
   onDelete,
@@ -55,6 +56,7 @@ export default function InboundSchedulesIndexView({
   products: LabeledOption[]
   statuses: { value: string; label: string }[]
   form: InboundScheduleFilters
+  exportHref: string
   onFormChange: (form: InboundScheduleFilters) => void
   onSearch: () => void
   onDelete: (schedule: InboundSchedule) => void
@@ -72,6 +74,14 @@ export default function InboundSchedulesIndexView({
             leftSection={<Upload size={16} />}
           >
             CSV取り込み
+          </Button>
+          <Button
+            component="a"
+            href={exportHref}
+            variant="default"
+            leftSection={<Download size={16} />}
+          >
+            CSVダウンロード
           </Button>
           <Button component={Link} href="/inbound_schedules/new" leftSection={<Plus size={16} />}>
             新規登録
