@@ -37,8 +37,7 @@ class StockTransfer
       lock_stocks!(destination)
       ensure_transferable!(qty)
       @source_stock.update!(quantity: @source_stock.quantity - qty)
-      destination = add_to_destination!(destination, destination_shelf, qty)
-      destination
+      add_to_destination!(destination, destination_shelf, qty)
     end
   end
 

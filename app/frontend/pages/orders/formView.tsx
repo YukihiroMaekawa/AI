@@ -18,8 +18,6 @@ export type OrderFormData = {
   lines: OrderLineForm[]
 }
 
-export type Option = { id?: number; value?: string; label: string }
-
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
 export default function OrderFormView({
   data,

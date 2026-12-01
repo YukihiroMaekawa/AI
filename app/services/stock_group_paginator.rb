@@ -58,11 +58,11 @@ class StockGroupPaginator
   end
 
   # グループ1件分の表示用ハッシュ。在庫が再取得できなかったグループは nil（filter_map で落ちる）
-  def build_group(product_stocks, summaries)
-    return if product_stocks.nil?
+  def build_group(stocks, summaries)
+    return if stocks.nil?
 
-    warehouse = product_stocks.first.warehouse
-    product = product_stocks.first.product
+    warehouse = stocks.first.warehouse
+    product = stocks.first.product
     summary = summaries[[ product.id, warehouse.id ]]
     {
       warehouse: { id: warehouse.id, code: warehouse.code, name: warehouse.name },
@@ -70,7 +70,7 @@ class StockGroupPaginator
       total_quantity: summary&.quantity || 0,
       total_allocated: summary&.allocated_quantity || 0,
       total_available: summary&.available_quantity || 0,
-      stocks: product_stocks
+      stocks: stocks
     }
   end
 end
