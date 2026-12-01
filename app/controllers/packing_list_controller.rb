@@ -3,7 +3,10 @@
 # 箱割り画面（業務メニュー）。引当済み注文の箱割りと、箱割り済み注文の確認を行う。
 class PackingListController < ApplicationController
   def index
-    orders = Order.where(status: %w[allocated packed]).includes(order_lines: :product)
+    # 箱とその明細、倉庫ラベルまで一括で読み込み、注文・箱ごとのクエリ（N+1）を
+    # 発生させない（箱の items は件数と合計個数の算出に使う）
+    orders = Order.where(status: %w[allocated packed])
+             .includes(:warehouse, order_lines: :product, shipment_boxes: :items)
              .order(:delivery_date, :id).map { |order| order_row(order) }
     render inertia: "packings/index", props: {
       orders: orders,
