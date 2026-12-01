@@ -46,6 +46,21 @@ class InboundSchedule < ApplicationRecord
     pending?
   end
 
+  # 入庫予定日を過ぎても未入庫か（入庫予定日当日はまだ遅延ではない）
+  def overdue?(today = Time.zone.today)
+    scheduled_date.present? && pending? && scheduled_date < today
+  end
+
+  # 遅延日数（入庫予定日からの経過日数）
+  def days_overdue(today = Time.zone.today)
+    (today - scheduled_date).to_i
+  end
+
+  # 遅延アラート対象の入庫予定（入庫予定日の古い＝遅延の大きい順）
+  def self.overdue(today = Time.zone.today)
+    pending.where(scheduled_date: ...today).order(:scheduled_date, :schedule_number)
+  end
+
   # 入庫予定一覧の絞り込み（いずれも任意、部分一致は ILIKE）
   def self.filtered(schedule_number: nil, supplier_id: nil, warehouse_id: nil,
                     product_id: nil, status: nil, scheduled_from: nil, scheduled_to: nil)

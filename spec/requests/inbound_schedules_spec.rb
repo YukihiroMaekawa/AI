@@ -23,6 +23,17 @@ RSpec.describe "Inbound schedules CRUD" do
     expect(response.body).to include("入庫済")
   end
 
+  it "index flags overdue schedules with server-computed days overdue" do
+    travel_to Time.zone.local(2026, 12, 20, 12, 0, 0) do
+      get inbound_schedules_path
+      # 2026-12-20 時点で遅延は INB-2026-001（2026-12-15・予定）の5日だけ。
+      # 入庫済の INB-2026-002 は予定日（12-18）を過ぎていても遅延にしない
+      expect(response.body.scan('"overdue":true').size).to eq(1)
+      expect(response.body).to include('"overdue":true,"days_overdue":5')
+      expect(response.body).to include('"overdue":false,"days_overdue":null')
+    end
+  end
+
   it "index filters by schedule number, supplier, status and date range" do
     get inbound_schedules_path, params: { schedule_number: "001" }
     expect(response.body).to include("INB-2026-001")

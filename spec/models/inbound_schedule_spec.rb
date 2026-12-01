@@ -105,6 +105,30 @@ RSpec.describe InboundSchedule do
       .to match_array([ inbound_schedules(:inb_001), inbound_schedules(:inb_002) ])
   end
 
+  it "overdue? and days_overdue judge by scheduled date and status" do
+    today = Date.new(2026, 12, 20)
+    pending = inbound_schedules(:inb_001) # 入庫予定日 2026-12-15、予定
+    expect(pending.overdue?(today)).to be_truthy
+    expect(pending.days_overdue(today)).to eq(5)
+
+    # 入庫予定日当日はまだ遅延ではない
+    expect(pending.overdue?(Date.new(2026, 12, 15))).to be_falsey
+
+    # 入庫済みは入庫予定日を過ぎても遅延に含めない
+    expect(inbound_schedules(:inb_002).overdue?(today)).to be_falsey
+  end
+
+  it "InboundSchedule.overdue returns pending schedules past scheduled date, most overdue first" do
+    today = Date.new(2026, 12, 20)
+    older = build_schedule({ schedule_number: "INB-2026-300",
+                             scheduled_date: Date.new(2026, 12, 10) })
+    older.save!
+    due_today = build_schedule({ schedule_number: "INB-2026-301", scheduled_date: today })
+    due_today.save!
+
+    expect(InboundSchedule.overdue(today)).to eq([ older, inbound_schedules(:inb_001) ])
+  end
+
   it "masters referenced by a schedule cannot be destroyed" do
     warehouse = warehouses(:main)
     expect(warehouse.destroy).to be(false)

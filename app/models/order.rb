@@ -63,6 +63,24 @@ class Order < ApplicationRecord
     shipment_boxes.where.not(status: "shipped").none?
   end
 
+  # 配送予定日を過ぎても未出荷か（出荷済・キャンセルは遅延に含めない。
+  # 配送予定日当日はまだ遅延ではない）
+  def overdue?(today = Time.zone.today)
+    delivery_date.present? && !shipped? && !cancelled? && delivery_date < today
+  end
+
+  # 遅延日数（配送予定日からの経過日数）
+  def days_overdue(today = Time.zone.today)
+    (today - delivery_date).to_i
+  end
+
+  # 遅延アラート対象の注文（配送予定日の古い＝遅延の大きい順）
+  def self.overdue(today = Time.zone.today)
+    where(delivery_date: ...today)
+      .where.not(status: %w[shipped cancelled])
+      .order(:delivery_date, :order_number)
+  end
+
   # 実効の配送業者（未指定なら既定値）
   def effective_carrier
     carrier.presence || DEFAULT_CARRIER

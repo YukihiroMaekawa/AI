@@ -83,4 +83,37 @@ test.describe('ダッシュボード', () => {
     await page.goto(`/stocks?code=${productCode}`)
     await expect(page.getByText('在庫アラート（引当可能 2 / 下限 5）')).toBeVisible()
   })
+
+  // 遅延アラート: 配送予定日が過去の未出荷注文を作り、ダッシュボードの
+  // 遅延アラート（注文）と注文一覧の遅延バッジを確認する（統計カードの
+  // 件数アサーションへ影響させないよう、最後に置く）
+  test('配送予定日を過ぎた未出荷注文がダッシュボードと注文一覧に遅延表示される', async ({
+    page,
+  }) => {
+    const orderNumber = `E2E-OD-${Date.now()}`
+    await page.goto('/orders')
+    await page.getByRole('link', { name: '新規登録' }).click()
+    await field(page, '注文番号').fill(orderNumber)
+    await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
+    await field(page, '個数').fill('1')
+    await field(page, '出荷先名').fill('E2E遅延テスト')
+    await field(page, '出荷先住所').fill('東京都千代田区1-1-1')
+    await field(page, '配送予定日').fill('2020-01-06')
+    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
+    await field(page, '注文番号').fill(orderNumber)
+    await page.getByRole('button', { name: '登録する' }).click()
+
+    // 注文一覧で遅延バッジが出る
+    const created = row(page, orderNumber)
+    await expect(created).toBeVisible()
+    await expect(created).toContainText(/遅延 \d+ 日/)
+
+    // ダッシュボードの遅延アラート（注文）に載る（直近の注文にも同じ注文番号が
+    // 出るため、カード内にスコープして確認する）
+    await page.goto('/')
+    const overdueCard = page.locator('.mantine-Card-root', { hasText: '遅延アラート（注文）' })
+    await expect(overdueCard.getByText(orderNumber)).toBeVisible()
+    await expect(overdueCard).toContainText('2020-01-06')
+    await expect(overdueCard).toContainText(/遅延日数/)
+  })
 })

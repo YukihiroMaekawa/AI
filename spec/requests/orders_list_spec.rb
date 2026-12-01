@@ -13,6 +13,17 @@ RSpec.describe "Orders list" do
     expect(response.body).to include("出荷済")
   end
 
+  it "index flags overdue orders with server-computed days overdue" do
+    travel_to Time.zone.local(2026, 12, 5, 12, 0, 0) do
+      get orders_path
+      # 2026-12-05 時点で遅延は ORD-2026-001（2026-12-01・未出荷）の4日だけ。
+      # 出荷済の ORD-2026-002 は予定日（12-03）を過ぎていても遅延にしない
+      expect(response.body.scan('"overdue":true').size).to eq(1)
+      expect(response.body).to include('"overdue":true,"days_overdue":4')
+      expect(response.body).to include('"overdue":false,"days_overdue":null')
+    end
+  end
+
   it "filter by order number, product, recipient, status and date range" do
     get orders_path, params: { order_number: "001" }
     expect(response.body).to include("ORD-2026-001")
