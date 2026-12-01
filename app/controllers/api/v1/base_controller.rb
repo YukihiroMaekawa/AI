@@ -46,6 +46,19 @@ module Api
         render_not_found("ロケーションコード #{params[code_param]} のロケーションが見つかりません")
       end
 
+      # 入庫予定番号から入庫予定（仕入先・倉庫・明細・商品・棚つき）を解決する。
+      # パラメータ名は入口ごとに異なる（:schedule_number / :inbound_schedule_schedule_number）
+      # ため引数で受ける。
+      def set_inbound_schedule_by_number(number_param)
+        @schedule = InboundSchedule
+                    .includes(:supplier, :warehouse,
+                              inbound_schedule_lines: [ :product, { shelf: :location } ])
+                    .find_by(schedule_number: params[number_param])
+        return if @schedule
+
+        render_not_found("入庫予定番号 #{params[number_param]} の入庫予定が見つかりません")
+      end
+
       # 注文番号から注文（明細・商品つき）を解決する。
       # パラメータ名は入口ごとに異なる（:order_number / :order_order_number）ため引数で受ける。
       def set_order_by_number(number_param)

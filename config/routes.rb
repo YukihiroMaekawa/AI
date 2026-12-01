@@ -62,7 +62,11 @@ Rails.application.routes.draw do
       resources :orders, only: %i[show create update destroy], param: :order_number do
         resource :allocations, only: %i[create destroy]
       end
+      resources :inbound_schedules, only: %i[show create update destroy], param: :schedule_number do
+        resource :receiving, only: %i[create destroy], controller: "inbound_receivings"
+      end
       resources :products, only: %i[index show create update destroy], param: :code
+      resources :suppliers, only: %i[index show create update destroy], param: :code
       resources :warehouses, only: %i[index show create update destroy], param: :code do
         resources :locations, only: %i[index show create update destroy], param: :code do
           resources :shelves, only: %i[index show create update destroy], param: :code

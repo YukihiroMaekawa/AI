@@ -12,7 +12,8 @@
 | [screens.md](./screens.md) | 画面仕様（商品マスター、ロケーション・棚マスター、在庫、注文一覧） |
 | [csv-import.md](./csv-import.md) | CSV一括取り込み仕様 |
 | [api-orders.md](./api-orders.md) | 注文API仕様（外部システム連携） |
-| [api-masters.md](./api-masters.md) | マスターAPI仕様（商品・倉庫・ロケーション・棚、外部システム連携） |
+| [api-masters.md](./api-masters.md) | マスターAPI仕様（商品・倉庫・ロケーション・棚・仕入先、外部システム連携） |
+| [api-inbound.md](./api-inbound.md) | 入庫予定API仕様（外部システム連携） |
 | [webhooks.md](./webhooks.md) | Webhook仕様（業務イベントの通知、外部システム連携） |
 | [inbound-schedules.md](./inbound-schedules.md) | 入庫予定仕様（仕入先マスター、入庫予定、入庫確定・取消） |
 | [user-stories.md](./user-stories.md) | ユーザーストーリーと受け入れ条件、PR分割 |
