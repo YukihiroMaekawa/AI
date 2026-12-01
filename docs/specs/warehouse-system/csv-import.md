@@ -1,5 +1,9 @@
 # CSV一括取り込み仕様
 
+本書は注文CSV取り込みの仕様です。入庫予定のCSV一括登録は
+[inbound-schedules.md](./inbound-schedules.md) の「CSV一括登録」を参照してください。
+書き出し（エクスポート）は [csv-export.md](./csv-export.md) を参照してください。
+
 ## ファイル形式
 
 - 文字コード: UTF-8（BOM可）
