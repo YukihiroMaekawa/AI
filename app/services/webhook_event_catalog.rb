@@ -47,10 +47,6 @@ class WebhookEventCatalog
     Event.new(name: "inbound_schedule.receiving_cancelled", category: "業務処理", label: "入庫取消")
   ].freeze
 
-  def self.all
-    EVENTS
-  end
-
   def self.names
     EVENTS.map(&:name)
   end

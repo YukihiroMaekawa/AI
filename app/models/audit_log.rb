@@ -206,8 +206,4 @@ class AuditLog < ApplicationRecord
   def result_label
     RESULTS[result]
   end
-
-  def success?
-    result == "success"
-  end
 end
