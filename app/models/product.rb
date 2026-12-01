@@ -26,6 +26,10 @@ class Product < ApplicationRecord
                                             greater_than_or_equal_to: 1,
                                             less_than_or_equal_to: BoxCapacity::CAPACITY },
             allow_nil: true
+  # 在庫下限数（在庫アラートのしきい値）。未設定ならアラート対象外
+  validates :low_stock_threshold, numericality: { only_integer: true,
+                                                  greater_than_or_equal_to: 0 },
+            allow_nil: true
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_referenced, prepend: true
@@ -51,6 +55,29 @@ class Product < ApplicationRecord
 
   def label
     "#{code} #{name}"
+  end
+
+  # 全倉庫合計の引当可能数（在庫数 − 引当済み数）。
+  # 真実は商品×倉庫の集計（product_stocks）側にある
+  def total_available_quantity
+    product_stocks.sum("quantity - allocated_quantity")
+  end
+
+  # 在庫アラート対象か（下限数が設定され、引当可能数が下限を下回る）
+  def low_stock?
+    low_stock_threshold.present? && total_available_quantity < low_stock_threshold
+  end
+
+  # 在庫アラート対象の商品一覧を商品コード順で返す。
+  # 戻り値は [{ product:, available_quantity: }]（available_quantity は全倉庫合計の引当可能数）
+  def self.low_stock_alerts
+    totals = ProductStock.group(:product_id).sum("quantity - allocated_quantity")
+    where.not(low_stock_threshold: nil).ordered.filter_map do |product|
+      available = totals.fetch(product.id, 0)
+      next unless available < product.low_stock_threshold
+
+      { product: product, available_quantity: available }
+    end
   end
 
   def self.packing_type_options

@@ -61,7 +61,7 @@ module Api
 
       def product_params
         params.permit(:code, :name, :category, :weight_grams, :packing_type,
-                      :mail_delivery, :cool_delivery, :volume_rate)
+                      :mail_delivery, :cool_delivery, :volume_rate, :low_stock_threshold)
       end
     end
   end

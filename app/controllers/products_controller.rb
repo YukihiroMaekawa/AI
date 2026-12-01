@@ -15,7 +15,7 @@ class ProductsController < ApplicationController
   def new
     render inertia: "products/new", props: {
       product: { code: "", name: "", category: "", weight_grams: "", packing_type: "small",
-                 mail_delivery: false, cool_delivery: false, volume_rate: "" },
+                 mail_delivery: false, cool_delivery: false, volume_rate: "", low_stock_threshold: "" },
       packing_types: Product.packing_type_options,
       units_per_box: nil
     }
@@ -33,7 +33,8 @@ class ProductsController < ApplicationController
   def edit
     product = Product.find(params[:id])
     render inertia: "products/edit", props: {
-      product: serialize(product).merge(volume_rate: product.volume_rate || ""),
+      product: serialize(product).merge(volume_rate: product.volume_rate || "",
+                                        low_stock_threshold: product.low_stock_threshold || ""),
       packing_types: Product.packing_type_options,
       # フォームの補足表示用（保存済みの容積率から導いた値。計算はサーバー側だけが持つ）
       units_per_box: product.units_per_box
@@ -57,7 +58,7 @@ class ProductsController < ApplicationController
 
   def product_params
     params.require(:product).permit(:code, :name, :category, :weight_grams, :packing_type,
-                                    :mail_delivery, :cool_delivery, :volume_rate)
+                                    :mail_delivery, :cool_delivery, :volume_rate, :low_stock_threshold)
   end
 
   def serialize(product)
@@ -72,6 +73,7 @@ class ProductsController < ApplicationController
       mail_delivery: product.mail_delivery,
       cool_delivery: product.cool_delivery,
       volume_rate: product.volume_rate,
+      low_stock_threshold: product.low_stock_threshold,
       units_per_box: product.units_per_box
     }
   end

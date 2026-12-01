@@ -50,6 +50,12 @@ export type RecentOrder = {
   status: string
   status_label: string
 }
+export type LowStockAlert = {
+  product_id: number
+  product_label: string
+  available_quantity: number
+  low_stock_threshold: number
+}
 
 function StatCard({
   label,
@@ -120,12 +126,14 @@ export default function HomeView({
   statusBreakdown,
   monthlyOrders,
   recentOrders,
+  lowStockAlerts,
 }: {
   stats: HomeStats
   dailyOrders: DailyOrder[]
   statusBreakdown: StatusBreakdownItem[]
   monthlyOrders: MonthlyOrder[]
   recentOrders: RecentOrder[]
+  lowStockAlerts: LowStockAlert[]
 }) {
   // 前月比と注文総数はサーバーが算出して渡す（フロントは表示だけ）
   const delta = stats.orders_delta_percent
@@ -203,6 +211,54 @@ export default function HomeView({
           />
         </Grid.Col>
       </Grid>
+
+      <Card withBorder radius="lg" padding="lg" mb="lg">
+        <Group justify="space-between" mb="sm">
+          <Group gap="xs">
+            <Text fw={600}>在庫アラート</Text>
+            <Badge variant="light" color={lowStockAlerts.length > 0 ? 'red' : 'gray'} radius="sm">
+              {lowStockAlerts.length} 件
+            </Badge>
+          </Group>
+          <Button
+            component={Link}
+            href="/stocks"
+            size="xs"
+            variant="subtle"
+            rightSection={<ArrowRight size={14} />}
+          >
+            在庫一覧を見る
+          </Button>
+        </Group>
+        {lowStockAlerts.length === 0 ? (
+          <Text c="dimmed" size="sm">
+            在庫アラートはありません
+          </Text>
+        ) : (
+          <Table highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>商品</Table.Th>
+                <Table.Th>引当可能数（全倉庫）</Table.Th>
+                <Table.Th>下限数</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {lowStockAlerts.map((alert) => (
+                <Table.Tr key={alert.product_id}>
+                  <Table.Td>{alert.product_label}</Table.Td>
+                  <Table.Td>
+                    <Text span c="red.7" fw={600}>
+                      {alert.available_quantity}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>{alert.low_stock_threshold}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        )}
+      </Card>
 
       <Grid mb="lg">
         <Grid.Col span={{ base: 12, lg: 8 }}>

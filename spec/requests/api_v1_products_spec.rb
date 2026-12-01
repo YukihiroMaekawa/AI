@@ -94,7 +94,30 @@ RSpec.describe "Api::V1 products" do
     expect(body["name"]).to eq("商品A")
     expect(body["weight_grams"]).to eq(500)
     expect(body["volume_rate"]).to be_nil
+    expect(body["low_stock_threshold"]).to be_nil
     expect(body["units_per_box"]).to be_nil
+  end
+
+  it "create and update accept low_stock_threshold" do
+    post api_v1_products_path, params: valid_payload(low_stock_threshold: 12),
+         headers: auth_headers, as: :json
+    expect(response).to have_http_status(:created)
+    expect(response_json["low_stock_threshold"]).to eq(12)
+
+    patch api_v1_product_path("SKU-100"),
+          params: { low_stock_threshold: 3 },
+          headers: auth_headers, as: :json
+    expect(response).to have_http_status(:success)
+    expect(response_json["low_stock_threshold"]).to eq(3)
+    expect(Product.find_by(code: "SKU-100").low_stock_threshold).to eq(3)
+  end
+
+  it "create with negative low_stock_threshold is unprocessable" do
+    expect {
+      post api_v1_products_path, params: valid_payload(low_stock_threshold: -1),
+           headers: auth_headers, as: :json
+    }.not_to change { Product.count }
+    expect(response).to have_http_status(:unprocessable_entity)
   end
 
   it "show with unknown code is not found" do

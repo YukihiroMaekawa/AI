@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react'
 import HomeView, {
   DailyOrder,
   HomeStats,
+  LowStockAlert,
   MonthlyOrder,
   RecentOrder,
   StatusBreakdownItem,
@@ -14,12 +15,14 @@ export default function Home({
   status_breakdown,
   monthly_orders,
   recent_orders,
+  low_stock_alerts,
 }: {
   stats: HomeStats
   daily_orders: DailyOrder[]
   status_breakdown: StatusBreakdownItem[]
   monthly_orders: MonthlyOrder[]
   recent_orders: RecentOrder[]
+  low_stock_alerts: LowStockAlert[]
 }) {
   return (
     <>
@@ -30,6 +33,7 @@ export default function Home({
         statusBreakdown={status_breakdown}
         monthlyOrders={monthly_orders}
         recentOrders={recent_orders}
+        lowStockAlerts={low_stock_alerts}
       />
     </>
   )

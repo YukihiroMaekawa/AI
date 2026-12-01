@@ -35,4 +35,13 @@ RSpec.describe Product do
     expect(Product.new(valid_attributes.merge(name: "")).valid?).to be_falsey
     expect(Product.new(valid_attributes.merge(category: "")).valid?).to be_falsey
   end
+
+  it "low_stock_threshold is optional and must be a non-negative integer" do
+    expect(Product.new(valid_attributes).valid?).to be_truthy
+    expect(Product.new(valid_attributes.merge(low_stock_threshold: nil)).valid?).to be_truthy
+    expect(Product.new(valid_attributes.merge(low_stock_threshold: 0)).valid?).to be_truthy
+    expect(Product.new(valid_attributes.merge(low_stock_threshold: 10)).valid?).to be_truthy
+    expect(Product.new(valid_attributes.merge(low_stock_threshold: -1)).valid?).to be_falsey
+    expect(Product.new(valid_attributes.merge(low_stock_threshold: 1.5)).valid?).to be_falsey
+  end
 end

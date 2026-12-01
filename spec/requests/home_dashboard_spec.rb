@@ -30,4 +30,17 @@ RSpec.describe "Home dashboard" do
     dates = response.body.scan(/"date":"\d{2}\/\d{2}","orders":\d+/)
     expect(dates.size).to eq(14)
   end
+
+  it "low_stock_alerts prop is empty when nothing alerts" do
+    get root_path
+    expect(response.body).to include('"low_stock_alerts":[]')
+  end
+
+  it "low_stock_alerts prop lists products below their threshold" do
+    create_stocked_product(code: "HD-LOW", quantity: 2, low_stock_threshold: 5)
+    get root_path
+    expect(response.body).to include('"low_stock_alerts":[{"product_id"')
+    expect(response.body).to include('"product_label":"HD-LOW 商品HD-LOW"')
+    expect(response.body).to include('"available_quantity":2,"low_stock_threshold":5')
+  end
 end
