@@ -3,7 +3,7 @@ import OrderFormView, { OrderFormData } from './formView'
 import { useLineItems } from '../../lib/useLineItems'
 import type { LabeledOption } from '../../types'
 
-export type { OrderFormData, OrderLineForm, Option } from './formView'
+export type { OrderFormData, OrderLineForm } from './formView'
 
 // コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
 export default function OrderForm({

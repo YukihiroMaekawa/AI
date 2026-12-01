@@ -34,8 +34,7 @@ class StockDisposer
     Stock.transaction do
       @stock.lock!
       ensure_disposable!(reason, qty)
-      disposal = apply_disposal!(reason, qty)
-      disposal
+      apply_disposal!(reason, qty)
     end
   end
 
