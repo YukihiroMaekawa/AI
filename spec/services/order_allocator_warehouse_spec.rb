@@ -56,6 +56,27 @@ RSpec.describe OrderAllocator do
     expect(allocator.plan_for(order.order_lines.first)).to eq([])
   end
 
+  it "fails with InsufficientStock when the stock was taken by another order after the plan was confirmed" do
+    # メイン倉庫の在庫は3個。プラン確認時点では3個の注文に足りている
+    order = build_order(3)
+    allocator = OrderAllocator.new(order, warehouse: warehouses(:main))
+    expect(allocator.sufficient?).to be(true)
+
+    # その後、別の注文が先に2個引当した（プラン確定後に在庫状況が変わった）
+    other = build_order(2)
+    OrderAllocator.new(other, warehouse: warehouses(:main)).allocate!
+
+    # 実行時点の在庫で再判定し、不足として失敗する（過剰引当しない）
+    expect {
+      allocator.allocate!
+    }.to raise_error(OrderAllocator::InsufficientStock)
+    expect(order.reload.status).to eq("pending")
+    expect(order.allocations.count).to eq(0)
+    # 引当済み数は実引当（別注文の2個）と一致したまま
+    expect(@main_stock.reload.allocated_quantity).to eq(2)
+    expect(@main_stock.allocations.sum(:quantity)).to eq(2)
+  end
+
   it "release on a pending order raises" do
     order = build_order(1)
     expect {

@@ -25,20 +25,24 @@ class WebhookDeliveryJob < ApplicationJob
 
   private
 
-  # 試行履歴を1件追加し、配送レコード側の最新試行情報を更新する
+  # 試行履歴を1件追加し、配送レコード側の最新試行情報を更新する。
+  # 2つの書き込みを1トランザクションにし、途中で落ちて試行回数だけが
+  # ずれる（次回が同じ試行番号で一意制約違反になる）状態を防ぐ
   def record_attempt!(delivery, attempt_number, response_code, error_message, succeeded)
-    delivery.webhook_delivery_attempts.create!(
-      attempt_number: attempt_number,
-      response_code: response_code,
-      error_message: error_message,
-      succeeded: succeeded
-    )
-    delivery.update!(
-      attempts_count: attempt_number,
-      last_response_code: response_code,
-      last_error: error_message,
-      last_attempted_at: Time.current
-    )
+    delivery.transaction do
+      delivery.webhook_delivery_attempts.create!(
+        attempt_number: attempt_number,
+        response_code: response_code,
+        error_message: error_message,
+        succeeded: succeeded
+      )
+      delivery.update!(
+        attempts_count: attempt_number,
+        last_response_code: response_code,
+        last_error: error_message,
+        last_attempted_at: Time.current
+      )
+    end
   end
 
   # 成功したら完了にし、失敗したら再送を予約するか上限到達で失敗にする

@@ -43,6 +43,30 @@ RSpec.describe BoxPackingJob do
     expect(orders(:ord_001).reload.status).to eq("pending")
   end
 
+  it "removes the empty packing run even when the job fails with an unexpected error" do
+    order = create_order_with_line(
+      order_number: "ORD-JOB-804", product: products(:one), quantity: 3,
+      recipient_name: "一括太郎", recipient_address: "東京都",
+      delivery_date: Date.new(2026, 12, 24), status: "pending"
+    )
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    batch = BatchRun.create!(
+      kind: "box_packing", total_count: 1,
+      input: { order_ids: [ order.id ] }
+    )
+    # 想定外の例外（rescue 対象でないエラー）で箱割りが落ちる状況を再現する
+    allow_any_instance_of(BoxPacker).to receive(:pack!).and_raise(RuntimeError, "想定外のエラー")
+
+    expect {
+      expect {
+        BoxPackingJob.perform_now(batch.id)
+      }.to raise_error(RuntimeError, "想定外のエラー")
+    }.not_to change { PackingRun.count }
+
+    expect(batch.reload.status).to eq("failed")
+    expect(order.reload.status).to eq("allocated")
+  end
+
   it "all orders in one bulk run share a single packing run" do
     orders = %w[ORD-JOB-802 ORD-JOB-803].map do |number|
       order = create_order_with_line(
