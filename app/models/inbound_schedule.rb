@@ -2,7 +2,7 @@
 
 # 入庫予定（ヘッダー）。仕入先・入庫先倉庫・入庫予定日と、明細
 # （商品×予定数量）を持つ。ステータスは「予定」「入庫済」の2つだけ。
-# 入庫確定・入庫取消は業務処理（後続実装）でステータスを遷移させる。
+# 入庫確定・入庫取消は業務処理（InboundReceiver）でステータスを遷移させる。
 class InboundSchedule < ApplicationRecord
   include LabeledOptions
   include NormalizesLines
@@ -86,7 +86,7 @@ class InboundSchedule < ApplicationRecord
   end
 
   # 入庫済みのものは内容を変更できない（ステータス遷移は除く）。
-  # 変更したい場合は先に入庫を取り消す（入庫取消は後続実装）。
+  # 変更したい場合は先に入庫を取り消す。
   def not_editable_when_received
     return unless status_was == "received" && status == status_was
 

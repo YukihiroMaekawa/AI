@@ -19,6 +19,7 @@ export type InboundSchedule = {
   status: string
   status_label: string
   editable: boolean
+  receiving_label: string
 }
 
 export type InboundScheduleFilters = {
@@ -173,27 +174,38 @@ export default function InboundSchedulesIndexView({
                     <StatusBadge status={schedule.status} label={schedule.status_label} />
                   </Table.Td>
                   <Table.Td>
-                    {/* 編集・削除はサーバー側が判定した editable のものだけ表示する */}
-                    {schedule.editable && (
-                      <Group gap={2} wrap="nowrap">
-                        <Button
-                          component={Link}
-                          href={`/inbound_schedules/${schedule.id}/edit`}
-                          size="xs"
-                          variant="subtle"
-                        >
-                          編集
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="subtle"
-                          color="red"
-                          onClick={() => onDelete(schedule)}
-                        >
-                          削除
-                        </Button>
-                      </Group>
-                    )}
+                    <Group gap={2} wrap="nowrap">
+                      {/* 入庫確定／入庫取消は共通の画面へ進む（ラベルはサーバー側が決める） */}
+                      <Button
+                        component={Link}
+                        href={`/inbound_schedules/${schedule.id}/receiving`}
+                        size="xs"
+                        variant="subtle"
+                      >
+                        {schedule.receiving_label}
+                      </Button>
+                      {/* 編集・削除はサーバー側が判定した editable のものだけ表示する */}
+                      {schedule.editable && (
+                        <>
+                          <Button
+                            component={Link}
+                            href={`/inbound_schedules/${schedule.id}/edit`}
+                            size="xs"
+                            variant="subtle"
+                          >
+                            編集
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="subtle"
+                            color="red"
+                            onClick={() => onDelete(schedule)}
+                          >
+                            削除
+                          </Button>
+                        </>
+                      )}
+                    </Group>
                   </Table.Td>
                 </Table.Tr>
               ))}

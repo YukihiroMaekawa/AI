@@ -99,4 +99,68 @@ test.describe('入庫予定', () => {
     await updated.getByRole('button', { name: '削除' }).click()
     await expect(row(page, scheduleNumber)).toHaveCount(0)
   })
+
+  test('入庫確定で在庫が増え、入庫取消で在庫が戻る', async ({ page }) => {
+    acceptDialogs(page)
+    const suffix = Date.now() % 100000
+    const supplierCode = `E2ESUP${suffix}`
+    const supplierName = `E2E確定仕入先${suffix}`
+    await createSupplier(page, supplierCode, supplierName)
+
+    // 在庫の増減を確実に追えるよう、このテスト専用の商品を作る
+    const productCode = `E2E-INB-P-${Date.now()}`
+    const productName = `E2E入庫テスト商品${suffix}`
+    await page.goto('/products')
+    await page.getByRole('link', { name: '新規登録' }).click()
+    await field(page, '商品コード').fill(productCode)
+    await field(page, '商品名').fill(productName)
+    await field(page, 'カテゴリ').fill('食品')
+    await field(page, '重量（g）').fill('300')
+    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
+    await field(page, '商品コード').fill(productCode)
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(row(page, productCode)).toBeVisible()
+
+    const scheduleNumber = `E2E-INB-RCV-${Date.now()}`
+    await page.goto('/inbound_schedules')
+    await page.getByRole('link', { name: '新規登録' }).click()
+    await field(page, '入庫予定番号').fill(scheduleNumber)
+    await selectField(page, '仕入先').selectOption({ label: `${supplierCode} ${supplierName}` })
+    await selectField(page, '倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
+    await field(page, '個数').fill('4')
+    await field(page, '入庫予定日').fill('2026-12-26')
+    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
+    await field(page, '入庫予定番号').fill(scheduleNumber)
+    await page.getByRole('button', { name: '登録する' }).click()
+    const created = row(page, scheduleNumber)
+    await expect(created).toBeVisible()
+
+    // 入庫確定: 棚001を選んで確定すると「入庫済」になる
+    await created.getByRole('link', { name: '入庫確定' }).click()
+    const shelfSelect = selectField(page, '入庫先の棚')
+    await shelfSelect.selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
+    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
+    await shelfSelect.selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
+    await page.getByRole('button', { name: '入庫を確定する' }).click()
+    const received = row(page, scheduleNumber)
+    await expect(received).toBeVisible()
+    await expect(received.getByText('入庫済', { exact: true })).toBeVisible()
+
+    // 在庫: 棚001に4個できている（商品コードで絞り込んだ在庫一覧で確認）
+    await page.goto(`/stocks?code=${productCode}`)
+    await expect(row(page, '棚001')).toContainText('4 個')
+
+    // 入庫取消: 「予定」に戻り、在庫も0に戻る
+    await page.goto('/inbound_schedules')
+    await row(page, scheduleNumber).getByRole('link', { name: '入庫取消' }).click()
+    await expect(page.getByText('E2EL E2E第1ロケーション / 棚001')).toBeVisible()
+    await page.getByRole('button', { name: '入庫を取り消す' }).click()
+    const cancelled = row(page, scheduleNumber)
+    await expect(cancelled).toBeVisible()
+    await expect(cancelled.getByText('予定', { exact: true })).toBeVisible()
+
+    await page.goto(`/stocks?code=${productCode}`)
+    await expect(row(page, '棚001')).toContainText('0 個')
+  })
 })
