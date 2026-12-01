@@ -6,12 +6,13 @@ class Warehouse < ApplicationRecord
   include WebhookNotifiable
   has_many :locations, dependent: :restrict_with_error
   has_many :product_stocks, dependent: :restrict_with_error
+  has_many :inbound_schedules, dependent: :restrict_with_error
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
-  before_destroy :ensure_no_locations, prepend: true
+  before_destroy :ensure_not_referenced, prepend: true
 
   def label
     "#{code} #{name}"
@@ -33,10 +34,9 @@ class Warehouse < ApplicationRecord
 
   private
 
-  def ensure_no_locations
-    return unless locations.exists?
-
-    errors.add(:base, "ロケーションが存在する倉庫は削除できません")
-    throw(:abort)
+  def ensure_not_referenced
+    errors.add(:base, "ロケーションが存在する倉庫は削除できません") if locations.exists?
+    errors.add(:base, "入庫予定が存在する倉庫は削除できません") if inbound_schedules.exists?
+    throw(:abort) if errors[:base].any?
   end
 end

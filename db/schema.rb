@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_140117) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_104348) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -163,6 +163,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_140117) do
     t.index ["scheduled_at"], name: "index_good_jobs_on_scheduled_at", where: "(finished_at IS NULL)"
   end
 
+  create_table "inbound_schedule_lines", force: :cascade do |t|
+    t.bigint "inbound_schedule_id", null: false
+    t.bigint "product_id", null: false
+    t.integer "quantity", null: false
+    t.bigint "shelf_id"
+    t.datetime "received_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["inbound_schedule_id", "product_id"], name: "index_inbound_schedule_lines_on_schedule_and_product", unique: true
+    t.index ["inbound_schedule_id"], name: "index_inbound_schedule_lines_on_inbound_schedule_id"
+    t.index ["product_id"], name: "index_inbound_schedule_lines_on_product_id"
+    t.index ["shelf_id"], name: "index_inbound_schedule_lines_on_shelf_id"
+  end
+
+  create_table "inbound_schedules", force: :cascade do |t|
+    t.string "schedule_number", null: false
+    t.bigint "supplier_id", null: false
+    t.bigint "warehouse_id", null: false
+    t.date "scheduled_date", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["schedule_number"], name: "index_inbound_schedules_on_schedule_number", unique: true
+    t.index ["supplier_id"], name: "index_inbound_schedules_on_supplier_id"
+    t.index ["warehouse_id"], name: "index_inbound_schedules_on_warehouse_id"
+  end
+
   create_table "locations", force: :cascade do |t|
     t.string "code"
     t.string "name"
@@ -278,6 +305,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_140117) do
     t.index ["shelf_id"], name: "index_stocks_on_shelf_id"
   end
 
+  create_table "suppliers", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.text "address"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_suppliers_on_code", unique: true
+  end
+
   create_table "warehouses", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -328,6 +364,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_140117) do
 
   add_foreign_key "allocations", "order_lines"
   add_foreign_key "allocations", "stocks"
+  add_foreign_key "inbound_schedule_lines", "inbound_schedules"
+  add_foreign_key "inbound_schedule_lines", "products"
+  add_foreign_key "inbound_schedule_lines", "shelves"
+  add_foreign_key "inbound_schedules", "suppliers"
+  add_foreign_key "inbound_schedules", "warehouses"
   add_foreign_key "locations", "warehouses"
   add_foreign_key "order_lines", "orders"
   add_foreign_key "order_lines", "products"

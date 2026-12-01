@@ -1,0 +1,106 @@
+import { Link } from '@inertiajs/react'
+import { Button, Group, Paper, Table, Text, TextInput, Title } from '@mantine/core'
+import { Plus } from 'lucide-react'
+import Pager, { Pagination } from '../../components/Pager'
+import SearchPanel from '../../components/SearchPanel'
+
+export type Supplier = {
+  id: number
+  code: string
+  name: string
+  address: string
+}
+
+export type SupplierFilters = { code: string; name: string }
+export type { Pagination }
+
+// プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
+export default function SuppliersIndexView({
+  suppliers,
+  pagination,
+  form,
+  onFormChange,
+  onSearch,
+  onDelete,
+  onPageChange,
+}: {
+  suppliers: Supplier[]
+  pagination: Pagination
+  form: SupplierFilters
+  onFormChange: (form: SupplierFilters) => void
+  onSearch: () => void
+  onDelete: (supplier: Supplier) => void
+  onPageChange: (page: number) => void
+}) {
+  return (
+    <div>
+      <Group justify="space-between" mb="lg">
+        <Title order={2}>仕入先マスター</Title>
+        <Button component={Link} href="/suppliers/new" leftSection={<Plus size={16} />}>
+          新規登録
+        </Button>
+      </Group>
+
+      <SearchPanel onSearch={onSearch}>
+        <TextInput
+          label="仕入先コード"
+          value={form.code}
+          onChange={(e) => onFormChange({ ...form, code: e.target.value })}
+        />
+        <TextInput
+          label="仕入先名"
+          value={form.name}
+          onChange={(e) => onFormChange({ ...form, name: e.target.value })}
+        />
+      </SearchPanel>
+
+      {suppliers.length === 0 ? (
+        <Text c="dimmed">該当する仕入先がありません</Text>
+      ) : (
+        <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+          <Table striped highlightOnHover verticalSpacing="sm">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>仕入先コード</Table.Th>
+                <Table.Th>名称</Table.Th>
+                <Table.Th>住所</Table.Th>
+                <Table.Th>操作</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {suppliers.map((supplier) => (
+                <Table.Tr key={supplier.id}>
+                  <Table.Td>{supplier.code}</Table.Td>
+                  <Table.Td>{supplier.name}</Table.Td>
+                  <Table.Td>{supplier.address}</Table.Td>
+                  <Table.Td>
+                    <Group gap={2} wrap="nowrap">
+                      <Button
+                        component={Link}
+                        href={`/suppliers/${supplier.id}/edit`}
+                        size="xs"
+                        variant="subtle"
+                      >
+                        編集
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="red"
+                        onClick={() => onDelete(supplier)}
+                      >
+                        削除
+                      </Button>
+                    </Group>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Paper>
+      )}
+
+      <Pager pagination={pagination} onPageChange={onPageChange} />
+    </div>
+  )
+}

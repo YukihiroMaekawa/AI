@@ -1,0 +1,16 @@
+inb_001_line:
+  inbound_schedule: inb_001
+  product: one
+  quantity: 10
+
+inb_001_line2:
+  inbound_schedule: inb_001
+  product: two
+  quantity: 5
+
+inb_002_line:
+  inbound_schedule: inb_002
+  product: one
+  quantity: 7
+  shelf: a001_001
+  received_at: 2026-12-18 10:00:00

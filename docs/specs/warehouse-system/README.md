@@ -14,6 +14,7 @@
 | [api-orders.md](./api-orders.md) | 注文API仕様（外部システム連携） |
 | [api-masters.md](./api-masters.md) | マスターAPI仕様（商品・倉庫・ロケーション・棚、外部システム連携） |
 | [webhooks.md](./webhooks.md) | Webhook仕様（業務イベントの通知、外部システム連携） |
+| [inbound-schedules.md](./inbound-schedules.md) | 入庫予定仕様（仕入先マスター、入庫予定、入庫確定・取消） |
 | [user-stories.md](./user-stories.md) | ユーザーストーリーと受け入れ条件、PR分割 |
 
 ## 決定事項（2026-11-29）

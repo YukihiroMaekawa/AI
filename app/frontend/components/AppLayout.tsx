@@ -16,6 +16,7 @@ import {
 import {
   Boxes,
   ClipboardList,
+  Factory,
   History,
   Home,
   Layers,
@@ -24,6 +25,7 @@ import {
   Moon,
   Package,
   PackageOpen,
+  PackagePlus,
   Printer,
   Search,
   Sun,
@@ -41,6 +43,7 @@ const NAV_GROUPS = [
     label: 'マスター',
     items: [
       { href: '/warehouses', label: '倉庫マスター', title: '倉庫マスター', icon: Warehouse },
+      { href: '/suppliers', label: '仕入先マスター', title: '仕入先マスター', icon: Factory },
       { href: '/products', label: '商品マスター', title: '商品マスター', icon: Package },
       { href: '/locations', label: 'ロケーション', title: 'ロケーションマスター', icon: MapPin },
       { href: '/shelves', label: '棚', title: '棚マスター', icon: Layers },
@@ -50,6 +53,7 @@ const NAV_GROUPS = [
     label: '業務',
     items: [
       { href: '/stocks', label: '在庫', title: '在庫管理', icon: Boxes },
+      { href: '/inbound_schedules', label: '入庫予定', title: '入庫予定管理', icon: PackagePlus },
       { href: '/orders', label: '注文', title: '注文管理', icon: ClipboardList },
       { href: '/allocations', label: '在庫引当', title: '在庫引当', icon: Link2 },
       { href: '/packings', label: '箱割り', title: '箱割り', icon: PackageOpen },
