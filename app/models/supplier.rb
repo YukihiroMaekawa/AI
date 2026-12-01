@@ -4,6 +4,7 @@
 class Supplier < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable
+  include AuditLoggable
   has_many :inbound_schedules, dependent: :restrict_with_error
 
   validates :code, presence: true, uniqueness: true

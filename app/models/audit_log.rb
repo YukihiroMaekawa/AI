@@ -1,0 +1,213 @@
+# frozen_string_literal: true
+
+# 監査ログ。システムの全操作（画面・公開API・バッチ・Webhook送信。
+# 参照＝閲覧も含む）を1操作1行で記録する。
+# 記録の入口は AuditLog.record! に一本化し、捕捉の仕組みは
+# 画面/API が AuditLogging（コントローラ層）、変更前後の値が
+# AuditLoggable（モデル層）、バッチと Webhook 送信が各ジョブに置く。
+# 保持期間は無期限で、自動削除はしない。
+# 認証がないため「誰が」は記録できない。IP アドレスと経路で区別する。
+class AuditLog < ApplicationRecord
+  # 操作経路
+  CHANNELS = {
+    "screen" => "画面",
+    "api" => "API",
+    "batch" => "バッチ",
+    "webhook" => "Webhook"
+  }.freeze
+
+  # 機能（検索の軸。コントローラとモデルの双方からこのキーへ寄せる）
+  FEATURES = {
+    "home" => "ダッシュボード",
+    "warehouses" => "倉庫",
+    "suppliers" => "仕入先",
+    "products" => "商品",
+    "locations" => "ロケーション",
+    "shelves" => "棚",
+    "disposal_reasons" => "廃棄理由",
+    "stocks" => "在庫",
+    "stock_transfers" => "在庫移動",
+    "inbound_schedules" => "入庫予定",
+    "orders" => "注文",
+    "allocations" => "在庫引当",
+    "packings" => "箱割り",
+    "slip_exports" => "伝票出力",
+    "delivery_slips" => "配送伝票",
+    "inspections" => "検品",
+    "shipments" => "出庫",
+    "batch_runs" => "バッチ",
+    "webhooks" => "Webhook"
+  }.freeze
+
+  # 操作（キーに無い操作はキー文字列をそのまま表示する）
+  ACTIONS = {
+    "index" => "一覧表示",
+    "show" => "詳細表示",
+    "new" => "作成画面表示",
+    "create" => "作成",
+    "edit" => "編集画面表示",
+    "update" => "更新",
+    "destroy" => "削除",
+    "created" => "作成",
+    "updated" => "更新",
+    "deleted" => "削除",
+    "allocate" => "引当",
+    "release" => "引当取消",
+    "bulk_allocate" => "一括引当",
+    "pack" => "箱割り",
+    "unpack" => "箱割り取消",
+    "bulk_pack" => "一括箱割り",
+    "export" => "伝票出力",
+    "bulk_export" => "一括伝票出力",
+    "delivery_slip" => "伝票表示",
+    "pdf" => "伝票PDF表示",
+    "lookup" => "伝票照合",
+    "check" => "検品",
+    "ship" => "出庫",
+    "import_form" => "CSV取り込み画面表示",
+    "import_csv" => "CSV取り込み",
+    "template" => "テンプレートダウンロード",
+    "regenerate_secret" => "シークレット再発行",
+    "execute" => "バッチ実行",
+    "refresh" => "期限切れ再計算",
+    "deliver" => "Webhook送信"
+  }.freeze
+
+  RESULTS = {
+    "success" => "成功",
+    "failure" => "失敗"
+  }.freeze
+
+  # 変更前後の値の表示用ラベル（無い項目は項目名をそのまま出す）
+  FIELD_LABELS = {
+    "code" => "コード",
+    "name" => "名称",
+    "category" => "カテゴリ",
+    "weight_grams" => "重量（g）",
+    "packing_type" => "梱包区分",
+    "volume_rate" => "容積率",
+    "mail_delivery" => "メール便",
+    "cool_delivery" => "クール便",
+    "low_stock_threshold" => "在庫下限数",
+    "address" => "住所",
+    "quantity" => "在庫数",
+    "allocated_quantity" => "引当済み数",
+    "expired_quantity" => "期限切れ数",
+    "lot_number" => "ロット番号",
+    "expiry_date" => "賞味期限",
+    "status" => "ステータス",
+    "delivery_date" => "配送予定日",
+    "scheduled_date" => "入庫予定日",
+    "recipient_name" => "配送先氏名",
+    "recipient_address" => "配送先住所",
+    "recipient_phone" => "配送先電話番号",
+    "carrier" => "配送業者",
+    "order_number" => "注文番号",
+    "schedule_number" => "入庫予定番号",
+    "url" => "URL",
+    "enabled" => "有効",
+    "events" => "対象イベント",
+    "product_id" => "商品",
+    "shelf_id" => "棚",
+    "warehouse_id" => "倉庫",
+    "supplier_id" => "仕入先",
+    "location_id" => "ロケーション",
+    "disposal_reason_id" => "廃棄理由",
+    "inspected_at" => "検品日時",
+    "exported_at" => "伝票出力日時",
+    "kind" => "種別",
+    "total_count" => "対象件数",
+    "success_count" => "成功件数",
+    "failure_count" => "失敗件数",
+    "error_message" => "エラー"
+  }.freeze
+
+  validates :channel, presence: true, inclusion: { in: CHANNELS.keys }
+  validates :feature, presence: true
+  validates :action, presence: true
+  validates :result, presence: true, inclusion: { in: RESULTS.keys }
+
+  scope :recent, -> { order(created_at: :desc, id: :desc) }
+
+  # 監査ログ一覧の検索（日付範囲・機能・経路、いずれも任意）
+  def self.filtered(date_from: nil, date_to: nil, feature: nil, channel: nil)
+    scope = recent
+    from = parse_date(date_from)
+    to = parse_date(date_to)
+    scope = scope.where(created_at: from.beginning_of_day..) if from
+    scope = scope.where(created_at: ..to.end_of_day) if to
+    scope = scope.where(feature: feature) if feature.present? && FEATURES.key?(feature)
+    scope = scope.where(channel: channel) if channel.present? && CHANNELS.key?(channel)
+    scope
+  end
+
+  def self.parse_date(value)
+    return nil if value.blank?
+
+    Date.parse(value.to_s)
+  rescue Date::Error
+    nil
+  end
+
+  # 記録の単一入口。subject は対象レコード（無い操作は nil）。
+  # subject_label を渡すと対象ラベルの自動生成より優先する。
+  # 削除済みレコードなど subject を渡せない場合は type / id を直接渡す。
+  def self.record!(channel:, feature:, action:, result: "success", subject: nil,
+                   subject_label: nil, subject_type: nil, subject_id: nil,
+                   ip_address: nil, http_method: nil, path: nil,
+                   status_code: nil, changes: {}, details: {})
+    create!(
+      channel: channel, feature: feature, action: action, result: result,
+      subject_type: subject_type || subject&.class&.name,
+      subject_id: subject_id || subject&.id,
+      subject_label: subject_label || (subject && subject_label_for(subject)),
+      ip_address: ip_address, http_method: http_method, path: path,
+      status_code: status_code, field_changes: changes, details: details
+    )
+  end
+
+  # 対象レコードの表示名。Webhook の対象ラベル（WebhookPayload）を正とし、
+  # Webhook の対象にならないモデルはここで補う。
+  def self.subject_label_for(record)
+    label = WebhookPayload.subject_label(record)
+    return label if label
+
+    case record
+    when BatchRun then "バッチ ##{record.id}（#{record.kind_label}）"
+    when Webhook then "Webhook #{record.name}"
+    when DisposalReason then "廃棄理由 #{record.name}"
+    when StockDisposal then "在庫廃棄 ##{record.id}"
+    when OrderLine then "注文明細 #{record.order.order_number} #{record.product.code}"
+    when InboundScheduleLine
+      "入庫予定明細 #{record.inbound_schedule.schedule_number} #{record.product.code}"
+    end
+  end
+
+  def self.feature_options
+    FEATURES.map { |value, label| { value: value, label: label } }
+  end
+
+  def self.channel_options
+    CHANNELS.map { |value, label| { value: value, label: label } }
+  end
+
+  def channel_label
+    CHANNELS[channel]
+  end
+
+  def feature_label
+    FEATURES[feature] || feature
+  end
+
+  def action_label
+    ACTIONS[action] || action
+  end
+
+  def result_label
+    RESULTS[result]
+  end
+
+  def success?
+    result == "success"
+  end
+end

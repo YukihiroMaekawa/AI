@@ -3,6 +3,7 @@
 class Shelf < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable
+  include AuditLoggable
 
   # 棚の選択肢ラベルはロケーション名入りの full_label を使う
   self.options_label_method = :full_label

@@ -20,10 +20,33 @@ class WebhookDeliveryJob < ApplicationJob
     succeeded = error_message.nil?
 
     record_attempt!(delivery, attempt_number, response_code, error_message, succeeded)
+    record_audit_log(delivery, attempt_number, response_code, error_message, succeeded)
     handle_result(delivery, attempt_number, succeeded)
   end
 
   private
+
+  # 送信試行を監査ログにも残す（経路=Webhook）。
+  # 試行の詳細（レスポンス等）は WebhookDeliveryAttempt 側が正で、
+  # 監査ログは「いつ・何を送り・結果はどうだったか」の索引として details に
+  # 配送IDを持たせ、既存の送信履歴へ辿れるようにする。
+  def record_audit_log(delivery, attempt_number, response_code, error_message, succeeded)
+    AuditLog.record!(
+      channel: "webhook", feature: "webhooks", action: "deliver",
+      result: succeeded ? "success" : "failure",
+      subject: delivery,
+      subject_label: "Webhook #{delivery.webhook.name}（#{delivery.event}）",
+      details: {
+        "webhook_delivery_id" => delivery.id,
+        "event" => delivery.event,
+        "attempt_number" => attempt_number,
+        "response_code" => response_code,
+        "error" => error_message
+      }
+    )
+  rescue => e
+    Rails.logger.error("監査ログの記録に失敗しました: #{e.class}: #{e.message}")
+  end
 
   # 試行履歴を1件追加し、配送レコード側の最新試行情報を更新する。
   # 2つの書き込みを1トランザクションにし、途中で落ちて試行回数だけが

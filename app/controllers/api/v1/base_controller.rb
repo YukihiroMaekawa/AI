@@ -9,9 +9,17 @@ module Api
       # 一覧のページングは画面側と共通の Pagination concern を使う
       include Pagination
 
+      # 全リクエストの監査ログ記録（AuditLogging concern、経路は API）
+      include AuditLogging
+
       before_action :authenticate_api_key!
 
       private
+
+      # 監査ログの経路は API とする（AuditLogging の既定は画面）
+      def audit_channel
+        "api"
+      end
 
       # 検証エラーの共通レスポンス
       def render_unprocessable(errors)

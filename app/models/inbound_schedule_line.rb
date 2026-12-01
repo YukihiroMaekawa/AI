@@ -4,6 +4,7 @@
 # 入庫確定時に、入庫先の棚（shelf_id）と確定日時（received_at）を記録する
 # （入庫取消で棚在庫から差し引くために必要）。確定まではどちらも NULL。
 class InboundScheduleLine < ApplicationRecord
+  include AuditLoggable
   belongs_to :inbound_schedule
   belongs_to :product
   belongs_to :shelf, optional: true

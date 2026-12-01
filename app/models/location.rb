@@ -3,6 +3,7 @@
 class Location < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable
+  include AuditLoggable
 
   belongs_to :warehouse
   has_many :shelves, dependent: :restrict_with_error

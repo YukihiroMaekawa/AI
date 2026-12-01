@@ -5,6 +5,7 @@
 # （名称を変更しても廃棄ルールが変わらないようにするため）。
 class DisposalReason < ApplicationRecord
   include LabeledOptions
+  include AuditLoggable
 
   EXPIRED_CODE = "expired"
 

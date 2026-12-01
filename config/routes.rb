@@ -19,6 +19,7 @@ Rails.application.routes.draw do
   resources :stock_transfers, only: %i[new create]
   resources :shipments, only: %i[index]
   resources :batch_runs, only: %i[index show]
+  resources :audit_logs, only: %i[index]
   resources :webhooks, only: %i[index show new create edit update destroy] do
     member do
       post :regenerate_secret

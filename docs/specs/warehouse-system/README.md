@@ -16,6 +16,7 @@
 | [api-masters.md](./api-masters.md) | マスターAPI仕様（商品・倉庫・ロケーション・棚・仕入先、外部システム連携） |
 | [api-inbound.md](./api-inbound.md) | 入庫予定API仕様（外部システム連携） |
 | [webhooks.md](./webhooks.md) | Webhook仕様（業務イベントの通知、外部システム連携） |
+| [audit-logs.md](./audit-logs.md) | 監査ログ仕様（全操作の記録と検索） |
 | [inbound-schedules.md](./inbound-schedules.md) | 入庫予定仕様（仕入先マスター、入庫予定、入庫確定・取消） |
 | [stock-transfers.md](./stock-transfers.md) | 在庫移動仕様（棚の在庫を別の棚へ移す） |
 | [lots.md](./lots.md) | ロット・賞味期限管理仕様（ロット自動採番、FEFO引当、期限切れワーカー、廃棄） |

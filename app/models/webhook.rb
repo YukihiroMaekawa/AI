@@ -3,6 +3,7 @@
 # Webhook の購読先。業務イベントが発生したら、購読している有効な Webhook へ
 # WebhookDispatcher が配送（WebhookDelivery）を作り、非同期に POST する。
 class Webhook < ApplicationRecord
+  include AuditLoggable
   has_many :webhook_deliveries, dependent: :destroy
 
   validates :name, presence: true

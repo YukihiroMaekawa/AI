@@ -2,6 +2,7 @@
 
 # 注文明細（注文ヘッダーに対する商品×個数の行）。
 class OrderLine < ApplicationRecord
+  include AuditLoggable
   belongs_to :order
   belongs_to :product
   has_many :allocations, dependent: :destroy

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Allocation < ApplicationRecord
+  include AuditLoggable
   belongs_to :order_line
   belongs_to :stock
   has_one :order, through: :order_line

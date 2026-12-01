@@ -28,6 +28,7 @@ import {
   PackageOpen,
   PackagePlus,
   Printer,
+  ScrollText,
   Trash2,
   Search,
   Sun,
@@ -68,7 +69,10 @@ const NAV_GROUPS = [
   },
   {
     label: 'システム',
-    items: [{ href: '/webhooks', label: 'Webhook', title: 'Webhook管理', icon: Webhook }],
+    items: [
+      { href: '/webhooks', label: 'Webhook', title: 'Webhook管理', icon: Webhook },
+      { href: '/audit_logs', label: '監査ログ', title: '監査ログ', icon: ScrollText },
+    ],
   },
 ]
 

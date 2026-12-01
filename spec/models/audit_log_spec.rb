@@ -1,0 +1,81 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe AuditLog do
+  def record_log(attrs = {})
+    AuditLog.record!(**{
+      channel: "screen", feature: "products", action: "create", ip_address: "192.0.2.1"
+    }.merge(attrs))
+  end
+
+  it "record! stores the entry and generates the subject label" do
+    log = record_log(subject: products(:one))
+
+    expect(log.channel).to eq("screen")
+    expect(log.feature).to eq("products")
+    expect(log.result).to eq("success")
+    expect(log.subject_type).to eq("Product")
+    expect(log.subject_id).to eq(products(:one).id)
+    expect(log.subject_label).to eq("商品 SKU-001")
+    expect(log.channel_label).to eq("画面")
+    expect(log.feature_label).to eq("商品")
+    expect(log.action_label).to eq("作成")
+    expect(log.result_label).to eq("成功")
+  end
+
+  it "labels fall back to the key itself for unknown actions" do
+    expect(record_log(action: "something_new").action_label).to eq("something_new")
+  end
+
+  # 件数ではなく作ったレコードのID集合で照合する（監査ログは fixtures が無く、
+  # E2E 実行時の残存行が混ざり得るため、テーブル全体の件数には依存しない）
+  it "filtered narrows by feature and channel" do
+    product_log = record_log
+    order_log = record_log(feature: "orders", action: "update")
+    api_order_log = record_log(channel: "api", feature: "orders", action: "update")
+
+    order_ids = AuditLog.filtered(feature: "orders").map(&:id)
+    expect(order_ids).to include(order_log.id, api_order_log.id)
+    expect(order_ids).not_to include(product_log.id)
+
+    api_ids = AuditLog.filtered(channel: "api").map(&:id)
+    expect(api_ids).to include(api_order_log.id)
+    expect(api_ids).not_to include(product_log.id, order_log.id)
+
+    expect(AuditLog.filtered(feature: "products", channel: "api").map(&:id))
+      .not_to include(product_log.id, order_log.id, api_order_log.id)
+    # 未知の機能キーは絞り込みとして解釈せず、全件を返す（条件なし扱い）
+    expect(AuditLog.filtered(feature: "unknown").map(&:id))
+      .to include(product_log.id, order_log.id, api_order_log.id)
+  end
+
+  it "filtered narrows by date range (inclusive, whole days)" do
+    old = record_log
+    old.update_column(:created_at, Time.zone.local(2026, 11, 30, 23, 59, 59))
+    recent = record_log
+    recent.update_column(:created_at, Time.zone.local(2026, 12, 1, 0, 0, 0))
+
+    from_ids = AuditLog.filtered(date_from: "2026-12-01").map(&:id)
+    expect(from_ids).to include(recent.id)
+    expect(from_ids).not_to include(old.id)
+
+    to_ids = AuditLog.filtered(date_to: "2026-11-30").map(&:id)
+    expect(to_ids).to include(old.id)
+    expect(to_ids).not_to include(recent.id)
+
+    expect(AuditLog.filtered(date_from: "2026-11-30", date_to: "2026-12-01").map(&:id))
+      .to include(recent.id, old.id)
+    # 解釈できない日付は条件なしとして扱う
+    expect(AuditLog.filtered(date_from: "not-a-date").map(&:id))
+      .to include(recent.id, old.id)
+  end
+
+  it "requires channel, feature, action and a known result" do
+    expect(AuditLog.new(channel: "screen", feature: "products", action: "create",
+                        result: "success")).to be_valid
+    expect(AuditLog.new(feature: "products", action: "create", result: "success")).not_to be_valid
+    expect(AuditLog.new(channel: "screen", feature: "products", action: "create",
+                        result: "unknown")).not_to be_valid
+  end
+end

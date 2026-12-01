@@ -10,16 +10,37 @@ module BatchJob
   # 1件分の処理失敗を表す例外。collect_results の rescue 対象に含めて使う。
   class ItemFailure < StandardError; end
 
+  # 監査ログの文脈（経路=バッチ）を張って実行する。
+  # バッチ内のモデル変更は AuditLoggable がこの文脈で変更行として記録し、
+  # 各行の details から BatchRun（バッチ管理画面の詳細）へ辿れる。
   def perform(batch_run_id)
-    batch = BatchRun.find(batch_run_id)
-    batch.start!
-    run_batch(batch)
+    batch = nil
+    AuditContext.set(channel: "batch", action: "execute",
+                     details: { "batch_run_id" => batch_run_id }) do
+      batch = BatchRun.find(batch_run_id)
+      batch.start!
+      run_batch(batch)
+    end
   rescue => e
     batch&.fail!(e)
+    record_audit_failure(batch, e)
     raise
   end
 
   private
+
+  # バッチ全体の失敗を監査ログにも残す（詳細は BatchRun 側の履歴へ辿る）
+  def record_audit_failure(batch, error)
+    return if batch.nil?
+
+    AuditLog.record!(
+      channel: "batch", feature: "batch_runs", action: "execute", result: "failure",
+      subject: batch,
+      details: { "batch_run_id" => batch.id, "error" => "#{error.class}: #{error.message}" }
+    )
+  rescue => audit_error
+    Rails.logger.error("監査ログの記録に失敗しました: #{audit_error.class}: #{audit_error.message}")
+  end
 
   def run_batch(batch)
     raise NotImplementedError, "#{self.class} は run_batch を実装してください"
