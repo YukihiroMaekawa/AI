@@ -1,15 +1,19 @@
 import { Head, useForm } from '@inertiajs/react'
-import OrderImportView, { ImportResult } from './importView'
+import CsvImportView from '../../components/CsvImportView'
 
-// コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
-export default function OrderImport({ result }: { result: ImportResult }) {
+// コンテナコンポーネント: useForm による状態と送信を担当し、描画は共通 View に委ねる
+export default function OrderImport() {
   const { data, setData, post, processing, errors } = useForm<{ file: File | null }>({ file: null })
 
   return (
     <>
       <Head title="注文CSV取り込み" />
-      <OrderImportView
-        result={result}
+      <CsvImportView
+        title="注文CSV取り込み"
+        columnsText="CSVの列: order_number, product_code, quantity, recipient_name, recipient_address, recipient_phone, delivery_date, status（statusが空の場合は未出荷になります）"
+        templateUrl="/orders/template"
+        backUrl="/orders"
+        backLabel="注文一覧に戻る"
         file={data.file}
         fileError={errors.file}
         processing={processing}

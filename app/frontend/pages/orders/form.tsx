@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react'
-import OrderFormView, { OrderFormData, OrderLineForm } from './formView'
+import OrderFormView, { OrderFormData } from './formView'
+import { useLineItems } from '../../lib/useLineItems'
 import type { LabeledOption } from '../../types'
 
 export type { OrderFormData, OrderLineForm, Option } from './formView'
@@ -31,12 +32,9 @@ export default function OrderForm({
     else patch(url)
   }
 
-  const changeLine = (index: number, field: keyof OrderLineForm, value: string | number) => {
-    setData(
-      'lines',
-      data.lines.map((line, i) => (i === index ? { ...line, [field]: value } : line)),
-    )
-  }
+  const { onLineChange, onAddLine, onRemoveLine } = useLineItems(data.lines, (lines) =>
+    setData('lines', lines),
+  )
 
   return (
     <OrderFormView
@@ -49,14 +47,9 @@ export default function OrderForm({
       submitLabel={submitLabel}
       numberReadOnly={numberReadOnly}
       onFieldChange={(field, value) => setData(field as keyof OrderFormData, value as never)}
-      onLineChange={changeLine}
-      onAddLine={() => setData('lines', [...data.lines, { product_id: '', quantity: 1 }])}
-      onRemoveLine={(index) =>
-        setData(
-          'lines',
-          data.lines.filter((_, i) => i !== index),
-        )
-      }
+      onLineChange={onLineChange}
+      onAddLine={onAddLine}
+      onRemoveLine={onRemoveLine}
       onSubmit={submit}
     />
   )

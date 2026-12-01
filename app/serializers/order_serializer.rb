@@ -4,6 +4,8 @@
 # 画面ごとに必要な項目が違うため、base（共通部品）を各コントローラが
 # slice / merge して使う。
 class OrderSerializer
+  include LineSummary
+
   def initialize(order)
     @order = order
   end
@@ -27,25 +29,9 @@ class OrderSerializer
     }
   end
 
-  # 注文明細（商品ラベルと個数）
-  def lines
-    @order.order_lines.map { |line|
-      { product_label: line.product.label, quantity: line.quantity }
-    }
-  end
-
-  # base に明細を加えた形（注文一覧・引当画面で使う）
-  def with_lines
-    base.merge(lines: lines)
-  end
-
   private
 
-  # 一覧表示用の商品サマリー（先頭明細のラベル＋他N件）
-  def product_summary_label
-    lines = @order.order_lines
-    return "" if lines.empty?
-
-    "#{lines.first.product.label}#{lines.size > 1 ? " 他#{lines.size - 1}件" : ''}"
+  def line_records
+    @order.order_lines
   end
 end
