@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Table, Text, TextInput, Title } from '@mantine/core'
-import { Plus } from 'lucide-react'
+import { Plus, Upload } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
@@ -63,9 +63,19 @@ export default function InboundSchedulesIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <Title order={2}>入庫予定一覧</Title>
-        <Button component={Link} href="/inbound_schedules/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        <Group gap="sm">
+          <Button
+            component={Link}
+            href="/inbound_schedules/import"
+            variant="default"
+            leftSection={<Upload size={16} />}
+          >
+            CSV取り込み
+          </Button>
+          <Button component={Link} href="/inbound_schedules/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        </Group>
       </Group>
 
       <SearchPanel onSearch={onSearch}>

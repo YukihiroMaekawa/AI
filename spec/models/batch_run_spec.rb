@@ -62,6 +62,12 @@ RSpec.describe BatchRun do
     expect(run.status_label).to eq("処理中")
   end
 
+  it "inbound_csv_import is a known kind with a Japanese label" do
+    run = BatchRun.new(kind: "inbound_csv_import")
+    expect(run.valid?).to be_truthy
+    expect(run.kind_label).to eq("入庫予定CSV取り込み")
+  end
+
   it "duration_seconds is nil until the run has both timestamps" do
     run = BatchRun.create!(kind: "slip_export")
     expect(run.duration_seconds).to be_nil

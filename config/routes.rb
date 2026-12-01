@@ -48,6 +48,10 @@ Rails.application.routes.draw do
   resources :orders, only: %i[index new create edit update destroy] do
     resource :allocation, only: %i[show create destroy]
   end
+  # 入庫予定CSV取り込み（入口は InboundImportsController、注文と同じ方式）
+  get "inbound_schedules/import", to: "inbound_imports#import_form", as: :import_inbound_schedules
+  post "inbound_schedules/import", to: "inbound_imports#import_csv"
+  get "inbound_schedules/template", to: "inbound_imports#template", as: :template_inbound_schedules
   resources :inbound_schedules, only: %i[index new create edit update destroy]
   # 外部システム連携用API（APIキー認証、識別子は注文番号・各マスターのコード）
   namespace :api do

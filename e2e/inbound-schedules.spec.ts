@@ -36,6 +36,29 @@ test.describe('入庫予定', () => {
     await expect(row(page, code)).toHaveCount(0)
   })
 
+  test('入庫予定CSV取り込みはバッチとして開始される', async ({ page }) => {
+    const suffix = Date.now() % 100000
+    const supplierCode = `E2ESUP${suffix}`
+    await createSupplier(page, supplierCode, `E2E取込仕入先${suffix}`)
+
+    const scheduleNumber = `E2E-INB-CSV-${Date.now()}`
+    const csv = [
+      'schedule_number,supplier_code,warehouse_code,scheduled_date,product_code,quantity',
+      `${scheduleNumber},${supplierCode},E2EWH,2026-12-27,E2E-001,2`,
+      `${scheduleNumber},${supplierCode},E2EWH,2026-12-27,E2E-MAIL,1`,
+    ].join('\n')
+    await page.goto('/inbound_schedules/import')
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'inbound_schedules.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csv),
+    })
+    await page.getByRole('button', { name: '取り込む' }).click()
+    // バッチ詳細画面に遷移し、種別が表示される
+    await expect(page.getByText('入庫予定CSV取り込み')).toBeVisible()
+    await expect(page.getByText(/対象 2 \//)).toBeVisible()
+  })
+
   test('入庫予定を登録・編集・削除できる', async ({ page }) => {
     acceptDialogs(page)
     const suffix = Date.now() % 100000
