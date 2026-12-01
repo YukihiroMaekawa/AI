@@ -3,6 +3,42 @@
 # ダッシュボード（トップ画面）用の集計クエリオブジェクト。
 # 統計値・日別/月別の注文件数・ステータス内訳・直近の注文をまとめて返す。
 class DashboardStats
+  # キャッシュキーの算出元テーブル。いずれかの作成・更新・削除で
+  # 件数か最大 updated_at が動くため、キーが変わって再計算される
+  CACHE_SOURCE_MODELS = [ Order, OrderLine, Product, ProductStock, InboundSchedule ].freeze
+  CACHE_KEY_PREFIX = "dashboard_stats/v1"
+
+  # ダッシュボード画面の props 一式（HomeController がそのまま渡す形）
+  def snapshot
+    {
+      stats: stats,
+      daily_orders: daily_orders,
+      status_breakdown: status_breakdown,
+      monthly_orders: monthly_orders,
+      recent_orders: recent_orders,
+      low_stock_alerts: low_stock_alerts,
+      overdue_orders: overdue_orders,
+      overdue_inbound_schedules: overdue_inbound_schedules
+    }
+  end
+
+  # props 一式をキャッシュ経由で返す。キーは算出元テーブルの状態と当日から
+  # 組み立てる（バージョン方式）ため、関連データの変更でも、日付の切り替わり
+  # （遅延アラートはデータ変更がなくても日付で変化する）でも古い結果が
+  # 残らない。キャッシュストア障害時は fetch が素通りして通常集計になる
+  def self.cached_snapshot
+    Rails.cache.fetch(cache_key) { new.snapshot }
+  end
+
+  def self.cache_key
+    versions = CACHE_SOURCE_MODELS.map do |model|
+      count, max_updated_at = model.pick(Arel.sql("COUNT(*)"), Arel.sql("MAX(updated_at)"))
+      timestamp = max_updated_at ? "#{max_updated_at.to_i}.#{max_updated_at.usec}" : "-"
+      "#{model.table_name}=#{count}:#{timestamp}"
+    end
+    "#{CACHE_KEY_PREFIX}/#{Date.current.iso8601}/#{versions.join("/")}"
+  end
+
   def stats
     this_month = orders_in_month(Time.zone.today.beginning_of_month).count
     last_month = orders_in_month(1.month.ago.beginning_of_month).count
