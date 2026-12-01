@@ -1,0 +1,73 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "Shipments" do
+  def packed_order(inspect: true)
+    create_packed_order(
+      order_number: "ORD-SHIP-001", product: products(:one), quantity: 25, inspect: inspect,
+      recipient_name: "出庫太郎", recipient_address: "東京都",
+      delivery_date: Date.new(2026, 12, 20), status: "pending"
+    )
+  end
+
+  it "shipping a box decrements stocks and marks the order shipped when all boxes are out" do
+    order = packed_order
+    box = order.shipment_boxes.first
+    stock1 = stocks(:a_001) # 10
+    stock2 = stocks(:a_002) # 20
+
+    post ship_shipment_box_path(box)
+    expect(response).to redirect_to(shipments_path)
+
+    expect(order.reload.status).to eq("shipped")
+    expect(box.reload.status).to eq("shipped")
+    expect(stock1.reload.allocated_quantity).to eq(0)
+    expect(stock2.reload.allocated_quantity).to eq(0)
+    expect(stock1.reload.quantity).to eq(0)
+    expect(stock2.reload.quantity).to eq(5)
+  end
+
+  it "shipping is blocked until inspection is complete" do
+    order = packed_order(inspect: false)
+    box = order.shipment_boxes.first
+    expect {
+      post ship_shipment_box_path(box)
+    }.not_to change { stocks(:a_001).reload.quantity }
+    expect(order.reload.status).to eq("packed")
+    expect(order.allocations.exists?).to be_truthy
+  end
+
+  it "shipper raises when stock was reduced after allocation" do
+    order = packed_order
+    box = order.shipment_boxes.first
+    # 画面からは引当済み未満に下げられないため、不整合データの再現に update_columns を使う
+    stocks(:a_001).update_columns(quantity: 3)
+    expect { BoxShipper.new(box).ship! }.to raise_error(BoxShipper::InsufficientStock)
+    expect(order.reload.status).to eq("packed")
+  end
+
+  it "shipments index lists waiting boxes and the confirm page shows stock before and after" do
+    order = packed_order
+    box = order.shipment_boxes.first
+    get shipments_path
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include('"component":"shipments/index"')
+    expect(response.body).to include("ORD-SHIP-001")
+    expect(response.body).to include(box.slip_number)
+
+    get shipment_shipment_box_path(box)
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include('"component":"orders/shipment"')
+  end
+
+  it "shipment page is not available for a shipped box" do
+    order = packed_order
+    box = order.shipment_boxes.first
+    BoxShipper.new(box).ship!
+    get shipment_shipment_box_path(box)
+    expect(response).to redirect_to(shipments_path)
+    follow_redirect!
+    expect(response.body).to include("この箱は出庫済みです")
+  end
+end

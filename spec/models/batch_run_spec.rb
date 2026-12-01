@@ -1,0 +1,71 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe BatchRun do
+  it "start! moves the run to processing and records started_at" do
+    run = BatchRun.create!(kind: "bulk_allocation")
+    expect(run.status).to eq("queued")
+    expect(run.running?).to be_truthy
+    expect(run.started_at).to be_nil
+
+    run.start!
+
+    expect(run.reload.status).to eq("processing")
+    expect(run.started_at).to be_present
+    expect(run.running?).to be_truthy
+  end
+
+  it "finish! completes the run with counts, details and finished_at" do
+    run = BatchRun.create!(kind: "csv_import", total_count: 5)
+    run.start!
+    details = [
+      { "label" => "ORD-1", "ok" => true },
+      { "label" => "ORD-2", "ok" => false, "reason" => "在庫不足" }
+    ]
+
+    run.finish!(success_count: 4, failure_count: 1, details: details)
+
+    run.reload
+    expect(run.status).to eq("completed")
+    expect(run.total_count).to eq(5)
+    expect(run.success_count).to eq(4)
+    expect(run.failure_count).to eq(1)
+    expect(run.details).to eq(details)
+    expect(run.finished_at).to be_present
+    expect(run.running?).to be_falsey
+    expect(run.duration_seconds).to be >= 0
+  end
+
+  it "fail! marks the run as failed with the error message and finished_at" do
+    run = BatchRun.create!(kind: "box_packing")
+    run.start!
+
+    run.fail!(RuntimeError.new("boom"))
+
+    run.reload
+    expect(run.status).to eq("failed")
+    expect(run.error_message).to eq("RuntimeError: boom")
+    expect(run.finished_at).to be_present
+    expect(run.running?).to be_falsey
+  end
+
+  it "kind and status must be known values" do
+    expect(BatchRun.new(kind: "unknown_kind").valid?).to be_falsey
+    expect(BatchRun.new(kind: "bulk_allocation", status: "unknown").valid?).to be_falsey
+    expect(BatchRun.new(kind: "slip_export").valid?).to be_truthy
+  end
+
+  it "labels return the Japanese names for kind and status" do
+    run = BatchRun.new(kind: "csv_import", status: "processing")
+    expect(run.kind_label).to eq("注文CSV取り込み")
+    expect(run.status_label).to eq("処理中")
+  end
+
+  it "duration_seconds is nil until the run has both timestamps" do
+    run = BatchRun.create!(kind: "slip_export")
+    expect(run.duration_seconds).to be_nil
+    run.start!
+    expect(run.reload.duration_seconds).to be_nil
+  end
+end
