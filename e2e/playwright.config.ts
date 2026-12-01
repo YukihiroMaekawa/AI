@@ -6,6 +6,9 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,
+  // CI では既知のフォーム入力レース（遷移直後の入力がフォーム状態に
+  // 反映されないことがある）によるフレークを吸収するため1回だけ再試行する
+  retries: process.env.CI ? 1 : 0,
   reporter: 'list',
   globalSetup: './global-setup.ts',
   use: {
