@@ -8,7 +8,7 @@ class Webhook < ApplicationRecord
 
   validates :name, presence: true
   validates :url, presence: true,
-            format: { with: %r{\Ahttps?://}, message: "は http:// または https:// で始めてください" }
+            format: { with: %r{\Ahttps?://\S+\z}, message: "は http:// または https:// で始めてください" }
   validates :secret, presence: true
   validate :events_must_be_known
 
