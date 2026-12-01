@@ -62,6 +62,34 @@ RSpec.describe "Stock lot and expiry" do
     end
   end
 
+  describe ".expired / .not_expired" do
+    it "splits lots by whether the expiry date is before the given date" do
+      today = Date.new(2026, 12, 10)
+      past = Stock.create!(product: products(:one), shelf: shelves(:a002_001), quantity: 1,
+                           expiry_date: Date.new(2026, 12, 9))
+      Stock.create!(product: products(:one), shelf: shelves(:a002_001), quantity: 1,
+                    expiry_date: Date.new(2026, 12, 10))
+
+      expect(Stock.expired(today)).to eq([ past ])
+      expect(Stock.not_expired(today)).not_to include(past)
+      expect(Stock.not_expired(today)).to include(stocks(:a_001))
+    end
+  end
+
+  describe ".lot_for" do
+    it "finds the lot by product, shelf and expiry date" do
+      stock = Stock.create!(product: products(:one), shelf: shelves(:a002_001), quantity: 1,
+                            expiry_date: Date.new(2027, 3, 31))
+
+      expect(Stock.lot_for(product_id: products(:one).id, shelf_id: shelves(:a002_001).id,
+                           expiry_date: Date.new(2027, 3, 31))).to eq(stock)
+      expect(Stock.lot_for(product_id: products(:one).id, shelf_id: shelves(:a002_001).id,
+                           expiry_date: Date.new(2027, 6, 30))).to be_nil
+      expect(Stock.lot_for(product_id: products(:one).id, shelf_id: shelves(:a001_001).id,
+                           expiry_date: nil)).to eq(stocks(:a_001))
+    end
+  end
+
   it "changing the expiry date fires stock.updated webhook but refreshing expired quantity does not" do
     Webhook.create!(name: "在庫連携", url: "https://example.com/hook", events: %w[stock.updated])
     stock = stocks(:a_001)

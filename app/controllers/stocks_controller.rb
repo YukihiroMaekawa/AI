@@ -41,7 +41,7 @@ class StocksController < ApplicationController
   # 同じ商品・棚・賞味期限の在庫が既にあれば、そのロットへ合算する
   # （ロットは「商品 × 棚 × 賞味期限」で一意のため）
   def create
-    stock = Stock.find_by(product_id: stock_params[:product_id],
+    stock = Stock.lot_for(product_id: stock_params[:product_id],
                           shelf_id: stock_params[:shelf_id],
                           expiry_date: stock_params[:expiry_date].presence)
     if stock

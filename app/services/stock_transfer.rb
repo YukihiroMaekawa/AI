@@ -31,7 +31,7 @@ class StockTransfer
     qty = normalize_quantity!(quantity)
 
     Stock.transaction do
-      destination = Stock.find_by(product_id: @source_stock.product_id,
+      destination = Stock.lot_for(product_id: @source_stock.product_id,
                                   shelf_id: destination_shelf.id,
                                   expiry_date: @source_stock.expiry_date)
       lock_stocks!(destination)

@@ -30,6 +30,22 @@ class Stock < ApplicationRecord
     expiry_date.present? && expiry_date < today
   end
 
+  # 期限切れのロット（#expired? のクエリ版。期限切れ数再計算の対象）
+  def self.expired(today = Date.current)
+    where("expiry_date < ?", today)
+  end
+
+  # 期限切れでないロット（期限なし、または期限が今日以降）
+  def self.not_expired(today = Date.current)
+    where("expiry_date IS NULL OR expiry_date >= ?", today)
+  end
+
+  # ロット（商品 × 棚 × 賞味期限）の検索。在庫の一意キーそのもので、
+  # 入庫・在庫移動・在庫登録の「既存ロットへ合算」はこの検索を共有する
+  def self.lot_for(product_id:, shelf_id:, expiry_date:)
+    find_by(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date)
+  end
+
   # 指定した倉庫にある在庫（棚→ロケーション経由で絞り込む）
   scope :in_warehouse, ->(warehouse_id) {
     joins(shelf: :location).where(locations: { warehouse_id: warehouse_id })
