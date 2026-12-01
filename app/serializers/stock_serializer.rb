@@ -13,9 +13,12 @@ class StockSerializer
       location_label: @stock.shelf.location.label,
       shelf_code: @stock.shelf.code,
       shelf_name: @stock.shelf.name || "",
+      lot_number: @stock.lot_number,
+      expiry_date: @stock.expiry_date&.iso8601,
       quantity: @stock.quantity,
       allocated_quantity: @stock.allocated_quantity,
-      available_quantity: @stock.available_quantity
+      available_quantity: @stock.available_quantity,
+      expired_quantity: @stock.expired_quantity
     }
   end
 end

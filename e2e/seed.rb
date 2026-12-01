@@ -22,12 +22,17 @@ Order.delete_all
 InboundScheduleLine.delete_all
 InboundSchedule.delete_all
 Supplier.delete_all
+StockDisposal.delete_all
 Stock.delete_all
 ProductStock.delete_all
 Shelf.delete_all
 Location.delete_all
 Product.delete_all
 Warehouse.delete_all
+
+# 廃棄理由マスター（初期データ。廃棄画面のテストで使う）
+DisposalReason.find_or_create_by!(code: "expired") { |reason| reason.name = "期限切れ" }
+DisposalReason.find_or_create_by!(code: "damaged") { |reason| reason.name = "破損" }
 
 main = Warehouse.create!(code: "E2EWH", name: "E2Eメイン倉庫")
 sub = Warehouse.create!(code: "E2ESUB", name: "E2Eサブ倉庫")

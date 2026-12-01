@@ -10,12 +10,15 @@ export default function StockEdit({
     id: number
     product_label: string
     shelf_label: string
+    lot_number: string
+    expiry_date: string
     quantity: number
     allocated_quantity: number
+    expired_quantity: number
   }
 }) {
   const { data, errors, processing, submit, onFieldChange } = useMasterForm(
-    { quantity: stock.quantity },
+    { quantity: stock.quantity, expiry_date: stock.expiry_date },
     `/stocks/${stock.id}`,
     'patch',
   )
@@ -26,9 +29,12 @@ export default function StockEdit({
       <StockEditView
         stock={stock}
         quantity={data.quantity}
+        expiryDate={data.expiry_date}
         error={errors.quantity}
+        expiryError={errors.expiry_date}
         processing={processing}
         onQuantityChange={(value) => onFieldChange('quantity', value)}
+        onExpiryDateChange={(value) => onFieldChange('expiry_date', value)}
         onSubmit={submit}
       />
     </>

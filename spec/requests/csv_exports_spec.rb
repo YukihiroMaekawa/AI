@@ -106,6 +106,19 @@ RSpec.describe "CSV exports" do
       expect(first["quantity"]).to eq("10")
       expect(first["allocated_quantity"]).to eq("0")
       expect(first["available_quantity"]).to eq("10")
+      expect(first["lot_number"]).to eq("LOT-20260101-000001")
+      expect(first["expiry_date"]).to be_nil
+      expect(first["expired_quantity"]).to eq("0")
+    end
+
+    it "includes the lot number and expiry date of each lot" do
+      stocks(:a_002).update!(expiry_date: Date.new(2027, 3, 31), expired_quantity: 5)
+
+      get export_stocks_path, params: { code: "SKU-001" }
+      row = parsed_csv.find { |r| r["shelf_code"] == "002" }
+      expect(row["lot_number"]).to eq("LOT-20260101-000002")
+      expect(row["expiry_date"]).to eq("2027-03-31")
+      expect(row["expired_quantity"]).to eq("5")
     end
 
     it "subtracts allocated quantity from available quantity" do

@@ -18,9 +18,12 @@ module Api
           warehouse_code: location.warehouse.code,
           location_code: location.code,
           shelf_code: shelf.code,
+          lot_number: @stock.lot_number,
+          expiry_date: @stock.expiry_date&.iso8601,
           quantity: @stock.quantity,
           allocated_quantity: @stock.allocated_quantity,
-          available_quantity: @stock.available_quantity
+          available_quantity: @stock.available_quantity,
+          expired_quantity: @stock.expired_quantity
         }
       end
     end

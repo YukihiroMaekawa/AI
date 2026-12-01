@@ -146,6 +146,7 @@ curl -X POST http://localhost:3100/api/v1/inbound_schedules \
 | lines[].product_code | ○ | 商品コード（入庫予定の明細に存在すること） |
 | lines[].location_code | ○ | 入庫先のロケーションコード |
 | lines[].shelf_code | ○ | 入庫先の棚コード |
+| lines[].expiry_date | - | 賞味期限（YYYY-MM-DD）。省略・null は期限なしロット。日付形式が不正な場合は 422。在庫は「棚 × 賞味期限（ロット）」で振り分ける（lots.md 参照） |
 
 ```bash
 curl -X POST http://localhost:3100/api/v1/inbound_schedules/EXT-INB-001/receiving \
@@ -155,7 +156,7 @@ curl -X POST http://localhost:3100/api/v1/inbound_schedules/EXT-INB-001/receivin
 ```
 
 成功時は 201 で、入庫済みになった入庫予定の表現を返す
-（明細に location_code / shelf_code / received_at が記録される）。
+（明細に location_code / shelf_code / expiry_date / received_at が記録される）。
 
 - 指定した棚の在庫（stocks）に予定数量を加算し、
   product_stocks は既存の仕組みで自動同期される

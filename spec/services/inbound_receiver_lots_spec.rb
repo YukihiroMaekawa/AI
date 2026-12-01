@@ -1,0 +1,103 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# 入庫確定のロット振り分け: 明細ごとの賞味期限で在庫が分かれ、
+# 同じ棚・同じ期限は既存ロットへ合算する
+RSpec.describe "InboundReceiver lots" do
+  def build_schedule(number:, lines:)
+    schedule = InboundSchedule.new(
+      schedule_number: number, supplier: suppliers(:sup_one),
+      warehouse: warehouses(:main), scheduled_date: Date.new(2026, 12, 20)
+    )
+    lines.each { |product, quantity| schedule.inbound_schedule_lines.build(product: product, quantity: quantity) }
+    schedule.save!
+    schedule
+  end
+
+  def line_of(schedule, product)
+    schedule.inbound_schedule_lines.find_by!(product: product)
+  end
+
+  it "creates a new lot with a lot number and the expiry date from the line" do
+    schedule = build_schedule(number: "INB-LOT-001", lines: [ [ products(:two), 4 ] ])
+    line = line_of(schedule, products(:two))
+
+    InboundReceiver.new(schedule).receive!(
+      { line.id => shelves(:a001_001).id },
+      { line.id => Date.new(2027, 3, 31) }
+    )
+
+    stock = Stock.find_by!(product: products(:two), shelf: shelves(:a001_001),
+                           expiry_date: Date.new(2027, 3, 31))
+    expect(stock.quantity).to eq(4)
+    expect(stock.lot_number).to be_present
+    expect(line.reload.expiry_date).to eq(Date.new(2027, 3, 31))
+  end
+
+  it "merges into the existing lot when product, shelf and expiry date match" do
+    existing = Stock.create!(product: products(:two), shelf: shelves(:a001_001), quantity: 3,
+                             expiry_date: Date.new(2027, 3, 31))
+    schedule = build_schedule(number: "INB-LOT-002", lines: [ [ products(:two), 4 ] ])
+    line = line_of(schedule, products(:two))
+
+    InboundReceiver.new(schedule).receive!(
+      { line.id => shelves(:a001_001).id },
+      { line.id => Date.new(2027, 3, 31) }
+    )
+
+    expect(existing.reload.quantity).to eq(7)
+    expect(Stock.where(product: products(:two), shelf: shelves(:a001_001)).count).to eq(1)
+  end
+
+  it "creates separate lots for different expiry dates on the same shelf" do
+    schedule = build_schedule(number: "INB-LOT-003", lines: [ [ products(:two), 4 ] ])
+    line = line_of(schedule, products(:two))
+    InboundReceiver.new(schedule).receive!(
+      { line.id => shelves(:a001_001).id },
+      { line.id => Date.new(2027, 3, 31) }
+    )
+
+    schedule2 = build_schedule(number: "INB-LOT-004", lines: [ [ products(:two), 6 ] ])
+    line2 = line_of(schedule2, products(:two))
+    InboundReceiver.new(schedule2).receive!(
+      { line2.id => shelves(:a001_001).id },
+      { line2.id => Date.new(2027, 6, 30) }
+    )
+
+    lots = Stock.where(product: products(:two), shelf: shelves(:a001_001)).order(:expiry_date)
+    expect(lots.map { |s| [ s.expiry_date, s.quantity ] })
+      .to eq([ [ Date.new(2027, 3, 31), 4 ], [ Date.new(2027, 6, 30), 6 ] ])
+    expect(lots.map(&:lot_number).uniq.count).to eq(2)
+  end
+
+  it "receiving without an expiry date merges into the no-expiry lot" do
+    schedule = build_schedule(number: "INB-LOT-005", lines: [ [ products(:one), 5 ] ])
+    line = line_of(schedule, products(:one))
+
+    InboundReceiver.new(schedule).receive!(line.id => shelves(:a001_001).id)
+
+    stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001), expiry_date: nil)
+    expect(stock.quantity).to eq(15)
+    expect(line.reload.expiry_date).to be_nil
+  end
+
+  it "cancellation subtracts from the lot that received the goods and clears the line expiry" do
+    schedule = build_schedule(number: "INB-LOT-006", lines: [ [ products(:two), 4 ] ])
+    line = line_of(schedule, products(:two))
+    InboundReceiver.new(schedule).receive!(
+      { line.id => shelves(:a001_001).id },
+      { line.id => Date.new(2027, 3, 31) }
+    )
+    lot = Stock.find_by!(product: products(:two), shelf: shelves(:a001_001),
+                         expiry_date: Date.new(2027, 3, 31))
+    no_expiry = Stock.create!(product: products(:two), shelf: shelves(:a001_001), quantity: 9)
+
+    InboundReceiver.new(schedule.reload).cancel!
+
+    expect(lot.reload.quantity).to eq(0)
+    expect(no_expiry.reload.quantity).to eq(9)
+    expect(line.reload.expiry_date).to be_nil
+    expect(schedule.reload).to be_pending
+  end
+end

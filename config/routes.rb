@@ -10,8 +10,12 @@ Rails.application.routes.draw do
   resources :locations, only: %i[index new create edit update destroy]
   get "shelves/qr_labels", to: "shelf_qr_labels#show", as: :shelf_qr_labels
   resources :shelves, only: %i[index new create edit update destroy]
+  resources :disposal_reasons, only: %i[index new create edit update destroy]
   get "stocks/export", to: "stock_exports#export", as: :export_stocks
-  resources :stocks, only: %i[index new create edit update destroy]
+  resources :stocks, only: %i[index new create edit update destroy] do
+    # 在庫の廃棄（入口は StockDisposalsController）
+    resource :disposal, only: %i[new create], controller: "stock_disposals"
+  end
   resources :stock_transfers, only: %i[new create]
   resources :shipments, only: %i[index]
   resources :batch_runs, only: %i[index show]

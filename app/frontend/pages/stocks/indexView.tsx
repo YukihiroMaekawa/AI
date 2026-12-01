@@ -23,9 +23,12 @@ export type StockRow = {
   location_label: string
   shelf_code: string
   shelf_name: string
+  lot_number: string
+  expiry_date: string | null
   quantity: number
   allocated_quantity: number
   available_quantity: number
+  expired_quantity: number
 }
 export type StockGroup = {
   warehouse: { id: number; code: string; name: string }
@@ -172,9 +175,18 @@ export default function StocksIndexView({
                         {row.shelf_name ? `（${row.shelf_name}）` : ''}
                       </Table.Td>
                       <Table.Td>
+                        <Text span size="sm" c="dimmed">
+                          ロット {row.lot_number}
+                        </Text>
+                        <Text span size="sm" c="dimmed" ml="sm">
+                          賞味期限 {row.expiry_date ?? 'なし'}
+                        </Text>
+                      </Table.Td>
+                      <Table.Td>
                         {row.quantity} 個
                         <Text span size="sm" c="dimmed" ml="sm">
-                          （引当済 {row.allocated_quantity} / 引当可能 {row.available_quantity}）
+                          （引当済 {row.allocated_quantity} / 引当可能 {row.available_quantity}
+                          {row.expired_quantity > 0 ? ` / 期限切れ ${row.expired_quantity}` : ''}）
                         </Text>
                       </Table.Td>
                       <Table.Td style={{ textAlign: 'right' }}>
@@ -186,6 +198,15 @@ export default function StocksIndexView({
                             variant="subtle"
                           >
                             移動
+                          </Button>
+                          <Button
+                            component={Link}
+                            href={`/stocks/${row.id}/disposal/new`}
+                            size="xs"
+                            variant="subtle"
+                            color="red"
+                          >
+                            廃棄
                           </Button>
                           <Button
                             component={Link}

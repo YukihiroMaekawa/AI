@@ -4,7 +4,7 @@ import ReceivingView, { ReceivingLine, ReceivingScheduleInfo } from './receiving
 import { confirmAction } from '../../lib/confirm'
 import type { LabeledOption } from '../../types'
 
-// コンテナコンポーネント: 状態と通信（棚の選択・入庫確定・入庫取消）を担当し、描画は View に委ねる
+// コンテナコンポーネント: 状態と通信（棚・賞味期限の選択、入庫確定・入庫取消）を担当し、描画は View に委ねる
 export default function InboundReceiving({
   schedule,
   mode,
@@ -19,12 +19,19 @@ export default function InboundReceiving({
   const [selections, setSelections] = useState<Record<number, string>>(() =>
     Object.fromEntries(lines.map((line) => [line.id, ''])),
   )
+  const [expiries, setExpiries] = useState<Record<number, string>>(() =>
+    Object.fromEntries(lines.map((line) => [line.id, ''])),
+  )
   const allSelected = lines.every((line) => selections[line.id])
 
   const receive = () => {
     confirmAction('この内容で入庫を確定しますか？', () =>
       router.post(`/inbound_schedules/${schedule.id}/receiving`, {
-        lines: lines.map((line) => ({ id: line.id, shelf_id: selections[line.id] })),
+        lines: lines.map((line) => ({
+          id: line.id,
+          shelf_id: selections[line.id],
+          expiry_date: expiries[line.id] ?? '',
+        })),
       }),
     )
   }
@@ -44,8 +51,10 @@ export default function InboundReceiving({
         lines={lines}
         shelfOptions={shelf_options ?? []}
         selections={selections}
+        expiries={expiries}
         allSelected={allSelected}
         onSelect={(lineId, shelfId) => setSelections({ ...selections, [lineId]: shelfId })}
+        onExpiryChange={(lineId, value) => setExpiries({ ...expiries, [lineId]: value })}
         onReceive={receive}
         onCancel={cancel}
       />

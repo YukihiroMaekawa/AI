@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # 注文に対する在庫引当（注文明細ごと）。
-# ロケーションコード・棚コードの若い順に、引当可能数（在庫数 − 引当済み数）から按分する。
+# FEFO（賞味期限の早い順 → 同期限ならロケーションコード・棚コードの若い順、
+# 期限なしは最後尾）に、引当可能数（在庫数 − 引当済み数 − 期限切れ数）から按分する。
 # 全明細が引当可能なときだけ引当する（部分引当はしない）。
 # 引当では在庫数を減らさず、引当明細（allocations）を作る。在庫の減算は出庫処理で行う。
 class OrderAllocator
@@ -35,7 +36,7 @@ class OrderAllocator
     stocks = line.product.stocks
               .includes(shelf: :location)
               .in_warehouse(@warehouse.id)
-              .order("locations.code", "shelves.code")
+              .order(Arel.sql("stocks.expiry_date ASC NULLS LAST"), "locations.code", "shelves.code")
 
     remaining = line.quantity
     stocks.map do |stock|

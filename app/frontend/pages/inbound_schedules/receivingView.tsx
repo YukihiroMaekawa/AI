@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import { DateInput } from '@mantine/dates'
 import { StatusBadge } from '../../components/ui'
 import type { LabeledOption } from '../../types'
 
@@ -19,6 +20,7 @@ export type ReceivingLine = {
   quantity: number
   shelf_id: number | null
   shelf_label: string | null
+  expiry_date: string | null
   received_at: string | null
 }
 
@@ -29,8 +31,10 @@ export default function ReceivingView({
   lines,
   shelfOptions,
   selections,
+  expiries,
   allSelected,
   onSelect,
+  onExpiryChange,
   onReceive,
   onCancel,
 }: {
@@ -39,8 +43,10 @@ export default function ReceivingView({
   lines: ReceivingLine[]
   shelfOptions: LabeledOption[]
   selections: Record<number, string>
+  expiries: Record<number, string>
   allSelected: boolean
   onSelect: (lineId: number, shelfId: string) => void
+  onExpiryChange: (lineId: number, value: string) => void
   onReceive: () => void
   onCancel: () => void
 }) {
@@ -72,6 +78,7 @@ export default function ReceivingView({
               <Table.Th>商品</Table.Th>
               <Table.Th>予定数量</Table.Th>
               <Table.Th>入庫先の棚</Table.Th>
+              <Table.Th>賞味期限</Table.Th>
               {mode === 'received' && <Table.Th>入庫日時</Table.Th>}
             </Table.Tr>
           </Table.Thead>
@@ -93,6 +100,19 @@ export default function ReceivingView({
                     />
                   ) : (
                     line.shelf_label
+                  )}
+                </Table.Td>
+                <Table.Td>
+                  {mode === 'pending' ? (
+                    <DateInput
+                      aria-label={`賞味期限（${line.product_label}）`}
+                      valueFormat="YYYY-MM-DD"
+                      value={expiries[line.id] || null}
+                      onChange={(value) => onExpiryChange(line.id, value ?? '')}
+                      clearable
+                    />
+                  ) : (
+                    (line.expiry_date ?? 'なし')
                   )}
                 </Table.Td>
                 {mode === 'received' && <Table.Td>{line.received_at}</Table.Td>}

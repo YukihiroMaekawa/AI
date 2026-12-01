@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120447) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_215003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -42,6 +42,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120447) do
     t.datetime "updated_at", null: false
     t.index ["kind"], name: "index_batch_runs_on_kind"
     t.index ["status"], name: "index_batch_runs_on_status"
+  end
+
+  create_table "disposal_reasons", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_disposal_reasons_on_code", unique: true
   end
 
   create_table "good_job_batches", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -171,6 +179,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120447) do
     t.datetime "received_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.date "expiry_date"
     t.index ["inbound_schedule_id", "product_id"], name: "index_inbound_schedule_lines_on_schedule_and_product", unique: true
     t.index ["inbound_schedule_id"], name: "index_inbound_schedule_lines_on_inbound_schedule_id"
     t.index ["product_id"], name: "index_inbound_schedule_lines_on_product_id"
@@ -294,6 +303,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120447) do
     t.index ["slip_number"], name: "index_shipment_boxes_on_slip_number", unique: true
   end
 
+  create_table "stock_disposals", force: :cascade do |t|
+    t.bigint "stock_id", null: false
+    t.bigint "disposal_reason_id", null: false
+    t.integer "quantity", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["disposal_reason_id"], name: "index_stock_disposals_on_disposal_reason_id"
+    t.index ["stock_id"], name: "index_stock_disposals_on_stock_id"
+  end
+
   create_table "stocks", force: :cascade do |t|
     t.bigint "product_id", null: false
     t.bigint "shelf_id", null: false
@@ -301,7 +320,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120447) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "allocated_quantity", default: 0, null: false
-    t.index ["product_id", "shelf_id"], name: "index_stocks_on_product_id_and_shelf_id", unique: true
+    t.string "lot_number"
+    t.date "expiry_date"
+    t.integer "expired_quantity", default: 0, null: false
+    t.index ["lot_number"], name: "index_stocks_on_lot_number", unique: true
+    t.index ["product_id", "shelf_id", "expiry_date"], name: "index_stocks_on_product_id_and_shelf_id_and_expiry_date", unique: true, nulls_not_distinct: true
     t.index ["product_id"], name: "index_stocks_on_product_id"
     t.index ["shelf_id"], name: "index_stocks_on_shelf_id"
   end
@@ -381,6 +404,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120447) do
   add_foreign_key "shipment_box_items", "shipment_boxes"
   add_foreign_key "shipment_boxes", "orders"
   add_foreign_key "shipment_boxes", "packing_runs"
+  add_foreign_key "stock_disposals", "disposal_reasons"
+  add_foreign_key "stock_disposals", "stocks"
   add_foreign_key "stocks", "products"
   add_foreign_key "stocks", "shelves"
   add_foreign_key "webhook_deliveries", "webhooks"
