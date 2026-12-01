@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test'
-import { field, row } from './helpers'
+import { acceptDialogs, field, row } from './helpers'
 
 // 監査ログの E2E。画面操作（商品登録）が監査ログに記録され、
 // 監査ログ画面で機能を指定して検索できることを確認する。
 test.describe('監査ログ', () => {
   test('商品登録が記録され、機能で絞り込んで確認できる', async ({ page }) => {
+    acceptDialogs(page)
     const code = `E2E-AUDIT-${Date.now() % 100000}`
     await page.goto('/products')
     await page.getByRole('link', { name: '新規登録' }).click()
@@ -28,6 +29,12 @@ test.describe('監査ログ', () => {
     await expect(entry).toContainText('画面')
     await expect(entry).toContainText('作成')
     await expect(entry).toContainText('成功')
+
+    // 後片付け: 作成した商品を削除し、後続の spec（ダッシュボードの品目数など）が
+    // シード直後の状態を前提にできるようにする
+    await page.goto('/products')
+    await row(page, code).getByRole('button', { name: '削除' }).click()
+    await expect(row(page, code)).toHaveCount(0)
   })
 
   test('監査ログ画面の閲覧自体は記録されない', async ({ page }) => {
