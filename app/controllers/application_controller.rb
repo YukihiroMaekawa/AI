@@ -5,6 +5,9 @@ class ApplicationController < ActionController::Base
   # 一覧のページネーション共通処理（Pagination concern）
   include Pagination
 
+  # 全リクエストの監査ログ記録（AuditLogging concern）
+  include AuditLogging
+
   private
 
   # バリデーションエラー付きでフォーム画面へ戻す共通処理

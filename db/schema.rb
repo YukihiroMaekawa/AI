@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_215003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -24,6 +24,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_215003) do
     t.index ["order_line_id", "stock_id"], name: "index_allocations_on_order_line_id_and_stock_id", unique: true
     t.index ["order_line_id"], name: "index_allocations_on_order_line_id"
     t.index ["stock_id"], name: "index_allocations_on_stock_id"
+  end
+
+  create_table "audit_logs", force: :cascade do |t|
+    t.string "channel", null: false
+    t.string "feature", null: false
+    t.string "action", null: false
+    t.string "subject_type"
+    t.bigint "subject_id"
+    t.string "subject_label"
+    t.string "ip_address"
+    t.string "http_method"
+    t.string "path"
+    t.string "result", null: false
+    t.integer "status_code"
+    t.jsonb "field_changes", default: {}, null: false
+    t.jsonb "details", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["channel"], name: "index_audit_logs_on_channel"
+    t.index ["created_at"], name: "index_audit_logs_on_created_at"
+    t.index ["feature"], name: "index_audit_logs_on_feature"
+    t.index ["subject_type", "subject_id"], name: "index_audit_logs_on_subject_type_and_subject_id"
   end
 
   create_table "batch_runs", force: :cascade do |t|

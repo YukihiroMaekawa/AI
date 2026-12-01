@@ -8,6 +8,7 @@ class InboundSchedule < ApplicationRecord
   include NormalizesLines
   include HasLines
   include WebhookNotifiable
+  include AuditLoggable
 
   # HasLines の差分宣言（明細の関連名と、変更を禁止するステータス・文言）
   self.lines_association = :inbound_schedule_lines

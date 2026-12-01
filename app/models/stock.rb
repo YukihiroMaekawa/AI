@@ -2,6 +2,7 @@
 
 class Stock < ApplicationRecord
   include WebhookNotifiable
+  include AuditLoggable
 
   belongs_to :product
   belongs_to :shelf

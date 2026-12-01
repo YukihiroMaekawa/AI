@@ -3,6 +3,7 @@
 # 箱割りの結果できる「箱」= 伝票1枚に対応する配送単位。
 # 1注文が配送種別（通常／メール便／クール便）と容積率の都合で複数箱に分かれる。
 class ShipmentBox < ApplicationRecord
+  include AuditLoggable
   belongs_to :order
   belongs_to :packing_run
   has_many :items, class_name: "ShipmentBoxItem", dependent: :destroy, inverse_of: :shipment_box

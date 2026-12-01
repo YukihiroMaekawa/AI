@@ -4,6 +4,7 @@
 # 一括引当・CSV取り込みなどの一括処理は必ずこのレコードを作ってから
 # ワーカー（GoodJob）で実行し、進捗と結果をここに残す。
 class BatchRun < ApplicationRecord
+  include AuditLoggable
   KINDS = {
     "bulk_allocation" => "一括引当",
     "csv_import" => "注文CSV取り込み",

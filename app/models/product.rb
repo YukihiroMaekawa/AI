@@ -3,6 +3,7 @@
 class Product < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable
+  include AuditLoggable
   has_many :stocks, dependent: :restrict_with_error
   has_many :order_lines, dependent: :restrict_with_error
   has_many :inbound_schedule_lines, dependent: :restrict_with_error
