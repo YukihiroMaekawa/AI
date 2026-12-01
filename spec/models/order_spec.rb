@@ -94,4 +94,31 @@ RSpec.describe Order do
   it "Warehouse.default returns the first warehouse by code" do
     expect(Warehouse.default).to eq(warehouses(:main))
   end
+
+  it "overdue? and days_overdue judge by delivery date and status" do
+    today = Date.new(2026, 12, 5)
+    pending = orders(:ord_001) # 配送予定日 2026-12-01、未出荷
+    expect(pending.overdue?(today)).to be_truthy
+    expect(pending.days_overdue(today)).to eq(4)
+
+    # 配送予定日当日はまだ遅延ではない
+    expect(pending.overdue?(Date.new(2026, 12, 1))).to be_falsey
+
+    # 出荷済・キャンセルは配送予定日を過ぎても遅延に含めない
+    expect(orders(:ord_002).overdue?(today)).to be_falsey # 出荷済（予定日 2026-12-03）
+    expect(orders(:ord_003).overdue?(Date.new(2026, 12, 15))).to be_falsey # キャンセル
+  end
+
+  it "Order.overdue returns unshipped orders past delivery date, most overdue first" do
+    today = Date.new(2026, 12, 5)
+    allocated = build_order(number: "ORD-MDL-311")
+    allocated.update_columns(delivery_date: Date.new(2026, 11, 30), status: "allocated")
+    due_today = build_order(number: "ORD-MDL-312")
+    due_today.update_columns(delivery_date: today)
+    shipped = build_order(number: "ORD-MDL-313")
+    shipped.update_columns(delivery_date: Date.new(2026, 11, 29), status: "shipped")
+
+    # フィクスチャの ord_001（2026-12-01・未出荷）も対象。予定日の古い順に並ぶ
+    expect(Order.overdue(today)).to eq([ allocated, orders(:ord_001) ])
+  end
 end

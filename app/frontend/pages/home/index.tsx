@@ -4,6 +4,8 @@ import HomeView, {
   HomeStats,
   LowStockAlert,
   MonthlyOrder,
+  OverdueInboundSchedule,
+  OverdueOrder,
   RecentOrder,
   StatusBreakdownItem,
 } from './indexView'
@@ -16,6 +18,8 @@ export default function Home({
   monthly_orders,
   recent_orders,
   low_stock_alerts,
+  overdue_orders,
+  overdue_inbound_schedules,
 }: {
   stats: HomeStats
   daily_orders: DailyOrder[]
@@ -23,6 +27,8 @@ export default function Home({
   monthly_orders: MonthlyOrder[]
   recent_orders: RecentOrder[]
   low_stock_alerts: LowStockAlert[]
+  overdue_orders: OverdueOrder[]
+  overdue_inbound_schedules: OverdueInboundSchedule[]
 }) {
   return (
     <>
@@ -34,6 +40,8 @@ export default function Home({
         monthlyOrders={monthly_orders}
         recentOrders={recent_orders}
         lowStockAlerts={low_stock_alerts}
+        overdueOrders={overdue_orders}
+        overdueInboundSchedules={overdue_inbound_schedules}
       />
     </>
   )

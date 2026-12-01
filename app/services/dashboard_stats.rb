@@ -68,6 +68,34 @@ class DashboardStats
     end
   end
 
+  # 遅延アラート対象の注文（配送予定日を過ぎても未出荷のもの）。
+  # 判定は Order.overdue が持ち、ここでは表示用の形に整えるだけ
+  def overdue_orders
+    Order.overdue.map do |order|
+      {
+        id: order.id,
+        order_number: order.order_number,
+        delivery_date: order.delivery_date.iso8601,
+        days_overdue: order.days_overdue,
+        status: order.status,
+        status_label: order.status_label
+      }
+    end
+  end
+
+  # 遅延アラート対象の入庫予定（入庫予定日を過ぎても未入庫のもの）。
+  # 判定は InboundSchedule.overdue が持ち、ここでは表示用の形に整えるだけ
+  def overdue_inbound_schedules
+    InboundSchedule.overdue.map do |schedule|
+      {
+        id: schedule.id,
+        schedule_number: schedule.schedule_number,
+        scheduled_date: schedule.scheduled_date.iso8601,
+        days_overdue: schedule.days_overdue
+      }
+    end
+  end
+
   # 直近の注文5件（表示項目は OrderSerializer の共通形から抜き出す）
   def recent_orders
     Order.includes(order_lines: :product).order(created_at: :desc).limit(5).map do |order|

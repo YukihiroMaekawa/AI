@@ -11,6 +11,7 @@ class OrderSerializer
   end
 
   def base
+    overdue = @order.overdue?
     {
       id: @order.id,
       order_number: @order.order_number,
@@ -24,6 +25,9 @@ class OrderSerializer
       carrier_label: @order.carrier_label,
       status: @order.status,
       status_label: @order.status_label,
+      # 遅延の判定と日数はサーバー側（モデル）で算出して渡す（フロントは表示に徹する）
+      overdue: overdue,
+      days_overdue: overdue ? @order.days_overdue : nil,
       warehouse_id: @order.warehouse_id,
       warehouse_label: @order.warehouse&.label
     }

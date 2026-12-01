@@ -105,4 +105,57 @@ RSpec.describe DashboardStats do
     expect(alerts.first[:available_quantity]).to eq(2)
     expect(alerts.first[:low_stock_threshold]).to eq(5)
   end
+
+  it "overdue_orders lists unshipped orders past delivery date with days overdue" do
+    travel_to Time.zone.local(2026, 12, 5, 12, 0, 0) do
+      allocated = create_order_with_line(order_number: "ORD-DS-LATE", product: products(:one),
+                                         quantity: 1, delivery_date: Date.new(2026, 12, 4))
+      allocated.update_column(:status, "allocated")
+      create_order_with_line(order_number: "ORD-DS-TODAY", product: products(:one),
+                             quantity: 1, delivery_date: Date.new(2026, 12, 5))
+      shipped = create_order_with_line(order_number: "ORD-DS-SHIPPED", product: products(:one),
+                                       quantity: 1, delivery_date: Date.new(2026, 12, 1))
+      shipped.update_column(:status, "shipped")
+      cancelled = create_order_with_line(order_number: "ORD-DS-CANCELLED", product: products(:one),
+                                         quantity: 1, delivery_date: Date.new(2026, 12, 1))
+      cancelled.update_column(:status, "cancelled")
+
+      overdue = @dashboard.overdue_orders
+      # フィクスチャの ORD-2026-001（2026-12-01・未出荷）と引当済の1件だけが対象。
+      # 当日期限・出荷済・キャンセルは含めない。遅延の大きい順に並ぶ
+      expect(overdue.map { |o| o[:order_number] }).to eq(%w[ORD-2026-001 ORD-DS-LATE])
+      expect(overdue.first[:delivery_date]).to eq("2026-12-01")
+      expect(overdue.first[:days_overdue]).to eq(4)
+      expect(overdue.first[:status_label]).to eq("未出荷")
+      expect(overdue.last[:days_overdue]).to eq(1)
+      expect(overdue.last[:status_label]).to eq("引当済")
+    end
+  end
+
+  it "overdue_inbound_schedules lists pending schedules past scheduled date with days overdue" do
+    travel_to Time.zone.local(2026, 12, 5, 12, 0, 0) do
+      build_inbound_schedule(number: "INB-DS-LATE", scheduled_date: Date.new(2026, 12, 2))
+      build_inbound_schedule(number: "INB-DS-TODAY", scheduled_date: Date.new(2026, 12, 5))
+      received = build_inbound_schedule(number: "INB-DS-RECEIVED", scheduled_date: Date.new(2026, 12, 1))
+      received.update_column(:status, "received")
+
+      overdue = @dashboard.overdue_inbound_schedules
+      # フィクスチャの入庫予定はどちらも 2026-12-05 時点では遅延していない
+      expect(overdue.map { |s| s[:schedule_number] }).to eq(%w[INB-DS-LATE])
+      expect(overdue.first[:scheduled_date]).to eq("2026-12-02")
+      expect(overdue.first[:days_overdue]).to eq(3)
+    end
+  end
+
+  private
+
+  def build_inbound_schedule(number:, scheduled_date:)
+    schedule = InboundSchedule.new(
+      schedule_number: number, supplier: suppliers(:sup_one),
+      warehouse: warehouses(:main), scheduled_date: scheduled_date, status: "pending"
+    )
+    schedule.inbound_schedule_lines.build(product: products(:one), quantity: 1)
+    schedule.save!
+    schedule
+  end
 end

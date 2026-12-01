@@ -43,4 +43,46 @@ RSpec.describe "Home dashboard" do
     expect(response.body).to include('"product_label":"HD-LOW 商品HD-LOW"')
     expect(response.body).to include('"available_quantity":2,"low_stock_threshold":5')
   end
+
+  it "overdue props are empty when nothing is overdue" do
+    travel_to Time.zone.local(2026, 11, 30, 12, 0, 0) do
+      get root_path
+      expect(response.body).to include('"overdue_orders":[]')
+      expect(response.body).to include('"overdue_inbound_schedules":[]')
+    end
+  end
+
+  it "overdue_orders prop lists unshipped orders past delivery date with days overdue" do
+    travel_to Time.zone.local(2026, 12, 5, 12, 0, 0) do
+      create_order_with_line(order_number: "ORD-HD-TODAY", product: products(:one),
+                             quantity: 1, delivery_date: Date.new(2026, 12, 5))
+      get root_path
+      # フィクスチャの ORD-2026-001（2026-12-01・未出荷）が4日遅延で載る。
+      # 当日期限の注文は遅延に含めない
+      segment = response.body[/"overdue_orders":\[(.*?)\],"overdue_inbound_schedules"/m, 1]
+      expect(segment).to include('"order_number":"ORD-2026-001"')
+      expect(segment).to include('"delivery_date":"2026-12-01","days_overdue":4')
+      expect(segment).not_to include("ORD-HD-TODAY")
+      expect(segment).not_to include("ORD-2026-002") # 出荷済
+      expect(segment).not_to include("ORD-2026-003") # キャンセル
+    end
+  end
+
+  it "overdue_inbound_schedules prop lists pending schedules past scheduled date" do
+    travel_to Time.zone.local(2026, 12, 5, 12, 0, 0) do
+      schedule = InboundSchedule.new(
+        schedule_number: "INB-HD-LATE", supplier: suppliers(:sup_one),
+        warehouse: warehouses(:main), scheduled_date: Date.new(2026, 12, 3), status: "pending"
+      )
+      schedule.inbound_schedule_lines.build(product: products(:one), quantity: 1)
+      schedule.save!
+
+      get root_path
+      segment = response.body[/"overdue_inbound_schedules":\[(.*?)\](?=,"url"|\})/m, 1]
+      expect(segment).to include('"schedule_number":"INB-HD-LATE"')
+      expect(segment).to include('"scheduled_date":"2026-12-03","days_overdue":2')
+      expect(segment).not_to include("INB-2026-001") # 予定日が未来
+      expect(segment).not_to include("INB-2026-002") # 入庫済
+    end
+  end
 end

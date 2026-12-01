@@ -9,6 +9,7 @@ class InboundScheduleSerializer
   end
 
   def base
+    overdue = @schedule.overdue?
     {
       id: @schedule.id,
       schedule_number: @schedule.schedule_number,
@@ -24,6 +25,9 @@ class InboundScheduleSerializer
       status_label: @schedule.status_label,
       # 編集・削除の可否はサーバー側の判定結果を渡す（フロントは表示に徹する）
       editable: @schedule.editable?,
+      # 遅延の判定と日数もサーバー側（モデル）で算出して渡す
+      overdue: overdue,
+      days_overdue: overdue ? @schedule.days_overdue : nil,
       # 一覧から入庫確定／入庫取消の画面（行き先は同じ）へ進むためのラベル
       receiving_label: @schedule.pending? ? "入庫確定" : "入庫取消"
     }

@@ -9,7 +9,9 @@ class HomeController < ApplicationController
       status_breakdown: dashboard.status_breakdown,
       monthly_orders: dashboard.monthly_orders,
       recent_orders: dashboard.recent_orders,
-      low_stock_alerts: dashboard.low_stock_alerts
+      low_stock_alerts: dashboard.low_stock_alerts,
+      overdue_orders: dashboard.overdue_orders,
+      overdue_inbound_schedules: dashboard.overdue_inbound_schedules
     }
   end
 end

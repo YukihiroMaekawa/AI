@@ -1,5 +1,15 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, Paper, Table, Text, TextInput, Title } from '@mantine/core'
+import {
+  Badge,
+  Button,
+  Group,
+  NativeSelect,
+  Paper,
+  Table,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core'
 import { Plus, Upload } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
@@ -18,6 +28,8 @@ export type Order = {
   delivery_date: string
   status: string
   status_label: string
+  overdue: boolean
+  days_overdue: number | null
 }
 
 export type OrderFilters = {
@@ -163,7 +175,14 @@ export default function OrdersIndexView({
                       </Text>
                     )}
                   </Table.Td>
-                  <Table.Td>{order.delivery_date}</Table.Td>
+                  <Table.Td>
+                    {order.delivery_date}
+                    {order.overdue && (
+                      <Badge color="red" variant="light" radius="sm" ml={6}>
+                        遅延 {order.days_overdue} 日
+                      </Badge>
+                    )}
+                  </Table.Td>
                   <Table.Td>
                     <StatusBadge status={order.status} label={order.status_label} />
                   </Table.Td>
