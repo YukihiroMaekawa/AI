@@ -1,30 +1,19 @@
 # frozen_string_literal: true
 
-# 注文CSV取り込みの入口（フォーム表示・取り込み開始・テンプレート配布）。
-# 実処理は OrderCsvImporter（形式知識）と CsvImportJob（バッチ実行）が担う。
+# 注文CSV取り込みの入口。共通処理は CsvImport concern が担い、
+# ここは注文固有のパラメータ宣言だけを持つ。
 class OrderImportsController < ApplicationController
-  def import_form
-    result = session.delete(:import_result)
-    render inertia: "orders/import", props: { result: result }
-  end
+  include CsvImport
 
-  def import_csv
-    file = params[:file]
-    if file.blank?
-      redirect_to import_orders_path, inertia: { errors: { file: "CSVファイルを選択してください" } }
-      return
-    end
+  self.csv_importer_class = OrderCsvImporter
+  self.csv_import_kind = "csv_import"
+  self.csv_import_job_class = CsvImportJob
+  self.csv_import_page = "orders/import"
+  self.csv_template_filename = "orders_template.csv"
 
-    content = file.read
-    batch = BatchStarter.start!(
-      kind: "csv_import", job: CsvImportJob,
-      total_count: OrderCsvImporter.data_row_count(content),
-      payload: content
-    )
-    redirect_to batch_run_path(batch), notice: "CSV取り込みをバッチで開始しました"
-  end
+  private
 
-  def template
-    send_data OrderCsvImporter.template_csv, filename: "orders_template.csv", type: "text/csv"
+  def csv_import_form_path
+    import_orders_path
   end
 end

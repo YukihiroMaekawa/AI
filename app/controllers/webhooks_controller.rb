@@ -55,8 +55,7 @@ class WebhooksController < ApplicationController
   end
 
   def destroy
-    @webhook.destroy!
-    redirect_to webhooks_path
+    destroy_and_redirect(@webhook, webhooks_path)
   end
 
   def regenerate_secret

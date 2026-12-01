@@ -3,7 +3,13 @@
 class Order < ApplicationRecord
   include LabeledOptions
   include NormalizesLines
+  include HasLines
   include WebhookNotifiable
+
+  # HasLines の差分宣言（明細の関連名と、変更を禁止するステータス・文言）
+  self.lines_association = :order_lines
+  self.locked_statuses = %w[allocated packed]
+  self.locked_message = "引当済みの注文は変更できません。先に引当を取り消してください"
   # 引当時に決まる出荷元倉庫（未引当は nil）。1注文の引当は単一倉庫内のみ
   belongs_to :warehouse, optional: true
   has_many :order_lines, -> { order(:id) }, dependent: :destroy, inverse_of: :order
@@ -34,11 +40,9 @@ class Order < ApplicationRecord
 
   validates :order_number, presence: true, uniqueness: true
   validates :carrier, inclusion: { in: CARRIERS.keys }, allow_blank: true
-  validate :must_have_lines
   validates :recipient_name, presence: true
   validates :recipient_address, presence: true
   validates :delivery_date, presence: true
-  validate :not_editable_while_allocated, on: :update
 
   def status_label
     STATUSES[status]
@@ -72,34 +76,8 @@ class Order < ApplicationRecord
     hash_options(CARRIERS)
   end
 
-  # 明細パラメータ（正規化済みの [{ product_id:, quantity: }, ...]）から
-  # 明細を組み立てる（保存はしない）
-  def build_lines(lines)
-    lines.each { |line| order_lines.build(line) }
-  end
-
-  # ヘッダーと明細をまとめて更新する（明細は全て作り直す）。
-  # 検証エラー時は ActiveRecord::RecordInvalid を raise する
-  def update_with_lines(attributes, lines)
-    transaction do
-      assign_attributes(attributes)
-      order_lines.destroy_all
-      build_lines(lines)
-      save!
-      # Webhook の order.updated 判定用（明細だけの変更でも発火させる）。
-      # ヘッダーに変更がなければ after_commit が発火しないため touch で保証する
-      @webhook_lines_replaced = true
-      touch if saved_changes.except("updated_at").empty?
-    end
-  end
-
   def self.status_options
     hash_options(STATUSES)
-  end
-
-  # 注文明細の合計個数
-  def total_quantity
-    order_lines.sum(&:quantity)
   end
 
   # 注文一覧の絞り込み（いずれも任意、部分一致は ILIKE）
@@ -119,6 +97,14 @@ class Order < ApplicationRecord
 
   private
 
+  # 明細差し替え後のフック（HasLines）。明細だけの変更でも Webhook の
+  # order.updated を発火させるため、判定用フラグを立て、ヘッダーに変更が
+  # なければ after_commit が発火しないので touch で保証する
+  def after_lines_replaced
+    @webhook_lines_replaced = true
+    touch if saved_changes.except("updated_at").empty?
+  end
+
   # Webhook の更新イベントの振り分け（WebhookNotifiable のオーバーライド）。
   # - ステータスが cancelled へ変わったら order.cancelled
   # - ヘッダー（ステータス・倉庫を除く）または明細が変わったら order.updated
@@ -132,21 +118,5 @@ class Order < ApplicationRecord
     elsif lines_replaced || (saved_changes.keys - %w[status warehouse_id updated_at]).any?
       "order.updated"
     end
-  end
-
-  def must_have_lines
-    errors.add(:order_lines, "を1件以上入力してください") if order_lines.empty?
-  end
-
-  # 引当済み・箱割り済の間は内容を変更できない（ステータス遷移は除く）。
-  # 変更したい場合は先に引当を取り消す。
-  def not_editable_while_allocated
-    return unless %w[allocated packed].include?(status_was) && status == status_was
-
-    header_changed = (changes.keys - %w[updated_at]).any?
-    lines_changed = order_lines.any? { |line| line.new_record? || line.marked_for_destruction? }
-    return unless header_changed || lines_changed
-
-    errors.add(:base, "引当済みの注文は変更できません。先に引当を取り消してください")
   end
 end

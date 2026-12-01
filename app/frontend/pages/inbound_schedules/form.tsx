@@ -1,8 +1,6 @@
 import { useForm } from '@inertiajs/react'
-import InboundScheduleFormView, {
-  InboundScheduleFormData,
-  InboundScheduleLineForm,
-} from './formView'
+import InboundScheduleFormView, { InboundScheduleFormData } from './formView'
+import { useLineItems } from '../../lib/useLineItems'
 import type { LabeledOption } from '../../types'
 
 export type { InboundScheduleFormData, InboundScheduleLineForm } from './formView'
@@ -35,16 +33,9 @@ export default function InboundScheduleForm({
     else patch(url)
   }
 
-  const changeLine = (
-    index: number,
-    field: keyof InboundScheduleLineForm,
-    value: string | number,
-  ) => {
-    setData(
-      'lines',
-      data.lines.map((line, i) => (i === index ? { ...line, [field]: value } : line)),
-    )
-  }
+  const { onLineChange, onAddLine, onRemoveLine } = useLineItems(data.lines, (lines) =>
+    setData('lines', lines),
+  )
 
   return (
     <InboundScheduleFormView
@@ -59,14 +50,9 @@ export default function InboundScheduleForm({
       onFieldChange={(field, value) =>
         setData(field as keyof InboundScheduleFormData, value as never)
       }
-      onLineChange={changeLine}
-      onAddLine={() => setData('lines', [...data.lines, { product_id: '', quantity: 1 }])}
-      onRemoveLine={(index) =>
-        setData(
-          'lines',
-          data.lines.filter((_, i) => i !== index),
-        )
-      }
+      onLineChange={onLineChange}
+      onAddLine={onAddLine}
+      onRemoveLine={onRemoveLine}
       onSubmit={submit}
     />
   )

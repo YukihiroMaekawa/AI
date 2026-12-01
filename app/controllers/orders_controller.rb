@@ -65,8 +65,7 @@ class OrdersController < ApplicationController
   end
 
   def destroy
-    Order.find(params[:id]).destroy!
-    redirect_to orders_path
+    destroy_and_redirect(Order.find(params[:id]), orders_path)
   end
 
   private

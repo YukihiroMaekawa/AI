@@ -6,6 +6,12 @@
 class InboundSchedule < ApplicationRecord
   include LabeledOptions
   include NormalizesLines
+  include HasLines
+
+  # HasLines の差分宣言（明細の関連名と、変更を禁止するステータス・文言）
+  self.lines_association = :inbound_schedule_lines
+  self.locked_statuses = %w[received]
+  self.locked_message = "入庫済みの入庫予定は変更できません。先に入庫を取り消してください"
 
   belongs_to :supplier
   belongs_to :warehouse
@@ -21,8 +27,6 @@ class InboundSchedule < ApplicationRecord
 
   validates :schedule_number, presence: true, uniqueness: true
   validates :scheduled_date, presence: true
-  validate :must_have_lines
-  validate :not_editable_when_received, on: :update
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_received, prepend: true
@@ -39,28 +43,6 @@ class InboundSchedule < ApplicationRecord
   # 画面のボタン表示もこの判定（シリアライザ経由）を使う
   def editable?
     pending?
-  end
-
-  # 明細パラメータ（正規化済みの [{ product_id:, quantity: }, ...]）から
-  # 明細を組み立てる（保存はしない）
-  def build_lines(lines)
-    lines.each { |line| inbound_schedule_lines.build(line) }
-  end
-
-  # ヘッダーと明細をまとめて更新する（明細は全て作り直す）。
-  # 検証エラー時は ActiveRecord::RecordInvalid を raise する
-  def update_with_lines(attributes, lines)
-    transaction do
-      assign_attributes(attributes)
-      inbound_schedule_lines.destroy_all
-      build_lines(lines)
-      save!
-    end
-  end
-
-  # 入庫予定明細の合計個数
-  def total_quantity
-    inbound_schedule_lines.sum(&:quantity)
   end
 
   # 入庫予定一覧の絞り込み（いずれも任意、部分一致は ILIKE）
@@ -80,22 +62,6 @@ class InboundSchedule < ApplicationRecord
   end
 
   private
-
-  def must_have_lines
-    errors.add(:inbound_schedule_lines, "を1件以上入力してください") if inbound_schedule_lines.empty?
-  end
-
-  # 入庫済みのものは内容を変更できない（ステータス遷移は除く）。
-  # 変更したい場合は先に入庫を取り消す。
-  def not_editable_when_received
-    return unless status_was == "received" && status == status_was
-
-    header_changed = (changes.keys - %w[updated_at]).any?
-    lines_changed = inbound_schedule_lines.any? { |line| line.new_record? || line.marked_for_destruction? }
-    return unless header_changed || lines_changed
-
-    errors.add(:base, "入庫済みの入庫予定は変更できません。先に入庫を取り消してください")
-  end
 
   def ensure_not_received
     return unless received?

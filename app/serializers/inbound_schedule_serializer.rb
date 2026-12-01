@@ -2,6 +2,8 @@
 
 # 入庫予定の基本情報を各画面共通の形に整える。
 class InboundScheduleSerializer
+  include LineSummary
+
   def initialize(schedule)
     @schedule = schedule
   end
@@ -39,25 +41,9 @@ class InboundScheduleSerializer
     }
   end
 
-  # 入庫予定明細（商品ラベルと個数）
-  def lines
-    @schedule.inbound_schedule_lines.map { |line|
-      { product_label: line.product.label, quantity: line.quantity }
-    }
-  end
-
-  # base に明細を加えた形（入庫予定一覧で使う）
-  def with_lines
-    base.merge(lines: lines)
-  end
-
   private
 
-  # 一覧表示用の商品サマリー（先頭明細のラベル＋他N件）
-  def product_summary_label
-    lines = @schedule.inbound_schedule_lines
-    return "" if lines.empty?
-
-    "#{lines.first.product.label}#{lines.size > 1 ? " 他#{lines.size - 1}件" : ''}"
+  def line_records
+    @schedule.inbound_schedule_lines
   end
 end

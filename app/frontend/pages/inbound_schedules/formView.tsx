@@ -1,16 +1,7 @@
 import { Link } from '@inertiajs/react'
-import {
-  Button,
-  Group,
-  NativeSelect,
-  NumberInput,
-  Paper,
-  Stack,
-  Text,
-  TextInput,
-} from '@mantine/core'
+import { Button, Group, NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
-import { Plus, Trash2 } from 'lucide-react'
+import LineItemsEditor from '../../components/LineItemsEditor'
 import { errText } from '../../lib/format'
 import type { LabeledOption } from '../../types'
 
@@ -99,59 +90,15 @@ export default function InboundScheduleFormView({
           error={errText(errors.warehouse_id)}
         />
 
-        <div>
-          <Text size="sm" fw={500} mb="xs">
-            入庫予定明細（商品×個数）
-          </Text>
-          <Stack gap="xs">
-            {data.lines.map((line, index) => (
-              <Group key={index} align="flex-end" wrap="nowrap">
-                <NativeSelect
-                  label={index === 0 ? '商品' : undefined}
-                  value={line.product_id}
-                  onChange={(e) => onLineChange(index, 'product_id', e.target.value)}
-                  data={[
-                    { value: '', label: '選択してください' },
-                    ...products.map((p) => ({ value: String(p.id), label: p.label })),
-                  ]}
-                  style={{ flex: 1 }}
-                />
-                <NumberInput
-                  label={index === 0 ? '個数' : undefined}
-                  min={1}
-                  step={1}
-                  value={line.quantity}
-                  onChange={(value) => onLineChange(index, 'quantity', Number(value))}
-                  w={110}
-                />
-                <Button
-                  variant="subtle"
-                  color="red"
-                  px="xs"
-                  disabled={data.lines.length <= 1}
-                  onClick={() => onRemoveLine(index)}
-                  aria-label="明細を削除"
-                >
-                  <Trash2 size={16} />
-                </Button>
-              </Group>
-            ))}
-          </Stack>
-          <Button
-            variant="light"
-            size="xs"
-            mt="xs"
-            leftSection={<Plus size={14} />}
-            onClick={onAddLine}
-          >
-            明細を追加
-          </Button>
-          {errText(errors.inbound_schedule_lines) && (
-            <Text size="sm" c="red" mt="xs">
-              {errText(errors.inbound_schedule_lines)}
-            </Text>
-          )}
-        </div>
+        <LineItemsEditor
+          title="入庫予定明細（商品×個数）"
+          lines={data.lines}
+          products={products}
+          errorText={errText(errors.inbound_schedule_lines)}
+          onLineChange={onLineChange}
+          onAddLine={onAddLine}
+          onRemoveLine={onRemoveLine}
+        />
 
         <DateInput
           label="入庫予定日"
