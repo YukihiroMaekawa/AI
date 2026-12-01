@@ -5,6 +5,7 @@ class Product < ApplicationRecord
   include WebhookNotifiable
   has_many :stocks, dependent: :restrict_with_error
   has_many :order_lines, dependent: :restrict_with_error
+  has_many :inbound_schedule_lines, dependent: :restrict_with_error
   has_many :product_stocks, dependent: :destroy
 
   PACKING_TYPES = {
@@ -27,7 +28,7 @@ class Product < ApplicationRecord
             allow_nil: true
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
-  before_destroy :ensure_no_stocks_or_order_lines, prepend: true
+  before_destroy :ensure_not_referenced, prepend: true
 
   def packing_label
     PACKING_TYPES[packing_type]
@@ -69,10 +70,11 @@ class Product < ApplicationRecord
 
   private
 
-  def ensure_no_stocks_or_order_lines
-    return unless stocks.exists? || order_lines.exists?
-
-    errors.add(:base, "注文または在庫が存在する商品は削除できません")
-    throw(:abort)
+  def ensure_not_referenced
+    if stocks.exists? || order_lines.exists?
+      errors.add(:base, "注文または在庫が存在する商品は削除できません")
+    end
+    errors.add(:base, "入庫予定が存在する商品は削除できません") if inbound_schedule_lines.exists?
+    throw(:abort) if errors[:base].any?
   end
 end

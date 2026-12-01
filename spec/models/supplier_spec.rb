@@ -1,0 +1,37 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe Supplier do
+  it "is valid with code, name and address" do
+    supplier = Supplier.new(code: "SUP-100", name: "新規仕入先", address: "東京都新宿区1-1")
+    expect(supplier).to be_valid
+  end
+
+  it "requires code and name, and code must be unique" do
+    expect(Supplier.new(name: "名前のみ")).not_to be_valid
+    expect(Supplier.new(code: "SUP-100")).not_to be_valid
+    expect(Supplier.new(code: suppliers(:sup_one).code, name: "重複")).not_to be_valid
+  end
+
+  it "label is code and name" do
+    expect(suppliers(:sup_one).label).to eq("SUP-001 仕入先A")
+  end
+
+  it "search filters by code and name partially" do
+    expect(Supplier.search(code: "001")).to eq([ suppliers(:sup_one) ])
+    expect(Supplier.search(name: "仕入先B")).to eq([ suppliers(:sup_two) ])
+    expect(Supplier.search).to eq([ suppliers(:sup_one), suppliers(:sup_two) ])
+  end
+
+  it "cannot be destroyed while inbound schedules reference it" do
+    supplier = suppliers(:sup_one)
+    expect(supplier.destroy).to be(false)
+    expect(supplier.errors[:base]).to include("入庫予定が存在する仕入先は削除できません")
+  end
+
+  it "can be destroyed when no inbound schedule references it" do
+    supplier = Supplier.create!(code: "SUP-999", name: "未使用仕入先")
+    expect { supplier.destroy }.to change { Supplier.count }.by(-1)
+  end
+end

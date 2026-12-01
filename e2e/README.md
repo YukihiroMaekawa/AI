@@ -21,6 +21,7 @@ npm run test:e2e
 | warehouses.spec.ts | 倉庫・ロケーション・棚マスターの登録、棚QRラベル |
 | stocks.spec.ts | 在庫一覧（倉庫・商品グループ表示）、登録、引当済み数未満への変更ガード |
 | orders.spec.ts | 注文登録（複数明細）、検索、CSV取り込みバッチ |
+| inbound-schedules.spec.ts | 仕入先マスターと入庫予定の登録・編集・削除 |
 | validation-errors.spec.ts | フォームのバリデーションエラー表示（注文番号・商品コードの重複、必須項目の未入力） |
 | allocations.spec.ts | 在庫引当（個別・一括バッチ・プレビュー、在庫不足のエラー表示） |
 | packings.spec.ts | 箱割り（個別・一括バッチ） |
