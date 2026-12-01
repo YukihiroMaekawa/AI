@@ -56,7 +56,7 @@ export default function ShipmentView({
       {!shipment.ready && (
         <Alert color="yellow" icon={<AlertCircle size={16} />} mb="lg">
           検品が完了していません（{shipment.inspected_count} / {shipment.total_count} 件）。先に
-          <Link href={`/orders/${shipment.id}/inspection`} className="mx-1 underline">
+          <Link href={`/shipment_boxes/${shipment.id}/inspection`} className="mx-1 underline">
             検品
           </Link>
           を完了してください。
