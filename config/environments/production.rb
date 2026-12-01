@@ -46,8 +46,10 @@ Rails.application.configure do
   # Don't log any deprecations.
   config.active_support.report_deprecations = false
 
-  # Replace the default in-process memory cache store with a durable alternative.
-  # config.cache_store = :mem_cache_store
+  # キャッシュは Redis（DB 1）に置く（接続先は config.x.cache_redis_url）。
+  # Redis が落ちている場合は読み書きが失敗扱いになり、利用側は
+  # キャッシュなしの通常処理にフォールバックする
+  config.cache_store = :redis_cache_store, { url: config.x.cache_redis_url, expires_in: 1.day }
 
   # Replace the default in-process and non-durable queuing backend for Active Job.
   # config.active_job.queue_adapter = :resque

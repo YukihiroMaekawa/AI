@@ -24,6 +24,16 @@ module Ai
       }
     }
 
+    # キャッシュ用 Redis の接続先。Cable・APIレート制限（DB 0）と混ざらないよう、
+    # REDIS_URL の DB 番号を 1 に替えたものをキャッシュ専用にする
+    redis_url = ENV.fetch("REDIS_URL", "redis://localhost:6379/0").sub(%r{/\z}, "")
+    config.x.cache_redis_url =
+      if redis_url.match?(%r{/\d+\z})
+        redis_url.sub(%r{/\d+\z}, "/1")
+      else
+        "#{redis_url}/1"
+      end
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
