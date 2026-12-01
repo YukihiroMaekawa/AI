@@ -28,6 +28,9 @@ export default function InboundSchedulesIndex({
 }) {
   const { form, setForm, search, movePage } = useListSearch('/inbound_schedules', filters)
 
+  // CSVエクスポートは現在の一覧と同じ（確定済みの）絞り込み条件でダウンロードする
+  const exportHref = `/inbound_schedules/export?${new URLSearchParams(filters).toString()}`
+
   const destroy = (schedule: InboundSchedule) => {
     confirmAction(`入庫予定「${schedule.schedule_number}」を削除しますか？`, () =>
       router.delete(`/inbound_schedules/${schedule.id}`),
@@ -45,6 +48,7 @@ export default function InboundSchedulesIndex({
         products={products}
         statuses={statuses}
         form={form}
+        exportHref={exportHref}
         onFormChange={setForm}
         onSearch={search}
         onDelete={destroy}
