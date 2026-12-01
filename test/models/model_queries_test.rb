@@ -56,6 +56,14 @@ class ModelQueriesTest < ActiveSupport::TestCase
     assert_equal [ sub_stock ], Stock.search(warehouse_id: warehouses(:sub).id).to_a
   end
 
+  test "Stock.in_warehouse filters stocks by warehouse" do
+    sub_stock = create_stocked_product(code: "WQ-002", quantity: 7, warehouse: warehouses(:sub))[:stock]
+
+    assert_equal [ stocks(:a_001), stocks(:a_002), stocks(:b_001) ].sort_by(&:id),
+                 Stock.in_warehouse(warehouses(:main).id).to_a.sort_by(&:id)
+    assert_equal [ sub_stock ], Stock.in_warehouse(warehouses(:sub).id).to_a
+  end
+
   test "Shelf.ordered and in_location" do
     assert_equal [ shelves(:a001_001), shelves(:a001_002) ], Shelf.ordered.in_location(locations(:a001).id).to_a
     assert_equal 3, Shelf.ordered.in_location(nil).count

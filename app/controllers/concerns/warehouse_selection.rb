@@ -9,6 +9,6 @@ module WarehouseSelection
   private
 
   def selected_warehouse(order: nil)
-    Warehouse.find_by(id: params[:warehouse_id]) || order&.warehouse || Warehouse.ordered.first
+    Warehouse.find_by(id: params[:warehouse_id]) || order&.warehouse || Warehouse.default
   end
 end

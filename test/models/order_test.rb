@@ -79,4 +79,19 @@ class OrderTest < ActiveSupport::TestCase
 
     assert order.update(status: "packed")
   end
+
+  test "box shipped predicates reflect the boxes' statuses" do
+    order = create_packed_order(order_number: "ORD-MDL-201", product: products(:one), quantity: 5)
+
+    assert_not order.any_box_shipped?
+    assert_not order.all_boxes_shipped?
+
+    order.shipment_boxes.first.update!(status: "shipped")
+    assert order.any_box_shipped?
+    assert order.all_boxes_shipped?
+  end
+
+  test "Warehouse.default returns the first warehouse by code" do
+    assert_equal warehouses(:main), Warehouse.default
+  end
 end

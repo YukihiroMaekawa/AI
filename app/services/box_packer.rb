@@ -39,7 +39,7 @@ class BoxPacker
   # 箱が1つも残らなくなった箱割り番号（PackingRun）は削除する（番号は欠番になる）。
   def unpack!
     raise InvalidStatus, "箱割り済みの注文のみ取り消せます" unless @order.packed?
-    raise AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません" if @order.shipment_boxes.any?(&:shipped?)
+    raise AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません" if @order.any_box_shipped?
 
     Order.transaction do
       run_ids = ShipmentBox.where(order_id: @order.id).distinct.pluck(:packing_run_id)
@@ -58,7 +58,7 @@ class BoxPacker
   # 配送種別の順に箱を作る。枝番（sequence）は種別をまたいで通し番号にする
   def pack_boxes(run, packed_on:)
     sequence = 0
-    grouped = @order.allocations.ordered.group_by { |alloc| delivery_type_of(alloc) }
+    grouped = @order.allocations.ordered.group_by { |alloc| alloc.stock.product.delivery_type }
     GROUP_ORDER.each do |type|
       allocations = grouped[type]
       next if allocations.blank?
@@ -82,14 +82,6 @@ class BoxPacker
       box.items.create!(allocation: item[:allocation], quantity: item[:quantity])
     end
     box
-  end
-
-  def delivery_type_of(allocation)
-    product = allocation.stock.product
-    return "mail" if product.mail_delivery
-    return "cool" if product.cool_delivery
-
-    "normal"
   end
 
   # 引当の並び順（ロケ・棚の若い順）のまま、箱の容量に詰めていく。

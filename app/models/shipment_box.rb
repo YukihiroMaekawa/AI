@@ -43,7 +43,7 @@ class ShipmentBox < ApplicationRecord
 
   # 検品済みの引当の件数
   def inspected_allocations_count
-    allocations.count { |allocation| allocation.inspected_at.present? }
+    allocations.count(&:inspected?)
   end
 
   # 出庫可能か（引当があり、その全てが検品済みのときだけ true）

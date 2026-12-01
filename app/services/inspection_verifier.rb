@@ -38,7 +38,7 @@ class InspectionVerifier
       return { result: "ng", message: "棚が一致しません" }
     end
 
-    if allocation.inspected_at.nil?
+    unless allocation.inspected?
       allocation.update!(inspected_at: Time.current)
       WebhookDispatcher.dispatch_event("inspection.completed", allocation)
     end

@@ -19,6 +19,11 @@ class Allocation < ApplicationRecord
   }
 
 
+  # 検品済みか
+  def inspected?
+    inspected_at.present?
+  end
+
   # 検品用QRコードの接頭辞（SSoT）。照合側（InspectionVerifier）もこれを参照する
   QR_PREFIX = "CHK1"
 

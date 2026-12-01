@@ -9,7 +9,7 @@ class BulkAllocationJob < ApplicationJob
   def run_batch(batch)
     ids = Array(batch.input["order_ids"]).map(&:to_i)
     # 倉庫未指定の旧バッチは先頭の倉庫を既定とする
-    warehouse = Warehouse.find_by(id: batch.input["warehouse_id"]) || Warehouse.ordered.first
+    warehouse = Warehouse.find_by(id: batch.input["warehouse_id"]) || Warehouse.default
     targets = Order.where(id: ids).pending.order(:delivery_date, :id)
     details, success, failure = collect_results(
       targets,
