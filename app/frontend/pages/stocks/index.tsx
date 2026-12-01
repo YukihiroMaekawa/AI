@@ -21,6 +21,9 @@ export default function StocksIndex({
 }) {
   const { form, setForm, search, movePage } = useListSearch('/stocks', filters)
 
+  // CSVエクスポートは現在の一覧と同じ（確定済みの）絞り込み条件でダウンロードする
+  const exportHref = `/stocks/export?${new URLSearchParams(filters).toString()}`
+
   const destroy = (row: StockRow) => {
     confirmAction('この在庫を削除しますか？', () => router.delete(`/stocks/${row.id}`))
   }
@@ -34,6 +37,7 @@ export default function StocksIndex({
         locations={locations}
         warehouses={warehouses}
         form={form}
+        exportHref={exportHref}
         onFormChange={setForm}
         onSearch={search}
         onDelete={destroy}

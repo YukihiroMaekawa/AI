@@ -10,7 +10,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { Plus, Upload } from 'lucide-react'
+import { Download, Plus, Upload } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
@@ -50,6 +50,7 @@ export default function OrdersIndexView({
   products,
   statuses,
   form,
+  exportHref,
   onFormChange,
   onSearch,
   onDelete,
@@ -60,6 +61,7 @@ export default function OrdersIndexView({
   products: LabeledOption[]
   statuses: { value: string; label: string }[]
   form: OrderFilters
+  exportHref: string
   onFormChange: (form: OrderFilters) => void
   onSearch: () => void
   onDelete: (order: Order) => void
@@ -83,6 +85,14 @@ export default function OrdersIndexView({
             leftSection={<Upload size={16} />}
           >
             CSV取り込み
+          </Button>
+          <Button
+            component="a"
+            href={exportHref}
+            variant="default"
+            leftSection={<Download size={16} />}
+          >
+            CSVダウンロード
           </Button>
           <Button component={Link} href="/orders/new" leftSection={<Plus size={16} />}>
             新規登録

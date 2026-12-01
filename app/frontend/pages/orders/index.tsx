@@ -20,6 +20,9 @@ export default function OrdersIndex({
 }) {
   const { form, setForm, search, movePage } = useListSearch('/orders', filters)
 
+  // CSVエクスポートは現在の一覧と同じ（確定済みの）絞り込み条件でダウンロードする
+  const exportHref = `/orders/export?${new URLSearchParams(filters).toString()}`
+
   const destroy = (order: Order) => {
     confirmAction(`注文「${order.order_number}」を削除しますか？`, () =>
       router.delete(`/orders/${order.id}`),
@@ -35,6 +38,7 @@ export default function OrdersIndex({
         products={products}
         statuses={statuses}
         form={form}
+        exportHref={exportHref}
         onFormChange={setForm}
         onSearch={search}
         onDelete={destroy}

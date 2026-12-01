@@ -11,7 +11,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { Plus, TriangleAlert } from 'lucide-react'
+import { Download, Plus, TriangleAlert } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import type { LabeledOption } from '../../types'
@@ -46,6 +46,7 @@ export default function StocksIndexView({
   locations,
   warehouses,
   form,
+  exportHref,
   onFormChange,
   onSearch,
   onDelete,
@@ -56,6 +57,7 @@ export default function StocksIndexView({
   locations: LabeledOption[]
   warehouses: LabeledOption[]
   form: StockFilters
+  exportHref: string
   onFormChange: (form: StockFilters) => void
   onSearch: () => void
   onDelete: (row: StockRow) => void
@@ -65,9 +67,19 @@ export default function StocksIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <Title order={2}>在庫管理</Title>
-        <Button component={Link} href="/stocks/new" leftSection={<Plus size={16} />}>
-          在庫登録
-        </Button>
+        <Group gap="sm">
+          <Button
+            component="a"
+            href={exportHref}
+            variant="default"
+            leftSection={<Download size={16} />}
+          >
+            CSVダウンロード
+          </Button>
+          <Button component={Link} href="/stocks/new" leftSection={<Plus size={16} />}>
+            在庫登録
+          </Button>
+        </Group>
       </Group>
 
       <SearchPanel onSearch={onSearch}>
