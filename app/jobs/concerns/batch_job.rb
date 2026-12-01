@@ -13,16 +13,20 @@ module BatchJob
   # 監査ログの文脈（経路=バッチ）を張って実行する。
   # バッチ内のモデル変更は AuditLoggable がこの文脈で変更行として記録し、
   # 各行の details から BatchRun（バッチ管理画面の詳細）へ辿れる。
+  # 状態遷移（処理中・完了・失敗）はバッチ管理画面へリアルタイム配信する。
   def perform(batch_run_id)
     batch = nil
     AuditContext.set(channel: "batch", action: "execute",
                      details: { "batch_run_id" => batch_run_id }) do
       batch = BatchRun.find(batch_run_id)
       batch.start!
+      BatchRunBroadcaster.broadcast(batch)
       run_batch(batch)
+      BatchRunBroadcaster.broadcast(batch.reload)
     end
   rescue => e
     batch&.fail!(e)
+    BatchRunBroadcaster.broadcast(batch) if batch
     record_audit_failure(batch, e)
     raise
   end
