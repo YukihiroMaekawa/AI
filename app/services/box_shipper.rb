@@ -19,7 +19,7 @@ class BoxShipper
     raise NotPacked, "箱割り済みの箱のみ出庫できます" if @box.shipped?
 
     items = @box.items.includes(allocation: :stock).to_a
-    if items.any? { |item| item.allocation.inspected_at.nil? }
+    if items.any? { |item| !item.allocation.inspected? }
       raise NotInspected, "検品が完了していない明細があります"
     end
 
@@ -28,7 +28,7 @@ class BoxShipper
       @box.update!(status: "shipped", shipped_at: Time.current)
       # 「全箱出庫か」はDBへ問い合わせて判定する。メモリ上の関連は、
       # 関連ロード済みの order から別オブジェクトの箱を出庫した場合に古くなる
-      @order.update!(status: "shipped") unless @order.shipment_boxes.where.not(status: "shipped").exists?
+      @order.update!(status: "shipped") if @order.all_boxes_shipped?
     end
     WebhookDispatcher.dispatch_event("shipment.completed", @box)
     @box

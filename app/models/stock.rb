@@ -17,6 +17,11 @@ class Stock < ApplicationRecord
     [ available_quantity, 0 ].max
   end
 
+  # 指定した倉庫にある在庫（棚→ロケーション経由で絞り込む）
+  scope :in_warehouse, ->(warehouse_id) {
+    joins(shelf: :location).where(locations: { warehouse_id: warehouse_id })
+  }
+
   validates :quantity, presence: true,
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :allocated_quantity, presence: true,

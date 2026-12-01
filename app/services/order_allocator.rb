@@ -34,8 +34,7 @@ class OrderAllocator
 
     stocks = line.product.stocks
               .includes(shelf: :location)
-              .joins(shelf: :location)
-              .where(locations: { warehouse_id: @warehouse.id })
+              .in_warehouse(@warehouse.id)
               .order("locations.code", "shelves.code")
 
     remaining = line.quantity

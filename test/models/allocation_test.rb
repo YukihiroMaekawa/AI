@@ -31,6 +31,14 @@ class AllocationTest < ActiveSupport::TestCase
     assert duplicate.errors[:stock_id].present?
   end
 
+  test "inspected? reflects whether inspected_at is set" do
+    allocation = allocated_order.allocations.first
+    assert_not allocation.inspected?
+
+    allocation.update!(inspected_at: Time.current)
+    assert allocation.reload.inspected?
+  end
+
   test "quantity must be positive" do
     order = allocated_order
     line = order.order_lines.first

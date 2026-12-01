@@ -23,8 +23,7 @@ class AllocationAvailability
   def self.available_totals(product_ids, warehouse)
     return Hash.new(0) if warehouse.nil? || product_ids.empty?
 
-    stocks = Stock.joins(shelf: :location)
-                  .where(product_id: product_ids, locations: { warehouse_id: warehouse.id })
+    stocks = Stock.in_warehouse(warehouse.id).where(product_id: product_ids)
     stocks.each_with_object(Hash.new(0)) do |stock, totals|
       totals[stock.product_id] += stock.allocatable_quantity
     end

@@ -20,7 +20,7 @@ class ProductStock < ApplicationRecord
   # その倉庫にある棚別在庫の合計に合わせて集計し直す
   def self.sync_for!(product, warehouse)
     record = find_or_initialize_by(product: product, warehouse: warehouse)
-    stocks = product.stocks.joins(shelf: :location).where(locations: { warehouse_id: warehouse.id })
+    stocks = product.stocks.in_warehouse(warehouse.id)
     record.quantity = stocks.sum(:quantity)
     record.allocated_quantity = stocks.sum(:allocated_quantity)
     record.save!

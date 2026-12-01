@@ -19,6 +19,11 @@ class Warehouse < ApplicationRecord
 
   scope :ordered, -> { order(:code) }
 
+  # 既定の倉庫（倉庫を指定しない場面で使う、コード順の先頭）
+  def self.default
+    ordered.first
+  end
+
   # ロケーションの件数を locations_count として持つ一覧用クエリ
   def self.with_locations_count
     left_joins(:locations)

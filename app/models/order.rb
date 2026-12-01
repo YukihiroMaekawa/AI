@@ -48,6 +48,16 @@ class Order < ApplicationRecord
     update!(status: :cancelled)
   end
 
+  # 出庫済みの箱が1つでもあるか
+  def any_box_shipped?
+    shipment_boxes.where(status: "shipped").exists?
+  end
+
+  # 全ての箱が出庫済みか
+  def all_boxes_shipped?
+    shipment_boxes.where.not(status: "shipped").none?
+  end
+
   # 実効の配送業者（未指定なら既定値）
   def effective_carrier
     carrier.presence || DEFAULT_CARRIER

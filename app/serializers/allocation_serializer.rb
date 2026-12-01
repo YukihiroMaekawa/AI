@@ -34,7 +34,7 @@ class AllocationSerializer
   end
 
   def inspected
-    @allocation.inspected_at.present?
+    @allocation.inspected?
   end
 
   # 全画面で共通する項目

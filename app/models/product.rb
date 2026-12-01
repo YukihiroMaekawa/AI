@@ -39,6 +39,15 @@ class Product < ApplicationRecord
     BoxCapacity.units_per_box(volume_rate)
   end
 
+  # この商品の配送種別（箱割りで伝票を分ける単位）。
+  # ShipmentBox::DELIVERY_TYPES のキーに対応する。両フラグが付く商品はない前提
+  def delivery_type
+    return "mail" if mail_delivery
+    return "cool" if cool_delivery
+
+    "normal"
+  end
+
   def label
     "#{code} #{name}"
   end

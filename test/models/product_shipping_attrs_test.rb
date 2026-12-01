@@ -17,6 +17,12 @@ class ProductShippingAttrsTest < ActiveSupport::TestCase
     assert_nil build_product(volume_rate: nil).units_per_box
   end
 
+  test "delivery type is derived from the delivery flags" do
+    assert_equal "mail", build_product(mail: true).delivery_type
+    assert_equal "cool", build_product(cool: true).delivery_type
+    assert_equal "normal", build_product.delivery_type
+  end
+
   test "volume rate must be between 1 and 100 when present" do
     assert build_product(volume_rate: nil).valid?
     assert build_product(volume_rate: 1).valid?
