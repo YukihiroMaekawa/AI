@@ -1,0 +1,149 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# 外部連携用の入庫確定・入庫取消API
+# （/api/v1/inbound_schedules/:schedule_number/receiving）のリクエストスペック。
+# 仕様は docs/specs/warehouse-system/api-inbound.md を参照。
+RSpec.describe "Api::V1 inbound receivings" do
+  include ApiKeyAuth
+
+  def receive_via_api(schedule_number, lines)
+    post api_v1_inbound_schedule_receiving_path(schedule_number),
+         params: { lines: lines }, headers: auth_headers, as: :json
+  end
+
+  def full_assignments
+    [ { product_code: "SKU-001", location_code: "A001", shelf_code: "001" },
+      { product_code: "SKU-002", location_code: "A002", shelf_code: "001" } ]
+  end
+
+  # ---- 認証 ----
+
+  it "receive without api key is unauthorized" do
+    post api_v1_inbound_schedule_receiving_path("INB-2026-001"),
+         params: { lines: full_assignments }, as: :json
+    expect(response).to have_http_status(:unauthorized)
+    expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
+  end
+
+  # ---- 入庫確定 ----
+
+  it "receive returns 201, adds stocks and records shelves" do
+    receive_via_api("INB-2026-001", full_assignments)
+    expect(response).to have_http_status(:created)
+
+    body = response_json
+    expect(body["status"]).to eq("received")
+    lines = body["lines"].index_by { |l| l["product_code"] }
+    expect(lines["SKU-001"]["location_code"]).to eq("A001")
+    expect(lines["SKU-001"]["shelf_code"]).to eq("001")
+    expect(lines["SKU-001"]["received_at"]).to be_present
+    expect(lines["SKU-002"]["location_code"]).to eq("A002")
+    expect(lines["SKU-002"]["shelf_code"]).to eq("001")
+
+    # 棚在庫へ加算される（既存レコードへの加算）
+    expect(stocks(:a_001).reload.quantity).to eq(20) # 10 + 10
+    expect(stocks(:b_001).reload.quantity).to eq(10) # 5 + 5
+    expect(inbound_schedules(:inb_001).reload.received?).to be_truthy
+  end
+
+  it "receive with a missing line assignment is unprocessable and changes nothing" do
+    receive_via_api("INB-2026-001", full_assignments.first(1))
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response_json["errors"].any? { |e| e.include?("SKU-002") }).to be_truthy
+    expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
+    expect(stocks(:a_001).reload.quantity).to eq(10)
+  end
+
+  it "receive with an unknown shelf is unprocessable" do
+    receive_via_api("INB-2026-001",
+                    [ { product_code: "SKU-001", location_code: "A001", shelf_code: "999" },
+                      { product_code: "SKU-002", location_code: "A002", shelf_code: "001" } ])
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response_json["errors"].any? { |e| e.include?("lines[0].shelf_code") }).to be_truthy
+    expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
+  end
+
+  it "receive with a shelf in another warehouse is unprocessable" do
+    location = Location.create!(warehouse: warehouses(:sub), code: "B001", name: "サブ倉庫")
+    Shelf.create!(location: location, code: "001", name: "サブ棚")
+
+    receive_via_api("INB-2026-001",
+                    [ { product_code: "SKU-001", location_code: "B001", shelf_code: "001" },
+                      { product_code: "SKU-002", location_code: "A002", shelf_code: "001" } ])
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response_json["errors"].any? { |e| e.include?("lines[0].shelf_code") }).to be_truthy
+    expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
+    expect(stocks(:a_001).reload.quantity).to eq(10)
+  end
+
+  it "receive with a product not in the schedule is unprocessable" do
+    receive_via_api("INB-2026-001",
+                    full_assignments + [ { product_code: "SKU-999", location_code: "A001",
+                                           shelf_code: "001" } ])
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response_json["errors"].any? { |e| e.include?("lines[2].product_code") && e.include?("SKU-999") }).to be_truthy
+    expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
+  end
+
+  it "receive an already received schedule is conflict" do
+    receive_via_api("INB-2026-002", [ { product_code: "SKU-001", location_code: "A001", shelf_code: "001" } ])
+    expect(response).to have_http_status(:conflict)
+    expect(response_json["errors"]).to be_present
+  end
+
+  it "receive an unknown schedule is not found" do
+    receive_via_api("NOPE", full_assignments)
+    expect(response).to have_http_status(:not_found)
+    expect(response_json["errors"]).to be_present
+  end
+
+  # ---- 入庫取消 ----
+
+  it "cancel returns 200, subtracts stocks and clears line records" do
+    delete api_v1_inbound_schedule_receiving_path("INB-2026-002"),
+           headers: auth_headers, as: :json
+    expect(response).to have_http_status(:success)
+
+    body = response_json
+    expect(body["status"]).to eq("pending")
+    line = body["lines"].first
+    expect(line["location_code"]).to be_nil
+    expect(line["shelf_code"]).to be_nil
+    expect(line["received_at"]).to be_nil
+
+    expect(stocks(:a_001).reload.quantity).to eq(3) # 10 - 7
+    expect(inbound_schedules(:inb_002).reload.pending?).to be_truthy
+  end
+
+  it "cancel is blocked with reasons when received stock is already allocated" do
+    receive_via_api("INB-2026-001", full_assignments)
+    expect(response).to have_http_status(:created)
+    # SKU-001 の棚在庫 20 のうち 15 を引当済みにし、空きを入庫分 10 未満にする
+    stocks(:a_001).update!(allocated_quantity: 15)
+
+    delete api_v1_inbound_schedule_receiving_path("INB-2026-001"),
+           headers: auth_headers, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response_json["errors"].any? { |e| e.include?("SKU-001") && e.include?("入庫分10") }).to be_truthy
+    # 何も差し引かれず、入庫済みのまま
+    expect(inbound_schedules(:inb_001).reload.received?).to be_truthy
+    expect(stocks(:a_001).reload.quantity).to eq(20)
+    expect(stocks(:b_001).reload.quantity).to eq(10)
+  end
+
+  it "cancel a pending schedule is conflict" do
+    delete api_v1_inbound_schedule_receiving_path("INB-2026-001"),
+           headers: auth_headers, as: :json
+    expect(response).to have_http_status(:conflict)
+    expect(response_json["errors"]).to be_present
+  end
+
+  it "cancel an unknown schedule is not found" do
+    delete api_v1_inbound_schedule_receiving_path("NOPE"),
+           headers: auth_headers, as: :json
+    expect(response).to have_http_status(:not_found)
+    expect(response_json["errors"]).to be_present
+  end
+end
