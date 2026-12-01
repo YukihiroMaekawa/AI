@@ -13,6 +13,7 @@ module Api
       include AuditLogging
 
       before_action :authenticate_api_key!
+      before_action :enforce_api_rate_limit!
 
       private
 
@@ -88,6 +89,18 @@ module Api
         return if api_key_valid?
 
         render json: { errors: [ "認証に失敗しました" ] }, status: :unauthorized
+      end
+
+      # レート制限（APIキーごとに1分あたりの上限。詳細は ApiRateLimiter）。
+      # 認証の後段で数えるため、未認証リクエスト（401）は制限の対象外。
+      # Redis 障害時は ApiRateLimiter が fail-open で通す
+      def enforce_api_rate_limit!
+        result = ApiRateLimiter.check(bearer_token)
+        return if result.allowed?
+
+        headers["Retry-After"] = result.retry_after.to_s if result.retry_after
+        render json: { errors: [ "リクエスト数の上限を超えました。しばらく待ってから再試行してください" ] },
+               status: :too_many_requests
       end
 
       # 許可キーは環境変数 ORDER_API_KEYS（カンマ区切り）から読む。

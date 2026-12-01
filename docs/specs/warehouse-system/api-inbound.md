@@ -112,6 +112,7 @@ curl -X POST http://localhost:3100/api/v1/inbound_schedules \
 | 404 Not Found | 入庫予定番号に一致する入庫予定が存在しない |
 | 409 Conflict | 入庫済みの入庫予定への更新・削除、状態に合わない入庫確定・入庫取消（業務ガード違反） |
 | 422 Unprocessable Entity | 検証エラー（必須不足、入庫予定番号の重複、存在しない仕入先・倉庫・商品コード、数量不正、棚の解決エラー、入庫取消のブロックなど） |
+| 429 Too Many Requests | レート制限の超過（注文APIと共通。詳細は api-orders.md の「レート制限」） |
 
 ## 業務ガード
 
@@ -191,3 +192,4 @@ curl -X POST http://localhost:3100/api/v1/inbound_schedules/EXT-INB-001/receivin
 | 404 Not Found | 入庫予定番号に一致する入庫予定が存在しない |
 | 409 Conflict | 入庫確定: pending でない入庫予定（入庫済み）。入庫取消: received でない入庫予定（予定） |
 | 422 Unprocessable Entity | 明細分の棚指定の欠落、入庫予定明細にない商品コード、別倉庫の棚・存在しない棚の指定、入庫取消のブロック（在庫が使われている） |
+| 429 Too Many Requests | レート制限の超過（注文APIと共通。詳細は api-orders.md の「レート制限」） |
