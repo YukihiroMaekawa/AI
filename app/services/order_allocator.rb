@@ -70,10 +70,13 @@ class OrderAllocator
     raise InvalidStatus, "未出荷の注文のみ引当できます" unless @order.pending?
     raise WarehouseRequired, "引当する倉庫を指定してください" if @warehouse.nil?
 
-    line_plans = plans
-    ensure_sufficient!(line_plans)
-
     Order.transaction do
+      # 対象在庫を行ロックしてからプランを確定させる。ロックせずに読んだ値で
+      # 判定・積み上げをすると、同時引当で引当済み数が実引当と食い違う
+      # （過剰引当）ため、出庫（BoxShipper）と同じ方式にする
+      lock_target_stocks!
+      line_plans = plans
+      ensure_sufficient!(line_plans)
       create_allocations!(line_plans)
       @order.update!(status: "allocated", warehouse: @warehouse)
     end
@@ -87,6 +90,7 @@ class OrderAllocator
     Order.transaction do
       @order.allocations.includes(:stock).each do |alloc|
         stock = alloc.stock
+        stock.lock!
         stock.update!(allocated_quantity: stock.allocated_quantity - alloc.quantity)
       end
       Allocation.where(order_line: @order.order_lines).destroy_all
@@ -97,6 +101,15 @@ class OrderAllocator
   end
 
   private
+
+  # 引当対象の在庫（注文明細の商品 × 対象倉庫）を行ロックする。
+  # ロック順を id 順にそろえ、同時実行時のデッドロックを避ける
+  def lock_target_stocks!
+    stock_ids = Stock.where(product_id: @order.order_lines.map(&:product_id).uniq)
+                     .in_warehouse(@warehouse.id)
+                     .ids
+    Stock.where(id: stock_ids).order(:id).lock.load
+  end
 
   # 不足している明細があれば、最初の1件分を InsufficientStock で伝える
   def ensure_sufficient!(line_plans)

@@ -5,13 +5,18 @@
 # 呼び出し側は作成されたバッチへのリダイレクトだけを行う。
 class BatchStarter
   def self.start!(kind:, job:, total_count:, input: {}, payload: nil)
-    batch = BatchRun.create!(
-      kind: kind,
-      total_count: total_count,
-      input: input,
-      payload: payload
-    )
-    job.perform_later(batch.id)
+    batch = nil
+    # レコード作成とジョブ投入を1トランザクションにし、投入だけ失敗して
+    # 「永遠に待機中のバッチ」が残らないようにする（GoodJob は同一DB書き込み）
+    BatchRun.transaction do
+      batch = BatchRun.create!(
+        kind: kind,
+        total_count: total_count,
+        input: input,
+        payload: payload
+      )
+      job.perform_later(batch.id)
+    end
     batch
   end
 end

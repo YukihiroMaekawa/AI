@@ -33,11 +33,15 @@ class WebhookDispatcher
       "occurred_at" => Time.current.utc.iso8601(3),
       "data" => @data.deep_stringify_keys
     }
-    targets.find_each do |webhook|
-      delivery = webhook.webhook_deliveries.create!(
-        event: @event, payload: payload, subject_label: @subject_label
-      )
-      WebhookDeliveryJob.perform_later(delivery.id)
+    # 全購読先分の配送作成とジョブ投入を1トランザクションにし、
+    # 途中で失敗して一部の購読先にだけ配送が作られる（部分発火）状態を防ぐ
+    ApplicationRecord.transaction do
+      targets.find_each do |webhook|
+        delivery = webhook.webhook_deliveries.create!(
+          event: @event, payload: payload, subject_label: @subject_label
+        )
+        WebhookDeliveryJob.perform_later(delivery.id)
+      end
     end
   end
 end
