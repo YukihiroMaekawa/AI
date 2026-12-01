@@ -23,6 +23,7 @@ RSpec.describe "Slip exports" do
     expect(response.body).to include("\"id\":#{run.id}")
     expect(response.body).to include('"boxes_count":1')
     expect(response.body).to include('"exported":false')
+    expect(response.body).to include('"exportable":true')
   end
 
   it "index paginates packing runs" do

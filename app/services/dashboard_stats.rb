@@ -4,14 +4,19 @@
 # 統計値・日別/月別の注文件数・ステータス内訳・直近の注文をまとめて返す。
 class DashboardStats
   def stats
+    this_month = orders_in_month(Time.zone.today.beginning_of_month).count
+    last_month = orders_in_month(1.month.ago.beginning_of_month).count
     {
       products: Product.count,
       stock_quantity: ProductStock.sum(:quantity),
       pending_orders: Order.pending.count,
       allocated_orders: Order.allocated.count,
       shipped_orders: Order.shipped.count,
-      orders_this_month: orders_in_month(Time.zone.today.beginning_of_month).count,
-      orders_last_month: orders_in_month(1.month.ago.beginning_of_month).count
+      orders_this_month: this_month,
+      orders_last_month: last_month,
+      # 前月比（%）と注文総数もここで算出して渡し、フロントは表示だけに徹する
+      orders_delta_percent: last_month.positive? ? ((this_month - last_month).to_f / last_month * 100).round : nil,
+      total_orders: Order.count
     }
   end
 

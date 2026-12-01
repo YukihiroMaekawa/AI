@@ -11,7 +11,7 @@ export default function SlipExportList({
   runs: SlipExportRun[]
   pagination: Pagination
 }) {
-  const { selectedIds, toggle, toggleAll } = useBulkSelection(runs, (r) => !r.exported)
+  const { selectedIds, toggle, toggleAll } = useBulkSelection(runs, (r) => r.exportable)
 
   const exportOne = (id: number) => router.post(`/slip_exports/${id}/export`)
 

@@ -33,6 +33,8 @@ export type HomeStats = {
   shipped_orders: number
   orders_this_month: number
   orders_last_month: number
+  orders_delta_percent: number | null
+  total_orders: number
 }
 
 export type DailyOrder = { date: string; orders: number }
@@ -125,13 +127,9 @@ export default function HomeView({
   monthlyOrders: MonthlyOrder[]
   recentOrders: RecentOrder[]
 }) {
-  const delta =
-    stats.orders_last_month > 0
-      ? Math.round(
-          ((stats.orders_this_month - stats.orders_last_month) / stats.orders_last_month) * 100,
-        )
-      : null
-  const totalOrders = statusBreakdown.reduce((sum, item) => sum + item.value, 0)
+  // 前月比と注文総数はサーバーが算出して渡す（フロントは表示だけ）
+  const delta = stats.orders_delta_percent
+  const totalOrders = stats.total_orders
   const donutData = statusBreakdown.map((item) => ({
     name: item.name,
     value: item.value,

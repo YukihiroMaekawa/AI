@@ -12,6 +12,7 @@ export type SlipExportRun = {
   orders_count: number
   packed_at: string | null
   exported: boolean
+  exportable: boolean
   exported_at: string | null
 }
 
@@ -35,7 +36,7 @@ export default function SlipExportListView({
   onBulkExport: () => void
   onPageChange: (page: number) => void
 }) {
-  const selectableCount = runs.filter((r) => !r.exported).length
+  const selectableCount = runs.filter((r) => r.exportable).length
 
   return (
     <div>
@@ -86,7 +87,7 @@ export default function SlipExportListView({
               {runs.map((run) => (
                 <Table.Tr key={run.id}>
                   <Table.Td>
-                    {!run.exported && (
+                    {run.exportable && (
                       <Checkbox
                         aria-label={`箱割り番号 ${run.id} を選択`}
                         checked={selectedIds.includes(run.id)}
@@ -114,7 +115,7 @@ export default function SlipExportListView({
                     <Button
                       size="xs"
                       leftSection={<Printer size={14} />}
-                      disabled={run.exported}
+                      disabled={!run.exportable}
                       onClick={() => onExportOne(run.id)}
                     >
                       出力

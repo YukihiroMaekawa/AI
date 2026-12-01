@@ -52,7 +52,7 @@ class PackingListController < ApplicationController
   end
 
   def order_row(order)
-    base = OrderSerializer.new(order).base
+    base = OrderSerializer.new(order).base.merge(packable: order.allocated?)
     if order.packed?
       base.merge(boxes: order.shipment_boxes.map { |box|
         { id: box.id, slip_number: box.slip_number, delivery_type_label: box.delivery_type_label,

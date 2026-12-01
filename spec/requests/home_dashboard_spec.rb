@@ -12,6 +12,8 @@ RSpec.describe "Home dashboard" do
     expect(response.body).to include('"monthly_orders"')
     expect(response.body).to include('"recent_orders"')
     expect(response.body).to include('"orders_this_month"')
+    expect(response.body).to include('"orders_delta_percent"')
+    expect(response.body).to include('"total_orders"')
   end
 
   it "status breakdown counts match fixtures" do
