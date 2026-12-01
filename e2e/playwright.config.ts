@@ -18,5 +18,11 @@ export default defineConfig({
     url: 'http://localhost:3101/products',
     reuseExistingServer: false,
     timeout: 120_000,
+    // バッチ進捗のリアルタイム配信（Action Cable）をプロセス間で届けるため、
+    // E2E では test 環境でも Redis アダプタを使う（要: ローカル Redis 起動）
+    env: {
+      CABLE_ADAPTER: 'redis',
+      REDIS_URL: 'redis://localhost:6379/0',
+    },
   },
 })

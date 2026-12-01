@@ -1,0 +1,78 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+# BatchRunBroadcaster の配信内容と、状態遷移の発火点
+# （BatchStarter の受付、BatchJob の処理中・完了・失敗）のテスト。
+# テストアダプタで配信の有無とペイロードを検証する（Redis は使わない）。
+RSpec.describe BatchRunBroadcaster do
+  def broadcast_payloads
+    # テストアダプタは配信を JSON 文字列で保持する
+    ActionCable.server.pubsub.broadcasts("batch_runs").map { |raw| JSON.parse(raw).with_indifferent_access }
+  end
+
+  def payloads_for(batch)
+    broadcast_payloads.select { |payload| payload[:batch][:id] == batch.id }
+  end
+
+  it "broadcasts the serialized batch (with details) to the batch_runs stream" do
+    batch = BatchRun.create!(kind: "bulk_allocation", total_count: 3)
+
+    expect {
+      described_class.broadcast(batch)
+    }.to have_broadcasted_to("batch_runs")
+
+    payload = payloads_for(batch).last
+    expect(payload[:batch][:status]).to eq("queued")
+    expect(payload[:batch][:kind_label]).to eq("一括引当")
+    expect(payload[:batch][:details]).to eq([])
+  end
+
+  it "does not raise when broadcasting fails" do
+    batch = BatchRun.create!(kind: "bulk_allocation", total_count: 1)
+    allow(ActionCable.server).to receive(:broadcast).and_raise(Redis::ConnectionError, "refused")
+
+    expect { described_class.broadcast(batch) }.not_to raise_error
+  end
+
+  describe "発火点" do
+    # run_batch が完了処理まで行う正常系ジョブ（BatchJob は ApplicationJob が include 済み）
+    class BroadcastingFinishingJob < ApplicationJob
+      def run_batch(batch)
+        batch.finish!(success_count: 1, failure_count: 0, details: [])
+      end
+    end
+
+    # run_batch の途中で想定外の例外を上げるジョブ
+    class BroadcastingExplodingJob < ApplicationJob
+      def run_batch(_batch)
+        raise "kaboom"
+      end
+    end
+
+    it "BatchStarter broadcasts the queued batch on creation" do
+      batch = BatchStarter.start!(kind: "bulk_allocation", job: BroadcastingFinishingJob, total_count: 2)
+
+      statuses = payloads_for(batch).map { |payload| payload[:batch][:status] }
+      expect(statuses).to include("queued")
+    end
+
+    it "job execution broadcasts processing then completed" do
+      batch = BatchRun.create!(kind: "bulk_allocation", total_count: 1)
+
+      BroadcastingFinishingJob.perform_now(batch.id)
+
+      statuses = payloads_for(batch).map { |payload| payload[:batch][:status] }
+      expect(statuses).to eq(%w[processing completed])
+    end
+
+    it "job failure broadcasts failed" do
+      batch = BatchRun.create!(kind: "bulk_allocation", total_count: 1)
+
+      expect { BroadcastingExplodingJob.perform_now(batch.id) }.to raise_error("kaboom")
+
+      statuses = payloads_for(batch).map { |payload| payload[:batch][:status] }
+      expect(statuses.last).to eq("failed")
+    end
+  end
+end

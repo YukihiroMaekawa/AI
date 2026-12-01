@@ -15,6 +15,17 @@ services:
       timeout: 5s
       retries: 10
 
+  # Action Cable の Pub/Sub 中継専用（永続データは持たない）
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   web:
     build:
       context: .
@@ -23,6 +34,7 @@ services:
       DB_HOST: db
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "3000:3000"
       - "3036:3036"
@@ -32,6 +44,8 @@ services:
       - node_modules:/rails/node_modules
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   worker:
@@ -43,12 +57,15 @@ services:
       DB_HOST: db
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
+      REDIS_URL: redis://redis:6379/0
     volumes:
       - .:/rails
       - bundle_cache:/usr/local/bundle
       - node_modules:/rails/node_modules
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
 volumes:

@@ -1,0 +1,15 @@
+# frozen_string_literal: true
+
+# BatchRun の状態をバッチ管理画面へリアルタイム配信する（Action Cable）。
+# Redis は Pub/Sub の中継にだけ使い、永続データは持たない
+# （正は BatchRun レコードで、画面は初期表示を DB から描く）。
+# 配信に失敗してもバッチ処理自体は止めない（画面の手動更新で確認できる）。
+class BatchRunBroadcaster
+  STREAM = "batch_runs"
+
+  def self.broadcast(batch)
+    ActionCable.server.broadcast(STREAM, { batch: BatchRunSerializer.summary(batch, with_details: true) })
+  rescue => e
+    Rails.logger.error("バッチ進捗の配信に失敗しました: #{e.class}: #{e.message}")
+  end
+end

@@ -1,22 +1,33 @@
 import { Head, router } from '@inertiajs/react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import BatchShowView from './showView'
 import { BatchRun } from './indexView'
+import { subscribeBatchRuns } from '../../lib/cable'
 
-// コンテナコンポーネント: 処理中バッチの自動更新（ポーリング）を担当し、描画は View に委ねる
+// コンテナコンポーネント: バッチの状態遷移を Action Cable で受けて表示へ反映し、
+// 描画は View に委ねる（ポーリングは廃止し、配信が届かない環境では初期表示のまま動く）
 export default function BatchShow({ batch }: { batch: BatchRun }) {
+  const [current, setCurrent] = useState(batch)
+
+  // 画面遷移・手動更新で新しい props が来たら表示をそちらに合わせる
   useEffect(() => {
-    if (!batch.running) return
-    const timer = setInterval(() => {
-      router.reload({ only: ['batch'] })
-    }, 3000)
-    return () => clearInterval(timer)
-  }, [batch.running])
+    setCurrent(batch)
+  }, [batch])
+
+  useEffect(() => {
+    return subscribeBatchRuns(
+      (updated) => {
+        if (updated.id === batch.id) setCurrent(updated)
+      },
+      // 購読確立のタイミングで最新状態を1回取り直し、購読前の遷移を取りこぼさない
+      () => router.reload({ only: ['batch'] }),
+    )
+  }, [batch.id])
 
   return (
     <>
-      <Head title={`バッチ詳細 #${batch.id}`} />
-      <BatchShowView batch={batch} onRefresh={() => router.reload({ only: ['batch'] })} />
+      <Head title={`バッチ詳細 #${current.id}`} />
+      <BatchShowView batch={current} onRefresh={() => router.reload({ only: ['batch'] })} />
     </>
   )
 }

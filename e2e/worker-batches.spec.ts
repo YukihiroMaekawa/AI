@@ -6,7 +6,8 @@ import { fetchOrderBoxes, field, row, selectField } from './helpers'
 // E2E 用サーバーは test 環境（GoodJob は :external）で動くため、通常はジョブが
 // 実行されず、他の spec は「バッチが開始される（待機中）」までしか見ていない。
 // ここでは beforeAll で GoodJob ワーカー（RAILS_ENV=test）を起動し、
-// バッチ詳細画面が「完了」になるまでポーリングする。
+// バッチ詳細画面が Action Cable の配信で「完了」になるまで待つ。
+// 配信は Redis 経由（CABLE_ADAPTER=redis）でプロセス間を届く。
 //
 // 干渉対策: このファイルはファイル名順で全 spec の最後に実行される。
 // ワーカーはこのファイルの実行中だけ動くので、他の spec が開始したバッチは
@@ -22,14 +23,14 @@ test.describe('バッチの完了（ワーカー連動）', () => {
   test.beforeAll(async () => {
     worker = spawn('bundle', ['exec', 'good_job', 'start'], {
       cwd: process.cwd(),
-      env: { ...process.env, RAILS_ENV: 'test' },
+      env: { ...process.env, RAILS_ENV: 'test', CABLE_ADAPTER: 'redis' },
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     // パイプを読み捨ててワーカーがログで詰まらないようにする
     worker.stdout?.on('data', () => {})
     worker.stderr?.on('data', () => {})
     // 起動（Rails の読み込み）待ちとして少し待つ。
-    // 実際の同期は各テストの完了ポーリング（最大60秒）で取る
+    // 実際の同期は各テスト側の完了待ち（最大60秒）で取る
     await new Promise<void>((resolve) => {
       const timer = setTimeout(resolve, 5_000)
       worker?.on('error', () => {
@@ -61,7 +62,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     })
     await page.getByRole('button', { name: '取り込む' }).click()
 
-    // バッチ詳細画面に遷移する。処理中は3秒ごとに自動更新されるので完了まで待てる
+    // バッチ詳細画面に遷移する。状態遷移は Action Cable で配信されるので完了まで待てる
     await expect(page.getByText('注文CSV取り込み')).toBeVisible()
     await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
     // 対象はCSVの行数（2行）、成功は取り込めた注文件数（同じ注文番号の2行で1件）
