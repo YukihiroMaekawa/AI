@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react'
-import { Badge, Button, Paper, Table, Text, Title } from '@mantine/core'
+import { Anchor, Badge, Button, Paper, Table, Text, Title } from '@mantine/core'
 
 export type ShipmentSummary = {
   id: number
@@ -13,6 +13,7 @@ export type ShipmentSummary = {
   inspected_count: number
   total_count: number
   ready: boolean
+  tracking_url: string | null
 }
 
 // プレゼンテーションコンポーネント: props だけで描画し、状態や通信は持たない
@@ -83,6 +84,9 @@ export default function ShipmentsIndexView({
       <Title order={4} mb="sm">
         出荷済み（最近20件）
       </Title>
+      <Text size="sm" c="dimmed" mb="sm">
+        「配送状況を確認」は、伝票番号で配送業者の問い合わせページを検索するリンクです。
+      </Text>
       {shipped.length === 0 ? (
         <Text c="dimmed">出荷済みの注文はまだありません。</Text>
       ) : (
@@ -96,6 +100,7 @@ export default function ShipmentsIndexView({
                 <Table.Th>個数</Table.Th>
                 <Table.Th>出荷先</Table.Th>
                 <Table.Th>業者</Table.Th>
+                <Table.Th>追跡</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -107,6 +112,13 @@ export default function ShipmentsIndexView({
                   <Table.Td>{o.total_quantity}</Table.Td>
                   <Table.Td>{o.recipient_name}</Table.Td>
                   <Table.Td>{o.carrier_label}</Table.Td>
+                  <Table.Td>
+                    {o.tracking_url && (
+                      <Anchor href={o.tracking_url} target="_blank" rel="noreferrer" size="sm">
+                        配送状況を確認
+                      </Anchor>
+                    )}
+                  </Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>

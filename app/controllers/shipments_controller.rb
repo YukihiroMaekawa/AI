@@ -49,7 +49,9 @@ class ShipmentsController < ApplicationController
       total_quantity: box.total_quantity,
       inspected_count: box.inspected_allocations_count,
       total_count: box.allocations.size,
-      ready: box.ready_to_ship?
+      ready: box.ready_to_ship?,
+      # 追跡リンクは出庫済みの箱だけに出す（伝票番号で業者の問い合わせページを検索する）
+      tracking_url: box.shipped? ? CarrierTracking.url_for(order.effective_carrier, box.slip_number) : nil
     }
   end
 

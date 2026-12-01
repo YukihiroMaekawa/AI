@@ -35,5 +35,15 @@ test.describe('出庫登録', () => {
     await page.goto('/orders')
     const target = row(page, seed.orders.packed)
     await expect(target.getByText('出荷済')).toBeVisible()
+    // 出荷済みの箱には伝票番号で検索する追跡リンク（ヤマト運輸）が出る
+    await page.goto('/shipments')
+    const tracking = row(page, boxes[0].slip_number).getByRole('link', {
+      name: '配送状況を確認',
+    })
+    await expect(tracking).toBeVisible()
+    await expect(tracking).toHaveAttribute(
+      'href',
+      `https://jizen.kuronekoyamato.co.jp/jizen/servlet/crjz.b.NQ0010?id=${boxes[0].slip_number}`,
+    )
   })
 })
