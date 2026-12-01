@@ -13,6 +13,23 @@ RSpec.describe WebhookPayload do
     expect(WebhookPayload.data_for("batch.completed", BatchRun.new)).to be_nil
   end
 
+  it "supplier data uses the API supplier representation and label" do
+    data = WebhookPayload.data_for("supplier.created", suppliers(:sup_one))
+    expect(data[:code]).to eq("SUP-001")
+    expect(data[:name]).to eq("仕入先A")
+    expect(WebhookPayload.subject_label(suppliers(:sup_one))).to eq("仕入先 SUP-001")
+  end
+
+  it "inbound schedule data uses the API representation with lines and label" do
+    data = WebhookPayload.data_for("inbound_schedule.created", inbound_schedules(:inb_001))
+    expect(data[:schedule_number]).to eq("INB-2026-001")
+    expect(data[:status]).to eq("pending")
+    expect(data[:supplier_code]).to eq("SUP-001")
+    expect(data[:warehouse_code]).to eq("MAIN")
+    expect(data[:lines].map { |l| l[:product_code] }).to match_array(%w[SKU-001 SKU-002])
+    expect(WebhookPayload.subject_label(inbound_schedules(:inb_001))).to eq("入庫予定 INB-2026-001")
+  end
+
   it "packing.completed without a packing run has a nil packing_run_id" do
     order = create_order_with_line(
       order_number: "ORD-WP-001", product: products(:one), quantity: 2,

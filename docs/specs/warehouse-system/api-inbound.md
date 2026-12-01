@@ -8,8 +8,9 @@
 - ベースパス: `/api/v1`
 - 識別子は内部IDではなく **入庫予定番号** を使う
 - 部分入庫はしない（入庫確定は予定単位で全明細一括。画面側と共通）
-- 入庫予定・仕入先に関する Webhook は設けない
-  （Webhook のイベントカタログに入庫予定・仕入先のイベントは無い）
+- 入庫予定・仕入先の変更は Webhook でも通知される
+  （supplier.created / updated / deleted、inbound_schedule.created / updated /
+  deleted / received / receiving_cancelled。詳細は [webhooks.md](./webhooks.md) を参照）
 
 ## 認証
 

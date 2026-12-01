@@ -27,11 +27,15 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
 | warehouse.created / warehouse.updated / warehouse.deleted | 倉庫マスターの作成・更新・削除 |
 | location.created / location.updated / location.deleted | ロケーションマスターの作成・更新・削除 |
 | shelf.created / shelf.updated / shelf.deleted | 棚マスターの作成・更新・削除 |
+| supplier.created / supplier.updated / supplier.deleted | 仕入先マスターの作成・更新・削除 |
 | order.created | 注文の登録（画面・API・CSV取込・バッチ） |
 | order.updated | 注文の内容変更（ヘッダーまたは明細の変更） |
 | order.deleted | 注文の物理削除（画面からの削除） |
 | order.cancelled | 注文のキャンセル（API の DELETE によるステータス変更） |
 | stock.created / stock.updated / stock.deleted | 在庫の登録・編集・削除 |
+| inbound_schedule.created | 入庫予定の登録（画面・API・CSV取込） |
+| inbound_schedule.updated | 入庫予定の内容変更（ヘッダーまたは明細の変更） |
+| inbound_schedule.deleted | 入庫予定の削除（物理削除） |
 | allocation.created | 在庫引当の実行 |
 | allocation.released | 引当取消 |
 | packing.completed | 箱割りの実行 |
@@ -39,15 +43,20 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
 | slip_export.completed | 伝票出力の実行 |
 | inspection.completed | 検品で明細が検品済みになったとき |
 | shipment.completed | 出庫（箱単位） |
+| inbound_schedule.received | 入庫確定の実行 |
+| inbound_schedule.receiving_cancelled | 入庫取消の実行 |
 
 補足:
 
-- 発火経路は画面・API・バッチ・CSV のすべて。マスターと注文・在庫の CRUD は
+- 発火経路は画面・API・バッチ・CSV のすべて。マスターと注文・在庫・入庫予定の CRUD は
   モデルコールバック（after_commit）で、業務処理は各業務サービス
-  （OrderAllocator / BoxPacker / SlipExporter / InspectionVerifier / BoxShipper）から
-  共通窓口の WebhookDispatcher 経由で発火する。
+  （OrderAllocator / BoxPacker / SlipExporter / InspectionVerifier / BoxShipper /
+  InboundReceiver）から共通窓口の WebhookDispatcher 経由で発火する。
 - 注文のステータス遷移だけの更新では order.updated は発火しない
   （遷移は allocation.created などの業務イベントで通知される）。
+  入庫予定も同様に、ステータス遷移だけの更新では inbound_schedule.updated は
+  発火しない（遷移は inbound_schedule.received / inbound_schedule.receiving_cancelled
+  で通知される）。
 - 在庫の引当・出庫による内部更新（引当済み数の増減）では stock.updated は発火しない。
 
 ## ペイロード

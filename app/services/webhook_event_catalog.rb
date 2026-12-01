@@ -20,6 +20,9 @@ class WebhookEventCatalog
     Event.new(name: "shelf.created", category: "棚マスター", label: "棚を作成"),
     Event.new(name: "shelf.updated", category: "棚マスター", label: "棚を更新"),
     Event.new(name: "shelf.deleted", category: "棚マスター", label: "棚を削除"),
+    Event.new(name: "supplier.created", category: "仕入先マスター", label: "仕入先を作成"),
+    Event.new(name: "supplier.updated", category: "仕入先マスター", label: "仕入先を更新"),
+    Event.new(name: "supplier.deleted", category: "仕入先マスター", label: "仕入先を削除"),
     # 注文・在庫の CRUD（注文の削除は物理削除とキャンセルを区別する）
     Event.new(name: "order.created", category: "注文", label: "注文を登録"),
     Event.new(name: "order.updated", category: "注文", label: "注文を更新"),
@@ -28,6 +31,10 @@ class WebhookEventCatalog
     Event.new(name: "stock.created", category: "在庫", label: "在庫を登録"),
     Event.new(name: "stock.updated", category: "在庫", label: "在庫を更新"),
     Event.new(name: "stock.deleted", category: "在庫", label: "在庫を削除"),
+    # 入庫予定の CRUD（入庫確定・入庫取消は業務処理側のイベントで通知する）
+    Event.new(name: "inbound_schedule.created", category: "入庫予定", label: "入庫予定を登録"),
+    Event.new(name: "inbound_schedule.updated", category: "入庫予定", label: "入庫予定を更新"),
+    Event.new(name: "inbound_schedule.deleted", category: "入庫予定", label: "入庫予定を削除"),
     # 業務処理
     Event.new(name: "allocation.created", category: "業務処理", label: "在庫引当"),
     Event.new(name: "allocation.released", category: "業務処理", label: "引当取消"),
@@ -35,7 +42,9 @@ class WebhookEventCatalog
     Event.new(name: "packing.released", category: "業務処理", label: "箱割り取消"),
     Event.new(name: "slip_export.completed", category: "業務処理", label: "伝票出力"),
     Event.new(name: "inspection.completed", category: "業務処理", label: "検品"),
-    Event.new(name: "shipment.completed", category: "業務処理", label: "出庫")
+    Event.new(name: "shipment.completed", category: "業務処理", label: "出庫"),
+    Event.new(name: "inbound_schedule.received", category: "業務処理", label: "入庫確定"),
+    Event.new(name: "inbound_schedule.receiving_cancelled", category: "業務処理", label: "入庫取消")
   ].freeze
 
   def self.all

@@ -7,6 +7,7 @@ class InboundSchedule < ApplicationRecord
   include LabeledOptions
   include NormalizesLines
   include HasLines
+  include WebhookNotifiable
 
   # HasLines の差分宣言（明細の関連名と、変更を禁止するステータス・文言）
   self.lines_association = :inbound_schedule_lines
@@ -62,6 +63,27 @@ class InboundSchedule < ApplicationRecord
   end
 
   private
+
+  # 明細差し替え後のフック（HasLines）。明細だけの変更でも Webhook の
+  # inbound_schedule.updated を発火させるため、判定用フラグを立て、ヘッダーに
+  # 変更がなければ after_commit が発火しないので touch で保証する（注文と同じ）
+  def after_lines_replaced
+    @webhook_lines_replaced = true
+    touch if saved_changes.except("updated_at").empty?
+  end
+
+  # Webhook の更新イベントの振り分け（WebhookNotifiable のオーバーライド）。
+  # - ヘッダー（ステータスを除く）または明細が変わったら inbound_schedule.updated
+  # - ステータス遷移だけの更新は業務イベント（入庫確定・入庫取消）側で
+  #   通知するため発火しない
+  def webhook_update_event
+    # フラグは1回の保存に対するものなので、判定したらクリアする
+    lines_replaced = @webhook_lines_replaced
+    @webhook_lines_replaced = false
+    if lines_replaced || (saved_changes.keys - %w[status updated_at]).any?
+      "inbound_schedule.updated"
+    end
+  end
 
   def ensure_not_received
     return unless received?

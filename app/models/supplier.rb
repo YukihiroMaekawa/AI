@@ -3,6 +3,7 @@
 # 仕入先マスター。入庫予定が仕入先コード（CD）で参照する。
 class Supplier < ApplicationRecord
   include LabeledOptions
+  include WebhookNotifiable
   has_many :inbound_schedules, dependent: :restrict_with_error
 
   validates :code, presence: true, uniqueness: true
