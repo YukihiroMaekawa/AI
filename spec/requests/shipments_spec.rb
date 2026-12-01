@@ -70,4 +70,34 @@ RSpec.describe "Shipments" do
     follow_redirect!
     expect(response.body).to include("この箱は出庫済みです")
   end
+
+  it "shipments index gives a tracking url only to shipped boxes" do
+    order = packed_order
+    box = order.shipment_boxes.first
+
+    get shipments_path
+    expect(response.body).to include('"tracking_url":null')
+    expect(response.body).not_to include("kuronekoyamato")
+
+    BoxShipper.new(box).ship!
+    get shipments_path
+    expect(response.body).to include(
+      "https://jizen.kuronekoyamato.co.jp/jizen/servlet/crjz.b.NQ0010?id=#{box.slip_number}"
+    )
+  end
+
+  it "shipments index builds the tracking url for the order's carrier" do
+    order = create_packed_order(
+      order_number: "ORD-SHIP-002", product: products(:one), quantity: 25, inspect: true,
+      recipient_name: "出庫花子", recipient_address: "大阪府",
+      delivery_date: Date.new(2026, 12, 20), status: "pending", carrier: "sagawa"
+    )
+    box = order.shipment_boxes.first
+    BoxShipper.new(box).ship!
+
+    get shipments_path
+    expect(response.body).to include(
+      "https://k2k.sagawa-exp.co.jp/p/web/okurijosearch.do?okurijoNo=#{box.slip_number}"
+    )
+  end
 end
