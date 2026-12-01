@@ -1,5 +1,20 @@
 # データモデル
 
+主要テーブルの概要です。各機能の詳細なモデル仕様は個別の仕様書
+（inbound-schedules.md、lots.md、webhooks.md、audit-logs.md など）を参照してください。
+
+## warehouses（倉庫マスター）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| id | bigint | PK | |
+| code | string | NOT NULL, UNIQUE | 倉庫コード。登録後の変更不可 |
+| name | string | NOT NULL | 名称 |
+| created_at / updated_at | datetime | NOT NULL | |
+
+階層は「倉庫 > ロケーション > 棚 > 在庫」。既定の倉庫はコード順の先頭
+（`Warehouse.default`）。
+
 ## products（商品マスター）
 
 | カラム | 型 | 制約 | 説明 |
@@ -10,6 +25,9 @@
 | category | string | NOT NULL | 属性: カテゴリ（例: 食品、日用品、電化製品） |
 | weight_grams | integer | NOT NULL, > 0 | 重量（g単位の整数） |
 | packing_type | string (enum) | NOT NULL | 梱包区分。下表参照 |
+| mail_delivery | boolean | NOT NULL, 既定 false | メール便フラグ（記録用。箱割りでは配送種別の判定に使う） |
+| cool_delivery | boolean | NOT NULL, 既定 false | クール便フラグ（記録用。箱割りでは配送種別の判定に使う） |
+| volume_rate | integer | 任意（NULL 可）, 1〜100 | 容積率。箱の容量100に対する1個の割合。未設定なら容積を消費しない |
 | low_stock_threshold | integer | 任意（NULL 可）, >= 0 | 在庫下限数。全倉庫合計の引当可能数（在庫数 − 引当済み数）がこの数を下回ると在庫アラート。未設定ならアラート対象外 |
 | created_at / updated_at | datetime | NOT NULL | |
 
@@ -27,8 +45,9 @@
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
 | id | bigint | PK | |
-| code | string | NOT NULL, UNIQUE | ロケーションコード（例: A001） |
-| name | string | NOT NULL | 名称（例: 第1倉庫） |
+| warehouse_id | bigint | NOT NULL, FK → warehouses | 所属倉庫 |
+| code | string | NOT NULL, UNIQUE (warehouse_id, code) | ロケーションコード（例: A001）。同じ倉庫の中で一意 |
+| name | string | NOT NULL | 名称（例: 常温エリア） |
 | created_at / updated_at | datetime | NOT NULL | |
 
 ## shelves（棚マスター）
@@ -47,54 +66,48 @@
 |---|---|---|---|
 | id | bigint | PK | |
 | product_id | bigint | NOT NULL, FK → products | 商品 |
-| shelf_id | bigint | NOT NULL, FK → shelves | 棚（ロケーションは棚から決まる） |
-| quantity | integer | NOT NULL, >= 0 | 数量 |
+| shelf_id | bigint | NOT NULL, FK → shelves | 棚（ロケーション・倉庫は棚から決まる） |
+| quantity | integer | NOT NULL, >= 0 | 在庫数 |
+| allocated_quantity | integer | NOT NULL, >= 0, 既定 0 | 引当済み数（カラムで管理する） |
 | lot_number | string | UNIQUE | ロット番号。作成時にシステムが自動採番する（lots.md 参照） |
 | expiry_date | date | 任意 | 賞味期限。期限なしも許容する |
 | expired_quantity | integer | NOT NULL, >= 0, 既定 0 | 期限切れ数。期限切れワーカーが管理する（lots.md 参照） |
 | created_at / updated_at | datetime | NOT NULL | |
 
 - UNIQUE (product_id, shelf_id, expiry_date): 同じ商品 × 棚 × 賞味期限（ロット）は1レコードのみ
-- 商品の合計在庫数は、その商品の stocks の quantity 合計
+- 引当可能数には2つの定義がある（用途が違うため分ける）:
+  - `available_quantity` = 在庫数 − 引当済み数（表示用。マイナスもありうる）
+  - `allocatable_quantity` = 在庫数 − 引当済み数 − 期限切れ数（引当用。0未満は0に丸める）
 
-## allocations（引当明細）
+## product_stocks（商品 × 倉庫の集計）
 
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
 | id | bigint | PK | |
-| order_id | bigint | NOT NULL, FK → orders | 引当した注文 |
-| stock_id | bigint | NOT NULL, FK → stocks | 引当元の在庫（商品 × 棚） |
-| quantity | integer | NOT NULL, > 0 | 引当数量 |
-| inspected_at | datetime | 任意 | 検品済みになった日時（未検品はNULL） |
+| product_id | bigint | NOT NULL, FK → products | 商品 |
+| warehouse_id | bigint | NOT NULL, FK → warehouses | 倉庫 |
+| quantity | integer | NOT NULL, 既定 0 | その倉庫の総在庫数 |
+| allocated_quantity | integer | NOT NULL, 既定 0 | その倉庫の総引当済み数 |
 | created_at / updated_at | datetime | NOT NULL | |
 
-- UNIQUE (order_id, stock_id): 同じ注文 × 在庫は1レコードのみ
-- 在庫の引当済み数 = その在庫に紐づく allocations の quantity 合計
-- 引当可能数 = stocks.quantity − 引当済み数
-- 引当では stocks.quantity は変えない。在庫を減らすのは出庫処理（引当明細に基づいて減算し、明細を削除する）
+- stocks（棚別在庫）から自動で再計算される派生データ。直接編集はしない
 
-## orders（注文）への追加カラム
-
-| カラム | 型 | 制約 | 説明 |
-|---|---|---|---|
-| carrier | string | 任意 | 配送業者（yamato: ヤマト運輸 / sagawa: 佐川急便 / japan_post: 日本郵便 / seino: 西濃運輸） |
-
-伝票番号は注文には持たせない。箱割り時に箱（shipment_boxes）ごとに採番する（詳細は stories/box-packing.md）。
-
-## orders（注文）
+## orders（注文ヘッダー）
 
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
 | id | bigint | PK | |
-| order_number | string | NOT NULL, UNIQUE | 注文番号 |
-| product_id | bigint | NOT NULL, FK → products | 商品（画面では商品コードでも選択可） |
-| quantity | integer | NOT NULL, > 0 | 個数 |
+| order_number | string | NOT NULL, UNIQUE | 注文番号。登録後の変更不可 |
 | recipient_name | string | NOT NULL | 出荷先 氏名 |
-| recipient_address | string | NOT NULL | 出荷先 住所 |
+| recipient_address | text | NOT NULL | 出荷先 住所 |
 | recipient_phone | string | 任意 | 出荷先 電話番号 |
-| delivery_date | date | NOT NULL | 配送予定日 |
+| delivery_date | date | NOT NULL | 配送予定日（必須） |
+| carrier | string | 任意 | 配送業者（yamato: ヤマト運輸 / sagawa: 佐川急便 / japan_post: 日本郵便 / seino: 西濃運輸）。未指定時の既定は yamato |
+| warehouse_id | bigint | FK → warehouses, 任意 | 引当した倉庫。引当時に記録し、引当取消でクリアする |
 | status | string (enum) | NOT NULL, default: pending | 下表参照 |
 | created_at / updated_at | datetime | NOT NULL | |
+
+伝票番号は注文には持たせない。箱割り時に箱（shipment_boxes）ごとに採番する（詳細は stories/box-packing.md）。
 
 ### status（注文ステータス）
 
@@ -102,14 +115,115 @@
 |---|---|
 | pending | 未出荷 |
 | allocated | 引当済 |
+| packed | 箱割り済 |
 | shipped | 出荷済 |
 | cancelled | キャンセル |
 
+## order_lines（注文明細）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| id | bigint | PK | |
+| order_id | bigint | NOT NULL, FK → orders | |
+| product_id | bigint | NOT NULL, FK → products | 商品 |
+| quantity | integer | NOT NULL, > 0 | 個数 |
+| created_at / updated_at | datetime | NOT NULL | |
+
+- UNIQUE (order_id, product_id): 同じ商品は1明細のみ（入力で重複したら合算する）
+- 注文には明細が1件以上必要
+
+## allocations（引当明細）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| id | bigint | PK | |
+| order_line_id | bigint | NOT NULL, FK → order_lines | 引当した注文明細 |
+| stock_id | bigint | NOT NULL, FK → stocks | 引当元の在庫（商品 × 棚 × ロット） |
+| quantity | integer | NOT NULL, > 0 | 引当数量 |
+| inspected_at | datetime | 任意 | 検品済みになった日時（未検品はNULL） |
+| created_at / updated_at | datetime | NOT NULL | |
+
+- UNIQUE (order_line_id, stock_id): 同じ明細 × 在庫は1レコードのみ
+- 引当では stocks.quantity は変えず、stocks.allocated_quantity を増やす。在庫を減らすのは出庫処理（箱単位）
+- 引当取消では allocations を削除する。出庫では削除せず履歴として残す
+
+## shipment_boxes（箱＝伝票） / shipment_box_items（箱明細）
+
+| テーブル | 主なカラム | 説明 |
+|---|---|---|
+| packing_runs | id（= 箱割り番号）, exported_at | 箱割りの実行単位。伝票出力済みなら exported_at が入る |
+| shipment_boxes | order_id, packing_run_id, sequence, delivery_type（normal / mail / cool）, slip_number（UNIQUE）, status（packed / shipped）, shipped_at | 箱割りで作られる箱。伝票番号は箱ごとに採番する |
+| shipment_box_items | shipment_box_id, allocation_id, quantity | 箱に入る引当明細と数量。1つの引当が複数箱に分かれることもある |
+
+詳細は stories/box-packing.md、stories/slip-export.md を参照。
+
+## batch_runs（バッチ実行履歴）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| id | bigint | PK | |
+| kind | string | NOT NULL | 種別: bulk_allocation / csv_import / box_packing / slip_export / inbound_csv_import |
+| status | string | NOT NULL, default: queued | queued / processing / completed / failed |
+| total_count / success_count / failure_count | integer | NOT NULL, 既定 0 | 件数 |
+| details | jsonb | | 対象ごとの結果と理由 |
+| input / payload | jsonb / text | | 実行パラメータ、CSV本文など |
+| started_at / finished_at | datetime | 任意 | 開始・終了時刻 |
+| created_at / updated_at | datetime | NOT NULL | |
+
+## 入庫まわり
+
+| テーブル | 主なカラム | 説明 |
+|---|---|---|
+| suppliers | code（UNIQUE）, name, address | 仕入先マスター |
+| inbound_schedules | schedule_number（UNIQUE）, supplier_id, warehouse_id, scheduled_date, status（pending / received） | 入庫予定ヘッダー |
+| inbound_schedule_lines | inbound_schedule_id, product_id, quantity, shelf_id, expiry_date, received_at | 入庫予定明細。入庫確定時に棚・賞味期限・確定日時を記録する |
+
+詳細は inbound-schedules.md を参照。
+
+## 廃棄まわり
+
+| テーブル | 主なカラム | 説明 |
+|---|---|---|
+| disposal_reasons | code（UNIQUE）, name | 廃棄理由マスター。コード `expired` が「期限切れ」 |
+| stock_disposals | stock_id, disposal_reason_id, quantity | 廃棄履歴 |
+
+詳細は lots.md を参照。
+
+## Webhook まわり
+
+| テーブル | 主なカラム | 説明 |
+|---|---|---|
+| webhooks | name, url, secret, enabled, events（jsonb） | 通知先と購読イベント |
+| webhook_deliveries | webhook_id, event, payload（jsonb）, status, attempts_count, last_response_code, last_error, delivered_at | 配送レコード |
+| webhook_delivery_attempts | webhook_delivery_id, attempt_number, response_code, error_message, succeeded | 試行ごとの記録 |
+
+詳細は webhooks.md を参照。
+
+## audit_logs（監査ログ）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| id | bigint | PK | |
+| channel | string | NOT NULL | 経路: screen / api / batch / webhook |
+| feature | string | NOT NULL | 機能（カタログは AuditLog が正） |
+| action | string | NOT NULL | 操作（カタログは AuditLog が正） |
+| subject_type / subject_id / subject_label | string / bigint / string | 任意 | 対象レコードと表示名のスナップショット |
+| ip_address | string | 任意 | リクエスト時の送信元IP（バッチ・Webhookはなし） |
+| http_method / path | string | 任意 | リクエスト情報 |
+| result | string | NOT NULL | success / failure |
+| status_code | integer | 任意 | HTTPステータスコード（リクエスト行のみ） |
+| field_changes | jsonb | | 変更前後の値（項目ごとの [変更前, 変更後]） |
+| details | jsonb | | バッチID・配送IDなどの付帯情報 |
+| created_at / updated_at | datetime | NOT NULL | |
+
+詳細は audit-logs.md を参照。
+
 ## リレーションと削除ルール
 
-- orders.product_id は products を参照する
+- order_lines.order_id は orders を、order_lines.product_id は products を参照する
 - stocks.product_id は products を、stocks.shelf_id は shelves を参照する
-- shelves.location_id は locations を参照する
-- 注文または在庫が1件でも存在する商品は削除できない（画面でエラーを表示する）
-- 棚が存在するロケーション、在庫が存在する棚は削除できない
-- 注文の削除は物理削除とする
+- shelves.location_id は locations を、locations.warehouse_id は warehouses を参照する
+- 注文明細または在庫が存在する商品は削除できない（画面でエラーを表示する）
+- ロケーションが存在する倉庫、棚が存在するロケーション、在庫が存在する棚は削除できない
+- 入庫予定が存在する仕入先は削除できない。廃棄履歴が存在する廃棄理由は削除できない
+- 注文の削除は物理削除とする（公開APIの削除はステータスを cancelled にする論理削除）

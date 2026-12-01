@@ -3,11 +3,17 @@
 AIに関する実験やメモを置くためのリポジトリです。
 現在は倉庫管理システムを開発中です（仕様: `docs/specs/warehouse-system/`）。
 
+倉庫管理システムは、マスター管理（倉庫・ロケーション・棚・商品・仕入先）から
+注文・引当（FEFO）・箱割り・伝票出力・検品・出庫、入庫予定・入庫確定までを扱う
+Webアプリケーションです。公開API・Webhook・監査ログ・バッチ処理も備えます。
+
 ## 技術スタック
 
 - Ruby on Rails 8 + Inertia.js + React + TypeScript（Vite）
-- Tailwind CSS
+- Tailwind CSS v4 / Mantine
 - PostgreSQL
+- Redis（Action Cable の Pub/Sub、APIレート制限、ダッシュボードのキャッシュ）
+- GoodJob（バッチ処理・Webhook送信・期限切れ再計算のワーカー）
 
 ## ローカル起動（Docker）
 
@@ -17,13 +23,46 @@ AIに関する実験やメモを置くためのリポジトリです。
 docker compose up --build
 ```
 
-起動したら http://localhost:3000 を開いてください（Hello World 画面が表示されます）。
+起動したら http://localhost:3000 を開いてください（ダッシュボードが表示されます）。
 
 - web: Rails + Vite 開発サーバー（ポート 3000 / 3036）
+- worker: GoodJob ワーカー（バッチ処理・Webhook送信）
 - db: PostgreSQL 16（ポート 5432、データは Docker volume に保存）
+- redis: Redis 7（ポート 6379、配信・キャッシュ用で永続データは持たない）
 
 停止は `docker compose down`、データごと消す場合は `docker compose down -v` です。
 
+## ローカル起動（Dockerなし）
+
+Ruby（`.ruby-version`）、Node.js（`.node-version`）、PostgreSQL、Redis を
+用意したうえで:
+
+```bash
+bundle install
+npm ci
+bin/rails db:prepare
+bin/dev   # vite / web（ポート 3100）/ jobs（GoodJob）をまとめて起動
+```
+
+## 主な環境変数
+
+| 変数 | 用途 | 既定 |
+|---|---|---|
+| `ORDER_API_KEYS` | 公開APIの許可キー（カンマ区切り）。未設定の環境ではAPIは全て401 | （なし） |
+| `REDIS_URL` | Redis の接続先（Cable・レート制限・キャッシュ） | `redis://localhost:6379/0` |
+| `API_RATE_LIMIT_PER_MINUTE` | 公開APIのレート制限（APIキーごとに1分あたり） | 300 |
+| `SLIP_EXPORT_DIR` | 伝票PDFの保存先フォルダ | `storage/slip_exports` |
+
+## テスト・CI
+
+- バックエンド: RSpec（`bundle exec rspec`）
+- E2E: Playwright（`e2e/`）
+- CI: GitHub Actions（`.github/workflows/ci.yml`）で scan_ruby（brakeman /
+  bundler-audit）、lint（RuboCop）、frontend（tsc / ESLint / Prettier）、
+  test（RSpec）の4ジョブを実行する
+
 ## ドキュメント
 
+- [仕様書](docs/specs/warehouse-system/README.md) — 要件・データモデル・画面・API・Webhook などの仕様一式
+- [操作マニュアル](docs/manual/README.md) — 倉庫担当者向けの画面操作手順
 - [開発ルール](docs/development-rules.md) — 設計・テスト・業務ルール・運用の約束事
