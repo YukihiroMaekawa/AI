@@ -47,6 +47,7 @@ class InboundReceiver
       end
       @schedule.update!(status: "received")
     end
+    WebhookDispatcher.dispatch_event("inbound_schedule.received", @schedule)
     @schedule
   end
 
@@ -65,6 +66,7 @@ class InboundReceiver
       end
       @schedule.update!(status: "pending")
     end
+    WebhookDispatcher.dispatch_event("inbound_schedule.receiving_cancelled", @schedule)
     @schedule
   end
 

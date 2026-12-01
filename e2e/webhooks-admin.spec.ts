@@ -107,6 +107,27 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
     await expect(delivery).toContainText('0回')
   })
 
+  test('入庫予定・仕入先のイベントも購読対象に選べる', async ({ page }) => {
+    const name = `E2E入庫イベント${Date.now() % 100000}`
+    await page.goto('/webhooks')
+    await page.getByRole('link', { name: '新規登録' }).click()
+    await field(page, '名前').fill(name)
+    await field(page, 'URL').fill('https://example.com/e2e-inbound-hook')
+    await page.getByLabel(/仕入先を作成/).check()
+    await page.getByLabel(/入庫予定を登録/).check()
+    await page.getByLabel(/入庫確定/).check()
+    await page.getByLabel(/入庫取消/).check()
+    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
+    await field(page, '名前').fill(name)
+    await page.getByRole('button', { name: '登録する' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Webhook詳細' })).toBeVisible()
+    await expect(page.getByText('仕入先を作成（supplier.created）')).toBeVisible()
+    await expect(page.getByText('入庫予定を登録（inbound_schedule.created）')).toBeVisible()
+    await expect(page.getByText('入庫確定（inbound_schedule.received）')).toBeVisible()
+    await expect(page.getByText('入庫取消（inbound_schedule.receiving_cancelled）')).toBeVisible()
+  })
+
   test('URLの形式が不正だとエラーが表示され登録されない', async ({ page }) => {
     const name = `E2E検証${Date.now() % 100000}`
     await page.goto('/webhooks')
