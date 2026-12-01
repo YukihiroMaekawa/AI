@@ -154,6 +154,14 @@ export default function StocksIndexView({
                         <Group gap="xs" justify="flex-end">
                           <Button
                             component={Link}
+                            href={`/stock_transfers/new?stock_id=${row.id}`}
+                            size="xs"
+                            variant="subtle"
+                          >
+                            移動
+                          </Button>
+                          <Button
+                            component={Link}
                             href={`/stocks/${row.id}/edit`}
                             size="xs"
                             variant="subtle"

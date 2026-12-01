@@ -16,6 +16,7 @@
 | [api-inbound.md](./api-inbound.md) | 入庫予定API仕様（外部システム連携） |
 | [webhooks.md](./webhooks.md) | Webhook仕様（業務イベントの通知、外部システム連携） |
 | [inbound-schedules.md](./inbound-schedules.md) | 入庫予定仕様（仕入先マスター、入庫予定、入庫確定・取消） |
+| [stock-transfers.md](./stock-transfers.md) | 在庫移動仕様（棚の在庫を別の棚へ移す） |
 | [user-stories.md](./user-stories.md) | ユーザーストーリーと受け入れ条件、PR分割 |
 
 ## 決定事項（2026-11-29）
