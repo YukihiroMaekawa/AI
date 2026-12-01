@@ -2,13 +2,14 @@
 
 # Webhook 管理画面。購読先の登録・編集・削除、シークレットの再発行、
 # 送信履歴（配送と試行）の確認を行う。
+# 表示用ハッシュの組み立ては WebhookSerializer が担う。
 class WebhooksController < ApplicationController
   before_action :set_webhook, only: %i[show edit update destroy regenerate_secret]
 
   def index
     webhooks = Webhook.order(:id)
     render inertia: "webhooks/index", props: {
-      webhooks: webhooks.map { |webhook| serialize_summary(webhook) }
+      webhooks: webhooks.map { |webhook| WebhookSerializer.new(webhook).summary }
     }
   end
 
@@ -17,8 +18,8 @@ class WebhooksController < ApplicationController
                   .includes(:webhook_delivery_attempts)
                   .order(created_at: :desc).limit(50)
     render inertia: "webhooks/show", props: {
-      webhook: serialize_detail(@webhook),
-      deliveries: deliveries.map { |delivery| serialize_delivery(delivery) }
+      webhook: WebhookSerializer.new(@webhook).detail,
+      deliveries: deliveries.map { |delivery| WebhookSerializer.delivery(delivery) }
     }
   end
 
@@ -40,7 +41,7 @@ class WebhooksController < ApplicationController
 
   def edit
     render inertia: "webhooks/edit", props: {
-      webhook: serialize_form(@webhook),
+      webhook: WebhookSerializer.new(@webhook).form,
       event_groups: WebhookEventCatalog.grouped
     }
   end
@@ -71,65 +72,5 @@ class WebhooksController < ApplicationController
 
   def webhook_params
     params.require(:webhook).permit(:name, :url, :enabled, events: [])
-  end
-
-  def serialize_summary(webhook)
-    {
-      id: webhook.id,
-      name: webhook.name,
-      url: webhook.url,
-      enabled: webhook.enabled,
-      events_count: webhook.events.size
-    }
-  end
-
-  def serialize_form(webhook)
-    {
-      id: webhook.id,
-      name: webhook.name,
-      url: webhook.url,
-      enabled: webhook.enabled,
-      events: webhook.events,
-      secret: webhook.secret
-    }
-  end
-
-  def serialize_detail(webhook)
-    serialize_form(webhook).merge(
-      events_with_labels: webhook.events.map do |name|
-        { name: name, label: WebhookEventCatalog.label_for(name) }
-      end
-    )
-  end
-
-  def serialize_delivery(delivery)
-    {
-      id: delivery.id,
-      event: delivery.event,
-      event_label: delivery.event_label,
-      subject_label: delivery.subject_label,
-      status: delivery.status,
-      status_label: delivery.status_label,
-      attempts_count: delivery.attempts_count,
-      last_response_code: delivery.last_response_code,
-      last_error: delivery.last_error,
-      last_attempted_at: format_time(delivery.last_attempted_at),
-      created_at: format_time(delivery.created_at),
-      attempts: delivery.webhook_delivery_attempts.map { |attempt| serialize_attempt(attempt) }
-    }
-  end
-
-  def serialize_attempt(attempt)
-    {
-      attempt_number: attempt.attempt_number,
-      response_code: attempt.response_code,
-      error_message: attempt.error_message,
-      succeeded: attempt.succeeded,
-      attempted_at: format_time(attempt.created_at)
-    }
-  end
-
-  def format_time(time)
-    time&.localtime&.strftime("%Y/%m/%d %H:%M:%S")
   end
 end
