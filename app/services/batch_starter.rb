@@ -17,6 +17,8 @@ class BatchStarter
       )
       job.perform_later(batch.id)
     end
+    # 受付（待機中）をバッチ管理画面へリアルタイム配信する
+    BatchRunBroadcaster.broadcast(batch)
     batch
   end
 end

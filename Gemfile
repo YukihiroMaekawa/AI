@@ -81,3 +81,6 @@ gem "prawn", ">= 2.4"
 gem "rqrcode", ">= 3.2"
 
 gem "good_job", ">= 4.24"
+
+# Action Cable の Redis アダプタ用（バッチ進捗のリアルタイム配信）
+gem "redis", ">= 5.0"
