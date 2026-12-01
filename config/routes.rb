@@ -11,6 +11,7 @@ Rails.application.routes.draw do
   get "shelves/qr_labels", to: "shelf_qr_labels#show", as: :shelf_qr_labels
   resources :shelves, only: %i[index new create edit update destroy]
   resources :stocks, only: %i[index new create edit update destroy]
+  resources :stock_transfers, only: %i[new create]
   resources :shipments, only: %i[index]
   resources :batch_runs, only: %i[index show]
   resources :webhooks, only: %i[index show new create edit update destroy] do
