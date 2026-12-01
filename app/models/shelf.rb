@@ -30,6 +30,11 @@ class Shelf < ApplicationRecord
 
   scope :ordered, -> { includes(:location).joins(:location).order("locations.code", :code) }
 
+  # 指定した倉庫配下の棚（ロケーション経由で絞り込む）
+  scope :in_warehouse, ->(warehouse_id) {
+    joins(:location).where(locations: { warehouse_id: warehouse_id })
+  }
+
   def self.in_location(location_id)
     location_id.present? ? where(location_id: location_id) : all
   end

@@ -21,7 +21,21 @@ class InboundScheduleSerializer
       status: @schedule.status,
       status_label: @schedule.status_label,
       # 編集・削除の可否はサーバー側の判定結果を渡す（フロントは表示に徹する）
-      editable: @schedule.editable?
+      editable: @schedule.editable?,
+      # 一覧から入庫確定／入庫取消の画面（行き先は同じ）へ進むためのラベル
+      receiving_label: @schedule.pending? ? "入庫確定" : "入庫取消"
+    }
+  end
+
+  # 入庫確定画面の明細（棚の選択と、入庫済みのときの実績表示用）
+  def receiving_lines
+    @schedule.inbound_schedule_lines.map { |line|
+      { id: line.id,
+        product_label: line.product.label,
+        quantity: line.quantity,
+        shelf_id: line.shelf_id,
+        shelf_label: line.shelf&.full_label,
+        received_at: line.received_at&.strftime("%Y-%m-%d %H:%M") }
     }
   end
 
