@@ -19,6 +19,7 @@ module Api
           mail_delivery: @product.mail_delivery,
           cool_delivery: @product.cool_delivery,
           volume_rate: @product.volume_rate,
+          low_stock_threshold: @product.low_stock_threshold,
           units_per_box: @product.units_per_box
         }
       end

@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
 import {
+  Badge,
   Button,
   Group,
   NativeSelect,
@@ -10,7 +11,7 @@ import {
   TextInput,
   Title,
 } from '@mantine/core'
-import { Plus } from 'lucide-react'
+import { Plus, TriangleAlert } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import type { LabeledOption } from '../../types'
@@ -32,6 +33,8 @@ export type StockGroup = {
   total_quantity: number
   total_allocated: number
   total_available: number
+  // 在庫アラート（商品単位・全倉庫合計で判定済みの結果。対象外は null）
+  low_stock_alert: { available_quantity: number; low_stock_threshold: number } | null
   stocks: StockRow[]
 }
 export type StockFilters = { code: string; name: string; location_id: string; warehouse_id: string }
@@ -113,6 +116,18 @@ export default function StocksIndexView({
                   <Text span size="sm" c="blue" ml="sm">
                     {group.warehouse.code} {group.warehouse.name}
                   </Text>
+                  {group.low_stock_alert && (
+                    <Badge
+                      variant="light"
+                      color="red"
+                      radius="sm"
+                      ml="sm"
+                      leftSection={<TriangleAlert size={12} />}
+                    >
+                      在庫アラート（引当可能 {group.low_stock_alert.available_quantity} / 下限{' '}
+                      {group.low_stock_alert.low_stock_threshold}）
+                    </Badge>
+                  )}
                 </Title>
                 <Group gap="lg">
                   <Text size="sm">

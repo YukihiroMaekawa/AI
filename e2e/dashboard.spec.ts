@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { seed } from './helpers'
+import { field, row, seed, selectField } from './helpers'
 
 // 統計カードの数値（値の直後に単位が並ぶレイアウトなので、単位の直前の要素を引く）
 const cardValue = (page: Page, suffix: string) =>
@@ -34,5 +34,53 @@ test.describe('ダッシュボード', () => {
     await expect(page.getByText('箱割り済 2', { exact: true })).toBeVisible()
     await expect(page.getByText('出荷済 0', { exact: true })).toBeVisible()
     await expect(page.getByText('キャンセル 0', { exact: true })).toBeVisible()
+  })
+
+  // 在庫アラート: 下限数を設定した専用商品を作り、在庫が下限未満の状態で
+  // ダッシュボードと在庫一覧にアラートが出ることを確認する（上の2テストの後に置き、
+  // 統計カードの件数アサーションへ影響させない）
+  test('在庫下限数を下回る商品がダッシュボードと在庫一覧にアラート表示される', async ({ page }) => {
+    const suffix = Date.now() % 100000
+    const productCode = `E2E-LS-P-${Date.now()}`
+    const productName = `E2Eアラートテスト商品${suffix}`
+
+    // 専用商品を作る（在庫下限数5）
+    await page.goto('/products')
+    await page.getByRole('link', { name: '新規登録' }).click()
+    await field(page, '商品コード').fill(productCode)
+    await field(page, '商品名').fill(productName)
+    await field(page, 'カテゴリ').fill('食品')
+    await field(page, '重量（g）').fill('300')
+    await field(page, '在庫下限数').fill('5')
+    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
+    await field(page, '商品コード').fill(productCode)
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(row(page, productCode)).toBeVisible()
+
+    // 在庫を2個だけ登録する（引当可能2 < 下限5 でアラート対象になる）
+    await page.goto('/stocks')
+    await page.getByRole('link', { name: '在庫登録' }).click()
+    await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
+    await page
+      .getByLabel('棚', { exact: true })
+      .selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
+    await field(page, '数量').fill('2')
+    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
+    await field(page, '数量').fill('2')
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(page.getByText(productName)).toBeVisible()
+
+    // ダッシュボードにアラート件数と対象商品が出る
+    await page.goto('/')
+    await expect(page.getByText('在庫アラート', { exact: true })).toBeVisible()
+    await expect(page.getByText('1 件', { exact: true })).toBeVisible()
+    const alertRow = row(page, productName)
+    await expect(alertRow).toBeVisible()
+    await expect(alertRow).toContainText('2')
+    await expect(alertRow).toContainText('5')
+
+    // 在庫一覧でも対象商品のグループに警告バッジが出る
+    await page.goto(`/stocks?code=${productCode}`)
+    await expect(page.getByText('在庫アラート（引当可能 2 / 下限 5）')).toBeVisible()
   })
 })

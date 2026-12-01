@@ -30,6 +30,21 @@ RSpec.describe "Products" do
     expect(response).to redirect_to(products_path)
   end
 
+  it "create and update accept low_stock_threshold, negative is rejected" do
+    post products_path, params: { product: {
+      code: "SKU-210", name: "下限あり商品", category: "食品", weight_grams: 100,
+      packing_type: "small", low_stock_threshold: 8
+    } }
+    product = Product.find_by(code: "SKU-210")
+    expect(product.low_stock_threshold).to eq(8)
+
+    patch product_path(product), params: { product: { low_stock_threshold: "" } }
+    expect(product.reload.low_stock_threshold).to be_nil
+
+    patch product_path(product), params: { product: { low_stock_threshold: -1 } }
+    expect(product.reload.low_stock_threshold).to be_nil
+  end
+
   it "create with duplicate code does not save" do
     expect {
       post products_path, params: { product: {

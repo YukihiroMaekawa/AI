@@ -11,6 +11,7 @@ export type ProductFormData = {
   mail_delivery: boolean
   cool_delivery: boolean
   volume_rate: number | string
+  low_stock_threshold: number | string
 }
 
 export type PackingTypeOption = { value: string; label: string }
@@ -101,6 +102,17 @@ export default function ProductFormView({
           value={data.volume_rate === '' ? '' : Number(data.volume_rate)}
           onChange={(value) => onFieldChange('volume_rate', value === '' ? '' : Number(value))}
           error={errText(errors.volume_rate)}
+        />
+        <NumberInput
+          label="在庫下限数"
+          description="未設定の場合は空欄。全倉庫の引当可能数がこの数を下回ると、ダッシュボードと在庫一覧にアラートを表示します"
+          min={0}
+          step={1}
+          value={data.low_stock_threshold === '' ? '' : Number(data.low_stock_threshold)}
+          onChange={(value) =>
+            onFieldChange('low_stock_threshold', value === '' ? '' : Number(value))
+          }
+          error={errText(errors.low_stock_threshold)}
         />
         <Checkbox
           label="メール便対応"

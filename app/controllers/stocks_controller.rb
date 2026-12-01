@@ -7,8 +7,17 @@ class StocksController < ApplicationController
                             warehouse_id: params[:warehouse_id])
     # ページネーションは行ではなく「倉庫×商品」グループ単位（StockGroupPaginator）
     paginator = StockGroupPaginator.new(filtered, page: params[:page])
+    # 在庫アラートの判定は商品単位（全倉庫合計）なので、グループへフラグとして渡す
+    alerts = Product.low_stock_alerts.index_by { |alert| alert[:product].id }
     groups = paginator.groups.map do |group|
-      group.merge(stocks: group[:stocks].map { |stock| StockSerializer.new(stock).as_json })
+      alert = alerts[group[:product][:id]]
+      group.merge(
+        stocks: group[:stocks].map { |stock| StockSerializer.new(stock).as_json },
+        low_stock_alert: alert && {
+          available_quantity: alert[:available_quantity],
+          low_stock_threshold: alert[:product].low_stock_threshold
+        }
+      )
     end
 
     render inertia: "stocks/index", props: {

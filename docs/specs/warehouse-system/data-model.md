@@ -10,6 +10,7 @@
 | category | string | NOT NULL | 属性: カテゴリ（例: 食品、日用品、電化製品） |
 | weight_grams | integer | NOT NULL, > 0 | 重量（g単位の整数） |
 | packing_type | string (enum) | NOT NULL | 梱包区分。下表参照 |
+| low_stock_threshold | integer | 任意（NULL 可）, >= 0 | 在庫下限数。全倉庫合計の引当可能数（在庫数 − 引当済み数）がこの数を下回ると在庫アラート。未設定ならアラート対象外 |
 | created_at / updated_at | datetime | NOT NULL | |
 
 ### packing_type（梱包区分）

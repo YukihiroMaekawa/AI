@@ -53,6 +53,21 @@ class DashboardStats
     end
   end
 
+  # 在庫アラート対象の商品（下限数を設定した商品のうち、全倉庫合計の
+  # 引当可能数が下限を下回るもの）。判定は Product.low_stock_alerts が持ち、
+  # ここでは表示用の形に整えるだけ
+  def low_stock_alerts
+    Product.low_stock_alerts.map do |alert|
+      product = alert[:product]
+      {
+        product_id: product.id,
+        product_label: product.label,
+        available_quantity: alert[:available_quantity],
+        low_stock_threshold: product.low_stock_threshold
+      }
+    end
+  end
+
   # 直近の注文5件（表示項目は OrderSerializer の共通形から抜き出す）
   def recent_orders
     Order.includes(order_lines: :product).order(created_at: :desc).limit(5).map do |order|

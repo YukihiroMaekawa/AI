@@ -95,6 +95,7 @@
 | mail_delivery | | メール便フラグ（真偽値、未指定なら false） |
 | cool_delivery | | クール便フラグ（真偽値、未指定なら false） |
 | volume_rate | | 容積率（1〜100の整数、未指定なら null） |
+| low_stock_threshold | | 在庫下限数（0以上の整数、未指定なら null）。全倉庫合計の引当可能数がこの数を下回ると在庫アラートになる。未設定ならアラート対象外 |
 
 ### 倉庫
 
@@ -145,6 +146,7 @@
   "mail_delivery": false,
   "cool_delivery": true,
   "volume_rate": 20,
+  "low_stock_threshold": 10,
   "units_per_box": 5
 }
 ```
