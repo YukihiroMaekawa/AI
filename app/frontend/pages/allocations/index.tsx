@@ -18,7 +18,7 @@ export default function AllocationList({
 }) {
   const { selectedIds, setSelectedIds, toggle, toggleAll } = useBulkSelection(
     orders,
-    (o) => o.status === 'pending' && o.sufficient,
+    (o) => o.allocatable,
   )
 
   const changeWarehouse = (id: string) => {

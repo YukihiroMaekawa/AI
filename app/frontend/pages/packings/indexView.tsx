@@ -33,6 +33,7 @@ export type PackingOrderRow = {
   delivery_date: string | null
   status: string
   status_label: string
+  packable: boolean
   slip_number: string | null
   boxes: PackingBox[]
 }
@@ -105,7 +106,7 @@ export default function PackingListView({
   onBulkPack: () => void
   onUnpack: (order: PackingOrderRow) => void
 }) {
-  const selectableCount = orders.filter((o) => o.status === 'allocated').length
+  const selectableCount = orders.filter((o) => o.packable).length
 
   return (
     <div>
@@ -159,7 +160,7 @@ export default function PackingListView({
               {orders.map((order) => (
                 <Table.Tr key={order.id}>
                   <Table.Td>
-                    {order.status === 'allocated' && (
+                    {order.packable && (
                       <Checkbox
                         aria-label={`${order.order_number} を選択`}
                         checked={selectedIds.includes(order.id)}

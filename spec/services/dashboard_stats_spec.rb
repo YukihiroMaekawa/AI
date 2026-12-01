@@ -20,6 +20,21 @@ RSpec.describe DashboardStats do
     # フィクスチャの注文はすべて当月の作成になる
     expect(stats[:orders_this_month]).to eq(3)
     expect(stats[:orders_last_month]).to eq(0)
+    # 注文総数と前月比もサーバーで算出する（フロントでは計算しない）。
+    # 先月が0件のとき前月比は nil
+    expect(stats[:total_orders]).to eq(3)
+    expect(stats[:orders_delta_percent]).to be_nil
+  end
+
+  it "stats computes orders_delta_percent against last month" do
+    old = create_order_with_line(order_number: "ORD-DS-OLD", product: products(:one), quantity: 1)
+    old.update_column(:created_at, 1.month.ago)
+
+    stats = @dashboard.stats
+    expect(stats[:orders_this_month]).to eq(3)
+    expect(stats[:orders_last_month]).to eq(1)
+    expect(stats[:orders_delta_percent]).to eq(200) # (3 - 1) / 1 * 100
+    expect(stats[:total_orders]).to eq(4)
   end
 
   it "stats products and stock_quantity track newly created records" do

@@ -52,6 +52,7 @@ class SlipExportsController < ApplicationController
       orders_count: run.orders_count,
       packed_at: run.created_at&.iso8601,
       exported: run.exported?,
+      exportable: !run.exported?,
       exported_at: run.exported_at&.iso8601
     }
   end

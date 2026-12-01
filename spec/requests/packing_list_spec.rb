@@ -23,7 +23,9 @@ RSpec.describe "Packing list" do
     expect(response.body).to include('"component":"packings/index"')
     expect(response.body).to include('"order_number":"ORD-PK-001"')
     expect(response.body).to include('"boxes":[]')
+    expect(response.body).to include('"packable":true')
     expect(response.body).to include('"order_number":"ORD-PK-002"')
+    expect(response.body).to include('"packable":false')
     expect(response.body).to include(slip_number)
   end
 

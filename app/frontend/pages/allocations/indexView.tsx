@@ -35,6 +35,7 @@ export type AllocationOrderRow = {
   warehouse_label: string | null
   total_available: number | null
   sufficient: boolean
+  allocatable: boolean
   lines: AllocationLine[]
 }
 
@@ -121,7 +122,7 @@ export default function AllocationListView({
   onRelease: (order: AllocationOrderRow) => void
   onWarehouseChange: (id: string) => void
 }) {
-  const selectableCount = orders.filter((o) => o.status === 'pending' && o.sufficient).length
+  const selectableCount = orders.filter((o) => o.allocatable).length
 
   return (
     <div>
@@ -188,7 +189,7 @@ export default function AllocationListView({
                       <Checkbox
                         aria-label={`${order.order_number} を選択`}
                         checked={selectedIds.includes(order.id)}
-                        disabled={!order.sufficient}
+                        disabled={!order.allocatable}
                         onChange={() => onToggle(order.id)}
                       />
                     )}
@@ -209,7 +210,7 @@ export default function AllocationListView({
                       <Group gap="xs" wrap="nowrap">
                         <Button
                           size="xs"
-                          disabled={!order.sufficient}
+                          disabled={!order.allocatable}
                           onClick={() => onAllocateOne(order.id)}
                         >
                           引当する

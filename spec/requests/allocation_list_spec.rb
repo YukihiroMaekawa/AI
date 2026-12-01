@@ -10,6 +10,7 @@ RSpec.describe "Allocation list" do
     # fixtures: ord_001 (pending, product one, qty 3)
     expect(response.body).to include('"order_number":"ORD-2026-001"')
     expect(response.body).to include('"sufficient":true')
+    expect(response.body).to include('"allocatable":true')
   end
 
   it "pending order with insufficient stock is flagged" do
@@ -21,6 +22,7 @@ RSpec.describe "Allocation list" do
     get allocations_path
     expect(response.body).to include('"order_number":"ORD-LIST-900"')
     expect(response.body).to include('"sufficient":false')
+    expect(response.body).to include('"allocatable":false')
   end
 
   it "allocated orders appear with allocated location lines" do
