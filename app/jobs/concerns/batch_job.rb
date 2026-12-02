@@ -71,4 +71,20 @@ module BatchJob
     end
     [ details, success, failure ]
   end
+
+  # 対象スコープから外れた（実行前に状態が変わって処理対象から外れた）
+  # レコードを失敗として details に追加し、その件数を返す。
+  # 処理済みかどうかは collect_results が記録した label と突き合わせて判定する
+  def record_out_of_scope(scope, details, label:, reason:)
+    processed = details.map { |d| d["label"] }
+    count = 0
+    scope.find_each do |record|
+      text = label.call(record)
+      next if processed.include?(text)
+
+      count += 1
+      details << { "label" => text, "ok" => false, "reason" => reason }
+    end
+    count
+  end
 end
