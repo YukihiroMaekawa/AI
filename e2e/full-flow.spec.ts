@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import {
   acceptDialogs,
+  clickLink,
   fetchOrderBoxes,
   field,
   gotoSlip,
@@ -23,15 +24,13 @@ test.describe('業務フロー通し（ブラウザ経由）', () => {
 
     // 1. 注文作成（E2E-002 を2個）
     await page.goto('/orders')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
     await field(page, '注文番号').fill(orderNumber)
     await selectField(page, '商品').selectOption({ label: 'E2E-002 E2Eサブ商品' })
     await field(page, '個数').fill('2')
     await field(page, '出荷先名').fill('フロー太郎')
     await field(page, '出荷先住所').fill('東京都千代田区2-2-2')
     await field(page, '配送予定日').fill('2026-12-26')
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '注文番号').fill(orderNumber)
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, orderNumber).getByText('未出荷')).toBeVisible()
 
@@ -76,7 +75,10 @@ test.describe('業務フロー通し（ブラウザ経由）', () => {
 
     // 6. 出庫（検品済みの箱だけが出庫できる）
     await page.goto('/shipments')
-    await row(page, slipNumber).getByRole('link', { name: '出庫登録' }).click()
+    await clickLink(
+      row(page, slipNumber).getByRole('link', { name: '出庫登録' }),
+      /\/shipment_boxes\/\d+\/shipment/,
+    )
     await page.getByRole('button', { name: '出庫を確定する' }).click()
     await expect(page.getByText('出庫待ち（引当済み）')).toBeVisible()
     // 出庫した箱は出庫待ちから消え、出荷済み（最近20件）の一覧に移る

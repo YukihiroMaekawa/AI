@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { acceptDialogs, gotoSlip, inspectBox, row, seed } from './helpers'
+import { acceptDialogs, clickLink, gotoSlip, inspectBox, row, seed } from './helpers'
 
 test.describe('出庫登録', () => {
   const boxes = seed.boxes[seed.orders.packed]
@@ -16,7 +16,10 @@ test.describe('出庫登録', () => {
     acceptDialogs(page)
     const box = boxes[1] // 2箱目（1箱目と同じ引当を共有し、この時点では未検品）
     await page.goto('/shipments')
-    await row(page, box.slip_number).getByRole('link', { name: '出庫登録' }).click()
+    await clickLink(
+      row(page, box.slip_number).getByRole('link', { name: '出庫登録' }),
+      /\/shipment_boxes\/\d+\/shipment/,
+    )
     // 検品未完了の箱は警告が表示され、出庫確定ボタンが無効化される
     await expect(page.getByText(/検品が完了していません/)).toBeVisible()
     await expect(page.getByRole('button', { name: '出庫を確定する' })).toBeDisabled()
@@ -32,7 +35,10 @@ test.describe('出庫登録', () => {
       await gotoSlip(page, box.slip_number)
       await inspectBox(page, box)
       await page.goto('/shipments')
-      await row(page, box.slip_number).getByRole('link', { name: '出庫登録' }).click()
+      await clickLink(
+        row(page, box.slip_number).getByRole('link', { name: '出庫登録' }),
+        /\/shipment_boxes\/\d+\/shipment/,
+      )
       await page.getByRole('button', { name: '出庫を確定する' }).click()
       await expect(page.getByText('出庫待ち（引当済み）')).toBeVisible()
     }

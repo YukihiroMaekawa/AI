@@ -1,17 +1,15 @@
 import { test, expect, type Page } from '@playwright/test'
-import { acceptDialogs, field, row, selectField } from './helpers'
+import { acceptDialogs, clickLink, field, row, selectField } from './helpers'
 
 // 仕入先マスターと入庫予定（登録〜編集〜削除）の E2E。
 // 入庫予定は仕入先マスターを参照するため、仕入先の登録から通しで確認する。
 test.describe('入庫予定', () => {
   const createSupplier = async (page: Page, code: string, name: string) => {
     await page.goto('/suppliers')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/suppliers/new')
     await field(page, '仕入先コード').fill(code)
     await field(page, '名称').fill(name)
     await field(page, '住所').fill('東京都千代田区9-9-9')
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '仕入先コード').fill(code)
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, code)).toBeVisible()
   }
@@ -24,9 +22,7 @@ test.describe('入庫予定', () => {
 
     // 編集: 名称を変更する
     const renamed = `E2E仕入先変更${suffix}`
-    await row(page, code).getByRole('link', { name: '編集' }).click()
-    await field(page, '名称').fill(renamed)
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
+    await clickLink(row(page, code).getByRole('link', { name: '編集' }), /\/suppliers\/\d+\/edit/)
     await field(page, '名称').fill(renamed)
     await page.getByRole('button', { name: '更新する' }).click()
     await expect(row(page, code)).toContainText(renamed)
@@ -68,15 +64,13 @@ test.describe('入庫予定', () => {
 
     const scheduleNumber = `E2E-INB-${Date.now()}`
     await page.goto('/inbound_schedules')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/inbound_schedules/new')
     await field(page, '入庫予定番号').fill(scheduleNumber)
     await selectField(page, '仕入先').selectOption({ label: `${supplierCode} ${supplierName}` })
     await selectField(page, '倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
     await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
     await field(page, '個数').fill('4')
     await field(page, '入庫予定日').fill('2026-12-26')
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '入庫予定番号').fill(scheduleNumber)
     await page.getByRole('button', { name: '登録する' }).click()
 
     const created = row(page, scheduleNumber)
@@ -86,9 +80,7 @@ test.describe('入庫予定', () => {
     await expect(created.getByText('予定', { exact: true })).toBeVisible()
 
     // 編集: 個数を変更する
-    await created.getByRole('link', { name: '編集' }).click()
-    await field(page, '個数').fill('6')
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
+    await clickLink(created.getByRole('link', { name: '編集' }), /\/inbound_schedules\/\d+\/edit/)
     await field(page, '個数').fill('6')
     await page.getByRole('button', { name: '更新する' }).click()
     const updated = row(page, scheduleNumber)
@@ -111,36 +103,33 @@ test.describe('入庫予定', () => {
     const productCode = `E2E-INB-P-${Date.now()}`
     const productName = `E2E入庫テスト商品${suffix}`
     await page.goto('/products')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
     await field(page, '商品コード').fill(productCode)
     await field(page, '商品名').fill(productName)
     await field(page, 'カテゴリ').fill('食品')
     await field(page, '重量（g）').fill('300')
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '商品コード').fill(productCode)
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, productCode)).toBeVisible()
 
     const scheduleNumber = `E2E-INB-RCV-${Date.now()}`
     await page.goto('/inbound_schedules')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/inbound_schedules/new')
     await field(page, '入庫予定番号').fill(scheduleNumber)
     await selectField(page, '仕入先').selectOption({ label: `${supplierCode} ${supplierName}` })
     await selectField(page, '倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
     await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
     await field(page, '個数').fill('4')
     await field(page, '入庫予定日').fill('2026-12-26')
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '入庫予定番号').fill(scheduleNumber)
     await page.getByRole('button', { name: '登録する' }).click()
     const created = row(page, scheduleNumber)
     await expect(created).toBeVisible()
 
     // 入庫確定: 棚001を選んで確定すると「入庫済」になる
-    await created.getByRole('link', { name: '入庫確定' }).click()
+    await clickLink(
+      created.getByRole('link', { name: '入庫確定' }),
+      /\/inbound_schedules\/\d+\/receiving/,
+    )
     const shelfSelect = selectField(page, '入庫先の棚')
-    await shelfSelect.selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
     await shelfSelect.selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
     await page.getByRole('button', { name: '入庫を確定する' }).click()
     const received = row(page, scheduleNumber)
@@ -153,7 +142,10 @@ test.describe('入庫予定', () => {
 
     // 入庫取消: 「予定」に戻り、在庫も0に戻る
     await page.goto('/inbound_schedules')
-    await row(page, scheduleNumber).getByRole('link', { name: '入庫取消' }).click()
+    await clickLink(
+      row(page, scheduleNumber).getByRole('link', { name: '入庫取消' }),
+      /\/inbound_schedules\/\d+\/receiving/,
+    )
     await expect(page.getByText('E2EL E2E第1ロケーション / 棚001')).toBeVisible()
     await page.getByRole('button', { name: '入庫を取り消す' }).click()
     const cancelled = row(page, scheduleNumber)

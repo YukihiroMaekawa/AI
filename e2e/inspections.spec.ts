@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { gotoSlip, inspectBox, seed } from './helpers'
+import { clickLink, gotoSlip, inspectBox, seed } from './helpers'
 
 test.describe('検品', () => {
   const box = seed.boxes[seed.orders.packed_inspection][0]
@@ -11,7 +11,10 @@ test.describe('検品', () => {
 
   test('別の注文の伝票QRは検品NGになる', async ({ page }) => {
     await gotoSlip(page, box.slip_number)
-    await page.getByRole('link', { name: '検品する' }).click()
+    await clickLink(
+      page.getByRole('link', { name: '検品する' }),
+      /\/shipment_boxes\/\d+\/inspection/,
+    )
     const foreign = box.payloads[0].replace(seed.orders.packed_inspection, 'OTHER-ORDER-999')
     await slipInput(page).fill(foreign)
     await shelfInput(page).fill(box.shelf_payloads[0])
@@ -21,7 +24,10 @@ test.describe('検品', () => {
 
   test('棚QRが別の棚だと検品NGになる', async ({ page }) => {
     await gotoSlip(page, box.slip_number)
-    await page.getByRole('link', { name: '検品する' }).click()
+    await clickLink(
+      page.getByRole('link', { name: '検品する' }),
+      /\/shipment_boxes\/\d+\/inspection/,
+    )
     // 同じロケーションのもう一方の棚（seed に実在する棚）のQRに差し替える
     const correct = box.shelf_payloads[0]
     const wrongShelf = correct.endsWith(':001')

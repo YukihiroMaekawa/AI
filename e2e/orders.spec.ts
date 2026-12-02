@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test'
-import { field, row, selectField } from './helpers'
+import { clickLink, field, row, selectField } from './helpers'
 
 test.describe('注文', () => {
   test('複数明細の注文を登録できる', async ({ page }) => {
     const orderNumber = `E2E-O-${Date.now()}`
     await page.goto('/orders')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
     await field(page, '注文番号').fill(orderNumber)
     await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
     await field(page, '個数').fill('2')

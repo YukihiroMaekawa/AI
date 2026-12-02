@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { spawn, type ChildProcess } from 'node:child_process'
-import { fetchOrderBoxes, field, row, selectField } from './helpers'
+import { clickLink, fetchOrderBoxes, field, row, selectField } from './helpers'
 
 // バッチが「完了」まで進むことを確認する spec。
 // E2E 用サーバーは test 環境（GoodJob は :external）で動くため、通常はジョブが
@@ -77,7 +77,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     // このテスト専用の未出荷注文を作る
     const orderNumber = `E2E-BULK-DONE-${Date.now()}`
     await page.goto('/orders')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
     await field(page, '注文番号').fill(orderNumber)
     await selectField(page, '商品').selectOption({ label: 'E2E-002 E2Eサブ商品' })
     await field(page, '個数').fill('3')
@@ -133,15 +133,13 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     // このテスト専用の注文を作り、個別引当まで進める
     const orderNumber = `E2E-PACK-DONE-${Date.now()}`
     await page.goto('/orders')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
     await field(page, '注文番号').fill(orderNumber)
     await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
     await field(page, '個数').fill('2')
     await field(page, '出荷先名').fill('E2E花子')
     await field(page, '出荷先住所').fill('大阪府大阪市1-1-1')
     await field(page, '配送予定日').fill('2026-12-26')
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '注文番号').fill(orderNumber)
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, orderNumber)).toBeVisible()
 

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { field, row } from './helpers'
+import { clickLink, field, row } from './helpers'
 
 test.describe('Webhook管理', () => {
   test('Webhook一覧が表示され、新規登録できる', async ({ page }) => {
@@ -7,7 +7,7 @@ test.describe('Webhook管理', () => {
     await page.goto('/webhooks')
     await expect(page.getByRole('heading', { name: 'Webhook管理' })).toBeVisible()
 
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/webhooks/new')
     await field(page, '名前').fill(name)
     await field(page, 'URL').fill('https://example.com/e2e-hook')
     await page.getByLabel(/商品を作成/).check()

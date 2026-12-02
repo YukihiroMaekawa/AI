@@ -6,9 +6,10 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,
-  // CI では既知のフォーム入力レース（遷移直後の入力がフォーム状態に
-  // 反映されないことがある）によるフレークを吸収するため1回だけ再試行する
-  retries: process.env.CI ? 1 : 0,
+  // リトライはしない。画面遷移直後の入力が遷移前の一覧画面に当たる問題は
+  // helpers の clickLink（遷移完了待ち）と main 内への探索範囲の限定で
+  // 根本対策したため、失敗はそのまま検出できる状態にする
+  retries: 0,
   reporter: 'list',
   globalSetup: './global-setup.ts',
   use: {
