@@ -5,37 +5,62 @@ on:
   push:
     branches: [ main ]
 
+# Ruby は Docker 公式イメージのコンテナジョブで動かす。
+# ruby/setup-ruby の配布元（ruby-builder toolcache）には Ruby 4.0 系の
+# バイナリが無いため、setup-ruby は使わない。
 jobs:
   scan_ruby:
     runs-on: ubuntu-24.04
+    container:
+      image: ruby:4.0.10
 
     steps:
+      - name: Install packages
+        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev
+
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+      - name: Cache bundle
+        uses: actions/cache@v6
         with:
-          bundler-cache: true
+          path: /usr/local/bundle
+          key: bundle-ruby-4.0.10-${{ hashFiles('Gemfile.lock') }}
+          restore-keys: |
+            bundle-ruby-4.0.10-
+
+      - name: Install gems
+        run: bundle install --jobs 4 --retry 2
 
       - name: Scan for common Rails security vulnerabilities using static analysis
         run: bin/brakeman --no-pager
-      
+
       - name: Scan for known security vulnerabilities in gems used
         run: bin/bundler-audit
-      
+
   lint:
     runs-on: ubuntu-24.04
+    container:
+      image: ruby:4.0.10
     env:
       RUBOCOP_CACHE_ROOT: tmp/rubocop
     steps:
+      - name: Install packages
+        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev
+
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+      - name: Cache bundle
+        uses: actions/cache@v6
         with:
-          bundler-cache: true
+          path: /usr/local/bundle
+          key: bundle-ruby-4.0.10-${{ hashFiles('Gemfile.lock') }}
+          restore-keys: |
+            bundle-ruby-4.0.10-
+
+      - name: Install gems
+        run: bundle install --jobs 4 --retry 2
 
       - name: Prepare RuboCop cache
         uses: actions/cache@v6
@@ -77,6 +102,8 @@ jobs:
 
   test:
     runs-on: ubuntu-24.04
+    container:
+      image: ruby:4.0.10
 
     services:
       postgres:
@@ -96,15 +123,21 @@ jobs:
 
     steps:
       - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips node-gyp
+        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev libvips pkg-config python3 make g++ xz-utils
 
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+      - name: Cache bundle
+        uses: actions/cache@v6
         with:
-          bundler-cache: true
+          path: /usr/local/bundle
+          key: bundle-ruby-4.0.10-${{ hashFiles('Gemfile.lock') }}
+          restore-keys: |
+            bundle-ruby-4.0.10-
+
+      - name: Install gems
+        run: bundle install --jobs 4 --retry 2
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -127,6 +160,8 @@ jobs:
 
   e2e:
     runs-on: ubuntu-24.04
+    container:
+      image: ruby:4.0.10
     timeout-minutes: 30
 
     services:
@@ -145,19 +180,25 @@ jobs:
         image: redis
         ports:
           - 6379:6379
-        options: --health-cmd "redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=5
+        options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
 
     steps:
       - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips node-gyp
+        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev libvips pkg-config python3 make g++ xz-utils
 
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+      - name: Cache bundle
+        uses: actions/cache@v6
         with:
-          bundler-cache: true
+          path: /usr/local/bundle
+          key: bundle-ruby-4.0.10-${{ hashFiles('Gemfile.lock') }}
+          restore-keys: |
+            bundle-ruby-4.0.10-
+
+      - name: Install gems
+        run: bundle install --jobs 4 --retry 2
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
