@@ -20,6 +20,7 @@
 | [inbound-schedules.md](./inbound-schedules.md) | 入庫予定仕様（仕入先マスター、入庫予定、入庫確定・取消） |
 | [stock-transfers.md](./stock-transfers.md) | 在庫移動仕様（棚の在庫を別の棚へ移す） |
 | [lots.md](./lots.md) | ロット・賞味期限管理仕様（ロット自動採番、FEFO引当、期限切れワーカー、廃棄） |
+| [returns.md](./returns.md) | 返品仕様（出荷済みの箱単位で記録のみ、理由はマスター管理） |
 | [user-stories.md](./user-stories.md) | ユーザーストーリーと受け入れ条件、PR分割 |
 
 ## 決定事項（2026-11-29）

@@ -14,6 +14,7 @@ export type ShipmentSummary = {
   inspected_count: number
   total_count: number
   ready: boolean
+  returned: boolean
   tracking_url: string | null
 }
 
@@ -140,6 +141,7 @@ export default function ShipmentsIndexView({
                 <Table.Th>出荷先</Table.Th>
                 <Table.Th>業者</Table.Th>
                 <Table.Th>追跡</Table.Th>
+                <Table.Th>返品</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -156,6 +158,22 @@ export default function ShipmentsIndexView({
                       <Anchor href={o.tracking_url} target="_blank" rel="noreferrer" size="sm">
                         配送状況を確認
                       </Anchor>
+                    )}
+                  </Table.Td>
+                  <Table.Td>
+                    {o.returned ? (
+                      <Badge color="red" variant="light">
+                        返品
+                      </Badge>
+                    ) : (
+                      <Button
+                        component={Link}
+                        href={`/shipment_boxes/${o.id}/return/new`}
+                        size="xs"
+                        variant="subtle"
+                      >
+                        返品登録
+                      </Button>
                     )}
                   </Table.Td>
                 </Table.Tr>

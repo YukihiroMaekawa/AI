@@ -11,6 +11,9 @@ Rails.application.routes.draw do
   get "shelves/qr_labels", to: "shelf_qr_labels#show", as: :shelf_qr_labels
   resources :shelves, only: %i[index new create edit update destroy]
   resources :disposal_reasons, only: %i[index new create edit update destroy]
+  resources :return_reasons, only: %i[index new create edit update destroy]
+  # 返品履歴の一覧と取消（登録は箱にネストした単一リソース）
+  resources :shipment_returns, only: %i[index destroy]
   get "stocks/export", to: "stock_exports#export", as: :export_stocks
   resources :stocks, only: %i[index new create edit update destroy] do
     # 在庫の廃棄（入口は StockDisposalsController）
@@ -39,6 +42,8 @@ Rails.application.routes.draw do
   post "slip_exports/:id/export", to: "slip_exports#export", as: :export_slip_export
   # 伝票・検品・出庫は箱（伝票）単位
   resources :shipment_boxes, only: [] do
+    # 返品登録（入口は ShipmentReturnsController、廃棄の disposal と同じ方式）
+    resource :return, only: %i[new create], controller: "shipment_returns"
     member do
       get :delivery_slip, to: "delivery_slips#show"
       get "delivery_slip/pdf", to: "delivery_slips#pdf", as: :delivery_slip_pdf

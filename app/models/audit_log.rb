@@ -25,6 +25,7 @@ class AuditLog < ApplicationRecord
     "locations" => "ロケーション",
     "shelves" => "棚",
     "disposal_reasons" => "廃棄理由",
+    "return_reasons" => "返品理由",
     "stocks" => "在庫",
     "stock_transfers" => "在庫移動",
     "inbound_schedules" => "入庫予定",
@@ -35,6 +36,7 @@ class AuditLog < ApplicationRecord
     "delivery_slips" => "配送伝票",
     "inspections" => "検品",
     "shipments" => "出庫",
+    "returns" => "返品",
     "batch_runs" => "バッチ",
     "webhooks" => "Webhook"
   }.freeze
@@ -113,6 +115,8 @@ class AuditLog < ApplicationRecord
     "supplier_id" => "仕入先",
     "location_id" => "ロケーション",
     "disposal_reason_id" => "廃棄理由",
+    "return_reason_id" => "返品理由",
+    "shipment_box_id" => "伝票",
     "inspected_at" => "検品日時",
     "exported_at" => "伝票出力日時",
     "kind" => "種別",
@@ -176,6 +180,8 @@ class AuditLog < ApplicationRecord
     when BatchRun then "バッチ ##{record.id}（#{record.kind_label}）"
     when Webhook then "Webhook #{record.name}"
     when DisposalReason then "廃棄理由 #{record.name}"
+    when ReturnReason then "返品理由 #{record.name}"
+    when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"
     when StockDisposal then "在庫廃棄 ##{record.id}"
     when OrderLine then "注文明細 #{record.order.order_number} #{record.product.code}"
     when InboundScheduleLine

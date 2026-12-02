@@ -8,6 +8,8 @@ class ShipmentBox < ApplicationRecord
   belongs_to :packing_run
   has_many :items, class_name: "ShipmentBoxItem", dependent: :destroy, inverse_of: :shipment_box
   has_many :allocations, through: :items
+  # 返品の記録（1箱につき1件まで。在庫・ステータスには影響しない）
+  has_one :shipment_return, dependent: :destroy
 
   DELIVERY_TYPES = {
     "normal" => "通常",
@@ -35,6 +37,11 @@ class ShipmentBox < ApplicationRecord
 
   def shipped?
     status == "shipped"
+  end
+
+  # 返品登録済みか（表示用のバッジ判定）
+  def returned?
+    shipment_return.present?
   end
 
   # 箱に入っている明細の合計個数
