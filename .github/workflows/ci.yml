@@ -151,7 +151,8 @@ jobs:
       - name: Run tests
         env:
           RAILS_ENV: test
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432
+          # コンテナジョブでは services は localhost ではなくサービス名で届く
+          DATABASE_URL: postgres://postgres:postgres@postgres:5432
           # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
           # REDIS_URL: redis://localhost:6379/0
         run: |
@@ -174,17 +175,14 @@ jobs:
           - 5432:5432
         options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
 
-      # E2E サーバーは Action Cable を Redis アダプタで動かす
-      # （e2e/playwright.config.ts の webServer env を参照）
-      redis:
-        image: redis
-        ports:
-          - 6379:6379
-        options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+    # Redis は services ではなくジョブコンテナ内で起動する。
+    # E2E サーバーは Action Cable の接続先として localhost:6379 を使う
+    # （e2e/playwright.config.ts の webServer env を参照）ため、
+    # コンテナジョブでは届かない services の Redis は使えない。
 
     steps:
       - name: Install packages
-        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev libvips pkg-config python3 make g++ xz-utils
+        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev libvips pkg-config python3 make g++ xz-utils redis-server
 
       - name: Checkout code
         uses: actions/checkout@v7
@@ -220,10 +218,14 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
+      - name: Start Redis
+        run: redis-server --daemonize yes
+
       - name: Run E2E tests
         env:
           RAILS_ENV: test
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432
+          # コンテナジョブでは services は localhost ではなくサービス名で届く
+          DATABASE_URL: postgres://postgres:postgres@postgres:5432
         run: |
           bin/rails db:test:prepare
           npm run test:e2e
