@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_233000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -289,6 +289,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_220000) do
     t.index ["code"], name: "index_products_on_code", unique: true
   end
 
+  create_table "return_reasons", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_return_reasons_on_code", unique: true
+  end
+
   create_table "shelves", force: :cascade do |t|
     t.bigint "location_id", null: false
     t.string "code"
@@ -323,6 +331,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_220000) do
     t.index ["order_id"], name: "index_shipment_boxes_on_order_id"
     t.index ["packing_run_id"], name: "index_shipment_boxes_on_packing_run_id"
     t.index ["slip_number"], name: "index_shipment_boxes_on_slip_number", unique: true
+  end
+
+  create_table "shipment_returns", force: :cascade do |t|
+    t.bigint "shipment_box_id", null: false
+    t.bigint "return_reason_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["return_reason_id"], name: "index_shipment_returns_on_return_reason_id"
+    t.index ["shipment_box_id"], name: "index_shipment_returns_on_shipment_box_id", unique: true
   end
 
   create_table "stock_disposals", force: :cascade do |t|
@@ -426,6 +443,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_220000) do
   add_foreign_key "shipment_box_items", "shipment_boxes"
   add_foreign_key "shipment_boxes", "orders"
   add_foreign_key "shipment_boxes", "packing_runs"
+  add_foreign_key "shipment_returns", "return_reasons"
+  add_foreign_key "shipment_returns", "shipment_boxes"
   add_foreign_key "stock_disposals", "disposal_reasons"
   add_foreign_key "stock_disposals", "stocks"
   add_foreign_key "stocks", "products"

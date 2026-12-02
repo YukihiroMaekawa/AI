@@ -5,12 +5,12 @@ class ShipmentsController < ApplicationController
   def index
     # summary が使う注文の明細・商品・倉庫まで一括で読み込み、箱ごとのクエリを防ぐ
     waiting = ShipmentBox.where(status: "packed").ordered
-              .includes(:allocations, items: { allocation: :stock },
+              .includes(:shipment_return, :allocations, items: { allocation: :stock },
                         order: [ :warehouse, { order_lines: :product } ])
               .order("orders.delivery_date", :id)
               .joins(:order).map { |box| summary(box) }
     shipped = ShipmentBox.where(status: "shipped")
-              .includes(:allocations, items: { allocation: :stock },
+              .includes(:shipment_return, :allocations, items: { allocation: :stock },
                         order: [ :warehouse, { order_lines: :product } ])
               .order(shipped_at: :desc).limit(20).map { |box| summary(box) }
     render inertia: "shipments/index", props: { waiting: waiting, shipped: shipped }
@@ -61,6 +61,8 @@ class ShipmentsController < ApplicationController
       inspected_count: box.inspected_allocations_count,
       total_count: box.allocations.size,
       ready: box.ready_to_ship?,
+      # 返品登録済みの箱はバッジを出し、登録導線を隠す
+      returned: box.returned?,
       # 追跡リンクは出庫済みの箱だけに出す（伝票番号で業者の問い合わせページを検索する）
       tracking_url: box.shipped? ? CarrierTracking.url_for(order.effective_carrier, box.slip_number) : nil
     }

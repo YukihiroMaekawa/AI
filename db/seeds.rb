@@ -12,3 +12,9 @@
 # 期限切れ理由はコード（expired）で判定するため、コードを正とする
 DisposalReason.find_or_create_by!(code: "expired") { |reason| reason.name = "期限切れ" }
 DisposalReason.find_or_create_by!(code: "damaged") { |reason| reason.name = "破損" }
+
+# 返品理由マスターの初期データ
+ReturnReason.find_or_create_by!(code: "defective") { |reason| reason.name = "不良品" }
+ReturnReason.find_or_create_by!(code: "wrong_delivery") { |reason| reason.name = "誤配送" }
+ReturnReason.find_or_create_by!(code: "transit_damage") { |reason| reason.name = "配送破損" }
+ReturnReason.find_or_create_by!(code: "customer") { |reason| reason.name = "顧客都合" }

@@ -18,6 +18,8 @@ module AuditLoggable
     "Product" => "products",
     "Supplier" => "suppliers",
     "DisposalReason" => "disposal_reasons",
+    "ReturnReason" => "return_reasons",
+    "ShipmentReturn" => "returns",
     "Stock" => "stocks",
     "StockDisposal" => "stocks",
     "Order" => "orders",

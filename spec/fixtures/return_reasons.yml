@@ -1,0 +1,15 @@
+defective:
+  code: defective
+  name: 不良品
+
+wrong_delivery:
+  code: wrong_delivery
+  name: 誤配送
+
+transit_damage:
+  code: transit_damage
+  name: 配送破損
+
+customer:
+  code: customer
+  name: 顧客都合

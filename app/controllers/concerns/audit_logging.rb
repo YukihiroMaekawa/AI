@@ -20,6 +20,8 @@ module AuditLogging
     "shelves" => "shelves",
     "shelf_qr_labels" => "shelves",
     "disposal_reasons" => "disposal_reasons",
+    "return_reasons" => "return_reasons",
+    "shipment_returns" => "returns",
     "stocks" => "stocks",
     "stock_exports" => "stocks",
     "stock_disposals" => "stocks",
