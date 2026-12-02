@@ -1,6 +1,14 @@
 import { test, expect } from '@playwright/test'
 import { spawn, type ChildProcess } from 'node:child_process'
-import { clickLink, fetchOrderBoxes, field, row, selectField } from './helpers'
+import {
+  clickLink,
+  fetchOrderBoxes,
+  field,
+  gotoSlip,
+  inspectBox,
+  row,
+  selectField,
+} from './helpers'
 
 // バッチが「完了」まで進むことを確認する spec。
 // E2E 用サーバーは test 環境（GoodJob は :external）で動くため、通常はジョブが
@@ -179,5 +187,44 @@ test.describe('バッチの完了（ワーカー連動）', () => {
       has: page.getByRole('cell', { name: String(packing_run_id), exact: true }),
     })
     await expect(exportedRow.getByText('出力済')).toBeVisible()
+  })
+
+  test('一括出庫バッチが完了し、注文が出荷済になる', async ({ page }) => {
+    // このテスト専用の注文を作り、引当・箱割り・検品まで進める
+    const orderNumber = `E2E-SHIP-DONE-${Date.now()}`
+    await page.goto('/orders')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
+    await field(page, '注文番号').fill(orderNumber)
+    await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
+    await field(page, '個数').fill('2')
+    await field(page, '出荷先名').fill('E2E花子')
+    await field(page, '出荷先住所').fill('大阪府大阪市1-1-1')
+    await field(page, '配送予定日').fill('2026-12-26')
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(row(page, orderNumber)).toBeVisible()
+
+    await page.goto('/allocations')
+    await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    await row(page, orderNumber).getByRole('button', { name: '引当する' }).click()
+    await expect(row(page, orderNumber).getByText('引当済')).toBeVisible()
+
+    await page.goto('/packings')
+    await row(page, orderNumber).getByRole('button', { name: '箱割りする' }).click()
+    await expect(row(page, orderNumber).getByText('箱割り済').first()).toBeVisible()
+
+    const { boxes } = fetchOrderBoxes(orderNumber)
+    await gotoSlip(page, boxes[0].slip_number)
+    await inspectBox(page, boxes[0])
+
+    // 検品済みの箱を選んで一括出庫を開始し、ワーカーで完了するまで待つ
+    await page.goto('/shipments')
+    await page.getByRole('checkbox', { name: `${boxes[0].slip_number} を選択` }).check()
+    await page.getByRole('button', { name: /選択した1件を一括出庫/ }).click()
+    await expect(page.getByText('一括出庫', { exact: true })).toBeVisible()
+    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(/対象 1 \/ 成功 1 \/ 失敗 0/)).toBeVisible()
+
+    await page.goto('/orders')
+    await expect(row(page, orderNumber).getByText('出荷済')).toBeVisible()
   })
 })

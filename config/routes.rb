@@ -18,6 +18,7 @@ Rails.application.routes.draw do
   end
   resources :stock_transfers, only: %i[new create]
   resources :shipments, only: %i[index]
+  post "shipments/bulk", to: "shipments#bulk_ship", as: :bulk_ship_shipments
   resources :batch_runs, only: %i[index show]
   resources :audit_logs, only: %i[index]
   resources :webhooks, only: %i[index show new create edit update destroy] do

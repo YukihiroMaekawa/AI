@@ -33,6 +33,17 @@ class ShipmentsController < ApplicationController
     redirect_to shipment_shipment_box_path(box), inertia: { errors: { base: e.message } }
   end
 
+  # 一括出庫（バッチ化: バッチ履歴を作ってワーカに渡し、バッチ管理画面で進捗を見る）
+  def bulk_ship
+    ids = Array(params[:box_ids]).map(&:to_i)
+    batch = BatchStarter.start!(
+      kind: "bulk_shipping", job: BulkShippingJob,
+      total_count: ids.size,
+      input: { box_ids: ids }
+    )
+    redirect_to batch_run_path(batch), notice: "一括出庫をバッチで開始しました"
+  end
+
   private
 
   def summary(box)

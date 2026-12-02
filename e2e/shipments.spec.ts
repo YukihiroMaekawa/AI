@@ -12,6 +12,14 @@ test.describe('出庫登録', () => {
     await expect(page.getByText('出庫待ち（引当済み）')).toBeVisible()
   })
 
+  test('検品が終わっていない箱は一括出庫の対象に選べない', async ({ page }) => {
+    await page.goto('/shipments')
+    for (const box of boxes) {
+      await expect(row(page, box.slip_number).getByRole('checkbox')).toHaveCount(0)
+    }
+    await expect(page.getByRole('button', { name: /一括出庫/ })).toBeDisabled()
+  })
+
   test('検品していない箱は出庫できない', async ({ page }) => {
     acceptDialogs(page)
     const box = boxes[1] // 2箱目（1箱目と同じ引当を共有し、この時点では未検品）
