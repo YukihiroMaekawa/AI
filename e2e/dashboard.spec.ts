@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { field, row, seed, selectField } from './helpers'
+import { clickLink, field, row, seed, selectField } from './helpers'
 
 // 統計カードの数値（値の直後に単位が並ぶレイアウトなので、単位の直前の要素を引く）
 const cardValue = (page: Page, suffix: string) =>
@@ -46,26 +46,22 @@ test.describe('ダッシュボード', () => {
 
     // 専用商品を作る（在庫下限数5）
     await page.goto('/products')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
     await field(page, '商品コード').fill(productCode)
     await field(page, '商品名').fill(productName)
     await field(page, 'カテゴリ').fill('食品')
     await field(page, '重量（g）').fill('300')
     await field(page, '在庫下限数').fill('5')
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '商品コード').fill(productCode)
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, productCode)).toBeVisible()
 
     // 在庫を2個だけ登録する（引当可能2 < 下限5 でアラート対象になる）
     await page.goto('/stocks')
-    await page.getByRole('link', { name: '在庫登録' }).click()
+    await clickLink(page.getByRole('link', { name: '在庫登録' }), '**/stocks/new')
     await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
     await page
       .getByLabel('棚', { exact: true })
       .selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
-    await field(page, '数量').fill('2')
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
     await field(page, '数量').fill('2')
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(page.getByText(productName)).toBeVisible()
@@ -92,15 +88,13 @@ test.describe('ダッシュボード', () => {
   }) => {
     const orderNumber = `E2E-OD-${Date.now()}`
     await page.goto('/orders')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
     await field(page, '注文番号').fill(orderNumber)
     await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
     await field(page, '個数').fill('1')
     await field(page, '出荷先名').fill('E2E遅延テスト')
     await field(page, '出荷先住所').fill('東京都千代田区1-1-1')
     await field(page, '配送予定日').fill('2020-01-06')
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '注文番号').fill(orderNumber)
     await page.getByRole('button', { name: '登録する' }).click()
 
     // 注文一覧で遅延バッジが出る

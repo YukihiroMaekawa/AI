@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { acceptDialogs, field, row } from './helpers'
+import { acceptDialogs, clickLink, field, row } from './helpers'
 
 // Webhook 管理の編集・削除・シークレット再発行・送信履歴の E2E。
 // 一覧表示と新規登録そのものは webhooks.spec.ts が担当し、ここでは
@@ -8,12 +8,10 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
   // 商品作成イベントを購読する Webhook を登録し、詳細画面まで進める
   const createWebhook = async (page: Page, name: string) => {
     await page.goto('/webhooks')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/webhooks/new')
     await field(page, '名前').fill(name)
     await field(page, 'URL').fill('https://example.com/e2e-admin-hook')
     await page.getByLabel(/商品を作成/).check()
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '名前').fill(name)
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(page.getByRole('heading', { name: 'Webhook詳細' })).toBeVisible()
   }
@@ -31,8 +29,6 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
     // 有効スイッチを OFF にする（ラベル文言のクリックで切り替える）
     await page.getByText('有効', { exact: true }).click({ force: true })
     await expect(page.getByRole('switch', { name: '有効' })).not.toBeChecked()
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '名前').fill(renamed)
     await page.getByRole('button', { name: '更新する' }).click()
 
     // 詳細に編集内容が反映される（無効化・イベント追加を含む）
@@ -83,13 +79,11 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
     // 商品を作成して product.created を発火させる
     const code = `E2E-WH-${Date.now() % 1000000}`
     await page.goto('/products')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
     await field(page, '商品コード').fill(code)
     await field(page, '商品名').fill('E2E履歴テスト商品')
     await field(page, 'カテゴリ').fill('食品')
     await field(page, '重量（g）').fill('100')
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '商品コード').fill(code)
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, code)).toBeVisible()
 
@@ -110,15 +104,13 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
   test('入庫予定・仕入先のイベントも購読対象に選べる', async ({ page }) => {
     const name = `E2E入庫イベント${Date.now() % 100000}`
     await page.goto('/webhooks')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/webhooks/new')
     await field(page, '名前').fill(name)
     await field(page, 'URL').fill('https://example.com/e2e-inbound-hook')
     await page.getByLabel(/仕入先を作成/).check()
     await page.getByLabel(/入庫予定を登録/).check()
     await page.getByLabel(/入庫確定/).check()
     await page.getByLabel(/入庫取消/).check()
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '名前').fill(name)
     await page.getByRole('button', { name: '登録する' }).click()
 
     await expect(page.getByRole('heading', { name: 'Webhook詳細' })).toBeVisible()
@@ -131,12 +123,11 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
   test('URLの形式が不正だとエラーが表示され登録されない', async ({ page }) => {
     const name = `E2E検証${Date.now() % 100000}`
     await page.goto('/webhooks')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/webhooks/new')
     await field(page, '名前').fill(name)
     await field(page, 'URL').fill('example.com/no-scheme')
     await page.getByLabel(/商品を作成/).check()
-    // 名前は正常に入力し、エラーが URL だけに付く状態で送信する
-    await field(page, '名前').fill(name)
+    // 名前は正常値のまま、エラーが URL だけに付く状態で送信する
     await page.getByRole('button', { name: '登録する' }).click()
 
     await expect(page.getByText('Url は http:// または https:// で始めてください')).toBeVisible()

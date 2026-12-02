@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test'
+import { type Locator, type Page } from '@playwright/test'
 import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -49,14 +49,26 @@ export function fetchOrderBoxes(orderNumber: string): {
   return JSON.parse(lastLine) as { packing_run_id: number; boxes: SeedBox[] }
 }
 
-// フォームのラベルは htmlFor 未対応のため、ラベル文言の直後にある入力欄を引く
+// フォームのラベルは htmlFor 未対応のため、ラベル文言の直後にある入力欄を引く。
+// 探索範囲は main 内に限定する。レイアウト側（サイドバーの「ロケーション」等）に
+// 同じ文言があると、そちらを起点に一覧画面の絞り込み select などを掴んでしまうため
 export const field = (page: Page, label: string) =>
   page.locator(
-    `xpath=//*[normalize-space(text())="${label}"]/following::*[self::input or self::textarea][1]`,
+    `xpath=//main//*[normalize-space(text())="${label}"]/following::*[self::input or self::textarea][1]`,
   )
 
 export const selectField = (page: Page, label: string) =>
-  page.locator(`xpath=//*[normalize-space(text())="${label}"]/following::select[1]`)
+  page.locator(`xpath=//main//*[normalize-space(text())="${label}"]/following::select[1]`)
+
+// リンクをクリックし、Inertia の遷移が完了して URL が遷移先に変わるまで待つ。
+// Inertia の画面遷移は非同期（ページ情報の取得とコンポーネントの読み込み後に
+// 画面が差し替わる）ため、クリック直後にフォーム操作をすると、差し替え前の
+// 一覧画面にある同名の検索欄・絞り込みへ入力されたり、絞り込みの再検索が
+// 遷移を取り消したりする。URL の変化が遷移完了の合図になる
+export async function clickLink(locator: Locator, url: string | RegExp) {
+  await locator.click()
+  await locator.page().waitForURL(url)
+}
 
 // テーブルの行（テキストを含む行）
 export const row = (page: Page, text: string) => page.locator('tr', { hasText: text })

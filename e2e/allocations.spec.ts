@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { acceptDialogs, row, seed, selectField } from './helpers'
+import { acceptDialogs, clickLink, row, seed, selectField } from './helpers'
 
 test.describe('在庫引当', () => {
   test('個別引当して取り消せる', async ({ page }) => {
@@ -28,7 +28,7 @@ test.describe('在庫引当', () => {
   test('引当プレビューで明細と倉庫が確認できる', async ({ page }) => {
     await page.goto('/allocations')
     const target = row(page, seed.orders.pending)
-    await target.getByRole('link', { name: 'プレビュー' }).click()
+    await clickLink(target.getByRole('link', { name: 'プレビュー' }), /\/orders\/\d+\/allocation/)
     await expect(page.getByRole('heading', { name: '在庫引当' })).toBeVisible()
     await expect(page.getByText('E2E-001 E2E通常商品').first()).toBeVisible()
   })
@@ -43,7 +43,7 @@ test.describe('在庫引当', () => {
     await expect(target.getByRole('button', { name: '引当する' })).toBeDisabled()
 
     // プレビュー画面でも在庫不足のエラーメッセージが表示され、確定できない
-    await target.getByRole('link', { name: 'プレビュー' }).click()
+    await clickLink(target.getByRole('link', { name: 'プレビュー' }), /\/orders\/\d+\/allocation/)
     await expect(page.getByText(/在庫が不足しています。必要数 999 に対して/)).toBeVisible()
     await expect(page.getByRole('button', { name: '引当を確定する' })).toBeDisabled()
 

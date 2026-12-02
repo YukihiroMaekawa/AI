@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { acceptDialogs, field, row } from './helpers'
+import { acceptDialogs, clickLink, field, row } from './helpers'
 
 // 監査ログの E2E。画面操作（商品登録）が監査ログに記録され、
 // 監査ログ画面で機能を指定して検索できることを確認する。
@@ -8,13 +8,11 @@ test.describe('監査ログ', () => {
     acceptDialogs(page)
     const code = `E2E-AUDIT-${Date.now() % 100000}`
     await page.goto('/products')
-    await page.getByRole('link', { name: '新規登録' }).click()
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
     await field(page, '商品コード').fill(code)
     await field(page, '商品名').fill('E2E監査テスト商品')
     await field(page, 'カテゴリ').fill('食品')
     await field(page, '重量（g）').fill('300')
-    // 遷移直後の最初の入力はフォームの状態に反映されないことがあるため入れ直す
-    await field(page, '商品コード').fill(code)
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, code)).toBeVisible()
 
