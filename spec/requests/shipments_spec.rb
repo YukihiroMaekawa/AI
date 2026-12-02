@@ -71,6 +71,22 @@ RSpec.describe "Shipments" do
     expect(response.body).to include("この箱は出庫済みです")
   end
 
+  it "bulk ship enqueues a batch run and redirects to its page" do
+    order = packed_order
+    box = order.shipment_boxes.first
+    batch = nil
+    expect {
+      post bulk_ship_shipments_path, params: { box_ids: [ box.id ] }
+      batch = BatchRun.last
+    }.to change { BatchRun.count }.by(1)
+    expect(response).to redirect_to(batch_run_path(batch))
+    expect(batch.kind).to eq("bulk_shipping")
+    expect(batch.total_count).to eq(1)
+    expect(batch.input["box_ids"]).to eq([ box.id ])
+    # ワーカー未実行の間はまだ出庫されない
+    expect(box.reload.status).to eq("packed")
+  end
+
   it "shipments index gives a tracking url only to shipped boxes" do
     order = packed_order
     box = order.shipment_boxes.first

@@ -1,7 +1,8 @@
-import { Head } from '@inertiajs/react'
+import { Head, router } from '@inertiajs/react'
 import ShipmentsIndexView, { ShipmentSummary } from './indexView'
+import { useBulkSelection } from '../../lib/useBulkSelection'
 
-// コンテナコンポーネント: props の受け渡しを担当し、描画は View に委ねる
+// コンテナコンポーネント: 選択状態と一括出庫の実行を担当し、描画は View に委ねる
 export default function ShipmentsIndex({
   waiting,
   shipped,
@@ -9,10 +10,21 @@ export default function ShipmentsIndex({
   waiting: ShipmentSummary[]
   shipped: ShipmentSummary[]
 }) {
+  const { selectedIds, toggle, toggleAll } = useBulkSelection(waiting, (o) => o.ready)
+
+  const bulkShip = () => router.post('/shipments/bulk', { box_ids: selectedIds })
+
   return (
     <>
       <Head title="出庫登録" />
-      <ShipmentsIndexView waiting={waiting} shipped={shipped} />
+      <ShipmentsIndexView
+        waiting={waiting}
+        shipped={shipped}
+        selectedIds={selectedIds}
+        onToggle={toggle}
+        onToggleAll={toggleAll}
+        onBulkShip={bulkShip}
+      />
     </>
   )
 }
