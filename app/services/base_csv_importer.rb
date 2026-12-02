@@ -41,14 +41,15 @@ class BaseCsvImporter
   def import(content)
     result = Result.new(imported: 0, skipped: 0, errors: [])
     table = parse_table(content)
+    headers = (table.headers || []).compact
 
-    missing = self.class::HEADERS - (table.headers || []).compact
+    missing = self.class::HEADERS - headers
     unless missing.empty?
       result.errors << { line: 1, reason: "ヘッダーが不足しています: #{missing.join(', ')}" }
       return result
     end
 
-    forbidden = self.class::FORBIDDEN_HEADERS & (table.headers || []).compact
+    forbidden = self.class::FORBIDDEN_HEADERS & headers
     unless forbidden.empty?
       result.errors << { line: 1, reason: "使用できない列が含まれています: #{forbidden.join(', ')}" }
       return result

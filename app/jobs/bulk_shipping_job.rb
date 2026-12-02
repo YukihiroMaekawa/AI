@@ -20,20 +20,13 @@ class BulkShippingJob < ApplicationJob
       BoxShipper.new(box).ship!
       nil
     end
-    failure += record_out_of_scope_boxes(ids, details)
+    # 対象から外れた（実行前に個別出庫などで出庫済みになった）箱も失敗として記録する
+    failure += record_out_of_scope(
+      ShipmentBox.where(id: ids), details,
+      label: ->(box) { box.slip_number },
+      reason: "出庫済みのため対象外でした"
+    )
 
     batch.finish!(success_count: success, failure_count: failure, details: details)
-  end
-
-  # 対象から外れた（実行前に個別出庫などで出庫済みになった）箱を
-  # 失敗として details に追加し、その件数を返す
-  def record_out_of_scope_boxes(ids, details)
-    processed = details.map { |d| d["label"] }
-    count = 0
-    ShipmentBox.where(id: ids).where.not(slip_number: processed).find_each do |box|
-      count += 1
-      details << { "label" => box.slip_number, "ok" => false, "reason" => "出庫済みのため対象外でした" }
-    end
-    count
   end
 end
