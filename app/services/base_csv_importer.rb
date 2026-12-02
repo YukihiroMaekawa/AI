@@ -12,7 +12,7 @@ require "csv"
 # - グループごとにレコードを組み立てて保存し、成功・スキップ件数を集計する
 #
 # サブクラスは差分だけを実装する:
-# - 定数 HEADERS / GROUP_KEY / TEMPLATE_ROWS
+# - 定数 HEADERS / GROUP_KEY / TEMPLATE_ROWS / FORBIDDEN_HEADERS（任意）
 # - duplicate_record? / duplicate_reason（重複の判定と文言）
 # - collect_lines（検証済み行のまとめ方。明細合算の経路は対象ごとに意味が
 #   異なるため共通化しない: 注文はインポーター内で合算し、入庫予定は
@@ -21,6 +21,10 @@ require "csv"
 #   理由を result に記録して nil を返す）
 class BaseCsvImporter
   Result = Struct.new(:imported, :skipped, :errors, keyword_init: true)
+
+  # 廃止した列。CSVに含まれていたらフォーマットエラーとして取り込まない
+  # （サブクラスが必要に応じて上書きする）
+  FORBIDDEN_HEADERS = [].freeze
 
   # データ行数（ヘッダー行を除く）。バッチの総件数表示用
   def self.data_row_count(content)
@@ -41,6 +45,12 @@ class BaseCsvImporter
     missing = self.class::HEADERS - (table.headers || []).compact
     unless missing.empty?
       result.errors << { line: 1, reason: "ヘッダーが不足しています: #{missing.join(', ')}" }
+      return result
+    end
+
+    forbidden = self.class::FORBIDDEN_HEADERS & (table.headers || []).compact
+    unless forbidden.empty?
+      result.errors << { line: 1, reason: "使用できない列が含まれています: #{forbidden.join(', ')}" }
       return result
     end
 

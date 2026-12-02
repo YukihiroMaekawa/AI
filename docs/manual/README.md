@@ -220,7 +220,7 @@ CSV取り込みはバッチ処理で実行されます。
 
 1. 注文一覧の「CSV取り込み」を押します
 2. 「テンプレートCSVをダウンロード」からテンプレートを取得し、同じ形式でCSVを作成します
-- 列: order_number, product_code, quantity, recipient_name, recipient_address, recipient_phone, delivery_date, status（statusが空の場合は未出荷になります）
+- 列: order_number, product_code, quantity, recipient_name, recipient_address, recipient_phone, delivery_date（ステータスは指定できず、取り込んだ注文はすべて未出荷で登録されます）
 - 同じ注文番号の行は、1件の注文の明細としてまとめられます
 3. ファイルを選んで「取り込む」を押します
 4. バッチ処理が開始され、バッチ詳細画面に移動します。処理が終わると、取り込んだ件数と、取り込めなかった行（行番号と理由）が確認できます（問題のない行は取り込まれます）

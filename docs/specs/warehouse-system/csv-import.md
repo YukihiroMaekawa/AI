@@ -21,14 +21,16 @@
 | 5 | recipient_address | ○ | 出荷先 住所 |
 | 6 | recipient_phone | | 出荷先 電話番号 |
 | 7 | delivery_date | ○ | 配送予定日（YYYY-MM-DD） |
-| 8 | status | | pending / shipped / cancelled（空欄時は pending） |
+
+ステータスはCSVで指定できない。取り込んだ注文は全件 pending
+（未出荷）で登録される。
 
 ## サンプル
 
 ```csv
-order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,status
-ORD-2026-0001,SKU-001,3,山田太郎,東京都足立区千住3-1-1,090-0000-0000,2026-12-05,pending
-ORD-2026-0002,SKU-002,1,佐藤花子,東京都荒川区南千住1-2-3,,2026-12-06,
+order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date
+ORD-2026-0001,SKU-001,3,山田太郎,東京都足立区千住3-1-1,090-0000-0000,2026-12-05
+ORD-2026-0002,SKU-002,1,佐藤花子,東京都荒川区南千住1-2-3,,2026-12-06
 ```
 
 ## エラー処理
@@ -39,6 +41,10 @@ ORD-2026-0002,SKU-002,1,佐藤花子,東京都荒川区南千住1-2-3,,2026-12-0
 - 取り込み結果画面に、成功件数と「行番号 + エラー理由」の一覧を表示する
 - ファイル全体が読み込めない場合（文字コード不正、ヘッダー不一致）は
   取り込みを行わず、その旨を表示する
+- 廃止された status 列を含むCSV（旧フォーマット）は、ヘッダー不備と
+  同じくフォーマットエラーとして取り込みを行わない。本システムは
+  未リリースで旧フォーマットとの互換を保つ必要がないため、未知の列
+  として無視はしない
 
 ## テンプレート
 

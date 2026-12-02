@@ -1,6 +1,6 @@
-order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,status
-ORD-CSV-001,SKU-001,2,CSV太郎,東京都港区1-1-1,090-1111-2222,2026-12-15,pending
-ORD-CSV-002,SKU-002,1,CSV花子,北海道札幌市2-2-2,,2026-12-16,
-ORD-CSV-003,NO-SUCH-CODE,1,不明商品,住所不明,,2026-12-17,pending
-ORD-CSV-004,SKU-001,0,数量ゼロ,東京都,,2026-12-18,pending
-ORD-2026-001,SKU-001,1,重複注文,東京都,,2026-12-19,pending
+order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date
+ORD-CSV-001,SKU-001,2,CSV太郎,東京都港区1-1-1,090-1111-2222,2026-12-15
+ORD-CSV-002,SKU-002,1,CSV花子,北海道札幌市2-2-2,,2026-12-16
+ORD-CSV-003,NO-SUCH-CODE,1,不明商品,住所不明,,2026-12-17
+ORD-CSV-004,SKU-001,0,数量ゼロ,東京都,,2026-12-18
+ORD-2026-001,SKU-001,1,重複注文,東京都,,2026-12-19
