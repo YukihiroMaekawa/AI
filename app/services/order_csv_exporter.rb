@@ -3,6 +3,7 @@
 # 注文CSVのエクスポート。
 # 列定義は注文CSV取り込み（OrderCsvImporter::HEADERS）と同一で、取り込んだ
 # CSVをそのまま取り込み直せる往復可能な形にする。
+# ステータスは取り込み対象に含まれないため出力しない（入庫予定と同じ作法）。
 # 注文1件につき明細行単位で1行ずつ出す（取り込みのグループ化と対になる）。
 class OrderCsvExporter < BaseCsvExporter
   HEADERS = OrderCsvImporter::HEADERS
@@ -15,7 +16,7 @@ class OrderCsvExporter < BaseCsvExporter
       [
         order.order_number, line.product.code, line.quantity,
         order.recipient_name, order.recipient_address, order.recipient_phone,
-        order.delivery_date.to_s, order.status
+        order.delivery_date.to_s
       ]
     end
   end

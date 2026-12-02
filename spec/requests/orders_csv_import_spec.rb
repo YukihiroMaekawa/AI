@@ -70,12 +70,29 @@ RSpec.describe "Orders CSV import" do
     get template_orders_path
     expect(response).to have_http_status(:success)
     expect(response.body).to include("order_number,product_code,quantity")
+    expect(response.body.lines.first.strip).to eq(OrderCsvImporter::HEADERS.join(","))
+  end
+
+  it "rejects a csv containing the abolished status column as a format error" do
+    content = <<~CSV
+      order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,status
+      ORD-CSV-910,SKU-001,2,旧形式太郎,東京都千代田区1-1-1,,2026-12-20,shipped
+    CSV
+
+    result = nil
+    expect {
+      result = OrderCsvImporter.new.import(content)
+    }.not_to change { Order.count }
+    expect(result.imported).to eq(0)
+    expect(result.errors.size).to eq(1)
+    expect(result.errors.first[:line]).to eq(1)
+    expect(result.errors.first[:reason]).to include("status")
   end
 
   it "rows that fail order validation are skipped with the validation reason" do
     content = <<~CSV
-      order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,status
-      ORD-CSV-900,SKU-001,2,,東京都千代田区1-1-1,,2026-12-20,pending
+      order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date
+      ORD-CSV-900,SKU-001,2,,東京都千代田区1-1-1,,2026-12-20
     CSV
 
     result = nil

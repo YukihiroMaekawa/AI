@@ -31,7 +31,7 @@ RSpec.describe "CSV exports" do
       expect(first["recipient_address"]).to eq("東京都千代田区1-1-1")
       expect(first["recipient_phone"]).to eq("090-0000-0001")
       expect(first["delivery_date"]).to eq("2026-12-01")
-      expect(first["status"]).to eq("pending")
+      expect(table.headers).not_to include("status")
     end
 
     it "reflects the list filters" do

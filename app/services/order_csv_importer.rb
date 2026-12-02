@@ -3,19 +3,25 @@
 # 注文CSVの一括取り込み。
 # 同じ注文番号の行は1つの注文（ヘッダー）にまとめ、各行が注文明細になる。
 # ヘッダー項目（お届け先・配送予定日など）はグループの先頭行の値を使う。
+# ステータスはCSVの列に含めない（取り込んだ注文は全件 pending で登録される）。
+# 旧フォーマットの status 列を含むCSVはフォーマットエラーとして取り込まない
+# （未リリースのため旧フォーマットとの互換は保たない）。
 # 取り込みの骨格は BaseCsvImporter が担い、ここは注文固有の差分だけを持つ。
 class OrderCsvImporter < BaseCsvImporter
   HEADERS = %w[
     order_number product_code quantity recipient_name
-    recipient_address recipient_phone delivery_date status
+    recipient_address recipient_phone delivery_date
   ].freeze
 
   # グループ化のキーになる番号列
   GROUP_KEY = "order_number"
 
+  # 廃止した列（含まれていたらフォーマットエラーにする）
+  FORBIDDEN_HEADERS = %w[status].freeze
+
   TEMPLATE_ROWS = [
-    [ "ORD-2026-001", "SKU-001", 3, "山田太郎", "東京都千代田区1-1-1", "090-0000-0000", "2026-12-01", "pending" ],
-    [ "ORD-2026-001", "SKU-002", 2, "山田太郎", "東京都千代田区1-1-1", "090-0000-0000", "2026-12-01", "pending" ]
+    [ "ORD-2026-001", "SKU-001", 3, "山田太郎", "東京都千代田区1-1-1", "090-0000-0000", "2026-12-01" ],
+    [ "ORD-2026-001", "SKU-002", 2, "山田太郎", "東京都千代田区1-1-1", "090-0000-0000", "2026-12-01" ]
   ].freeze
 
   private
@@ -45,8 +51,7 @@ class OrderCsvImporter < BaseCsvImporter
       recipient_name: first_row["recipient_name"].to_s.strip,
       recipient_address: first_row["recipient_address"].to_s.strip,
       recipient_phone: first_row["recipient_phone"].to_s.strip,
-      delivery_date: first_row["delivery_date"].to_s.strip,
-      status: first_row["status"].to_s.strip.presence || "pending"
+      delivery_date: first_row["delivery_date"].to_s.strip
     )
     quantities.each do |product, quantity|
       order.order_lines.build(product: product, quantity: quantity)
