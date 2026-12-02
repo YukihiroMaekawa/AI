@@ -59,7 +59,8 @@ bin/dev   # vite / web（ポート 3100）/ jobs（GoodJob）をまとめて起�
 - E2E: Playwright（`e2e/`）
 - CI: GitHub Actions（`.github/workflows/ci.yml`）で scan_ruby（brakeman /
   bundler-audit）、lint（RuboCop）、frontend（tsc / ESLint / Prettier）、
-  test（RSpec）の4ジョブを実行する
+  test（RSpec。カバレッジの下限ガード付き: 行 95% / 分岐 92%）、
+  e2e（Playwright）の5ジョブを実行する
 
 ## ドキュメント
 
