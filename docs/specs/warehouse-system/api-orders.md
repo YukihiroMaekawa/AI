@@ -38,7 +38,7 @@
 export ORDER_API_KEYS="dev-key-1,dev-key-2"
 bin/dev  # または bin/rails server
 
-curl -X POST http://localhost:3100/api/v1/orders \
+curl -X POST http://localhost:3000/api/v1/orders \
   -H "Authorization: Bearer dev-key-1" \
   -H "Content-Type: application/json" \
   -d '{"order_number":"EXT-2026-001","recipient_name":"山田太郎",
@@ -151,7 +151,7 @@ curl -X POST http://localhost:3100/api/v1/orders \
 | warehouse_code | ○ | 引当する倉庫のコード（倉庫マスターに存在すること）。1注文の引当は単一倉庫内のみで、倉庫を跨いだ引当はしない |
 
 ```bash
-curl -X POST http://localhost:3100/api/v1/orders/EXT-2026-001/allocations \
+curl -X POST http://localhost:3000/api/v1/orders/EXT-2026-001/allocations \
   -H "Authorization: Bearer dev-key-1" \
   -H "Content-Type: application/json" \
   -d '{"warehouse_code":"MAIN"}'

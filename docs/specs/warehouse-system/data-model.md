@@ -162,7 +162,7 @@
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
 | id | bigint | PK | |
-| kind | string | NOT NULL | 種別: bulk_allocation / csv_import / box_packing / slip_export / inbound_csv_import |
+| kind | string | NOT NULL | 種別: bulk_allocation / csv_import / box_packing / slip_export / inbound_csv_import / bulk_shipping |
 | status | string | NOT NULL, default: queued | queued / processing / completed / failed |
 | total_count / success_count / failure_count | integer | NOT NULL, 既定 0 | 件数 |
 | details | jsonb | | 対象ごとの結果と理由 |
@@ -188,6 +188,15 @@
 | stock_disposals | stock_id, disposal_reason_id, quantity | 廃棄履歴 |
 
 詳細は lots.md を参照。
+
+## 返品まわり
+
+| テーブル | 主なカラム | 説明 |
+|---|---|---|
+| return_reasons | code（UNIQUE）, name | 返品理由マスター。初期データは不良品・誤配送・配送破損・顧客都合 |
+| shipment_returns | shipment_box_id（UNIQUE）, return_reason_id | 返品履歴。出荷済みの箱単位で1件まで。在庫・ステータスは変更しない |
+
+詳細は returns.md を参照。
 
 ## Webhook まわり
 
@@ -225,5 +234,5 @@
 - shelves.location_id は locations を、locations.warehouse_id は warehouses を参照する
 - 注文明細または在庫が存在する商品は削除できない（画面でエラーを表示する）
 - ロケーションが存在する倉庫、棚が存在するロケーション、在庫が存在する棚は削除できない
-- 入庫予定が存在する仕入先は削除できない。廃棄履歴が存在する廃棄理由は削除できない
+- 入庫予定が存在する仕入先は削除できない。廃棄履歴が存在する廃棄理由、返品履歴が存在する返品理由は削除できない
 - 注文の削除は物理削除とする（公開APIの削除はステータスを cancelled にする論理削除）

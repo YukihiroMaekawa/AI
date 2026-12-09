@@ -204,7 +204,7 @@
 export ORDER_API_KEYS="dev-key-1"
 bin/dev  # または bin/rails server
 
-curl -X POST http://localhost:3100/api/v1/products \
+curl -X POST http://localhost:3000/api/v1/products \
   -H "Authorization: Bearer dev-key-1" \
   -H "Content-Type: application/json" \
   -d '{"code":"SKU-100","name":"連携商品","category":"食品",
