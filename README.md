@@ -3,13 +3,14 @@
 AIに関する実験やメモを置くためのリポジトリです。
 現在は倉庫管理システムを開発中です（仕様: `docs/specs/warehouse-system/`）。
 
-倉庫管理システムは、マスター管理（倉庫・ロケーション・棚・商品・仕入先）から
-注文・引当（FEFO）・箱割り・伝票出力・検品・出庫、入庫予定・入庫確定までを扱う
+倉庫管理システムは、マスター管理（倉庫・ロケーション・棚・商品・仕入先・
+廃棄理由・返品理由）から注文・引当（FEFO）・箱割り・伝票出力・検品・出庫
+（一括出庫を含む）・返品記録、入庫予定・入庫確定までを扱う
 Webアプリケーションです。公開API・Webhook・監査ログ・バッチ処理も備えます。
 
 ## 技術スタック
 
-- Ruby on Rails 8 + Inertia.js + React + TypeScript（Vite）
+- Ruby 4.0.10 / Ruby on Rails 8.1 + Inertia.js + React + TypeScript（Vite）
 - Tailwind CSS v4 / Mantine
 - PostgreSQL
 - Redis（Action Cable の Pub/Sub、APIレート制限、ダッシュボードのキャッシュ）
@@ -41,7 +42,7 @@ Ruby（`.ruby-version`）、Node.js（`.node-version`）、PostgreSQL、Redis �
 bundle install
 npm ci
 bin/rails db:prepare
-bin/dev   # vite / web（ポート 3100）/ jobs（GoodJob）をまとめて起動
+bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起動
 ```
 
 ## 主な環境変数

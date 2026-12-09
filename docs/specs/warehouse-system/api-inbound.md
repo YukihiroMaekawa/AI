@@ -29,7 +29,7 @@
 export ORDER_API_KEYS="dev-key-1,dev-key-2"
 bin/dev  # または bin/rails server
 
-curl -X POST http://localhost:3100/api/v1/inbound_schedules \
+curl -X POST http://localhost:3000/api/v1/inbound_schedules \
   -H "Authorization: Bearer dev-key-1" \
   -H "Content-Type: application/json" \
   -d '{"schedule_number":"EXT-INB-001","supplier_code":"SUP-001",
@@ -150,7 +150,7 @@ curl -X POST http://localhost:3100/api/v1/inbound_schedules \
 | lines[].expiry_date | - | 賞味期限（YYYY-MM-DD）。省略・null は期限なしロット。日付形式が不正な場合は 422。在庫は「棚 × 賞味期限（ロット）」で振り分ける（lots.md 参照） |
 
 ```bash
-curl -X POST http://localhost:3100/api/v1/inbound_schedules/EXT-INB-001/receiving \
+curl -X POST http://localhost:3000/api/v1/inbound_schedules/EXT-INB-001/receiving \
   -H "Authorization: Bearer dev-key-1" \
   -H "Content-Type: application/json" \
   -d '{"lines":[{"product_code":"SKU-001","location_code":"A001","shelf_code":"001"}]}'

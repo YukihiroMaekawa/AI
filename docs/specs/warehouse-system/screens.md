@@ -104,6 +104,9 @@
 | 倉庫マスター | /warehouses | stories/warehouses.md |
 | 仕入先マスター | /suppliers | inbound-schedules.md |
 | 廃棄理由マスター | /disposal_reasons | lots.md |
+| 返品理由マスター | /return_reasons | returns.md |
+| 返品登録 | /shipment_boxes/:shipment_box_id/return/new | returns.md |
+| 返品履歴 | /shipment_returns | returns.md |
 | 箱割り | /packings | stories/box-packing.md |
 | 伝票出力 | /slip_exports | stories/slip-export.md |
 | 出庫登録 | /shipments、/shipment_boxes/:shipment_box_id/shipment | stories/shipments.md |
