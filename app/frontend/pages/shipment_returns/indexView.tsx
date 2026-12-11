@@ -6,6 +6,7 @@ export type ShipmentReturn = {
   id: number
   slip_number: string
   order_number: string
+  order_numbers_label: string
   delivery_type_label: string
   total_quantity: number
   reason_label: string
@@ -68,7 +69,7 @@ export default function ShipmentReturnsIndexView({
                 <Table.Tr key={record.id}>
                   <Table.Td>{new Date(record.returned_at).toLocaleString('ja-JP')}</Table.Td>
                   <Table.Td>{record.slip_number}</Table.Td>
-                  <Table.Td>{record.order_number}</Table.Td>
+                  <Table.Td>{record.order_numbers_label}</Table.Td>
                   <Table.Td>{record.delivery_type_label}</Table.Td>
                   <Table.Td>{record.total_quantity}</Table.Td>
                   <Table.Td>{record.reason_label}</Table.Td>

@@ -28,6 +28,7 @@ class DeliverySlipsController < ApplicationController
     {
       box_id: @box.id,
       order_id: @order.id,
+      order_numbers_label: @box.order_numbers.join("、"),
       slip_number: @box.slip_number,
       delivery_type_label: @box.delivery_type_label,
       **order_fields,

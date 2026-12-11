@@ -6,7 +6,8 @@ class PackingListController < ApplicationController
     # 箱とその明細、倉庫ラベルまで一括で読み込み、注文・箱ごとのクエリ（N+1）を
     # 発生させない（箱の items は件数と合計個数の算出に使う）
     orders = Order.where(status: %w[allocated packed])
-             .includes(:warehouse, order_lines: :product, shipment_boxes: :items)
+             .includes(:warehouse, order_lines: :product,
+                       shipment_boxes: { items: { allocation: { order_line: :order } } })
              .order(:delivery_date, :id).map { |order| order_row(order) }
     render inertia: "packings/index", props: {
       orders: orders,
@@ -28,8 +29,10 @@ class PackingListController < ApplicationController
   # 箱割り取消（引当済みに戻す）
   def unpack
     order = Order.find(params[:id])
-    BoxPacker.new(order).unpack!
-    redirect_to packings_path, notice: "#{order.order_number} の箱割りを取り消しました"
+    # まとめ出荷の箱では同梱注文も一緒に引当済みへ戻るため、戻した注文をすべて知らせる
+    unpacked = BoxPacker.new(order).unpack!
+    redirect_to packings_path,
+                notice: "#{unpacked.map(&:order_number).join('、')} の箱割りを取り消しました"
   rescue BoxPacker::InvalidStatus, BoxPacker::AlreadyShipped => e
     redirect_to packings_path, inertia: { errors: { base: e.message } }
   end
@@ -57,7 +60,8 @@ class PackingListController < ApplicationController
       base.merge(boxes: order.shipment_boxes.map { |box|
         { id: box.id, slip_number: box.slip_number, delivery_type_label: box.delivery_type_label,
           status_label: box.status_label, shipped: box.shipped?, returned: box.returned?,
-          items_count: box.items.size, total_quantity: box.total_quantity }
+          items_count: box.items.size, total_quantity: box.total_quantity,
+          order_numbers: box.order_numbers, consolidated: box.consolidated? }
       })
     else
       base.merge(boxes: [])

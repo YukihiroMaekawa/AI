@@ -16,8 +16,10 @@ class PackingRun < ApplicationRecord
     shipment_boxes.size
   end
 
+  # 対象注文件数。まとめ出荷の箱は同梱注文をすべて数える
+  # （箱の order_id は代表注文だけを指すため、明細経由で数える）
   def orders_count
-    shipment_boxes.map(&:order_id).uniq.size
+    shipment_boxes.flat_map { |box| box.member_orders.map(&:id) }.uniq.size
   end
 
   def exported?

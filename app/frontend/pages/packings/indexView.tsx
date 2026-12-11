@@ -23,6 +23,8 @@ type PackingBox = {
   returned: boolean
   items_count: number
   total_quantity: number
+  order_numbers: string[]
+  consolidated: boolean
 }
 
 export type PackingOrderRow = {
@@ -81,6 +83,11 @@ function BoxChips({ order }: { order: PackingOrderRow }) {
           <Text size="xs" c="dimmed">
             {box.items_count}明細 / {box.total_quantity}個 / {box.status_label}
           </Text>
+          {box.consolidated && (
+            <Badge variant="light" color="grape">
+              同梱: {box.order_numbers.join('、')}
+            </Badge>
+          )}
         </Group>
       ))}
     </Stack>

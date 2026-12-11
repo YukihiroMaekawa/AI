@@ -15,6 +15,7 @@ export type Slip = {
   box_id: number
   order_id: number
   order_number: string
+  order_numbers_label: string
   slip_number: string
   delivery_type_label: string
   carrier_label: string
@@ -57,7 +58,7 @@ export default function DeliverySlipView({ slip }: { slip: Slip }) {
             {slip.slip_number}
           </Text>
         </Text>
-        <Text mb={4}>注文番号: {slip.order_number}</Text>
+        <Text mb={4}>注文番号: {slip.order_numbers_label}</Text>
         <Text mb={4}>配送種別: {slip.delivery_type_label}</Text>
         <Text mb={4}>配送業者: {slip.carrier_label}</Text>
         <Text>配送予定日: {slip.delivery_date}</Text>

@@ -227,4 +227,58 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     await page.goto('/orders')
     await expect(row(page, orderNumber).getByText('出荷済')).toBeVisible()
   })
+
+  test('同一出荷先の2注文を一括箱割りすると1つの箱に同梱される', async ({ page }) => {
+    // 同一出荷先（宛名・住所・配送予定日が同じ）の注文を2件作る
+    const suffix = Date.now()
+    const orderNumbers = [`E2E-CONS-A-${suffix}`, `E2E-CONS-B-${suffix}`]
+    for (const orderNumber of orderNumbers) {
+      await page.goto('/orders')
+      await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
+      await field(page, '注文番号').fill(orderNumber)
+      await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
+      await field(page, '個数').fill('2')
+      await field(page, '出荷先名').fill('E2E同梱太郎')
+      await field(page, '出荷先住所').fill('東京都千代田区9-9-9')
+      await field(page, '配送予定日').fill('2026-12-26')
+      await page.getByRole('button', { name: '登録する' }).click()
+      await expect(row(page, orderNumber)).toBeVisible()
+    }
+
+    // 同じ倉庫から引当されるよう、2件まとめて一括引当する
+    await page.goto('/allocations')
+    await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    for (const orderNumber of orderNumbers) {
+      await page.getByRole('checkbox', { name: `${orderNumber} を選択` }).check()
+    }
+    await page.getByRole('button', { name: /選択した2件を一括引当/ }).click()
+    await expect(page.getByText('一括引当', { exact: true })).toBeVisible()
+    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(/対象 2 \/ 成功 2 \/ 失敗 0/)).toBeVisible()
+
+    // 2件を選んで一括箱割りし、ワーカーで完了するまで待つ
+    await page.goto('/packings')
+    for (const orderNumber of orderNumbers) {
+      await page.getByRole('checkbox', { name: `${orderNumber} を選択` }).check()
+    }
+    await page.getByRole('button', { name: /選択した2件を一括箱割り/ }).click()
+    await expect(page.getByText('一括箱割り', { exact: true })).toBeVisible()
+    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(/対象 2 \/ 成功 2 \/ 失敗 0/)).toBeVisible()
+
+    // 両注文とも箱割り済で、同じ伝票に同梱バッジが付く
+    await page.goto('/packings')
+    const slipNumbers: string[] = []
+    for (const orderNumber of orderNumbers) {
+      // 同梱バッジにも相手の注文番号が入るため、注文番号セルで正確に行を特定する
+      const packed = page.locator('tr', {
+        has: page.getByRole('cell', { name: orderNumber, exact: true }),
+      })
+      await expect(packed.getByText('箱割り済').first()).toBeVisible()
+      await expect(packed.getByText(`同梱: ${orderNumbers[0]}、${orderNumbers[1]}`)).toBeVisible()
+      const slipLink = packed.getByRole('link', { name: /DSP-/ }).first()
+      slipNumbers.push((await slipLink.textContent())!.trim())
+    }
+    expect(slipNumbers[0]).toBe(slipNumbers[1])
+  })
 })

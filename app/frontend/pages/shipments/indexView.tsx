@@ -5,6 +5,7 @@ import { CheckCheck } from 'lucide-react'
 export type ShipmentSummary = {
   id: number
   order_number: string
+  order_numbers_label: string
   slip_number: string | null
   delivery_type_label: string
   total_quantity: number
@@ -94,7 +95,7 @@ export default function ShipmentsIndexView({
                         />
                       )}
                     </Table.Td>
-                    <Table.Td>{o.order_number}</Table.Td>
+                    <Table.Td>{o.order_numbers_label}</Table.Td>
                     <Table.Td>{o.slip_number}</Table.Td>
                     <Table.Td>{o.delivery_type_label}</Table.Td>
                     <Table.Td>{o.total_quantity}</Table.Td>
@@ -147,7 +148,7 @@ export default function ShipmentsIndexView({
             <Table.Tbody>
               {shipped.map((o) => (
                 <Table.Tr key={o.id}>
-                  <Table.Td>{o.order_number}</Table.Td>
+                  <Table.Td>{o.order_numbers_label}</Table.Td>
                   <Table.Td>{o.slip_number}</Table.Td>
                   <Table.Td>{o.delivery_type_label}</Table.Td>
                   <Table.Td>{o.total_quantity}</Table.Td>

@@ -76,7 +76,6 @@ RSpec.describe BoxShipper do
     inspect_all(order)
     order.shipment_boxes.load
     boxes = order.shipment_boxes.ordered.to_a
-    expect(boxes.all? { |box| box.order.equal?(order) }).to be_truthy, "前提: 箱の order は関連ロード済みの order と同一オブジェクト"
 
     boxes.each { |box| BoxShipper.new(box).ship! }
 

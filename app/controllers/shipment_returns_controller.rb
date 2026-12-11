@@ -10,7 +10,8 @@ class ShipmentReturnsController < ApplicationController
   # 返品履歴（一覧）
   def index
     scope = ShipmentReturn.recent.includes(
-      :return_reason, shipment_box: [ :items, :order ]
+      :return_reason,
+      shipment_box: [ :order, { items: { allocation: { order_line: :order } } } ]
     )
     returns, pagination = paginate(scope)
 
@@ -86,6 +87,7 @@ class ShipmentReturnsController < ApplicationController
       id: @box.id,
       slip_number: @box.slip_number,
       order_number: @box.order.order_number,
+      order_numbers_label: @box.order_numbers.join("、"),
       delivery_type_label: @box.delivery_type_label,
       recipient_name: @box.order.recipient_name,
       total_quantity: @box.total_quantity,
@@ -101,6 +103,7 @@ class ShipmentReturnsController < ApplicationController
       id: record.id,
       slip_number: box.slip_number,
       order_number: box.order.order_number,
+      order_numbers_label: box.order_numbers.join("、"),
       delivery_type_label: box.delivery_type_label,
       total_quantity: box.total_quantity,
       reason_label: record.return_reason.label,

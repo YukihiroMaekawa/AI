@@ -17,6 +17,7 @@ export type InspectionData = {
   box_id: number
   order_id: number
   order_number: string
+  order_numbers_label: string
   slip_number: string
   delivery_type_label: string
   lines: InspectionLine[]
@@ -63,7 +64,7 @@ export default function InspectionView({
         検品
       </Title>
       <Text c="dimmed" mb="lg">
-        注文番号: {data.order_number} / 伝票番号: {data.slip_number} / 配送種別:{' '}
+        注文番号: {data.order_numbers_label} / 伝票番号: {data.slip_number} / 配送種別:{' '}
         {data.delivery_type_label}
       </Text>
 

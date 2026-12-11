@@ -6,6 +6,7 @@ export type ReturnBoxInfo = {
   id: number
   slip_number: string
   order_number: string
+  order_numbers_label: string
   delivery_type_label: string
   recipient_name: string
   total_quantity: number
@@ -53,8 +54,8 @@ export default function ShipmentReturnNewView({
       )}
 
       <Text mb="xs">
-        伝票番号 {box.slip_number}（注文番号 {box.order_number} / {box.delivery_type_label} / 出荷先{' '}
-        {box.recipient_name}）
+        伝票番号 {box.slip_number}（注文番号 {box.order_numbers_label} / {box.delivery_type_label} /
+        出荷先 {box.recipient_name}）
       </Text>
       <Text c="dimmed" size="sm" mb="lg">
         この箱の中身は全量が返品対象です。返品登録だけでは在庫は戻りません（箱と注文のステータスが返品済に変わります）。在庫へ戻す場合は、登録後に返品履歴から「在庫戻し」を行います。

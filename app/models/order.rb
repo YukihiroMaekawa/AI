@@ -35,7 +35,13 @@ class Order < ApplicationRecord
   # 遅延アラートの対象外ステータス（出荷が完了しているものとキャンセル）
   NON_OVERDUE_STATUSES = %w[shipped partially_returned fully_returned cancelled].freeze
 
-  has_many :shipment_boxes, -> { order(:sequence) }, dependent: :destroy, inverse_of: :order
+  # 自分の商品が入っている箱（まとめ出荷では他注文と共通の箱も含む）。
+  # 箱の order_id は代表注文を指すため、所属は箱明細→引当→注文明細で辿る。
+  has_many :shipment_box_items, through: :allocations
+  # reorder: through 先（注文明細）の既定の並び順を引き継ぐと
+  # DISTINCT と競合して PostgreSQL がエラーになるため、並び順を置き換える
+  has_many :shipment_boxes, -> { distinct.reorder("shipment_boxes.sequence", "shipment_boxes.id") },
+           through: :shipment_box_items, source: :shipment_box
 
   CARRIERS = {
     "yamato" => "ヤマト運輸",
@@ -53,6 +59,10 @@ class Order < ApplicationRecord
   validates :recipient_address, presence: true
   validates :delivery_date, presence: true
 
+  # 箱（伝票）がある注文は削除できない。まとめ出荷の共通箱を
+  # 1注文の削除で壊さないためで、出荷履歴の保全も兼ねる
+  before_destroy :ensure_no_shipment_boxes, prepend: true
+
   def status_label
     STATUSES[status]
   end
@@ -66,7 +76,14 @@ class Order < ApplicationRecord
   # 返品済みの箱は出庫を経ているため、出庫済みと同様に取消を止める）
   def any_box_shipped_or_returned?
     # 関連がロード済みだとメモリ上の古い状態を見るため、DBへ直接問い合わせる
-    ShipmentBox.where(order_id: id, status: %w[shipped returned]).exists?
+    containing_boxes.where(status: %w[shipped returned]).exists?
+  end
+
+  # 自分の商品が入っている箱のスコープ（まとめ出荷の共通箱を含む）。
+  # 箱の order_id（代表注文）ではなく箱明細→引当→注文明細で辿る。
+  def containing_boxes
+    ShipmentBox.joins(items: { allocation: :order_line })
+               .where(order_lines: { order_id: id }).distinct
   end
 
   # 箱の状態から注文ステータスを再計算する（出庫・返品登録・返品取消の後に呼ぶ）。
@@ -79,8 +96,9 @@ class Order < ApplicationRecord
   def refresh_status_from_boxes!
     return unless BOX_DERIVED_STATUSES.include?(status)
 
-    # 関連がロード済みだと pluck がメモリ上の古い状態を返すため、DBへ直接問い合わせる
-    box_statuses = ShipmentBox.where(order_id: id).pluck(:status)
+    # 関連がロード済みだと pluck がメモリ上の古い状態を返すため、DBへ直接問い合わせる。
+    # まとめ出荷では「自分の商品が入った箱」の状態で判定する
+    box_statuses = containing_boxes.pluck(:status).uniq
     return if box_statuses.empty?
 
     new_status =
@@ -147,6 +165,13 @@ class Order < ApplicationRecord
   end
 
   private
+
+  def ensure_no_shipment_boxes
+    return unless containing_boxes.exists? || ShipmentBox.where(order_id: id).exists?
+
+    errors.add(:base, "箱割り済みの注文は削除できません。先に箱割りを取り消してください")
+    throw(:abort)
+  end
 
   # 明細差し替え後のフック（HasLines）。明細だけの変更でも Webhook の
   # order.updated を発火させるため、判定用フラグを立て、ヘッダーに変更が
