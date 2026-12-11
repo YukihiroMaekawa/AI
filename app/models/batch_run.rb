@@ -5,6 +5,11 @@
 # ワーカー（GoodJob）で実行し、進捗と結果をここに残す。
 class BatchRun < ApplicationRecord
   include AuditLoggable
+  include HasLabels
+
+  has_label :kind
+  has_label :status
+
   KINDS = {
     "bulk_allocation" => "一括引当",
     "csv_import" => "注文CSV取り込み",
@@ -26,14 +31,6 @@ class BatchRun < ApplicationRecord
   validates :status, presence: true, inclusion: { in: STATUSES.keys }
 
   scope :recent, -> { order(created_at: :desc) }
-
-  def kind_label
-    KINDS[kind]
-  end
-
-  def status_label
-    STATUSES[status]
-  end
 
   def running?
     %w[queued processing].include?(status)

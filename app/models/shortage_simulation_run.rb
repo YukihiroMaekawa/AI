@@ -4,6 +4,9 @@
 # 乗り、判定結果と件数サマリーはここに残す。
 class ShortageSimulationRun < ApplicationRecord
   include AuditLoggable
+  include HasLabels
+
+  has_label :trigger
 
   TRIGGERS = {
     "auto" => "自動実行",
@@ -18,8 +21,4 @@ class ShortageSimulationRun < ApplicationRecord
   validates :executed_at, presence: true
 
   scope :recent, -> { order(executed_at: :desc, id: :desc) }
-
-  def trigger_label
-    TRIGGERS[trigger]
-  end
 end

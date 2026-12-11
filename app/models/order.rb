@@ -6,6 +6,9 @@ class Order < ApplicationRecord
   include HasLines
   include WebhookNotifiable
   include AuditLoggable
+  include HasLabels
+
+  has_label :status
 
   # HasLines の差分宣言（明細の関連名と、変更を禁止するステータス・文言）
   self.lines_association = :order_lines
@@ -62,10 +65,6 @@ class Order < ApplicationRecord
   # 箱（伝票）がある注文は削除できない。まとめ出荷の共通箱を
   # 1注文の削除で壊さないためで、出荷履歴の保全も兼ねる
   before_destroy :ensure_no_shipment_boxes, prepend: true
-
-  def status_label
-    STATUSES[status]
-  end
 
   # 引当できる状態か（未出荷）。画面の操作出し分けはこの判定を正とし、
   # フロントはステータス文字列で判定しない

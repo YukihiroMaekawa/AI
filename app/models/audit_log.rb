@@ -8,6 +8,13 @@
 # 保持期間は無期限で、自動削除はしない。
 # 認証がないため「誰が」は記録できない。IP アドレスと経路で区別する。
 class AuditLog < ApplicationRecord
+  include HasLabels
+
+  has_label :channel
+  has_label :feature, fallback: true
+  has_label :action, fallback: true
+  has_label :result
+
   # 操作経路
   CHANNELS = {
     "screen" => "画面",
@@ -214,21 +221,5 @@ class AuditLog < ApplicationRecord
 
   def self.channel_options
     CHANNELS.map { |value, label| { value: value, label: label } }
-  end
-
-  def channel_label
-    CHANNELS[channel]
-  end
-
-  def feature_label
-    FEATURES[feature] || feature
-  end
-
-  def action_label
-    ACTIONS[action] || action
-  end
-
-  def result_label
-    RESULTS[result]
   end
 end

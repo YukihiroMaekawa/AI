@@ -8,6 +8,11 @@
 # （member_orders）ため、箱と注文の対応を別テーブルに二重に持たない（SSoT）。
 class ShipmentBox < ApplicationRecord
   include AuditLoggable
+  include HasLabels
+
+  has_label :delivery_type
+  has_label :status
+
   # 代表注文（まとめ出荷でない箱では、その箱の唯一の注文）
   belongs_to :order
   belongs_to :packing_run
@@ -34,14 +39,6 @@ class ShipmentBox < ApplicationRecord
   validates :delivery_type, presence: true, inclusion: { in: DELIVERY_TYPES.keys }
   validates :slip_number, presence: true, uniqueness: true
   validates :status, presence: true, inclusion: { in: STATUSES.keys }
-
-  def delivery_type_label
-    DELIVERY_TYPES[delivery_type]
-  end
-
-  def status_label
-    STATUSES[status]
-  end
 
   # この箱に商品が入っている注文の一覧（注文ID順）。
   # 明細が無い箱（手作業で作られた箱など）は代表注文だけを返す。
