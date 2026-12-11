@@ -28,6 +28,10 @@ export type Order = {
   delivery_date: string
   status: string
   status_label: string
+  // 操作可否はサーバー側の判定結果（フロントは表示に徹する）
+  awaiting_allocation: boolean
+  packable: boolean
+  boxed: boolean
   overdue: boolean
   days_overdue: number | null
 }
@@ -198,18 +202,15 @@ export default function OrdersIndexView({
                   </Table.Td>
                   <Table.Td>
                     <Group gap={2} wrap="nowrap">
-                      {order.status === 'pending' &&
+                      {order.awaiting_allocation &&
                         actionBtn(`/orders/${order.id}/allocation`, '引当')}
-                      {order.status === 'allocated' && (
+                      {order.packable && (
                         <>
                           {actionBtn(`/orders/${order.id}/allocation`, '引当内容')}
                           {actionBtn(`/packings`, '箱割り')}
                         </>
                       )}
-                      {(order.status === 'packed' ||
-                        order.status === 'shipped' ||
-                        order.status === 'partially_returned' ||
-                        order.status === 'fully_returned') && (
+                      {order.boxed && (
                         <>
                           {actionBtn(`/packings`, '伝票')}
                           {actionBtn(`/shipments`, '出庫')}

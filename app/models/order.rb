@@ -6,6 +6,9 @@ class Order < ApplicationRecord
   include HasLines
   include WebhookNotifiable
   include AuditLoggable
+  include HasLabels
+
+  has_label :status
 
   # HasLines の差分宣言（明細の関連名と、変更を禁止するステータス・文言）
   self.lines_association = :order_lines
@@ -63,8 +66,20 @@ class Order < ApplicationRecord
   # 1注文の削除で壊さないためで、出荷履歴の保全も兼ねる
   before_destroy :ensure_no_shipment_boxes, prepend: true
 
-  def status_label
-    STATUSES[status]
+  # 引当できる状態か（未出荷）。画面の操作出し分けはこの判定を正とし、
+  # フロントはステータス文字列で判定しない
+  def awaiting_allocation?
+    pending?
+  end
+
+  # 箱割りできる状態か（引当済）
+  def packable?
+    allocated?
+  end
+
+  # 箱（伝票）が存在する状態か（箱割り済以降）
+  def boxed?
+    BOX_DERIVED_STATUSES.include?(status)
   end
 
   # 注文をキャンセルする（状態遷移）。可否の判定は呼び出し側が行う
@@ -80,10 +95,13 @@ class Order < ApplicationRecord
   end
 
   # 自分の商品が入っている箱のスコープ（まとめ出荷の共通箱を含む）。
-  # 箱の order_id（代表注文）ではなく箱明細→引当→注文明細で辿る。
+  # 集合の定義は shipment_boxes 関連が正（SSoT）で、ここはそのIDを
+  # サブクエリにしたDB直接問い合わせ。関連がロード済みでもメモリ上の
+  # 古い状態を見ず、常に最新状態で判定するために使う。
+  # reorder(nil): 関連の並び順（sequence）は判定に不要で、DISTINCT と
+  # 組み合わさるとサブクエリとして不正になるため外す。
   def containing_boxes
-    ShipmentBox.joins(items: { allocation: :order_line })
-               .where(order_lines: { order_id: id }).distinct
+    ShipmentBox.where(id: shipment_boxes.reorder(nil).select(:id))
   end
 
   # 箱の状態から注文ステータスを再計算する（出庫・返品登録・返品取消の後に呼ぶ）。

@@ -4,6 +4,10 @@
 # 注文番号・配送予定日は実行時点のスナップショット（注文が後から
 # 編集・削除されても履歴として読めるようにする）。
 class ShortageSimulationResult < ApplicationRecord
+  include HasLabels
+
+  has_label :status
+
   STATUSES = {
     "allocatable" => "引当可能",
     "inbound_covered" => "入庫予定で賄える",
@@ -19,8 +23,4 @@ class ShortageSimulationResult < ApplicationRecord
 
   # 配送予定日の早い順（シミュレーションの処理順そのまま）
   scope :in_delivery_order, -> { order(:delivery_date, :id) }
-
-  def status_label
-    STATUSES[status]
-  end
 end

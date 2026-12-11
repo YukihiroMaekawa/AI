@@ -36,7 +36,9 @@ export type PackingOrderRow = {
   delivery_date: string | null
   status: string
   status_label: string
+  // 操作可否はサーバー側の判定結果（フロントは表示に徹する）
   packable: boolean
+  boxed: boolean
   slip_number: string | null
   boxes: PackingBox[]
 }
@@ -184,11 +186,9 @@ export default function PackingListView({
                   <Table.Td>
                     <StatusBadge status={order.status} label={order.status_label} />
                   </Table.Td>
+                  <Table.Td>{order.boxed ? <BoxChips order={order} /> : '−'}</Table.Td>
                   <Table.Td>
-                    {order.status === 'packed' ? <BoxChips order={order} /> : '−'}
-                  </Table.Td>
-                  <Table.Td>
-                    {order.status === 'allocated' ? (
+                    {order.packable ? (
                       <Button
                         size="xs"
                         leftSection={<Package size={14} />}

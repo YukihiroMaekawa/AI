@@ -4,6 +4,10 @@ class Product < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable
   include AuditLoggable
+  include HasLabels
+
+  has_label :packing_type, as: :packing
+
   # 既定仕入先（発注時に商品を選ぶと発注先へ自動補完される。任意項目）
   belongs_to :default_supplier, class_name: "Supplier", optional: true
   has_many :stocks, dependent: :restrict_with_error
@@ -46,10 +50,6 @@ class Product < ApplicationRecord
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_referenced, prepend: true
 
-  def packing_label
-    PACKING_TYPES[packing_type]
-  end
-
   # 1箱に入る個数（容積率から導出。例: 容積率20 → 5個）。未設定なら nil
   # 計算ルールは BoxCapacity に一元化されている
   def units_per_box
@@ -74,26 +74,28 @@ class Product < ApplicationRecord
     HANDLING_LABELS.filter_map { |flag, label| label if public_send(flag) }
   end
 
-  # 全倉庫合計の引当可能数（在庫数 − 引当済み数）。
+  # 全倉庫合計の未引当数（在庫数 − 引当済み数）。
+  # 期限切れ分を含み、ロット単位の0丸めもしないため、実際に引当できる数
+  # （Stock#allocatable_quantity の合計）とは別定義。在庫アラートの判定に使う。
   # 真実は商品×倉庫の集計（product_stocks）側にある
-  def total_available_quantity
+  def total_unallocated_quantity
     product_stocks.sum("quantity - allocated_quantity")
   end
 
-  # 在庫アラート対象か（下限数が設定され、引当可能数が下限を下回る）
+  # 在庫アラート対象か（下限数が設定され、未引当数が下限を下回る）
   def low_stock?
-    low_stock_threshold.present? && total_available_quantity < low_stock_threshold
+    low_stock_threshold.present? && total_unallocated_quantity < low_stock_threshold
   end
 
   # 在庫アラート対象の商品一覧を商品コード順で返す。
-  # 戻り値は [{ product:, available_quantity: }]（available_quantity は全倉庫合計の引当可能数）
+  # 戻り値は [{ product:, unallocated_quantity: }]（unallocated_quantity は全倉庫合計の未引当数）
   def self.low_stock_alerts
     totals = ProductStock.group(:product_id).sum("quantity - allocated_quantity")
     where.not(low_stock_threshold: nil).ordered.filter_map do |product|
-      available = totals.fetch(product.id, 0)
-      next unless available < product.low_stock_threshold
+      unallocated = totals.fetch(product.id, 0)
+      next unless unallocated < product.low_stock_threshold
 
-      { product: product, available_quantity: available }
+      { product: product, unallocated_quantity: unallocated }
     end
   end
 

@@ -1,32 +1,22 @@
 # frozen_string_literal: true
 
-require "prawn"
 require "rqrcode"
 
-# 配送伝票PDF（A4、箱=伝票単位）。日本語フォント（IPAexゴシック）を埋め込む。
+# 配送伝票PDF（A4、箱=伝票単位）。
 # render_boxes で複数箱を1ドキュメントにまとめられる（箱ごとに1ページ開始）。
-class DeliverySlipPdf
-  FONT_PATH = Rails.root.join("app/assets/fonts/ipaexg.ttf").to_s
-
+class DeliverySlipPdf < PdfDocument
   def initialize(box)
     @box = box
     @order = box.order
   end
 
-  def render
-    self.class.render_boxes([ @box ])
-  end
-
   def self.render_boxes(boxes)
-    Prawn::Document.new(page_size: "A4", margin: 40) do |pdf|
-      pdf.font_families.update("IPA" => { normal: FONT_PATH, bold: FONT_PATH })
-      pdf.font "IPA"
-
+    build do |pdf|
       boxes.each_with_index do |box, index|
         pdf.start_new_page if index.positive?
         new(box).draw(pdf)
       end
-    end.render
+    end
   end
 
   # 1箱分の伝票を pdf の現在ページに描く

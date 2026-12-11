@@ -92,6 +92,17 @@ RSpec.describe Order do
     expect(order.any_box_shipped_or_returned?).to be_truthy
   end
 
+  it "box status checks read the latest DB state even when the association is loaded" do
+    order = create_packed_order(order_number: "ORD-MDL-202", product: products(:one), quantity: 5)
+    order.shipment_boxes.load # 関連をロード済みにしてメモリ上の状態を古くする
+
+    ShipmentBox.find(order.shipment_boxes.first.id).update!(status: "shipped")
+
+    expect(order.any_box_shipped_or_returned?).to be_truthy
+    order.refresh_status_from_boxes!
+    expect(order.reload.status).to eq("shipped")
+  end
+
   it "Warehouse.default returns the first warehouse by code" do
     expect(Warehouse.default).to eq(warehouses(:main))
   end

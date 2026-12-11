@@ -1,15 +1,14 @@
 # frozen_string_literal: true
 
 # 箱割り: 引当済み注文の引当を「箱」（伝票単位）に振り分ける。
+# 詰め込み計算そのものは BoxFiller、箱割り取消は BoxUnpacker が担い、
+# ここでは箱分けグループへの振り分け・箱の作成・伝票採番・
+# ステータス遷移・Webhook通知を行う。
 # ルール:
 # - 配送種別ごとに分ける（通常／メール便／クール便は別伝票）。両フラグが付く商品はない前提
 # - 危険物は通常品と同梱せず、危険物同士だけで箱を作る（配送種別とは別の分離軸。
 #   分離の単位は packing_group が正）。割れ物は同梱ルールに影響しない（伝票表示のみ）
-# - 箱の容量は BoxCapacity::CAPACITY（容積率の合計）
-# - 詰める順番は容積率の大きい順（同率はロケーション・棚の若い順）。
-#   今の箱の残り容量に収まる中で一番大きいものを詰め続け、
-#   入るものが無くなったら次の箱にする（best-fit decreasing）
-# - 容積率が未設定の商品は容積を消費しない（0として最後尾に回し、同じ種別の箱に同梱する）
+# - 箱の容量は BoxCapacity::CAPACITY（容積率の合計）、詰め方は BoxFiller が正
 # - 1つの引当が複数箱に分かれることもある（箱の中身は ShipmentBoxItem が数量を持つ）
 # - 箱の中ではロケ棚が混ざってよい
 # - 1回の実行でできた箱は同じ箱割り番号（PackingRun）に属する
@@ -73,59 +72,13 @@ class BoxPacker
     @orders
   end
 
-  # 箱割りを取り消して引当済みに戻す（出庫済み・返品済みの箱がある場合は不可）。
-  # まとめ出荷の箱が含まれる場合は、同梱した全注文の箱をまとめて消し、
-  # 全注文を引当済みに戻す（1注文だけ戻すと共通箱の中身が壊れるため）。
-  # 伝票出力済みでも取り消しできる（exported_at はガードにしない）。
-  # 箱が1つも残らなくなった箱割り番号（PackingRun）は削除する（番号は欠番になる）。
+  # 箱割りを取り消して引当済みに戻す。実処理は BoxUnpacker が担う。
   # 戻り値は引当済みに戻した注文の配列（注文ID順）
   def unpack!
-    raise InvalidStatus, "箱割り済みの注文のみ取り消せます" unless @order.packed?
-
-    orders, boxes = consolidated_orders_and_boxes
-    if boxes.any? { |box| %w[shipped returned].include?(box.status) }
-      raise AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません"
-    end
-
-    Order.transaction do
-      run_ids = boxes.map(&:packing_run_id).uniq
-      boxes.each(&:destroy!)
-      orders.each { |order| order.update!(status: "allocated") }
-      PackingRun.where(id: run_ids).find_each do |run|
-        run.destroy! if run.shipment_boxes.empty?
-      end
-    end
-    orders.each do |order|
-      WebhookDispatcher.dispatch_event("packing.released", order)
-    end
-    orders
+    BoxUnpacker.new(@orders).unpack!
   end
 
   private
-
-  # 取消対象の注文と箱を、まとめ出荷の同梱関係を辿って閉包で求める。
-  # 同梱注文が別の箱（その注文だけの配送種別の箱など）を持つ場合も、
-  # その箱と注文をすべて含める（注文単位で箱割り状態を揃えるため）
-  def consolidated_orders_and_boxes
-    order_ids = @orders.map(&:id)
-    loop do
-      boxes = boxes_of_orders(order_ids)
-      member_ids = boxes.flat_map { |box| box.member_orders.map(&:id) }.uniq
-      break [ Order.where(id: order_ids).order(:id).to_a, boxes ] if member_ids.sort == order_ids.sort
-
-      order_ids = member_ids
-    end
-  end
-
-  # 注文の商品が入っている箱と、代表注文として紐づく箱の和集合
-  def boxes_of_orders(order_ids)
-    containing_ids = ShipmentBox.joins(items: { allocation: :order_line })
-                                .where(order_lines: { order_id: order_ids }).distinct.ids
-    ShipmentBox.where(id: containing_ids)
-               .or(ShipmentBox.where(order_id: order_ids))
-               .includes(items: { allocation: { order_line: :order } })
-               .order(:id).to_a
-  end
 
   # 箱分けグループ（配送種別×危険物）の順に箱を作る。
   # 枝番（sequence）はグループをまたいで通し番号にする。
@@ -137,7 +90,7 @@ class BoxPacker
       group_allocations = grouped[[ type, hazardous ]]
       next if group_allocations.blank?
 
-      fill_boxes(group_allocations).each do |box_items|
+      BoxFiller.new(group_allocations).boxes.each do |box_items|
         sequence += 1
         create_box(run, type, sequence, box_items, packed_on)
       end
@@ -173,50 +126,5 @@ class BoxPacker
       )
     end
     box
-  end
-
-  # 容積率の大きい順（同率はロケ・棚の若い順、未設定は最後尾）に並べ、
-  # 箱ごとに「残り容量に収まる中で一番大きいもの」を詰め続けていく。
-  # 数量のある引当は、選ばれた時点で入るだけまとめて詰める
-  # （1個ずつ選んでも、同じ容積率が収まる間は同じ引当が選ばれ続けるため結果は同じ）。
-  # [{ allocation:, quantity: }, ...] の配列（=箱）の配列を返す
-  def fill_boxes(allocations)
-    entries = allocations.each_with_index.map do |allocation, index|
-      shelf = allocation.stock.shelf
-      { allocation: allocation, index: index,
-        rate: BoxCapacity.per_unit(allocation.stock.product.volume_rate),
-        location_code: shelf.location.code, shelf_code: shelf.code,
-        remaining: allocation.quantity }
-    end
-    entries.sort_by! do |entry|
-      [ -entry[:rate], entry[:location_code], entry[:shelf_code], entry[:index] ]
-    end
-
-    boxes = []
-    while entries.any? { |entry| entry[:remaining].positive? }
-      boxes << fill_box(entries)
-    end
-    boxes
-  end
-
-  # 1箱分を詰める。残り容量に収まる一番大きい引当を繰り返し選ぶ。
-  # 容積率未設定（rate 0）は容量を消費しないため、入るものが他に無くなった時点で同梱される
-  def fill_box(entries)
-    items = []
-    used = 0
-    while (entry = entries.find { |e| e[:remaining].positive? && e[:rate] <= BoxCapacity::CAPACITY - used })
-      take = take_quantity(entry, used)
-      items << { allocation: entry[:allocation], quantity: take }
-      used += entry[:rate] * take
-      entry[:remaining] -= take
-    end
-    items
-  end
-
-  # この箱に入れる個数。容積率未設定（rate 0）の商品は残り全部を同梱する
-  def take_quantity(entry, used)
-    return entry[:remaining] if entry[:rate].zero?
-
-    [ entry[:remaining], (BoxCapacity::CAPACITY - used) / entry[:rate] ].min
   end
 end

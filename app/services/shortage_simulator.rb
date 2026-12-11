@@ -40,7 +40,8 @@ class ShortageSimulator
 
   # 判定結果の配列（配送予定日順）。永続化はしない
   def simulate
-    stock_pool = build_stock_pool
+    # 商品ごとの全倉庫合計の引当可能数（定義は Stock が正）
+    stock_pool = Stock.allocatable_totals_by_product
     inbound_pool = build_inbound_pool
     target_orders.map do |order|
       judge(order, stock_pool, inbound_pool)
@@ -52,15 +53,6 @@ class ShortageSimulator
   def target_orders
     scope = @orders || Order.pending
     scope.includes(order_lines: :product).order(:delivery_date, :id).to_a
-  end
-
-  # 商品ごとの全倉庫合計の引当可能数
-  def build_stock_pool
-    pool = Hash.new(0)
-    Stock.pluck(:product_id, :quantity, :allocated_quantity, :expired_quantity).each do |product_id, quantity, allocated, expired|
-      pool[product_id] += [ quantity - allocated - expired, 0 ].max
-    end
-    pool
   end
 
   # 商品ごとの入庫予定キュー（[入庫予定日, 数量] の配列、予定日の早い順）。
