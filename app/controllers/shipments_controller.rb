@@ -9,7 +9,8 @@ class ShipmentsController < ApplicationController
                         order: [ :warehouse, { order_lines: :product } ])
               .order("orders.delivery_date", :id)
               .joins(:order).map { |box| summary(box) }
-    shipped = ShipmentBox.where(status: "shipped")
+    # 出庫済みに加えて返品済みの箱も同じ一覧に出す（返品バッジで区別する）
+    shipped = ShipmentBox.where(status: %w[shipped returned])
               .includes(:shipment_return, :allocations, items: { allocation: :stock },
                         order: [ :warehouse, { order_lines: :product } ])
               .order(shipped_at: :desc).limit(20).map { |box| summary(box) }
@@ -18,7 +19,7 @@ class ShipmentsController < ApplicationController
 
   def show
     box = ShipmentBox.find(params[:id])
-    if box.shipped?
+    unless box.status == "packed"
       return redirect_to shipments_path, inertia: { errors: { base: "この箱は出庫済みです" } }
     end
 
@@ -61,10 +62,10 @@ class ShipmentsController < ApplicationController
       inspected_count: box.inspected_allocations_count,
       total_count: box.allocations.size,
       ready: box.ready_to_ship?,
-      # 返品登録済みの箱はバッジを出し、登録導線を隠す
+      # 返品済みの箱はバッジを出し、登録導線を隠す
       returned: box.returned?,
-      # 追跡リンクは出庫済みの箱だけに出す（伝票番号で業者の問い合わせページを検索する）
-      tracking_url: box.shipped? ? CarrierTracking.url_for(order.effective_carrier, box.slip_number) : nil
+      # 追跡リンクは出庫済み・返品済みの箱だけに出す（伝票番号で業者の問い合わせページを検索する）
+      tracking_url: box.status == "packed" ? nil : CarrierTracking.url_for(order.effective_carrier, box.slip_number)
     }
   end
 

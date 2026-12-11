@@ -20,6 +20,7 @@ type PackingBox = {
   delivery_type_label: string
   status_label: string
   shipped: boolean
+  returned: boolean
   items_count: number
   total_quantity: number
 }
@@ -66,7 +67,7 @@ function BoxChips({ order }: { order: PackingOrderRow }) {
     <Stack gap={4}>
       {order.boxes.map((box) => (
         <Group key={box.id} gap="xs" wrap="nowrap">
-          <Badge variant="light" color={box.shipped ? 'gray' : 'blue'}>
+          <Badge variant="light" color={box.returned ? 'red' : box.shipped ? 'gray' : 'blue'}>
             {box.delivery_type_label}
           </Badge>
           <Button

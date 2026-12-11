@@ -117,6 +117,8 @@
 | allocated | 引当済 |
 | packed | 箱割り済 |
 | shipped | 出荷済 |
+| partially_returned | 一部返品（全箱出庫完了後、一部の箱が返品済） |
+| fully_returned | 全返品（全ての箱が返品済） |
 | cancelled | キャンセル |
 
 ## order_lines（注文明細）
@@ -152,7 +154,7 @@
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
 | packing_runs | id（= 箱割り番号）, exported_at | 箱割りの実行単位。伝票出力済みなら exported_at が入る |
-| shipment_boxes | order_id, packing_run_id, sequence, delivery_type（normal / mail / cool）, slip_number（UNIQUE）, status（packed / shipped）, shipped_at | 箱割りで作られる箱。伝票番号は箱ごとに採番する |
+| shipment_boxes | order_id, packing_run_id, sequence, delivery_type（normal / mail / cool）, slip_number（UNIQUE）, status（packed / shipped / returned）, shipped_at | 箱割りで作られる箱。伝票番号は箱ごとに採番する |
 | shipment_box_items | shipment_box_id, allocation_id, quantity | 箱に入る引当明細と数量。1つの引当が複数箱に分かれることもある |
 
 詳細は stories/box-packing.md、stories/slip-export.md を参照。
@@ -194,7 +196,7 @@
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
 | return_reasons | code（UNIQUE）, name | 返品理由マスター。初期データは不良品・誤配送・配送破損・顧客都合 |
-| shipment_returns | shipment_box_id（UNIQUE）, return_reason_id | 返品履歴。出荷済みの箱単位で1件まで。在庫・ステータスは変更しない |
+| shipment_returns | shipment_box_id（UNIQUE）, return_reason_id | 返品履歴。出荷済みの箱単位で1件まで。在庫は変更しない（箱・注文のステータスは連動する） |
 
 詳細は returns.md を参照。
 

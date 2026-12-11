@@ -11,7 +11,7 @@ RSpec.describe "Shipment returns" do
     box
   end
 
-  it "registers a return for a shipped box without touching stocks or statuses" do
+  it "registers a return for a shipped box, updating statuses without touching stocks" do
     box = shipped_box
     stock1 = stocks(:a_001)
     stock2 = stocks(:a_002)
@@ -23,8 +23,9 @@ RSpec.describe "Shipment returns" do
     }.to change { ShipmentReturn.count }.by(1)
     expect(response).to redirect_to(shipment_returns_path)
 
-    expect(box.reload.status).to eq("shipped")
-    expect(box.order.reload.status).to eq("shipped")
+    # 箱は返品済、注文は全ての箱が返品済なので全返品になる
+    expect(box.reload.status).to eq("returned")
+    expect(box.order.reload.status).to eq("fully_returned")
     after = [ stock1, stock2 ].map { |s| [ s.reload.quantity, s.allocated_quantity ] }
     expect(after).to eq(before)
     expect(box.returned?).to be(true)
@@ -106,6 +107,9 @@ RSpec.describe "Shipment returns" do
     }.to change { ShipmentReturn.count }.by(-1)
     expect(response).to redirect_to(shipment_returns_path)
     expect(box.reload.returned?).to be(false)
+    # 取消で箱は出庫済、注文は出荷済へ戻る
+    expect(box.status).to eq("shipped")
+    expect(box.order.reload.status).to eq("shipped")
 
     expect {
       post shipment_box_return_path(box),

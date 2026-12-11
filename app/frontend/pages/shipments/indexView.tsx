@@ -122,7 +122,7 @@ export default function ShipmentsIndexView({
       )}
 
       <Title order={4} mb="sm">
-        出荷済み（最近20件）
+        出荷済み・返品済み（最近20件）
       </Title>
       <Text size="sm" c="dimmed" mb="sm">
         「配送状況を確認」は、伝票番号で配送業者の問い合わせページを検索するリンクです。
@@ -163,7 +163,7 @@ export default function ShipmentsIndexView({
                   <Table.Td>
                     {o.returned ? (
                       <Badge color="red" variant="light">
-                        返品
+                        返品済
                       </Badge>
                     ) : (
                       <Button

@@ -236,6 +236,27 @@ RSpec.describe "Api::V1 orders" do
     expect(order.reload.recipient_name).not_to eq("変更不可")
   end
 
+  it "returned order status is exposed and update/delete are conflict" do
+    order = create_order_with_line(order_number: "API-2026-103",
+                                   product: products(:one), quantity: 1)
+    order.update!(status: "fully_returned")
+
+    get api_v1_order_path(order.order_number), headers: auth_headers, as: :json
+    expect(response).to have_http_status(:success)
+    expect(response_json["status"]).to eq("fully_returned")
+
+    patch api_v1_order_path(order.order_number),
+          params: { recipient_name: "変更不可" },
+          headers: auth_headers, as: :json
+    expect(response).to have_http_status(:conflict)
+    expect(response_json["errors"].any? { |e| e.include?("返品済みの注文は変更できません") }).to be_truthy
+
+    delete api_v1_order_path(order.order_number), headers: auth_headers, as: :json
+    expect(response).to have_http_status(:conflict)
+    expect(response_json["errors"].any? { |e| e.include?("返品済みの注文はキャンセルできません") }).to be_truthy
+    expect(order.reload.status).to eq("fully_returned")
+  end
+
   it "update allocated order is conflict" do
     order = create_order_with_line(order_number: "API-2026-100",
                                    product: products(:one), quantity: 1)

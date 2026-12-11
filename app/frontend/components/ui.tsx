@@ -8,6 +8,8 @@ const badgeColors: Record<string, string> = {
   allocated: 'blue',
   packed: 'violet',
   shipped: 'teal',
+  partially_returned: 'orange',
+  fully_returned: 'red',
   cancelled: 'gray',
   // バッチステータス
   queued: 'gray',
@@ -27,6 +29,8 @@ export const statusChartColors: Record<string, string> = {
   allocated: 'blue.6',
   packed: 'violet.6',
   shipped: 'teal.6',
+  partially_returned: 'orange.6',
+  fully_returned: 'red.6',
   cancelled: 'gray.5',
 }
 

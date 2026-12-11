@@ -34,12 +34,14 @@ class BoxPacker
     @order
   end
 
-  # 箱割りを取り消して引当済みに戻す（出庫済みの箱がある場合は不可）。
+  # 箱割りを取り消して引当済みに戻す（出庫済み・返品済みの箱がある場合は不可）。
   # 伝票出力済みでも取り消しできる（exported_at はガードにしない）。
   # 箱が1つも残らなくなった箱割り番号（PackingRun）は削除する（番号は欠番になる）。
   def unpack!
     raise InvalidStatus, "箱割り済みの注文のみ取り消せます" unless @order.packed?
-    raise AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません" if @order.any_box_shipped?
+    if @order.any_box_shipped_or_returned?
+      raise AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません"
+    end
 
     Order.transaction do
       run_ids = ShipmentBox.where(order_id: @order.id).distinct.pluck(:packing_run_id)

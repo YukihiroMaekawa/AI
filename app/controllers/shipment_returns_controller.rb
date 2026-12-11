@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 # 返品の登録（箱にネストした単一リソース）と返品履歴。
-# 返品は記録のみで、在庫・ステータスの変更はここでもモデルでも行わない。
-# 業務ルール（出荷済みの箱のみ・1箱1回）は ShipmentReturn モデルが担保する。
+# 在庫は変更しない。箱・注文のステータス連動は ShipmentReturn モデルが行う。
+# 業務ルール（出庫済みの箱のみ・1箱1回）も ShipmentReturn モデルが担保する。
 class ShipmentReturnsController < ApplicationController
   before_action :set_box, only: %i[new create]
 

@@ -79,13 +79,17 @@ test.describe('返品', () => {
     const historyRow = row(page, slipNumber)
     await expect(historyRow.getByText(orderNumber)).toBeVisible()
     await expect(historyRow.getByText('defective 不良品')).toBeVisible()
-    await expect(historyRow.getByText('返品', { exact: true })).toBeVisible()
+    await expect(historyRow.getByText('返品済', { exact: true })).toBeVisible()
 
     // 出庫一覧の出荷済み側にも返品バッジが出て、登録導線は消える
     await page.goto('/shipments')
     const shippedRow = row(page, slipNumber)
-    await expect(shippedRow.getByText('返品', { exact: true })).toBeVisible()
+    await expect(shippedRow.getByText('返品済', { exact: true })).toBeVisible()
     await expect(shippedRow.getByRole('link', { name: '返品登録' })).toHaveCount(0)
+
+    // 箱が1つだけの注文なので、注文ステータスは全返品になる
+    await page.goto('/orders')
+    await expect(row(page, orderNumber).getByText('全返品')).toBeVisible()
   })
 
   test('返品登録を取り消すと履歴から消えて再登録できる', async ({ page }) => {
