@@ -1,11 +1,8 @@
 # frozen_string_literal: true
 
-require "prawn"
-
 # ピッキングリストPDF（A4、箱割り番号単位）。棚順に集める作業用の一覧で、
 # 棚×商品×ロットの合計数量と伝票ごとの内訳を印字する。
-# 日本語フォントは配送伝票PDF（DeliverySlipPdf）と共通の基盤を使う。
-class PickingListPdf
+class PickingListPdf < PdfDocument
   # 1行分の描画に必要な高さの目安（これを下回ったら改ページする）
   ROW_HEIGHT = 62
 
@@ -14,18 +11,12 @@ class PickingListPdf
     @rows = rows
   end
 
-  def render
-    Prawn::Document.new(page_size: "A4", margin: 40) do |pdf|
-      pdf.font_families.update("IPA" => { normal: DeliverySlipPdf::FONT_PATH,
-                                          bold: DeliverySlipPdf::FONT_PATH })
-      pdf.font "IPA"
-
-      draw_header(pdf)
-      @rows.each { |row| draw_row(pdf, row) }
-    end.render
-  end
-
   private
+
+  def draw(pdf)
+    draw_header(pdf)
+    @rows.each { |row| draw_row(pdf, row) }
+  end
 
   def draw_header(pdf)
     pdf.text "ピッキングリスト", size: 22, style: :bold
@@ -37,7 +28,7 @@ class PickingListPdf
   end
 
   def draw_row(pdf, row)
-    pdf.start_new_page if pdf.cursor < ROW_HEIGHT
+    start_new_page_unless_fits(pdf, ROW_HEIGHT)
     pdf.text "#{row[:shelf_label]}　#{row[:product_code]} #{row[:product_name]}",
              size: 12, style: :bold
     pdf.move_down 4
