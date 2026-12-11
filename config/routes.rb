@@ -12,8 +12,12 @@ Rails.application.routes.draw do
   resources :shelves, only: %i[index new create edit update destroy]
   resources :disposal_reasons, only: %i[index new create edit update destroy]
   resources :return_reasons, only: %i[index new create edit update destroy]
-  # 返品履歴の一覧と取消（登録は箱にネストした単一リソース）
-  resources :shipment_returns, only: %i[index destroy]
+  # 返品履歴の一覧・取消・在庫戻し（登録は箱にネストした単一リソース）
+  resources :shipment_returns, only: %i[index destroy] do
+    member do
+      post :restock
+    end
+  end
   get "stocks/export", to: "stock_exports#export", as: :export_stocks
   resources :stocks, only: %i[index new create edit update destroy] do
     # 在庫の廃棄（入口は StockDisposalsController）

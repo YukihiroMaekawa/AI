@@ -1,4 +1,5 @@
-import { Badge, Button, Paper, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import { AlertCircle } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
 
 export type ShipmentReturn = {
@@ -9,19 +10,27 @@ export type ShipmentReturn = {
   total_quantity: number
   reason_label: string
   returned_at: string
+  restocked_at: string | null
+  restockable: boolean
+  cancellable: boolean
 }
 
 export type { Pagination }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
+// （在庫戻し・取消の可否判定はサーバー側が持ち、ここはフラグどおりに表示するだけ）
 export default function ShipmentReturnsIndexView({
   shipmentReturns,
   pagination,
+  baseError,
+  onRestock,
   onCancel,
   onPageChange,
 }: {
   shipmentReturns: ShipmentReturn[]
   pagination: Pagination
+  baseError?: string
+  onRestock: (record: ShipmentReturn) => void
   onCancel: (record: ShipmentReturn) => void
   onPageChange: (page: number) => void
 }) {
@@ -30,6 +39,12 @@ export default function ShipmentReturnsIndexView({
       <Title order={2} mb="lg">
         返品履歴
       </Title>
+
+      {baseError && (
+        <Alert color="red" icon={<AlertCircle size={16} />} mb="lg">
+          {baseError}
+        </Alert>
+      )}
 
       {shipmentReturns.length === 0 ? (
         <Text c="dimmed">返品の履歴はまだありません。</Text>
@@ -58,14 +73,40 @@ export default function ShipmentReturnsIndexView({
                   <Table.Td>{record.total_quantity}</Table.Td>
                   <Table.Td>{record.reason_label}</Table.Td>
                   <Table.Td>
-                    <Badge color="red" variant="light">
-                      返品済
-                    </Badge>
+                    <Stack gap={4} align="flex-start">
+                      <Badge color="red" variant="light">
+                        返品済
+                      </Badge>
+                      {record.restocked_at && (
+                        <>
+                          <Badge color="teal" variant="light">
+                            在庫戻し済
+                          </Badge>
+                          <Text size="xs" c="dimmed">
+                            {new Date(record.restocked_at).toLocaleString('ja-JP')}
+                          </Text>
+                        </>
+                      )}
+                    </Stack>
                   </Table.Td>
                   <Table.Td>
-                    <Button size="xs" variant="subtle" color="red" onClick={() => onCancel(record)}>
-                      取消
-                    </Button>
+                    <Group gap="xs" wrap="nowrap">
+                      {record.restockable && (
+                        <Button size="xs" variant="subtle" onClick={() => onRestock(record)}>
+                          在庫戻し
+                        </Button>
+                      )}
+                      {record.cancellable && (
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          onClick={() => onCancel(record)}
+                        >
+                          取消
+                        </Button>
+                      )}
+                    </Group>
                   </Table.Td>
                 </Table.Tr>
               ))}

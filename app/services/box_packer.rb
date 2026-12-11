@@ -81,7 +81,14 @@ class BoxPacker
       packing_run: run
     )
     box_items.each do |item|
-      box.items.create!(allocation: item[:allocation], quantity: item[:quantity])
+      allocation = item[:allocation]
+      box.items.create!(
+        allocation: allocation,
+        quantity: item[:quantity],
+        # 返品の在庫戻しで元の棚・ロットへ戻せるよう、引当元を記録する
+        source_shelf: allocation.stock.shelf,
+        source_expiry_date: allocation.stock.expiry_date
+      )
     end
     box
   end

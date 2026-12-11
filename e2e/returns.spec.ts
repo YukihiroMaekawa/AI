@@ -92,6 +92,22 @@ test.describe('返品', () => {
     await expect(row(page, orderNumber).getByText('全返品')).toBeVisible()
   })
 
+  test('返品履歴から在庫戻しすると戻し済み表示になり操作導線が消える', async ({ page }) => {
+    acceptDialogs(page)
+    const { slipNumber } = await shipOwnBox(page)
+
+    await registerReturn(page, slipNumber)
+    const historyRow = row(page, slipNumber)
+    await expect(historyRow.getByRole('button', { name: '在庫戻し' })).toBeVisible()
+    await expect(historyRow.getByRole('button', { name: '取消' })).toBeVisible()
+
+    await historyRow.getByRole('button', { name: '在庫戻し' }).click()
+
+    await expect(historyRow.getByText('在庫戻し済', { exact: true })).toBeVisible()
+    await expect(historyRow.getByRole('button', { name: '在庫戻し' })).toHaveCount(0)
+    await expect(historyRow.getByRole('button', { name: '取消' })).toHaveCount(0)
+  })
+
   test('返品登録を取り消すと履歴から消えて再登録できる', async ({ page }) => {
     acceptDialogs(page)
     const { slipNumber } = await shipOwnBox(page)

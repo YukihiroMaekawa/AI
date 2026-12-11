@@ -43,4 +43,18 @@ RSpec.describe ShipmentReturn do
     ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
     expect(box.reload.returned?).to be(true)
   end
+
+  it "is restockable and cancellable until restocked" do
+    box = shipped_box(order_number: "ORD-RET-106")
+    record = ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
+    expect(record.restocked?).to be(false)
+    expect(record.restockable?).to be(true)
+    expect(record.cancellable?).to be(true)
+
+    ReturnRestocker.new(record).restock!
+
+    expect(record.reload.restocked?).to be(true)
+    expect(record.restockable?).to be(false)
+    expect(record.cancellable?).to be(false)
+  end
 end

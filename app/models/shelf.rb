@@ -10,6 +10,9 @@ class Shelf < ApplicationRecord
   belongs_to :location
   has_many :stocks, dependent: :restrict_with_error
   has_many :inbound_schedule_lines, dependent: :restrict_with_error
+  # 箱明細の引当元スナップショット（返品の在庫戻しの戻し先）
+  has_many :shipment_box_items, foreign_key: :source_shelf_id,
+           dependent: :restrict_with_error, inverse_of: :source_shelf
 
   validates :code, presence: true, uniqueness: { scope: :location_id }
 
@@ -45,6 +48,7 @@ class Shelf < ApplicationRecord
   def ensure_not_referenced
     errors.add(:base, "在庫が存在する棚は削除できません") if stocks.exists?
     errors.add(:base, "入庫実績が存在する棚は削除できません") if inbound_schedule_lines.exists?
+    errors.add(:base, "出荷実績が存在する棚は削除できません") if shipment_box_items.exists?
     throw(:abort) if errors[:base].any?
   end
 end

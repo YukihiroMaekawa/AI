@@ -1,17 +1,24 @@
 # frozen_string_literal: true
 
 # 返品の記録。対象は出荷済みの箱（伝票）単位で、数量は箱の全量のみ。
-# 在庫数・引当済み数は一切変更しない。ステータスは連動する:
+# 登録時点では在庫を変更せず、別操作の在庫戻し（ReturnRestocker）で
+# 元の棚・ロットへ全量を戻す。ステータスは連動する:
 # 登録で箱が出庫済→返品済になり、取消で返品済→出庫済へ戻る。
 # 注文ステータスは箱の状態から再計算する（一部返品／全返品／出荷済）。
 # 同じ箱への登録は1回まで（DBの一意制約とバリデーションの両方で担保する）。
+# 在庫戻し後は返品取消も戻しの取消もできない。
 class ShipmentReturn < ApplicationRecord
   include AuditLoggable
   belongs_to :shipment_box
   belongs_to :return_reason
 
   validates :shipment_box, uniqueness: true
-  validate :box_must_be_shipped
+  # 登録時点の箱ステータスだけを見る（登録後は箱が返品済になるため、
+  # 在庫戻し日時の更新などでは検証しない）
+  validate :box_must_be_shipped, on: :create
+
+  # 在庫戻し後は返品取消できない（戻しの取消も無いため、履歴を消させない）
+  before_destroy :ensure_not_restocked, prepend: true
 
   # 箱・注文のステータス連動は、登録・取消と同じトランザクションで行う
   after_create :mark_box_returned
@@ -19,7 +26,29 @@ class ShipmentReturn < ApplicationRecord
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
+  # 在庫戻し済みか
+  def restocked?
+    restocked_at.present?
+  end
+
+  # 在庫戻しを実行できるか（判定はサーバー側が持ち、画面は表示に徹する）
+  def restockable?
+    !restocked?
+  end
+
+  # 返品取消できるか（在庫戻し後は不可）
+  def cancellable?
+    !restocked?
+  end
+
   private
+
+  def ensure_not_restocked
+    return unless restocked?
+
+    errors.add(:base, "在庫戻し済みの返品は取り消せません")
+    throw :abort
+  end
 
   # 返品は出庫済みの箱だけが対象（出庫前の箱は返品ではないため。
   # 返品済みの箱への再登録は一意性バリデーションでも弾かれる）

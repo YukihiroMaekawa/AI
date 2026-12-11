@@ -57,7 +57,7 @@ export default function ShipmentReturnNewView({
         {box.recipient_name}）
       </Text>
       <Text c="dimmed" size="sm" mb="lg">
-        この箱の中身は全量が返品対象です。返品を登録しても在庫は戻りません（箱と注文のステータスだけが返品済に変わります）。
+        この箱の中身は全量が返品対象です。返品登録だけでは在庫は戻りません（箱と注文のステータスが返品済に変わります）。在庫へ戻す場合は、登録後に返品履歴から「在庫戻し」を行います。
       </Text>
 
       <Paper withBorder radius="md" mb="lg" style={{ overflow: 'hidden' }}>
