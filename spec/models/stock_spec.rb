@@ -40,6 +40,21 @@ RSpec.describe Stock do
     expect(WebhookDelivery.last.event).to eq("stock.updated")
   end
 
+  it "allocatable_totals_by_product sums per-lot allocatable quantities by product" do
+    product = Product.create!(code: "SKU-ALLOC", name: "集計用商品", category: "食品",
+                              weight_grams: 100, packing_type: "small")
+    Stock.create!(product: product, shelf: shelves(:a001_001),
+                  quantity: 10, allocated_quantity: 3, expired_quantity: 2)
+    # ロットごとに0で丸める（5 - 5 - 3 はマイナスにならず0）
+    Stock.create!(product: product, shelf: shelves(:a001_002),
+                  quantity: 5, allocated_quantity: 5, expired_quantity: 3)
+
+    totals = Stock.allocatable_totals_by_product
+
+    expect(totals[product.id]).to eq(5)
+    expect(totals[-1]).to eq(0)
+  end
+
   it "touching a stock does not fire stock.updated webhook" do
     Webhook.create!(name: "在庫連携", url: "https://example.com/hook", events: %w[stock.updated])
 

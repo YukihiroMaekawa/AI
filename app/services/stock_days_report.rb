@@ -88,18 +88,13 @@ class StockDaysReport
     "normal"
   end
 
-  # 商品ごとの [総在庫, 引当可能数]（全倉庫合計）
+  # 商品ごとの [総在庫, 引当可能数]（全倉庫合計）。
+  # 引当可能数の定義は Stock.allocatable_totals_by_product が正
   def build_stock_totals
-    totals = {}
-    Stock.pluck(:product_id, :quantity, :allocated_quantity, :expired_quantity)
-         .each do |product_id, quantity, allocated, expired|
-      total, allocatable = totals[product_id] || [ 0, 0 ]
-      totals[product_id] = [
-        total + quantity,
-        allocatable + [ quantity - allocated - expired, 0 ].max
-      ]
+    allocatable_totals = Stock.allocatable_totals_by_product
+    Stock.group(:product_id).sum(:quantity).to_h do |product_id, total|
+      [ product_id, [ total, allocatable_totals[product_id] ] ]
     end
-    totals
   end
 
   # 商品ごとの [期間内出荷量, うち返品分]。

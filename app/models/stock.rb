@@ -47,6 +47,17 @@ class Stock < ApplicationRecord
     find_by(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date)
   end
 
+  # 商品ごとの全倉庫合計の引当可能数（{ product_id => 数量 }）。
+  # ロットごとに #allocatable_quantity で丸めてから合計するのが定義で、
+  # 欠品シミュレーション・在庫日数レポートなどの集計はここを共有する。
+  # 在庫のない商品はキーを持たず、参照すると0になる
+  def self.allocatable_totals_by_product
+    select(:product_id, :quantity, :allocated_quantity, :expired_quantity)
+      .each_with_object(Hash.new(0)) do |stock, totals|
+        totals[stock.product_id] += stock.allocatable_quantity
+      end
+  end
+
   # 指定した倉庫にある在庫（棚→ロケーション経由で絞り込む）
   scope :in_warehouse, ->(warehouse_id) {
     joins(shelf: :location).where(locations: { warehouse_id: warehouse_id })
