@@ -45,6 +45,10 @@ class DeliverySlipPdf
     # まとめ出荷の箱では同梱注文の注文番号をすべて併記する
     pdf.text "注文番号: #{@box.order_numbers.join('、')}", size: 12
     pdf.text "配送種別: #{@box.delivery_type_label}", size: 12
+    # 危険物・割れ物を含む箱は伝票の見出しで分かるようにする
+    if @box.handling_labels.any?
+      pdf.text "取扱注意: #{@box.handling_labels.join('、')}", size: 14, style: :bold
+    end
     pdf.text "配送業者: #{@order.carrier_label}", size: 12
     pdf.text "配送予定日: #{@order.delivery_date}", size: 12
     pdf.move_down 12
@@ -78,8 +82,11 @@ class DeliverySlipPdf
     alloc = item.allocation
     stock = alloc.stock
     y = pdf.cursor
+    product = stock.product
+    handling = product.handling_labels
+    name_line = handling.any? ? "#{product.label}【#{handling.join('・')}】" : product.label
     pdf.text_box(
-      "#{stock.product.label}\n" \
+      "#{name_line}\n" \
       "#{stock.shelf.full_label}\n" \
       "数量: #{item.quantity}",
       at: [ 0, y ], width: 400, size: 11, leading: 4

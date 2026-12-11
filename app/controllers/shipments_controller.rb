@@ -6,14 +6,14 @@ class ShipmentsController < ApplicationController
     # summary が使う注文の明細・商品・倉庫まで一括で読み込み、箱ごとのクエリを防ぐ
     waiting = ShipmentBox.where(status: "packed").ordered
               .includes(:shipment_return, :allocations,
-                        items: { allocation: [ :stock, { order_line: :order } ] },
+                        items: { allocation: [ { stock: :product }, { order_line: :order } ] },
                         order: [ :warehouse, { order_lines: :product } ])
               .order("orders.delivery_date", :id)
               .joins(:order).map { |box| summary(box) }
     # 出庫済みに加えて返品済みの箱も同じ一覧に出す（返品バッジで区別する）
     shipped = ShipmentBox.where(status: %w[shipped returned])
               .includes(:shipment_return, :allocations,
-                        items: { allocation: [ :stock, { order_line: :order } ] },
+                        items: { allocation: [ { stock: :product }, { order_line: :order } ] },
                         order: [ :warehouse, { order_lines: :product } ])
               .order(shipped_at: :desc).limit(20).map { |box| summary(box) }
     render inertia: "shipments/index", props: { waiting: waiting, shipped: shipped }
@@ -61,6 +61,8 @@ class ShipmentsController < ApplicationController
       order_numbers_label: box.order_numbers.join("、"),
       slip_number: box.slip_number,
       delivery_type_label: box.delivery_type_label,
+      # 危険物・割れ物を含む箱はバッジで分かるようにする
+      handling_labels: box.handling_labels,
       **order_fields,
       total_quantity: box.total_quantity,
       inspected_count: box.inspected_allocations_count,

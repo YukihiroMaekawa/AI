@@ -92,6 +92,8 @@ class AuditLog < ApplicationRecord
     "volume_rate" => "容積率",
     "mail_delivery" => "メール便",
     "cool_delivery" => "クール便",
+    "fragile" => "割れ物",
+    "hazardous" => "危険物",
     "low_stock_threshold" => "在庫下限数",
     "address" => "住所",
     "quantity" => "在庫数",

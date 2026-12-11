@@ -83,4 +83,33 @@ RSpec.describe "Products" do
     }.to change { Product.count }.by(-1)
     expect(response).to redirect_to(products_path)
   end
+  it "create and update accept fragile and hazardous flags" do
+    post products_path, params: { product: {
+      code: "SKU-220", name: "取扱あり商品", category: "食品", weight_grams: 100,
+      packing_type: "small", fragile: true, hazardous: true
+    } }
+    product = Product.find_by(code: "SKU-220")
+    expect(product.fragile).to be_truthy
+    expect(product.hazardous).to be_truthy
+
+    patch product_path(product), params: { product: { fragile: false, hazardous: false } }
+    expect(product.reload.fragile).to be_falsey
+    expect(product.hazardous).to be_falsey
+  end
+
+  it "index can be filtered by fragile and hazardous flags" do
+    Product.create!(code: "SKU-FRA", name: "割れ物商品", category: "雑貨",
+                    weight_grams: 100, packing_type: "small", fragile: true)
+    Product.create!(code: "SKU-HAZ", name: "危険物商品", category: "雑貨",
+                    weight_grams: 100, packing_type: "small", hazardous: true)
+
+    get products_path, params: { fragile: "1" }
+    expect(response.body).to include("SKU-FRA")
+    expect(response.body).not_to include("SKU-HAZ")
+    expect(response.body).not_to include("SKU-001")
+
+    get products_path, params: { hazardous: "1" }
+    expect(response.body).to include("SKU-HAZ")
+    expect(response.body).not_to include("SKU-FRA")
+  end
 end

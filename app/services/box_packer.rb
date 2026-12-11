@@ -3,6 +3,8 @@
 # 箱割り: 引当済み注文の引当を「箱」（伝票単位）に振り分ける。
 # ルール:
 # - 配送種別ごとに分ける（通常／メール便／クール便は別伝票）。両フラグが付く商品はない前提
+# - 危険物は通常品と同梱せず、危険物同士だけで箱を作る（配送種別とは別の分離軸。
+#   分離の単位は packing_group が正）。割れ物は同梱ルールに影響しない（伝票表示のみ）
 # - 箱の容量は BoxCapacity::CAPACITY（容積率の合計）
 # - 詰める順番は容積率の大きい順（同率はロケーション・棚の若い順）。
 #   今の箱の残り容量に収まる中で一番大きいものを詰め続け、
@@ -20,8 +22,15 @@ class BoxPacker
   class InvalidStatus < StandardError; end
   class AlreadyShipped < StandardError; end
 
-  # 伝票番号の枝番はこの順に振る
-  GROUP_ORDER = %w[normal mail cool].freeze
+  # 箱を分ける単位（SSoT）: [配送種別, 危険物か]。
+  # 伝票番号の枝番はこの順に振る（配送種別ごとに、通常品の箱→危険物の箱）
+  GROUP_ORDER = %w[normal mail cool].product([ false, true ]).freeze
+
+  # 商品が属する箱分けグループ。危険物は通常品と同梱しないため、
+  # 配送種別が同じでも危険物の有無で箱を分ける
+  def self.packing_group(product)
+    [ product.delivery_type, product.hazardous ]
+  end
 
   # 同一出荷先の判定キー（SSoT）: 宛名・住所・配送予定日・配送業者・出荷元倉庫。
   # 配送業者は未指定（既定値扱い）と明示指定を同じとみなすため実効値で比べる
@@ -118,16 +127,17 @@ class BoxPacker
                .order(:id).to_a
   end
 
-  # 配送種別の順に箱を作る。枝番（sequence）は種別をまたいで通し番号にする。
+  # 箱分けグループ（配送種別×危険物）の順に箱を作る。
+  # 枝番（sequence）はグループをまたいで通し番号にする。
   # まとめ出荷では全注文の引当を1つの詰め込み単位として扱う
   def pack_boxes(run, packed_on:)
     sequence = 0
-    grouped = allocations.group_by { |alloc| alloc.stock.product.delivery_type }
-    GROUP_ORDER.each do |type|
-      type_allocations = grouped[type]
-      next if type_allocations.blank?
+    grouped = allocations.group_by { |alloc| self.class.packing_group(alloc.stock.product) }
+    GROUP_ORDER.each do |(type, hazardous)|
+      group_allocations = grouped[[ type, hazardous ]]
+      next if group_allocations.blank?
 
-      fill_boxes(type_allocations).each do |box_items|
+      fill_boxes(group_allocations).each do |box_items|
         sequence += 1
         create_box(run, type, sequence, box_items, packed_on)
       end

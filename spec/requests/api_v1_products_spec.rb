@@ -187,4 +187,30 @@ RSpec.describe "Api::V1 products" do
     expect(response).to have_http_status(:not_found)
     expect(response_json["errors"]).to be_present
   end
+  # ---- 取扱フラグ（割れ物・危険物） ----
+
+  it "create and update round-trip fragile and hazardous flags" do
+    post api_v1_products_path, params: valid_payload(fragile: true, hazardous: true),
+         headers: auth_headers, as: :json
+    expect(response).to have_http_status(:created)
+    expect(response_json["fragile"]).to eq(true)
+    expect(response_json["hazardous"]).to eq(true)
+
+    patch api_v1_product_path("SKU-100"), params: { fragile: false },
+          headers: auth_headers, as: :json
+    expect(response).to have_http_status(:success)
+    expect(response_json["fragile"]).to eq(false)
+    expect(response_json["hazardous"]).to eq(true)
+
+    get api_v1_product_path("SKU-100"), headers: auth_headers, as: :json
+    expect(response_json["fragile"]).to eq(false)
+    expect(response_json["hazardous"]).to eq(true)
+  end
+
+  it "flags default to false when omitted" do
+    post api_v1_products_path, params: valid_payload,
+         headers: auth_headers, as: :json
+    expect(response_json["fragile"]).to eq(false)
+    expect(response_json["hazardous"]).to eq(false)
+  end
 end

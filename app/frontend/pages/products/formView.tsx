@@ -10,6 +10,8 @@ export type ProductFormData = {
   packing_type: string
   mail_delivery: boolean
   cool_delivery: boolean
+  fragile: boolean
+  hazardous: boolean
   volume_rate: number | string
   low_stock_threshold: number | string
 }
@@ -123,6 +125,18 @@ export default function ProductFormView({
           label="クール便が必要"
           checked={data.cool_delivery}
           onChange={(e) => onFieldChange('cool_delivery', e.currentTarget.checked)}
+        />
+        <Checkbox
+          label="割れ物"
+          description="伝票に「割れ物」と表示します（同梱ルールには影響しません）"
+          checked={data.fragile}
+          onChange={(e) => onFieldChange('fragile', e.currentTarget.checked)}
+        />
+        <Checkbox
+          label="危険物"
+          description="通常品と同梱せず、危険物同士だけで箱を作ります。伝票にも表示します"
+          checked={data.hazardous}
+          onChange={(e) => onFieldChange('hazardous', e.currentTarget.checked)}
         />
         <Text size="xs" c="dimmed">
           メール便・クール便は商品マスターでの記録用フラグです
