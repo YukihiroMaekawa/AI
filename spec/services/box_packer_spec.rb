@@ -2,7 +2,8 @@
 
 require "rails_helper"
 
-# 箱割り: 配送種別ごとに分け、容積率100を溢れたら次の箱にする
+# 箱割り: 配送種別ごとに分け、容積率の大きい順に
+# 「残り容量に収まる中で一番大きいもの」を詰めていく（best-fit decreasing）
 RSpec.describe BoxPacker do
   def build_product(code:, volume_rate: nil, mail: false, cool: false)
     Product.create!(code: code, name: "商品#{code}", category: "テスト", weight_grams: 100,
@@ -62,6 +63,40 @@ RSpec.describe BoxPacker do
     # 元の引当は1件のまま、箱明細で 5 + 1 に分かれる
     expect(order.allocations.count).to eq(1)
     expect(boxes[1].items.first.allocation).to eq(boxes[0].items.first.allocation)
+  end
+
+  it "packs the largest item that fits the remaining capacity (80, 50, 30, 20)" do
+    p80 = build_product(code: "BP-80", volume_rate: 80)
+    p50 = build_product(code: "BP-50", volume_rate: 50)
+    p30 = build_product(code: "BP-30", volume_rate: 30)
+    p20 = build_product(code: "BP-20", volume_rate: 20)
+    order = build_order([ [ p80, 1 ], [ p50, 1 ], [ p30, 1 ], [ p20, 1 ] ], number: "ORD-BP-301")
+
+    BoxPacker.new(order).pack!
+
+    boxes = order.shipment_boxes.ordered
+    expect(boxes.size).to eq(2)
+    # 1箱目: 80 + 残り容量20に収まる最大の20 = 100。2箱目: 50 + 30 = 80
+    expect(boxes[0].items.map { |item| item.allocation.stock.product })
+      .to contain_exactly(p80, p20)
+    expect(boxes[1].items.map { |item| item.allocation.stock.product })
+      .to contain_exactly(p50, p30)
+  end
+
+  it "packs 60, 60, 40, 40 into two full boxes, splitting allocations" do
+    p60 = build_product(code: "BP-60", volume_rate: 60)
+    p40 = build_product(code: "BP-40", volume_rate: 40)
+    order = build_order([ [ p60, 2 ], [ p40, 2 ] ], number: "ORD-BP-302")
+
+    BoxPacker.new(order).pack!
+
+    boxes = order.shipment_boxes.ordered
+    expect(boxes.size).to eq(2)
+    # 各箱 60 + 40 = 100。数量2の引当はどちらも1個ずつ2箱に分かれる
+    boxes.each do |box|
+      quantities = box.items.to_h { |item| [ item.allocation.stock.product, item.quantity ] }
+      expect(quantities).to eq(p60 => 1, p40 => 1)
+    end
   end
 
   it "products without a volume rate ride along in the same box" do
