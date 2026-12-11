@@ -31,7 +31,7 @@ RSpec.describe "BoxPacker combinations" do
     order.shipment_boxes.ordered.map { |box| box.items.sum(&:quantity) }
   end
 
-  it "unrated products placed first share the box, and rated ones overflow into a new box" do
+  it "unrated products ride along in the first box without consuming capacity" do
     unrated = build_product(code: "BPC-U")
     rated = build_product(code: "BPC-R", volume_rate: 50)
     order = build_order(
@@ -43,11 +43,34 @@ RSpec.describe "BoxPacker combinations" do
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(2)
-    # 1箱目: 容積を消費しない30個 + 容積率50を2個（ちょうど100）。2箱目: 残り1個
+    # 容積率の大きい順に詰めるため、未設定（0）は最後尾。
+    # 1箱目: 容積率50を2個（ちょうど100）+ 容積を消費しない30個を同梱。2箱目: 残り1個
     expect(box_item_quantities(order)).to eq([ 32, 1 ])
     first_box_products = boxes[0].items.map { |item| item.allocation.stock.product }.uniq
     expect(first_box_products).to contain_exactly(unrated, rated)
     expect(boxes[1].items.map { |item| item.allocation.stock.product }).to eq([ rated ])
+  end
+
+  it "breaks volume-rate ties by location and shelf order" do
+    later_shelf = build_product(code: "BPC-L60", volume_rate: 60)
+    earlier_shelf = build_product(code: "BPC-E60", volume_rate: 60)
+    filler = build_product(code: "BPC-F40", volume_rate: 40)
+    order = build_order(
+      [ [ later_shelf, 1, shelves(:a001_002) ],
+        [ earlier_shelf, 1, shelves(:a001_001) ],
+        [ filler, 1, shelves(:a001_002) ] ],
+      number: "ORD-BPC-007"
+    )
+
+    BoxPacker.new(order).pack!
+
+    boxes = order.shipment_boxes.ordered
+    expect(boxes.size).to eq(2)
+    # 同率60同士は棚の若い順が先。1箱目: 若い棚の60 + 40、2箱目: 残りの60
+    expect(boxes[0].items.map { |item| item.allocation.stock.product })
+      .to contain_exactly(earlier_shelf, filler)
+    expect(boxes[1].items.map { |item| item.allocation.stock.product })
+      .to eq([ later_shelf ])
   end
 
   it "slip sequences run across delivery types even when a type overflows" do
