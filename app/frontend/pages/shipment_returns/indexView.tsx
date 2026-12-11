@@ -59,7 +59,7 @@ export default function ShipmentReturnsIndexView({
                   <Table.Td>{record.reason_label}</Table.Td>
                   <Table.Td>
                     <Badge color="red" variant="light">
-                      返品
+                      返品済
                     </Badge>
                   </Table.Td>
                   <Table.Td>

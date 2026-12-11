@@ -72,6 +72,8 @@ module Api
             "箱割り済みの注文は引当できません"
           when "shipped"
             "出荷済みの注文は引当できません"
+          when "partially_returned", "fully_returned"
+            "返品済みの注文は引当できません"
           when "cancelled"
             "キャンセル済みの注文は引当できません"
           end
@@ -87,6 +89,8 @@ module Api
             "箱割り済みの注文の引当は取り消せません。先に箱割りを取り消してください"
           when "shipped"
             "出荷済みの注文の引当は取り消せません"
+          when "partially_returned", "fully_returned"
+            "返品済みの注文の引当は取り消せません"
           when "cancelled"
             "キャンセル済みの注文の引当は取り消せません"
           end

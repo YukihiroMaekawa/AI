@@ -80,15 +80,16 @@ RSpec.describe Order do
     expect(order.update(status: "packed")).to be_truthy
   end
 
-  it "box shipped predicates reflect the boxes' statuses" do
+  it "any_box_shipped_or_returned? reflects the boxes' statuses" do
     order = create_packed_order(order_number: "ORD-MDL-201", product: products(:one), quantity: 5)
 
-    expect(order.any_box_shipped?).to be_falsey
-    expect(order.all_boxes_shipped?).to be_falsey
+    expect(order.any_box_shipped_or_returned?).to be_falsey
 
     order.shipment_boxes.first.update!(status: "shipped")
-    expect(order.any_box_shipped?).to be_truthy
-    expect(order.all_boxes_shipped?).to be_truthy
+    expect(order.any_box_shipped_or_returned?).to be_truthy
+
+    order.shipment_boxes.first.update!(status: "returned")
+    expect(order.any_box_shipped_or_returned?).to be_truthy
   end
 
   it "Warehouse.default returns the first warehouse by code" do

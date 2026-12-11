@@ -18,7 +18,8 @@ module ShipmentBoxLookup
   end
 
   def require_packed_order
-    return if @order.packed? || @order.shipped?
+    # 箱割り以降（出荷済・一部返品・全返品を含む）の注文だけが対象
+    return if Order::BOX_DERIVED_STATUSES.include?(@order.status)
 
     redirect_to packings_path, inertia: { errors: { base: packed_order_required_message } }
   end

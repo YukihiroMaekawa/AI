@@ -56,7 +56,7 @@ class PackingListController < ApplicationController
     if order.packed?
       base.merge(boxes: order.shipment_boxes.map { |box|
         { id: box.id, slip_number: box.slip_number, delivery_type_label: box.delivery_type_label,
-          status_label: box.status_label, shipped: box.shipped?,
+          status_label: box.status_label, shipped: box.shipped?, returned: box.returned?,
           items_count: box.items.size, total_quantity: box.total_quantity }
       })
     else

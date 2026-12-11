@@ -92,6 +92,8 @@ module Api
             "引当済みの注文は#{action}できません。先に引当を取り消してください"
           when "shipped"
             "出荷済みの注文は#{action}できません"
+          when "partially_returned", "fully_returned"
+            "返品済みの注文は#{action}できません"
           when "cancelled"
             "キャンセル済みの注文は#{action}できません"
           end

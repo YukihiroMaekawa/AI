@@ -8,7 +8,7 @@ class ShipmentBox < ApplicationRecord
   belongs_to :packing_run
   has_many :items, class_name: "ShipmentBoxItem", dependent: :destroy, inverse_of: :shipment_box
   has_many :allocations, through: :items
-  # 返品の記録（1箱につき1件まで。在庫・ステータスには影響しない）
+  # 返品の記録（1箱につき1件まで。登録・取消で箱と注文のステータスが連動する）
   has_one :shipment_return, dependent: :destroy
 
   DELIVERY_TYPES = {
@@ -19,7 +19,8 @@ class ShipmentBox < ApplicationRecord
 
   STATUSES = {
     "packed" => "箱割り済",
-    "shipped" => "出庫済"
+    "shipped" => "出庫済",
+    "returned" => "返品済"
   }.freeze
 
   validates :sequence, presence: true
@@ -39,9 +40,8 @@ class ShipmentBox < ApplicationRecord
     status == "shipped"
   end
 
-  # 返品登録済みか（表示用のバッジ判定）
   def returned?
-    shipment_return.present?
+    status == "returned"
   end
 
   # 箱に入っている明細の合計個数
@@ -54,9 +54,11 @@ class ShipmentBox < ApplicationRecord
     allocations.count(&:inspected?)
   end
 
-  # 出庫可能か（引当があり、その全てが検品済みのときだけ true）
+  # 出庫可能か（箱割り済で、引当があり、その全てが検品済みのときだけ true。
+  # 出庫済・返品済の箱は検品済みでも出庫対象にしない）
   def ready_to_ship?
-    allocations.size.positive? && inspected_allocations_count == allocations.size
+    status == "packed" && allocations.size.positive? &&
+      inspected_allocations_count == allocations.size
   end
 
   scope :ordered, -> { order(:sequence) }

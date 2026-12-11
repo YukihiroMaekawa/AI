@@ -2,7 +2,8 @@
 
 # 出庫処理。箱（伝票）単位で出庫する。
 # 箱の中身の数量だけ在庫数・引当済み数を減らし、箱を「出庫済」にする。
-# 全部の箱が出庫されたら注文を「出荷済」にする。
+# 注文ステータスは箱の状態から再計算する（全箱出庫で出荷済、
+# 返品済みの箱が混ざっていれば一部返品など）。
 # 検品が完了していない箱は出庫できない。
 class BoxShipper
   class Error < StandardError; end
@@ -16,7 +17,7 @@ class BoxShipper
   end
 
   def ship!
-    raise NotPacked, "箱割り済みの箱のみ出庫できます" if @box.shipped?
+    raise NotPacked, "箱割り済みの箱のみ出庫できます" unless @box.status == "packed"
 
     items = @box.items.includes(allocation: :stock).to_a
     if items.any? { |item| !item.allocation.inspected? }
@@ -26,9 +27,7 @@ class BoxShipper
     Order.transaction do
       decrement_stocks!(items)
       @box.update!(status: "shipped", shipped_at: Time.current)
-      # 「全箱出庫か」はDBへ問い合わせて判定する。メモリ上の関連は、
-      # 関連ロード済みの order から別オブジェクトの箱を出庫した場合に古くなる
-      @order.update!(status: "shipped") if @order.all_boxes_shipped?
+      @order.refresh_status_from_boxes!
     end
     WebhookDispatcher.dispatch_event("shipment.completed", @box)
     @box

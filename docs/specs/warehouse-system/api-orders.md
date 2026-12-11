@@ -99,7 +99,7 @@ curl -X POST http://localhost:3000/api/v1/orders \
 }
 ```
 
-- `status` は pending / allocated / packed / shipped / cancelled のいずれか
+- `status` は pending / allocated / packed / shipped / partially_returned（一部返品）/ fully_returned（全返品）/ cancelled のいずれか
 - `carrier` は実効値（未指定で保存された場合も yamato）を返す
 - 伝票番号は注文の表現には含まれない（伝票番号は箱割り時に箱ごとに採番される）
 - 削除（キャンセル）成功時は、cancelled になった注文の表現を返す
@@ -127,7 +127,7 @@ curl -X POST http://localhost:3000/api/v1/orders \
 画面側と共通の規則をAPIでも守る。
 
 - **更新・削除ができるのは status が pending（未出荷）の注文だけ**。
-  allocated / packed / shipped / cancelled の注文は 409 を返し、理由を示す
+  allocated / packed / shipped / partially_returned / fully_returned / cancelled の注文は 409 を返し、理由を示す
   （例: 「引当済みの注文は変更できません。先に引当を取り消してください」）
 - **削除は物理削除ではなく、ステータスを cancelled にする論理削除**。
   履歴として注文は残る

@@ -206,7 +206,10 @@ export default function OrdersIndexView({
                           {actionBtn(`/packings`, '箱割り')}
                         </>
                       )}
-                      {(order.status === 'packed' || order.status === 'shipped') && (
+                      {(order.status === 'packed' ||
+                        order.status === 'shipped' ||
+                        order.status === 'partially_returned' ||
+                        order.status === 'fully_returned') && (
                         <>
                           {actionBtn(`/packings`, '伝票')}
                           {actionBtn(`/shipments`, '出庫')}

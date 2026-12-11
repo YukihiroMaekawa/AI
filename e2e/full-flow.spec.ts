@@ -81,13 +81,13 @@ test.describe('業務フロー通し（ブラウザ経由）', () => {
     )
     await page.getByRole('button', { name: '出庫を確定する' }).click()
     await expect(page.getByText('出庫待ち（引当済み）')).toBeVisible()
-    // 出庫した箱は出庫待ちから消え、出荷済み（最近20件）の一覧に移る
+    // 出庫した箱は出庫待ちから消え、出荷済み・返品済み（最近20件）の一覧に移る
     const waitingTable = page.locator(
       'xpath=//*[normalize-space(text())="出庫待ち（引当済み）"]/following::table[1]',
     )
     await expect(waitingTable.getByText(slipNumber)).toHaveCount(0)
     const shippedTable = page.locator(
-      'xpath=//*[normalize-space(text())="出荷済み（最近20件）"]/following::table[1]',
+      'xpath=//*[normalize-space(text())="出荷済み・返品済み（最近20件）"]/following::table[1]',
     )
     await expect(shippedTable.getByText(slipNumber)).toBeVisible()
 
