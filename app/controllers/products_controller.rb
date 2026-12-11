@@ -2,7 +2,7 @@
 
 class ProductsController < ApplicationController
   def index
-    scope = Product.search(code: params[:code], name: params[:name], category: params[:category],
+    scope = Product.includes(:default_supplier).search(code: params[:code], name: params[:name], category: params[:category],
                            fragile: params[:fragile], hazardous: params[:hazardous])
     products, pagination = paginate(scope)
 
@@ -18,8 +18,9 @@ class ProductsController < ApplicationController
     render inertia: "products/new", props: {
       product: { code: "", name: "", category: "", weight_grams: "", packing_type: "small",
                  mail_delivery: false, cool_delivery: false, fragile: false, hazardous: false,
-                 volume_rate: "", low_stock_threshold: "" },
+                 volume_rate: "", low_stock_threshold: "", default_supplier_id: "" },
       packing_types: Product.packing_type_options,
+      suppliers: Supplier.labeled_options,
       units_per_box: nil
     }
   end
@@ -37,8 +38,10 @@ class ProductsController < ApplicationController
     product = Product.find(params[:id])
     render inertia: "products/edit", props: {
       product: serialize(product).merge(volume_rate: product.volume_rate || "",
-                                        low_stock_threshold: product.low_stock_threshold || ""),
+                                        low_stock_threshold: product.low_stock_threshold || "",
+                                        default_supplier_id: product.default_supplier_id || ""),
       packing_types: Product.packing_type_options,
+      suppliers: Supplier.labeled_options,
       # フォームの補足表示用（保存済みの容積率から導いた値。計算はサーバー側だけが持つ）
       units_per_box: product.units_per_box
     }
@@ -61,7 +64,8 @@ class ProductsController < ApplicationController
 
   def product_params
     params.require(:product).permit(:code, :name, :category, :weight_grams, :packing_type,
-                                    :mail_delivery, :cool_delivery, :fragile, :hazardous, :volume_rate, :low_stock_threshold)
+                                    :mail_delivery, :cool_delivery, :fragile, :hazardous, :volume_rate, :low_stock_threshold,
+                                    :default_supplier_id)
   end
 
   def serialize(product)
@@ -78,6 +82,8 @@ class ProductsController < ApplicationController
       fragile: product.fragile,
       hazardous: product.hazardous,
       handling_labels: product.handling_labels,
+      default_supplier_id: product.default_supplier_id,
+      default_supplier_label: product.default_supplier&.label,
       volume_rate: product.volume_rate,
       low_stock_threshold: product.low_stock_threshold,
       units_per_box: product.units_per_box

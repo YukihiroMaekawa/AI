@@ -19,6 +19,7 @@ export type Product = {
   hazardous: boolean
   handling_labels: string[]
   volume_rate: number | null
+  default_supplier_label: string | null
   units_per_box: number | null
 }
 
@@ -107,6 +108,7 @@ export default function ProductsIndexView({
                 <Table.Th>容積率</Table.Th>
                 <Table.Th>配送</Table.Th>
                 <Table.Th>取扱</Table.Th>
+                <Table.Th>既定仕入先</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -141,6 +143,7 @@ export default function ProductsIndexView({
                       '−'
                     )}
                   </Table.Td>
+                  <Table.Td>{product.default_supplier_label ?? '−'}</Table.Td>
                   <Table.Td>
                     <Group gap="xs">
                       <Button

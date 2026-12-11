@@ -18,6 +18,7 @@
 | [webhooks.md](./webhooks.md) | Webhook仕様（業務イベントの通知、外部システム連携） |
 | [audit-logs.md](./audit-logs.md) | 監査ログ仕様（全操作の記録と検索） |
 | [inbound-schedules.md](./inbound-schedules.md) | 入庫予定仕様（仕入先マスター、入庫予定、入庫確定・取消） |
+| [purchase-orders.md](./purchase-orders.md) | 発注仕様（入庫予定とは別管理、単価・金額・税、発注書PDF、商品の既定仕入先） |
 | [stock-transfers.md](./stock-transfers.md) | 在庫移動仕様（棚の在庫を別の棚へ移す） |
 | [lots.md](./lots.md) | ロット・賞味期限管理仕様（ロット自動採番、FEFO引当、期限切れワーカー、廃棄） |
 | [returns.md](./returns.md) | 返品仕様（出荷済みの箱単位、理由はマスター管理、ステータス連動） |

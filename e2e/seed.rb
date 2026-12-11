@@ -22,6 +22,8 @@ OrderLine.delete_all
 Order.delete_all
 InboundScheduleLine.delete_all
 InboundSchedule.delete_all
+PurchaseOrderLine.delete_all
+PurchaseOrder.delete_all
 Supplier.delete_all
 StockDisposal.delete_all
 Stock.delete_all

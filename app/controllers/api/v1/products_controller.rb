@@ -16,7 +16,10 @@ module Api
 
       # POST /api/v1/products
       def create
-        product = Product.new(product_params)
+        attributes, errors = resolved_attributes
+        return render_unprocessable(errors) if errors.any?
+
+        product = Product.new(attributes)
         if product.save
           render json: ProductSerializer.new(product).as_json, status: :created
         else
@@ -32,7 +35,10 @@ module Api
       # PATCH /api/v1/products/:code
       # 送られた項目だけを更新する。商品コードは変更不可（ボディの値は無視する）。
       def update
-        if @product.update(product_params.except(:code))
+        attributes, errors = resolved_attributes
+        return render_unprocessable(errors) if errors.any?
+
+        if @product.update(attributes.except(:code))
           render json: ProductSerializer.new(@product).as_json
         else
           render_unprocessable(model_errors(@product))
@@ -61,7 +67,25 @@ module Api
 
       def product_params
         params.permit(:code, :name, :category, :weight_grams, :packing_type,
-                      :mail_delivery, :cool_delivery, :fragile, :hazardous, :volume_rate, :low_stock_threshold)
+                      :mail_delivery, :cool_delivery, :fragile, :hazardous, :volume_rate,
+                      :low_stock_threshold, :default_supplier_code)
+      end
+
+      # 既定仕入先は仕入先コードで解決する（任意項目。未指定なら変更なし、
+      # null や空文字で未設定に戻せる）。戻り値は [属性, エラー文字列の配列]
+      def resolved_attributes
+        attributes = product_params.except(:default_supplier_code).to_h
+        return [ attributes, [] ] unless product_params.key?(:default_supplier_code)
+
+        code = product_params[:default_supplier_code].to_s.strip
+        return [ attributes.merge(default_supplier: nil), [] ] if code.blank?
+
+        supplier = Supplier.find_by(code: code)
+        unless supplier
+          return [ attributes, [ "default_supplier_code: 仕入先コード「#{code}」が存在しません" ] ]
+        end
+
+        [ attributes.merge(default_supplier: supplier), [] ]
       end
     end
   end

@@ -29,6 +29,7 @@ class AuditLog < ApplicationRecord
     "stocks" => "在庫",
     "stock_transfers" => "在庫移動",
     "inbound_schedules" => "入庫予定",
+    "purchase_orders" => "発注",
     "orders" => "注文",
     "allocations" => "在庫引当",
     "packings" => "箱割り",
@@ -69,6 +70,9 @@ class AuditLog < ApplicationRecord
     "check" => "検品",
     "ship" => "出庫",
     "restock" => "在庫戻し",
+    "place_order" => "発注",
+    "complete" => "完了",
+    "cancel" => "キャンセル",
     "import_form" => "CSV取り込み画面表示",
     "import_csv" => "CSV取り込み",
     "template" => "テンプレートダウンロード",
@@ -111,6 +115,11 @@ class AuditLog < ApplicationRecord
     "carrier" => "配送業者",
     "order_number" => "注文番号",
     "schedule_number" => "入庫予定番号",
+    "order_date" => "発注日",
+    "desired_delivery_date" => "納品希望日",
+    "unit_price" => "単価",
+    "tax_rate" => "税率",
+    "default_supplier_id" => "既定仕入先",
     "url" => "URL",
     "enabled" => "有効",
     "events" => "対象イベント",
@@ -192,6 +201,9 @@ class AuditLog < ApplicationRecord
     when OrderLine then "注文明細 #{record.order.order_number} #{record.product.code}"
     when InboundScheduleLine
       "入庫予定明細 #{record.inbound_schedule.schedule_number} #{record.product.code}"
+    when PurchaseOrder then "発注 #{record.order_number}"
+    when PurchaseOrderLine
+      "発注明細 #{record.purchase_order.order_number} #{record.product.code}"
     end
   end
 

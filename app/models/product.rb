@@ -4,9 +4,12 @@ class Product < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable
   include AuditLoggable
+  # 既定仕入先（発注時に商品を選ぶと発注先へ自動補完される。任意項目）
+  belongs_to :default_supplier, class_name: "Supplier", optional: true
   has_many :stocks, dependent: :restrict_with_error
   has_many :order_lines, dependent: :restrict_with_error
   has_many :inbound_schedule_lines, dependent: :restrict_with_error
+  has_many :purchase_order_lines, dependent: :restrict_with_error
   has_many :product_stocks, dependent: :destroy
 
   PACKING_TYPES = {
@@ -124,6 +127,7 @@ class Product < ApplicationRecord
       errors.add(:base, "注文または在庫が存在する商品は削除できません")
     end
     errors.add(:base, "入庫予定が存在する商品は削除できません") if inbound_schedule_lines.exists?
+    errors.add(:base, "発注が存在する商品は削除できません") if purchase_order_lines.exists?
     throw(:abort) if errors[:base].any?
   end
 end

@@ -98,6 +98,7 @@
 | hazardous | | 危険物フラグ（真偽値、未指定なら false。箱割りで通常品と同梱しない） |
 | volume_rate | | 容積率（1〜100の整数、未指定なら null） |
 | low_stock_threshold | | 在庫下限数（0以上の整数、未指定なら null）。全倉庫合計の引当可能数がこの数を下回ると在庫アラートになる。未設定ならアラート対象外 |
+| default_supplier_code | | 既定仕入先の仕入先コード（任意。発注時の自動補完用）。存在しないコードは 422。null や空文字で未設定に戻せる |
 
 ### 倉庫
 
@@ -151,6 +152,7 @@
   "hazardous": false,
   "volume_rate": 20,
   "low_stock_threshold": 10,
+  "default_supplier_code": "SUP-001",
   "units_per_box": 5
 }
 ```

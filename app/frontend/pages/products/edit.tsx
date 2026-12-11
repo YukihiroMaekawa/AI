@@ -1,13 +1,16 @@
 import { Head } from '@inertiajs/react'
 import ProductForm, { PackingTypeOption, ProductFormData } from './form'
+import type { LabeledOption } from '../../types'
 
 export default function ProductEdit({
   product,
   packing_types,
+  suppliers,
   units_per_box,
 }: {
   product: ProductFormData & { id: number }
   packing_types: PackingTypeOption[]
+  suppliers: LabeledOption[]
   units_per_box: number | null
 }) {
   return (
@@ -17,6 +20,7 @@ export default function ProductEdit({
       <ProductForm
         initial={product}
         packingTypes={packing_types}
+        suppliers={suppliers}
         unitsPerBox={units_per_box}
         url={`/products/${product.id}`}
         method="patch"

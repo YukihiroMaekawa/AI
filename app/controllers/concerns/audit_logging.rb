@@ -31,6 +31,7 @@ module AuditLogging
     "inbound_imports" => "inbound_schedules",
     "inbound_schedule_exports" => "inbound_schedules",
     "inbound_receivings" => "inbound_schedules",
+    "purchase_orders" => "purchase_orders",
     "orders" => "orders",
     "order_imports" => "orders",
     "order_exports" => "orders",
