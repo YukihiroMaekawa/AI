@@ -110,7 +110,8 @@ export default function ShortageSimulationsIndexView({
                       <Table.Td>{result.delivery_date}</Table.Td>
                       <Table.Td>
                         <StatusBadge status={result.status} label={result.status_label} />
-                        {result.status === 'inbound_covered' &&
+                        {/* in_time は入庫予定で賄える判定のときだけサーバーが設定する */}
+                        {result.in_time !== null &&
                           (result.in_time ? (
                             <Badge color="teal" variant="light" ml="sm">
                               配送予定日に間に合う

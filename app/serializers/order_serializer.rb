@@ -25,6 +25,10 @@ class OrderSerializer
       carrier_label: @order.carrier_label,
       status: @order.status,
       status_label: @order.status_label,
+      # 操作可否はサーバー側（モデル）の判定結果を渡す（フロントは表示に徹する）
+      awaiting_allocation: @order.awaiting_allocation?,
+      packable: @order.packable?,
+      boxed: @order.boxed?,
       # 遅延の判定と日数はサーバー側（モデル）で算出して渡す（フロントは表示に徹する）
       overdue: overdue,
       days_overdue: overdue ? @order.days_overdue : nil,

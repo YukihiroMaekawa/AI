@@ -67,6 +67,22 @@ class Order < ApplicationRecord
     STATUSES[status]
   end
 
+  # 引当できる状態か（未出荷）。画面の操作出し分けはこの判定を正とし、
+  # フロントはステータス文字列で判定しない
+  def awaiting_allocation?
+    pending?
+  end
+
+  # 箱割りできる状態か（引当済）
+  def packable?
+    allocated?
+  end
+
+  # 箱（伝票）が存在する状態か（箱割り済以降）
+  def boxed?
+    BOX_DERIVED_STATUSES.include?(status)
+  end
+
   # 注文をキャンセルする（状態遷移）。可否の判定は呼び出し側が行う
   def cancel!
     update!(status: :cancelled)
