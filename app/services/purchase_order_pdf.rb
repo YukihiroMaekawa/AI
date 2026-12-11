@@ -1,12 +1,9 @@
 # frozen_string_literal: true
 
-require "prawn"
-
 # 発注書PDF（A4、仕入先宛）。明細（商品・数量・税抜単価・税率・金額）と
 # 税率ごとの内訳、税抜小計・税額・合計金額を印字する。
 # 金額の計算は PurchaseOrder が正で、ここでは印字だけを行う。
-# 日本語フォントは配送伝票PDF（DeliverySlipPdf）と共通の基盤を使う。
-class PurchaseOrderPdf
+class PurchaseOrderPdf < PdfDocument
   # 1明細分の描画に必要な高さの目安（これを下回ったら改ページする）
   ROW_HEIGHT = 34
 
@@ -14,19 +11,13 @@ class PurchaseOrderPdf
     @purchase_order = purchase_order
   end
 
-  def render
-    Prawn::Document.new(page_size: "A4", margin: 40) do |pdf|
-      pdf.font_families.update("IPA" => { normal: DeliverySlipPdf::FONT_PATH,
-                                          bold: DeliverySlipPdf::FONT_PATH })
-      pdf.font "IPA"
-
-      draw_header(pdf)
-      @purchase_order.purchase_order_lines.each { |line| draw_line(pdf, line) }
-      draw_totals(pdf)
-    end.render
-  end
-
   private
+
+  def draw(pdf)
+    draw_header(pdf)
+    @purchase_order.purchase_order_lines.each { |line| draw_line(pdf, line) }
+    draw_totals(pdf)
+  end
 
   def draw_header(pdf)
     supplier = @purchase_order.supplier
@@ -49,7 +40,7 @@ class PurchaseOrderPdf
   end
 
   def draw_line(pdf, line)
-    pdf.start_new_page if pdf.cursor < ROW_HEIGHT
+    start_new_page_unless_fits(pdf, ROW_HEIGHT)
     pdf.text "#{line.product.label}", size: 12, style: :bold
     pdf.text "数量: #{line.quantity}　単価（税抜）: #{yen(line.unit_price)}　" \
              "税率: #{line.tax_rate}%　金額（税抜）: #{yen(line.amount)}", size: 11
