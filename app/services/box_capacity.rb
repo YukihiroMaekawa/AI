@@ -4,7 +4,7 @@
 # 箱の容量は CAPACITY（=100）で、商品1個が消費する容積が「容積率」。
 # 容積率が未設定の商品は容積を消費しない（消費量 0 として同梱する）。
 # 商品マスターの「1箱に入る個数」表示（Product#units_per_box）も、
-# 箱割り（BoxPacker）の詰め込み計算も、この定義から導く。
+# 箱割り（BoxFiller）の詰め込み計算も、この定義から導く。
 module BoxCapacity
   CAPACITY = 100
 
