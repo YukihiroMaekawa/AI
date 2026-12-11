@@ -57,4 +57,32 @@ RSpec.describe DeliverySlipPdf do
     expect(pages).to eq(2)
     boxes.each { |box| expect(text).to include("伝票番号: #{box.slip_number}") }
   end
+  it "slip shows handling warnings for hazardous and fragile items" do
+    haz = Product.create!(code: "SLIP-HAZ", name: "危険物商品", category: "テスト",
+                          weight_grams: 100, packing_type: "small", hazardous: true)
+    fra = Product.create!(code: "SLIP-FRA", name: "割れ物商品", category: "テスト",
+                          weight_grams: 100, packing_type: "small", fragile: true)
+    [ haz, fra ].each do |product|
+      create_stocked_product(code: product.code, quantity: 100,
+                             shelf: shelves(:a001_001), product: product)
+    end
+    order = Order.new(order_number: "ORD-SLIP-003", recipient_name: "伝票花子",
+                      recipient_address: "大阪府大阪市2-2-2",
+                      delivery_date: Date.new(2026, 12, 20), status: "pending")
+    order.order_lines.build(product: haz, quantity: 1)
+    order.order_lines.build(product: fra, quantity: 1)
+    order.save!
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    BoxPacker.new(order.reload).pack!
+
+    boxes = order.reload.shipment_boxes.ordered
+    expect(boxes.size).to eq(2)
+    _pages, normal_text = extract(DeliverySlipPdf.new(boxes[0]).render)
+    expect(normal_text).to include("取扱注意: 割れ物")
+    expect(normal_text).to include("SLIP-FRA 割れ物商品【割れ物】")
+
+    _pages, haz_text = extract(DeliverySlipPdf.new(boxes[1]).render)
+    expect(haz_text).to include("取扱注意: 危険物")
+    expect(haz_text).to include("SLIP-HAZ 危険物商品【危険物】")
+  end
 end

@@ -2,20 +2,23 @@
 
 class ProductsController < ApplicationController
   def index
-    scope = Product.search(code: params[:code], name: params[:name], category: params[:category])
+    scope = Product.search(code: params[:code], name: params[:name], category: params[:category],
+                           fragile: params[:fragile], hazardous: params[:hazardous])
     products, pagination = paginate(scope)
 
     render inertia: "products/index", props: {
       products: products.map { |product| serialize(product) },
       pagination: pagination,
-      filters: { code: params[:code] || "", name: params[:name] || "", category: params[:category] || "" }
+      filters: { code: params[:code] || "", name: params[:name] || "", category: params[:category] || "",
+                 fragile: params[:fragile] || "", hazardous: params[:hazardous] || "" }
     }
   end
 
   def new
     render inertia: "products/new", props: {
       product: { code: "", name: "", category: "", weight_grams: "", packing_type: "small",
-                 mail_delivery: false, cool_delivery: false, volume_rate: "", low_stock_threshold: "" },
+                 mail_delivery: false, cool_delivery: false, fragile: false, hazardous: false,
+                 volume_rate: "", low_stock_threshold: "" },
       packing_types: Product.packing_type_options,
       units_per_box: nil
     }
@@ -58,7 +61,7 @@ class ProductsController < ApplicationController
 
   def product_params
     params.require(:product).permit(:code, :name, :category, :weight_grams, :packing_type,
-                                    :mail_delivery, :cool_delivery, :volume_rate, :low_stock_threshold)
+                                    :mail_delivery, :cool_delivery, :fragile, :hazardous, :volume_rate, :low_stock_threshold)
   end
 
   def serialize(product)
@@ -72,6 +75,9 @@ class ProductsController < ApplicationController
       packing_label: product.packing_label,
       mail_delivery: product.mail_delivery,
       cool_delivery: product.cool_delivery,
+      fragile: product.fragile,
+      hazardous: product.hazardous,
+      handling_labels: product.handling_labels,
       volume_rate: product.volume_rate,
       low_stock_threshold: product.low_stock_threshold,
       units_per_box: product.units_per_box

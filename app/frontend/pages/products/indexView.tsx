@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
-import { Badge, Button, Group, Paper, Table, Text, TextInput, Title } from '@mantine/core'
+import { Badge, Button, Checkbox, Group, Paper, Table, Text, TextInput, Title } from '@mantine/core'
 import { Plus } from 'lucide-react'
+import HandlingBadges from '../../components/HandlingBadges'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 
@@ -14,11 +15,20 @@ export type Product = {
   packing_label: string
   mail_delivery: boolean
   cool_delivery: boolean
+  fragile: boolean
+  hazardous: boolean
+  handling_labels: string[]
   volume_rate: number | null
   units_per_box: number | null
 }
 
-export type ProductFilters = { code: string; name: string; category: string }
+export type ProductFilters = {
+  code: string
+  name: string
+  category: string
+  fragile: string
+  hazardous: string
+}
 export type { Pagination }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
@@ -66,11 +76,21 @@ export default function ProductsIndexView({
           value={form.category}
           onChange={(e) => onFormChange({ ...form, category: e.target.value })}
         />
+        <Checkbox
+          label="割れ物のみ"
+          checked={form.fragile === '1'}
+          onChange={(e) => onFormChange({ ...form, fragile: e.currentTarget.checked ? '1' : '' })}
+        />
+        <Checkbox
+          label="危険物のみ"
+          checked={form.hazardous === '1'}
+          onChange={(e) => onFormChange({ ...form, hazardous: e.currentTarget.checked ? '1' : '' })}
+        />
       </SearchPanel>
 
       {products.length === 0 ? (
         <Text c="dimmed">
-          {filters.code || filters.name || filters.category
+          {filters.code || filters.name || filters.category || filters.fragile || filters.hazardous
             ? '該当する商品がありません'
             : '商品が登録されていません'}
         </Text>
@@ -86,6 +106,7 @@ export default function ProductsIndexView({
                 <Table.Th>梱包区分</Table.Th>
                 <Table.Th>容積率</Table.Th>
                 <Table.Th>配送</Table.Th>
+                <Table.Th>取扱</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -112,6 +133,13 @@ export default function ProductsIndexView({
                       )}
                       {!product.mail_delivery && !product.cool_delivery && '−'}
                     </Group>
+                  </Table.Td>
+                  <Table.Td>
+                    {product.handling_labels.length > 0 ? (
+                      <HandlingBadges labels={product.handling_labels} />
+                    ) : (
+                      '−'
+                    )}
                   </Table.Td>
                   <Table.Td>
                     <Group gap="xs">

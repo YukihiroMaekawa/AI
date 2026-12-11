@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Anchor, Badge, Button, Checkbox, Group, Paper, Table, Text, Title } from '@mantine/core'
 import { CheckCheck } from 'lucide-react'
+import HandlingBadges from '../../components/HandlingBadges'
 
 export type ShipmentSummary = {
   id: number
@@ -8,6 +9,7 @@ export type ShipmentSummary = {
   order_numbers_label: string
   slip_number: string | null
   delivery_type_label: string
+  handling_labels: string[]
   total_quantity: number
   recipient_name: string
   delivery_date: string | null
@@ -97,7 +99,12 @@ export default function ShipmentsIndexView({
                     </Table.Td>
                     <Table.Td>{o.order_numbers_label}</Table.Td>
                     <Table.Td>{o.slip_number}</Table.Td>
-                    <Table.Td>{o.delivery_type_label}</Table.Td>
+                    <Table.Td>
+                      <Group gap={4}>
+                        {o.delivery_type_label}
+                        <HandlingBadges labels={o.handling_labels} />
+                      </Group>
+                    </Table.Td>
                     <Table.Td>{o.total_quantity}</Table.Td>
                     <Table.Td>{o.recipient_name}</Table.Td>
                     <Table.Td>{o.delivery_date}</Table.Td>
@@ -150,7 +157,12 @@ export default function ShipmentsIndexView({
                 <Table.Tr key={o.id}>
                   <Table.Td>{o.order_numbers_label}</Table.Td>
                   <Table.Td>{o.slip_number}</Table.Td>
-                  <Table.Td>{o.delivery_type_label}</Table.Td>
+                  <Table.Td>
+                    <Group gap={4}>
+                      {o.delivery_type_label}
+                      <HandlingBadges labels={o.handling_labels} />
+                    </Group>
+                  </Table.Td>
                   <Table.Td>{o.total_quantity}</Table.Td>
                   <Table.Td>{o.recipient_name}</Table.Td>
                   <Table.Td>{o.carrier_label}</Table.Td>

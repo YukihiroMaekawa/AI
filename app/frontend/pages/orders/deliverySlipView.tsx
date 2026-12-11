@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, Paper, Stack, Text, Title } from '@mantine/core'
 import { ClipboardCheck, Download } from 'lucide-react'
+import HandlingBadges from '../../components/HandlingBadges'
 
 type SlipLine = {
   product_code: string
@@ -9,6 +10,7 @@ type SlipLine = {
   shelf_label: string
   quantity: number
   qr_svg: string
+  handling_labels: string[]
 }
 
 export type Slip = {
@@ -18,6 +20,7 @@ export type Slip = {
   order_numbers_label: string
   slip_number: string
   delivery_type_label: string
+  handling_labels: string[]
   carrier_label: string
   recipient_name: string
   recipient_address: string
@@ -59,7 +62,10 @@ export default function DeliverySlipView({ slip }: { slip: Slip }) {
           </Text>
         </Text>
         <Text mb={4}>注文番号: {slip.order_numbers_label}</Text>
-        <Text mb={4}>配送種別: {slip.delivery_type_label}</Text>
+        <Group gap="xs" mb={4}>
+          <Text>配送種別: {slip.delivery_type_label}</Text>
+          <HandlingBadges labels={slip.handling_labels} />
+        </Group>
         <Text mb={4}>配送業者: {slip.carrier_label}</Text>
         <Text>配送予定日: {slip.delivery_date}</Text>
       </Paper>
@@ -81,9 +87,12 @@ export default function DeliverySlipView({ slip }: { slip: Slip }) {
           <Paper key={i} withBorder radius="md" p="md">
             <Group justify="space-between" wrap="nowrap">
               <div>
-                <Text fw={600}>
-                  {line.product_code} {line.product_name}
-                </Text>
+                <Group gap="xs">
+                  <Text fw={600}>
+                    {line.product_code} {line.product_name}
+                  </Text>
+                  <HandlingBadges labels={line.handling_labels} />
+                </Group>
                 <Text size="sm" c="dimmed">
                   {line.location_label} / {line.shelf_label}
                 </Text>

@@ -67,6 +67,15 @@ class ShipmentBox < ApplicationRecord
     member_orders.size > 1
   end
 
+  # 箱の中身に含まれる取扱フラグの表示名（例: ["危険物"]、["割れ物"]）。
+  # 伝票PDF・画面のバッジ表示用。表示名の正は Product::HANDLING_LABELS
+  def handling_labels
+    products = items.map { |item| item.allocation.stock.product }
+    Product::HANDLING_LABELS.filter_map do |flag, label|
+      label if products.any? { |product| product.public_send(flag) }
+    end
+  end
+
   def shipped?
     status == "shipped"
   end

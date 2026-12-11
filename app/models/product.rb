@@ -16,6 +16,14 @@ class Product < ApplicationRecord
     "fragile" => "壊れ物（専用梱包）"
   }.freeze
 
+  # 取扱フラグの表示名（SSoT）。梱包区分とは独立したフラグで、
+  # 危険物は通常品と同梱せず危険物同士だけで箱を作り、割れ物は伝票表示のみ。
+  # 表示順は危険物を先にする
+  HANDLING_LABELS = {
+    hazardous: "危険物",
+    fragile: "割れ物"
+  }.freeze
+
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
   validates :category, presence: true
@@ -58,6 +66,11 @@ class Product < ApplicationRecord
     "#{code} #{name}"
   end
 
+  # 付いている取扱フラグの表示名（例: ["危険物", "割れ物"]）
+  def handling_labels
+    HANDLING_LABELS.filter_map { |flag, label| label if public_send(flag) }
+  end
+
   # 全倉庫合計の引当可能数（在庫数 − 引当済み数）。
   # 真実は商品×倉庫の集計（product_stocks）側にある
   def total_available_quantity
@@ -87,14 +100,22 @@ class Product < ApplicationRecord
 
   scope :ordered, -> { order(:code) }
 
-  # 商品マスター一覧の検索（部分一致、いずれも任意）
-  def self.search(code: nil, name: nil, category: nil)
+  # 商品マスター一覧の検索（部分一致と取扱フラグ、いずれも任意）
+  def self.search(code: nil, name: nil, category: nil, fragile: nil, hazardous: nil)
     scope = ordered
     scope = scope.where("code ILIKE ?", "%#{code}%") if code.present?
     scope = scope.where("name ILIKE ?", "%#{name}%") if name.present?
     scope = scope.where("category ILIKE ?", "%#{category}%") if category.present?
+    scope = scope.where(fragile: true) if flag_param?(fragile)
+    scope = scope.where(hazardous: true) if flag_param?(hazardous)
     scope
   end
+
+  # 絞り込みパラメータが「フラグあり」を指すか（画面は "1"、API等は true を送る）
+  def self.flag_param?(value)
+    value == true || value == "1" || value == "true"
+  end
+  private_class_method :flag_param?
 
   private
 

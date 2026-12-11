@@ -25,6 +25,29 @@ test.describe('商品マスター', () => {
     await expect(row(page, code).getByText('メール便')).toBeVisible()
   })
 
+  test('割れ物・危険物フラグつきで登録すると一覧にバッジが表示され、絞り込める', async ({
+    page,
+  }) => {
+    const code = `E2E-H-${Date.now()}`
+    await page.goto('/products')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
+    await field(page, '商品コード').fill(code)
+    await field(page, '商品名').fill('E2E危険物テスト商品')
+    await field(page, 'カテゴリ').fill('化学品')
+    await field(page, '重量（g）').fill('500')
+    await page.getByText('割れ物', { exact: true }).click()
+    await page.getByText('危険物', { exact: true }).click()
+    await page.getByRole('button', { name: '登録する' }).click()
+
+    await expect(row(page, code).getByText('割れ物', { exact: true })).toBeVisible()
+    await expect(row(page, code).getByText('危険物', { exact: true })).toBeVisible()
+
+    await page.getByText('危険物のみ', { exact: true }).click()
+    await page.getByRole('button', { name: '検索' }).click()
+    await expect(row(page, code)).toBeVisible()
+    await expect(page.getByText('E2E-001')).toHaveCount(0)
+  })
+
   test('商品コードで検索できる', async ({ page }) => {
     await page.goto('/products')
     await field(page, '商品コード').fill('E2E-MAIL')

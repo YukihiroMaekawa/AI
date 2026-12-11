@@ -18,6 +18,8 @@ module Api
           packing_type: @product.packing_type,
           mail_delivery: @product.mail_delivery,
           cool_delivery: @product.cool_delivery,
+          fragile: @product.fragile,
+          hazardous: @product.hazardous,
           volume_rate: @product.volume_rate,
           low_stock_threshold: @product.low_stock_threshold,
           units_per_box: @product.units_per_box
