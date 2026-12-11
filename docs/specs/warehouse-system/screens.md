@@ -113,6 +113,7 @@
 | 出庫登録 | /shipments、/shipment_boxes/:shipment_box_id/shipment | stories/shipments.md |
 | 入庫予定 | /inbound_schedules | inbound-schedules.md |
 | 在庫移動 | /stock_transfers/new | stock-transfers.md |
+| 欠品シミュレーション | /shortage_simulations | stories/shortage-simulation.md |
 | バッチ管理 | /batch_runs | stories/batch-runs.md |
 | Webhook管理 | /webhooks | webhooks.md |
 | 監査ログ | /audit_logs | audit-logs.md |

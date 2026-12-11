@@ -27,6 +27,8 @@ Rails.application.routes.draw do
   resources :shipments, only: %i[index]
   post "shipments/bulk", to: "shipments#bulk_ship", as: :bulk_ship_shipments
   resources :batch_runs, only: %i[index show]
+  # 欠品シミュレーション（結果表示と手動実行。自動実行は GoodJob cron）
+  resources :shortage_simulations, only: %i[index create]
   resources :audit_logs, only: %i[index]
   resources :webhooks, only: %i[index show new create edit update destroy] do
     member do

@@ -22,6 +22,7 @@ module AuditLogging
     "disposal_reasons" => "disposal_reasons",
     "return_reasons" => "return_reasons",
     "shipment_returns" => "returns",
+    "shortage_simulations" => "shortage_simulations",
     "stocks" => "stocks",
     "stock_exports" => "stocks",
     "stock_disposals" => "stocks",

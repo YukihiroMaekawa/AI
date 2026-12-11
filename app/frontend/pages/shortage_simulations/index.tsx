@@ -1,0 +1,56 @@
+import { Head, router } from '@inertiajs/react'
+import { useEffect } from 'react'
+import ShortageSimulationsIndexView, {
+  SimulationHistoryEntry,
+  SimulationResult,
+  SimulationRun,
+} from './indexView'
+import { subscribeBatchRuns } from '../../lib/cable'
+
+// コンテナコンポーネント: 手動実行の送信と、バッチ完了の配信を受けての
+// 再取得を担当し、描画は View に委ねる
+export default function ShortageSimulationsIndex({
+  run,
+  results,
+  history,
+  running,
+}: {
+  run: SimulationRun | null
+  results: SimulationResult[]
+  history: SimulationHistoryEntry[]
+  running: boolean
+}) {
+  useEffect(() => {
+    return subscribeBatchRuns(
+      (updated) => {
+        // 欠品シミュレーションのバッチが終わったら結果を取り直す
+        if (updated.kind === 'shortage_simulation' && !updated.running) {
+          router.reload()
+        }
+      },
+      () => router.reload({ only: ['run', 'results', 'history', 'running'] }),
+    )
+  }, [])
+
+  const execute = () => {
+    router.post('/shortage_simulations')
+  }
+
+  const selectRun = (runId: string | null) => {
+    if (runId) router.get('/shortage_simulations', { run_id: runId })
+  }
+
+  return (
+    <>
+      <Head title="欠品シミュレーション" />
+      <ShortageSimulationsIndexView
+        run={run}
+        results={results}
+        history={history}
+        running={running}
+        onExecute={execute}
+        onSelectRun={selectRun}
+      />
+    </>
+  )
+}

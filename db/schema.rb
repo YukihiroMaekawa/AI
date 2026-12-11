@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_230001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -348,6 +348,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_230001) do
     t.index ["shipment_box_id"], name: "index_shipment_returns_on_shipment_box_id", unique: true
   end
 
+  create_table "shortage_simulation_results", force: :cascade do |t|
+    t.bigint "shortage_simulation_run_id", null: false
+    t.bigint "order_id"
+    t.string "order_number", null: false
+    t.date "delivery_date", null: false
+    t.string "status", null: false
+    t.date "available_date"
+    t.boolean "in_time"
+    t.jsonb "shortages", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_shortage_simulation_results_on_order_id"
+    t.index ["shortage_simulation_run_id"], name: "idx_on_shortage_simulation_run_id_4bece03e8e"
+    t.index ["status"], name: "index_shortage_simulation_results_on_status"
+  end
+
+  create_table "shortage_simulation_runs", force: :cascade do |t|
+    t.bigint "batch_run_id", null: false
+    t.string "trigger", null: false
+    t.integer "orders_count", default: 0, null: false
+    t.integer "allocatable_count", default: 0, null: false
+    t.integer "inbound_covered_count", default: 0, null: false
+    t.integer "shortage_count", default: 0, null: false
+    t.datetime "executed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["batch_run_id"], name: "index_shortage_simulation_runs_on_batch_run_id", unique: true
+  end
+
   create_table "stock_disposals", force: :cascade do |t|
     t.bigint "stock_id", null: false
     t.bigint "disposal_reason_id", null: false
@@ -452,6 +481,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_230001) do
   add_foreign_key "shipment_boxes", "packing_runs"
   add_foreign_key "shipment_returns", "return_reasons"
   add_foreign_key "shipment_returns", "shipment_boxes"
+  add_foreign_key "shortage_simulation_results", "orders", on_delete: :nullify
+  add_foreign_key "shortage_simulation_results", "shortage_simulation_runs"
+  add_foreign_key "shortage_simulation_runs", "batch_runs"
   add_foreign_key "stock_disposals", "disposal_reasons"
   add_foreign_key "stock_disposals", "stocks"
   add_foreign_key "stocks", "products"
