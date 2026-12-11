@@ -37,4 +37,19 @@ RSpec.describe OrderSerializer do
 
     expect(OrderSerializer.new(order.reload).base[:product_label]).to eq("#{products(:one).label} 他1件")
   end
+
+  # 操作可否フラグ（フロントのボタン出し分け用）はステータスから導出する
+  it "exposes action flags derived from the status" do
+    flags = ->(status) {
+      base = OrderSerializer.new(Order.new(status: status)).base
+      base.slice(:awaiting_allocation, :packable, :boxed)
+    }
+
+    expect(flags.call("pending")).to eq(awaiting_allocation: true, packable: false, boxed: false)
+    expect(flags.call("allocated")).to eq(awaiting_allocation: false, packable: true, boxed: false)
+    %w[packed shipped partially_returned fully_returned].each do |status|
+      expect(flags.call(status)).to eq(awaiting_allocation: false, packable: false, boxed: true)
+    end
+    expect(flags.call("cancelled")).to eq(awaiting_allocation: false, packable: false, boxed: false)
+  end
 end

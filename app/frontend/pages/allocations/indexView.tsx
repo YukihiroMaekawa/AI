@@ -32,6 +32,8 @@ export type AllocationOrderRow = {
   delivery_date: string | null
   status: string
   status_label: string
+  // 引当できる状態かはサーバー側の判定結果（allocatable は在庫が足りるか）
+  awaiting_allocation: boolean
   warehouse_label: string | null
   total_available: number | null
   sufficient: boolean
@@ -70,7 +72,8 @@ function ResultAlert({ result }: { result: AllocationResult }) {
 }
 
 function AllocationInfo({ order }: { order: AllocationOrderRow }) {
-  if (order.status === 'allocated') {
+  // 一覧の対象は未出荷と引当済みのみ。引当済みは内訳、未出荷は充足可否を出す
+  if (!order.awaiting_allocation) {
     return (
       <Stack gap={2}>
         {order.warehouse_label && (
@@ -185,7 +188,7 @@ export default function AllocationListView({
               {orders.map((order) => (
                 <Table.Tr key={order.id}>
                   <Table.Td>
-                    {order.status === 'pending' && (
+                    {order.awaiting_allocation && (
                       <Checkbox
                         aria-label={`${order.order_number} を選択`}
                         checked={selectedIds.includes(order.id)}
@@ -206,7 +209,7 @@ export default function AllocationListView({
                     <AllocationInfo order={order} />
                   </Table.Td>
                   <Table.Td>
-                    {order.status === 'pending' ? (
+                    {order.awaiting_allocation ? (
                       <Group gap="xs" wrap="nowrap">
                         <Button
                           size="xs"
