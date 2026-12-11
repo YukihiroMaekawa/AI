@@ -44,6 +44,9 @@ Rails.application.routes.draw do
   get "slip_exports", to: "slip_exports#index", as: :slip_exports
   post "slip_exports/bulk", to: "slip_exports#bulk_export", as: :bulk_export_slip_exports
   post "slip_exports/:id/export", to: "slip_exports#export", as: :export_slip_export
+  # ピッキングリストは箱割り番号単位（入口は伝票出力一覧）
+  get "slip_exports/:id/picking_list", to: "picking_lists#show", as: :picking_list
+  get "slip_exports/:id/picking_list/pdf", to: "picking_lists#pdf", as: :picking_list_pdf
   # 伝票・検品・出庫は箱（伝票）単位
   resources :shipment_boxes, only: [] do
     # 返品登録（入口は ShipmentReturnsController、廃棄の disposal と同じ方式）
