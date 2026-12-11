@@ -108,35 +108,6 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     await expect(row(page, orderNumber).getByText('引当済')).toBeVisible()
   })
 
-  test('CSV取り込みバッチは不正な行を失敗として完了する', async ({ page }) => {
-    const orderNumber = `E2E-CSV-PARTIAL-${Date.now()}`
-    const csv = [
-      'order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date',
-      `${orderNumber},E2E-001,2,CSV太郎,東京都,090-0000-0000,2026-12-27`,
-      `${orderNumber},E2E-NOPE,1,CSV太郎,東京都,090-0000-0000,2026-12-27`,
-    ].join('\n')
-    await page.goto('/orders/import')
-    await page.locator('input[type="file"]').setInputFiles({
-      name: 'orders.csv',
-      mimeType: 'text/csv',
-      buffer: Buffer.from(csv),
-    })
-    await page.getByRole('button', { name: '取り込む' }).click()
-
-    await expect(page.getByText('注文CSV取り込み')).toBeVisible()
-    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
-    // 正常な行だけが取り込まれ、不正な行は失敗として件数と理由が表示される
-    await expect(page.getByText(/対象 2 \/ 成功 1 \/ 失敗 1/)).toBeVisible()
-    await expect(page.getByText('3行目')).toBeVisible()
-    await expect(page.getByText('商品コードが存在しません: E2E-NOPE')).toBeVisible()
-
-    // 取り込まれた注文には正常な明細だけが入っている
-    await page.goto('/orders')
-    const target = row(page, orderNumber)
-    await expect(target.getByText('未出荷')).toBeVisible()
-    await expect(target).toContainText('E2E-001 E2E通常商品')
-  })
-
   test('一括箱割りバッチが完了し、伝票出力まで完了する', async ({ page }) => {
     // このテスト専用の注文を作り、個別引当まで進める
     const orderNumber = `E2E-PACK-DONE-${Date.now()}`

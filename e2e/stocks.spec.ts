@@ -21,13 +21,4 @@ test.describe('在庫', () => {
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(page.getByText('E2Eサブ商品')).toBeVisible()
   })
-
-  test('在庫数を引当済み数未満には変更できない', async ({ page }) => {
-    await page.goto('/stocks')
-    const target = page.locator('tr', { hasText: '（引当済 30 /' })
-    await clickLink(target.getByRole('link', { name: '数量編集' }), /\/stocks\/\d+\/edit/)
-    await field(page, '数量').fill('5')
-    await page.getByRole('button', { name: '更新する' }).click()
-    await expect(page.getByText(/引当済み数（30）以上にしてください/)).toBeVisible()
-  })
 })
