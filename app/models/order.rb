@@ -95,10 +95,13 @@ class Order < ApplicationRecord
   end
 
   # 自分の商品が入っている箱のスコープ（まとめ出荷の共通箱を含む）。
-  # 箱の order_id（代表注文）ではなく箱明細→引当→注文明細で辿る。
+  # 集合の定義は shipment_boxes 関連が正（SSoT）で、ここはそのIDを
+  # サブクエリにしたDB直接問い合わせ。関連がロード済みでもメモリ上の
+  # 古い状態を見ず、常に最新状態で判定するために使う。
+  # reorder(nil): 関連の並び順（sequence）は判定に不要で、DISTINCT と
+  # 組み合わさるとサブクエリとして不正になるため外す。
   def containing_boxes
-    ShipmentBox.joins(items: { allocation: :order_line })
-               .where(order_lines: { order_id: id }).distinct
+    ShipmentBox.where(id: shipment_boxes.reorder(nil).select(:id))
   end
 
   # 箱の状態から注文ステータスを再計算する（出庫・返品登録・返品取消の後に呼ぶ）。
