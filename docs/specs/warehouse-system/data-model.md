@@ -30,7 +30,7 @@
 | fragile | boolean | NOT NULL, 既定 false | 割れ物フラグ（伝票表示のみ。同梱ルールには影響しない） |
 | hazardous | boolean | NOT NULL, 既定 false | 危険物フラグ（箱割りで通常品と同梱せず、危険物同士だけで箱を作る） |
 | volume_rate | integer | 任意（NULL 可）, 1〜100 | 容積率。箱の容量100に対する1個の割合。未設定なら容積を消費しない |
-| low_stock_threshold | integer | 任意（NULL 可）, >= 0 | 在庫下限数。全倉庫合計の引当可能数（在庫数 − 引当済み数）がこの数を下回ると在庫アラート。未設定ならアラート対象外 |
+| low_stock_threshold | integer | 任意（NULL 可）, >= 0 | 在庫下限数。全倉庫合計の未引当数（在庫数 − 引当済み数。期限切れ分を含む）がこの数を下回ると在庫アラート。未設定ならアラート対象外 |
 | created_at / updated_at | datetime | NOT NULL | |
 
 ### packing_type（梱包区分）

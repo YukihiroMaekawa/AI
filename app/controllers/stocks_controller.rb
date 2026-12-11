@@ -14,7 +14,7 @@ class StocksController < ApplicationController
       group.merge(
         stocks: group[:stocks].map { |stock| StockSerializer.new(stock).as_json },
         low_stock_alert: alert && {
-          available_quantity: alert[:available_quantity],
+          unallocated_quantity: alert[:unallocated_quantity],
           low_stock_threshold: alert[:product].low_stock_threshold
         }
       )

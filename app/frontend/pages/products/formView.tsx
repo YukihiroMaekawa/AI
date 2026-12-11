@@ -111,7 +111,7 @@ export default function ProductFormView({
         />
         <NumberInput
           label="在庫下限数"
-          description="未設定の場合は空欄。全倉庫の引当可能数がこの数を下回ると、ダッシュボードと在庫一覧にアラートを表示します"
+          description="未設定の場合は空欄。全倉庫の未引当数（在庫数 − 引当済み数）がこの数を下回ると、ダッシュボードと在庫一覧にアラートを表示します"
           min={0}
           step={1}
           value={data.low_stock_threshold === '' ? '' : Number(data.low_stock_threshold)}

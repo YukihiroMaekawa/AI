@@ -12,10 +12,10 @@ RSpec.describe "Stocks" do
   end
 
   it "index marks groups whose product is below its low stock threshold" do
-    # フィクスチャ: 商品A は引当可能30。下限31でアラート、下限30ではアラートにしない
+    # フィクスチャ: 商品A は未引当30。下限31でアラート、下限30ではアラートにしない
     products(:one).update!(low_stock_threshold: 31)
     get stocks_path
-    expect(response.body).to include('"low_stock_alert":{"available_quantity":30,"low_stock_threshold":31}')
+    expect(response.body).to include('"low_stock_alert":{"unallocated_quantity":30,"low_stock_threshold":31}')
     # 下限未設定の商品B のグループは null
     expect(response.body).to include('"low_stock_alert":null')
 

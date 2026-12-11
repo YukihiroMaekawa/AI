@@ -41,7 +41,7 @@ RSpec.describe "Home dashboard" do
     get root_path
     expect(response.body).to include('"low_stock_alerts":[{"product_id"')
     expect(response.body).to include('"product_label":"HD-LOW 商品HD-LOW"')
-    expect(response.body).to include('"available_quantity":2,"low_stock_threshold":5')
+    expect(response.body).to include('"unallocated_quantity":2,"low_stock_threshold":5')
   end
 
   it "overdue props are empty when nothing is overdue" do

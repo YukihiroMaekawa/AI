@@ -90,7 +90,7 @@ class DashboardStats
   end
 
   # 在庫アラート対象の商品（下限数を設定した商品のうち、全倉庫合計の
-  # 引当可能数が下限を下回るもの）。判定は Product.low_stock_alerts が持ち、
+  # 未引当数が下限を下回るもの）。判定は Product.low_stock_alerts が持ち、
   # ここでは表示用の形に整えるだけ
   def low_stock_alerts
     Product.low_stock_alerts.map do |alert|
@@ -98,7 +98,7 @@ class DashboardStats
       {
         product_id: product.id,
         product_label: product.label,
-        available_quantity: alert[:available_quantity],
+        unallocated_quantity: alert[:unallocated_quantity],
         low_stock_threshold: product.low_stock_threshold
       }
     end

@@ -37,7 +37,7 @@ export type StockGroup = {
   total_allocated: number
   total_available: number
   // 在庫アラート（商品単位・全倉庫合計で判定済みの結果。対象外は null）
-  low_stock_alert: { available_quantity: number; low_stock_threshold: number } | null
+  low_stock_alert: { unallocated_quantity: number; low_stock_threshold: number } | null
   stocks: StockRow[]
 }
 export type StockFilters = { code: string; name: string; location_id: string; warehouse_id: string }
@@ -139,7 +139,7 @@ export default function StocksIndexView({
                       ml="sm"
                       leftSection={<TriangleAlert size={12} />}
                     >
-                      在庫アラート（引当可能 {group.low_stock_alert.available_quantity} / 下限{' '}
+                      在庫アラート（未引当 {group.low_stock_alert.unallocated_quantity} / 下限{' '}
                       {group.low_stock_alert.low_stock_threshold}）
                     </Badge>
                   )}
