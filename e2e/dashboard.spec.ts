@@ -55,7 +55,7 @@ test.describe('ダッシュボード', () => {
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, productCode)).toBeVisible()
 
-    // 在庫を2個だけ登録する（引当可能2 < 下限5 でアラート対象になる）
+    // 在庫を2個だけ登録する（未引当2 < 下限5 でアラート対象になる）
     await page.goto('/stocks')
     await clickLink(page.getByRole('link', { name: '在庫登録' }), '**/stocks/new')
     await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
@@ -77,7 +77,7 @@ test.describe('ダッシュボード', () => {
 
     // 在庫一覧でも対象商品のグループに警告バッジが出る
     await page.goto(`/stocks?code=${productCode}`)
-    await expect(page.getByText('在庫アラート（引当可能 2 / 下限 5）')).toBeVisible()
+    await expect(page.getByText('在庫アラート（未引当 2 / 下限 5）')).toBeVisible()
   })
 
   // 遅延アラート: 配送予定日が過去の未出荷注文を作り、ダッシュボードの

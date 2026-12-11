@@ -5,7 +5,7 @@ import { ArrowRight } from 'lucide-react'
 export type LowStockAlert = {
   product_id: number
   product_label: string
-  available_quantity: number
+  unallocated_quantity: number
   low_stock_threshold: number
 }
 
@@ -39,7 +39,7 @@ export function LowStockAlertCard({ lowStockAlerts }: { lowStockAlerts: LowStock
           <Table.Thead>
             <Table.Tr>
               <Table.Th>商品</Table.Th>
-              <Table.Th>引当可能数（全倉庫）</Table.Th>
+              <Table.Th>未引当数（全倉庫）</Table.Th>
               <Table.Th>下限数</Table.Th>
             </Table.Tr>
           </Table.Thead>
@@ -49,7 +49,7 @@ export function LowStockAlertCard({ lowStockAlerts }: { lowStockAlerts: LowStock
                 <Table.Td>{alert.product_label}</Table.Td>
                 <Table.Td>
                   <Text span c="red.7" fw={600}>
-                    {alert.available_quantity}
+                    {alert.unallocated_quantity}
                   </Text>
                 </Table.Td>
                 <Table.Td>{alert.low_stock_threshold}</Table.Td>

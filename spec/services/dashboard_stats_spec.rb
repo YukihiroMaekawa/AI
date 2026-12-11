@@ -97,14 +97,14 @@ RSpec.describe DashboardStats do
     expect(@dashboard.low_stock_alerts).to eq([])
   end
 
-  it "low_stock_alerts returns alerting products with available quantity and threshold" do
+  it "low_stock_alerts returns alerting products with unallocated quantity and threshold" do
     create_stocked_product(code: "DS-LOW", quantity: 2, low_stock_threshold: 5)
     create_stocked_product(code: "DS-OK", quantity: 9, low_stock_threshold: 5)
 
     alerts = @dashboard.low_stock_alerts
     expect(alerts.size).to eq(1)
     expect(alerts.first[:product_label]).to eq("DS-LOW 商品DS-LOW")
-    expect(alerts.first[:available_quantity]).to eq(2)
+    expect(alerts.first[:unallocated_quantity]).to eq(2)
     expect(alerts.first[:low_stock_threshold]).to eq(5)
   end
 
