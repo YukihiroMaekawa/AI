@@ -29,6 +29,9 @@ Rails.application.routes.draw do
   resources :batch_runs, only: %i[index show]
   # 欠品シミュレーション（結果表示と手動実行。自動実行は GoodJob cron）
   resources :shortage_simulations, only: %i[index create]
+  # 在庫日数レポート（表示とCSV書き出し）
+  get "stock_days_report", to: "stock_days_reports#index", as: :stock_days_report
+  get "stock_days_report/export", to: "stock_days_reports#export", as: :export_stock_days_report
   resources :audit_logs, only: %i[index]
   resources :webhooks, only: %i[index show new create edit update destroy] do
     member do

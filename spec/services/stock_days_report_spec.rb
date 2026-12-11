@@ -1,0 +1,126 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe StockDaysReport do
+  # 商品を作り、指定数量を出庫済みにしてから、現在庫を指定値に整える
+  def shipped_product(code:, shipped_quantity:, shipped_at: 1.day.ago,
+                      quantity: 0, allocated_quantity: 0, expired_quantity: 0)
+    data = create_stocked_product(code: code, quantity: shipped_quantity + 1_000)
+    order = create_packed_order(order_number: "ORD-#{code}", product: data[:product],
+                                quantity: shipped_quantity, warehouse: data[:warehouse],
+                                inspect: true)
+    box = order.shipment_boxes.first
+    BoxShipper.new(box).ship!
+    box.update!(shipped_at: shipped_at)
+    data[:stock].update!(quantity: quantity, allocated_quantity: allocated_quantity,
+                         expired_quantity: expired_quantity)
+    data.merge(box: box)
+  end
+
+  def row_for(rows, code)
+    rows.find { |row| row.product.code == code }
+  end
+
+  it "calculates stock days from allocatable quantity and daily shipments" do
+    shipped_product(code: "SD-001", shipped_quantity: 60,
+                    quantity: 100, allocated_quantity: 10, expired_quantity: 30)
+
+    row = row_for(described_class.new(period_days: 30).rows, "SD-001")
+
+    expect(row.total_quantity).to eq(100)
+    expect(row.allocatable_quantity).to eq(60)
+    expect(row.net_shipped_quantity).to eq(60)
+    expect(row.daily_shipment_quantity).to eq(2.0)
+    expect(row.stock_days).to eq(30.0)
+    expect(row.warning_level).to eq("normal")
+  end
+
+  it "changes the result when the period is switched" do
+    shipped_product(code: "SD-002", shipped_quantity: 90, shipped_at: 60.days.ago,
+                    quantity: 90)
+
+    row30 = row_for(described_class.new(period_days: 30).rows, "SD-002")
+    row90 = row_for(described_class.new(period_days: 90).rows, "SD-002")
+    row180 = row_for(described_class.new(period_days: 180).rows, "SD-002")
+
+    expect(row30.warning_level).to eq("no_history")
+    expect(row30.stock_days).to be_nil
+    expect(row90.daily_shipment_quantity).to eq(1.0)
+    expect(row90.stock_days).to eq(90.0)
+    expect(row180.daily_shipment_quantity).to eq(0.5)
+    expect(row180.stock_days).to eq(180.0)
+  end
+
+  it "subtracts returned boxes from shipped quantity" do
+    data = shipped_product(code: "SD-003", shipped_quantity: 30, quantity: 30)
+    order = create_packed_order(order_number: "ORD-SD-003B", product: data[:product],
+                                quantity: 30, warehouse: data[:warehouse], inspect: true)
+    returned_box = order.shipment_boxes.first
+    BoxShipper.new(returned_box).ship!
+    ShipmentReturn.create!(shipment_box: returned_box,
+                           return_reason: return_reasons(:defective))
+    data[:stock].reload.update!(quantity: 30, allocated_quantity: 0, expired_quantity: 0)
+
+    row = row_for(described_class.new(period_days: 30).rows, "SD-003")
+
+    expect(row.shipped_quantity).to eq(60)
+    expect(row.returned_quantity).to eq(30)
+    expect(row.net_shipped_quantity).to eq(30)
+    expect(row.stock_days).to eq(30.0)
+  end
+
+  it "marks products without shipments in the period as no history" do
+    create_stocked_product(code: "SD-004", quantity: 10)
+
+    row = row_for(described_class.new(period_days: 30).rows, "SD-004")
+
+    expect(row.stock_days).to be_nil
+    expect(row.warning_level).to eq("no_history")
+    expect(row.warning_label).to eq("実績なし")
+  end
+
+  it "floors allocatable quantity per lot when expired exceeds a lot" do
+    data = shipped_product(code: "SD-005", shipped_quantity: 40,
+                           quantity: 10, expired_quantity: 20)
+    Stock.create!(product: data[:product], shelf: shelves(:a001_002),
+                  quantity: 50, allocated_quantity: 10)
+
+    row = row_for(described_class.new(period_days: 30).rows, "SD-005")
+
+    expect(row.total_quantity).to eq(60)
+    expect(row.allocatable_quantity).to eq(40)
+    expect(row.stock_days).to eq(30.0)
+  end
+
+  it "sorts by stock days ascending with no-history products last" do
+    shipped_product(code: "SD-LOW", shipped_quantity: 30, quantity: 5)
+    shipped_product(code: "SD-MID", shipped_quantity: 30, quantity: 20)
+    create_stocked_product(code: "SD-NONE", quantity: 10)
+
+    codes = described_class.new(period_days: 30).rows.map { |row| row.product.code }
+
+    expect(codes.index("SD-LOW")).to be < codes.index("SD-MID")
+    expect(codes.index("SD-MID")).to be < codes.index("SD-NONE")
+  end
+
+  it "assigns warning levels at the 7 and 30 day boundaries" do
+    shipped_product(code: "SD-CRIT", shipped_quantity: 30, quantity: 6)
+    shipped_product(code: "SD-WARN7", shipped_quantity: 30, quantity: 7)
+    shipped_product(code: "SD-WARN29", shipped_quantity: 30, quantity: 29)
+    shipped_product(code: "SD-NORM", shipped_quantity: 30, quantity: 30)
+
+    rows = described_class.new(period_days: 30).rows
+
+    expect(row_for(rows, "SD-CRIT").warning_level).to eq("critical")
+    expect(row_for(rows, "SD-WARN7").warning_level).to eq("warning")
+    expect(row_for(rows, "SD-WARN29").warning_level).to eq("warning")
+    expect(row_for(rows, "SD-NORM").warning_level).to eq("normal")
+  end
+
+  it "normalizes an unsupported period to the default" do
+    expect(described_class.new(period_days: 45).period_days).to eq(30)
+    expect(described_class.new(period_days: nil).period_days).to eq(30)
+    expect(described_class.new(period_days: "90").period_days).to eq(90)
+  end
+end

@@ -16,6 +16,7 @@ import {
 import {
   ArrowLeftRight,
   Boxes,
+  CalendarClock,
   ClipboardList,
   Factory,
   History,
@@ -71,6 +72,12 @@ const NAV_GROUPS = [
       { href: '/slip_exports', label: '伝票出力', title: '伝票出力', icon: Printer },
       { href: '/shipments', label: '出庫登録', title: '出庫登録', icon: Truck },
       { href: '/shipment_returns', label: '返品履歴', title: '返品履歴', icon: RotateCcw },
+      {
+        href: '/stock_days_report',
+        label: '在庫日数レポート',
+        title: '在庫日数レポート',
+        icon: CalendarClock,
+      },
       {
         href: '/shortage_simulations',
         label: '欠品シミュレーション',
