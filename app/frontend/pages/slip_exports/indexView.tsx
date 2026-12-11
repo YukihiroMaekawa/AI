@@ -1,5 +1,6 @@
+import { Link } from '@inertiajs/react'
 import { Button, Card, Checkbox, Group, Table, Text, Title } from '@mantine/core'
-import { CheckCheck, Printer } from 'lucide-react'
+import { CheckCheck, ClipboardList, Printer } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
 import { StatusBadge } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
@@ -112,14 +113,25 @@ export default function SlipExportListView({
                     )}
                   </Table.Td>
                   <Table.Td>
-                    <Button
-                      size="xs"
-                      leftSection={<Printer size={14} />}
-                      disabled={!run.exportable}
-                      onClick={() => onExportOne(run.id)}
-                    >
-                      出力
-                    </Button>
+                    <Group gap="xs" wrap="nowrap">
+                      <Button
+                        component={Link}
+                        href={`/slip_exports/${run.id}/picking_list`}
+                        size="xs"
+                        variant="default"
+                        leftSection={<ClipboardList size={14} />}
+                      >
+                        ピッキングリスト
+                      </Button>
+                      <Button
+                        size="xs"
+                        leftSection={<Printer size={14} />}
+                        disabled={!run.exportable}
+                        onClick={() => onExportOne(run.id)}
+                      >
+                        出力
+                      </Button>
+                    </Group>
                   </Table.Td>
                 </Table.Tr>
               ))}

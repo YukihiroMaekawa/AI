@@ -109,6 +109,7 @@
 | 返品履歴 | /shipment_returns | returns.md |
 | 箱割り | /packings | stories/box-packing.md |
 | 伝票出力 | /slip_exports | stories/slip-export.md |
+| ピッキングリスト | /slip_exports/:id/picking_list | stories/slip-export.md |
 | 出庫登録 | /shipments、/shipment_boxes/:shipment_box_id/shipment | stories/shipments.md |
 | 入庫予定 | /inbound_schedules | inbound-schedules.md |
 | 在庫移動 | /stock_transfers/new | stock-transfers.md |

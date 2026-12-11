@@ -37,6 +37,7 @@ module AuditLogging
     "allocation_list" => "allocations",
     "packing_list" => "packings",
     "slip_exports" => "slip_exports",
+    "picking_lists" => "picking_lists",
     "delivery_slips" => "delivery_slips",
     "inspections" => "inspections",
     "shipments" => "shipments",

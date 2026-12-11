@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { seed } from './helpers'
+import { clickLink, seed } from './helpers'
 
 // 箱割り番号の行（チェックボックスの aria-label で特定する）
 const runRow = (page: Page, id: number) =>
@@ -20,6 +20,23 @@ test.describe('伝票出力', () => {
       await expect(r.getByText('未出力')).toBeVisible()
       await expect(r.getByRole('cell').nth(2)).toHaveText(String(run.boxes_count))
     }
+  })
+
+  test('ピッキングリストを開いて棚順の集計が見える', async ({ page }) => {
+    await page.goto('/slip_exports')
+    const run = seed.packing_runs[0]
+    await clickLink(
+      runRow(page, run.id).getByRole('link', { name: 'ピッキングリスト' }),
+      `/slip_exports/${run.id}/picking_list`,
+    )
+
+    await expect(page.getByRole('heading', { name: 'ピッキングリスト' })).toBeVisible()
+    await expect(page.getByText(new RegExp(`箱割り番号 ${run.id}`))).toBeVisible()
+    // 棚・商品・合計数量・伝票内訳の列と、集計行が表示される
+    await expect(page.getByRole('columnheader', { name: '棚' })).toBeVisible()
+    await expect(page.getByRole('columnheader', { name: '伝票内訳' })).toBeVisible()
+    await expect(page.locator('tbody tr').first()).toBeVisible()
+    await expect(page.getByRole('link', { name: 'PDFをダウンロード' })).toBeVisible()
   })
 
   test('出力ボタンで伝票出力バッチが開始される', async ({ page }) => {
