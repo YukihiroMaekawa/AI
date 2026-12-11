@@ -43,6 +43,7 @@ class InspectionsController < ApplicationController
     {
       box_id: @box.id,
       order_id: @order.id,
+      order_numbers_label: @box.order_numbers.join("、"),
       **order_fields,
       slip_number: @box.slip_number,
       delivery_type_label: @box.delivery_type_label,

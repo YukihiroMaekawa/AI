@@ -16,6 +16,7 @@ export type ShipmentData = {
   id: number
   order_id: number
   order_number: string
+  order_numbers_label: string
   slip_number: string | null
   delivery_type_label: string
   total_quantity: number
@@ -43,7 +44,7 @@ export default function ShipmentView({
         出庫登録
       </Title>
       <Text c="dimmed" mb="lg">
-        注文番号: {shipment.order_number} / 伝票番号: {shipment.slip_number} / 出荷先:{' '}
+        注文番号: {shipment.order_numbers_label} / 伝票番号: {shipment.slip_number} / 出荷先:{' '}
         {shipment.recipient_name} / 配送予定日: {shipment.delivery_date}
       </Text>
 

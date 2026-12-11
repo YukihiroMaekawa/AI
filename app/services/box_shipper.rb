@@ -3,7 +3,8 @@
 # 出庫処理。箱（伝票）単位で出庫する。
 # 箱の中身の数量だけ在庫数・引当済み数を減らし、箱を「出庫済」にする。
 # 注文ステータスは箱の状態から再計算する（全箱出庫で出荷済、
-# 返品済みの箱が混ざっていれば一部返品など）。
+# 返品済みの箱が混ざっていれば一部返品など）。まとめ出荷の箱では
+# 同梱した全注文のステータスを再計算する。
 # 検品が完了していない箱は出庫できない。
 class BoxShipper
   class Error < StandardError; end
@@ -13,7 +14,6 @@ class BoxShipper
 
   def initialize(box)
     @box = box
-    @order = box.order
   end
 
   def ship!
@@ -27,7 +27,7 @@ class BoxShipper
     Order.transaction do
       decrement_stocks!(items)
       @box.update!(status: "shipped", shipped_at: Time.current)
-      @order.refresh_status_from_boxes!
+      @box.member_orders.each(&:refresh_status_from_boxes!)
     end
     WebhookDispatcher.dispatch_event("shipment.completed", @box)
     @box

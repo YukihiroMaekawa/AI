@@ -72,6 +72,7 @@ RSpec.describe ShipmentBox do
     build_box(order: order, run: run, sequence: 2, slip_number: "DSP-BOX-008-02").save!
     build_box(order: order, run: run, sequence: 1, slip_number: "DSP-BOX-008-01").save!
 
-    expect(order.shipment_boxes.ordered.map(&:sequence)).to eq([ 1, 2 ])
+    # 明細の無い箱は注文の shipment_boxes（明細経由）には出ないため、スコープ自体を検証する
+    expect(ShipmentBox.where(order: order).ordered.map(&:sequence)).to eq([ 1, 2 ])
   end
 end

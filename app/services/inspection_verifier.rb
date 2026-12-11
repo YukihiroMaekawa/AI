@@ -16,7 +16,6 @@ class InspectionVerifier
 
   def initialize(box)
     @box = box
-    @order = box.order
   end
 
   # 伝票QRの読み取り値から対象の引当を特定する（検品ステップ1の対象表示用）。
@@ -61,7 +60,8 @@ class InspectionVerifier
 
     _tag, order_number, product_code, location_code, shelf_code, allocation_id = parts
 
-    if order_number != @order.order_number
+    # まとめ出荷の箱では同梱注文すべての伝票QRを受け付ける
+    unless @box.order_numbers.include?(order_number)
       raise VerificationError, "別の注文のQRコードです"
     end
 
@@ -71,7 +71,8 @@ class InspectionVerifier
     end
 
     stock = allocation.stock
-    if stock.product.code != product_code ||
+    if allocation.order.order_number != order_number ||
+       stock.product.code != product_code ||
        stock.shelf.location.code != location_code ||
        stock.shelf.code != shelf_code
       raise VerificationError, "ロケーション・棚または商品が一致しません"

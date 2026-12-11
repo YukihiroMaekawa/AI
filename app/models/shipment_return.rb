@@ -60,7 +60,8 @@ class ShipmentReturn < ApplicationRecord
 
   def mark_box_returned
     shipment_box.update!(status: "returned")
-    shipment_box.order.refresh_status_from_boxes!
+    # まとめ出荷の箱では同梱した全注文に一部返品／全返品を反映する
+    shipment_box.member_orders.each(&:refresh_status_from_boxes!)
   end
 
   # 取消時は箱を出庫済へ戻し、注文ステータスも再計算する。
@@ -71,6 +72,6 @@ class ShipmentReturn < ApplicationRecord
     return if box.nil? || !box.returned?
 
     box.update!(status: "shipped")
-    box.order.refresh_status_from_boxes!
+    box.member_orders.each(&:refresh_status_from_boxes!)
   end
 end

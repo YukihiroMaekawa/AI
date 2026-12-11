@@ -154,7 +154,7 @@
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
 | packing_runs | id（= 箱割り番号）, exported_at | 箱割りの実行単位。伝票出力済みなら exported_at が入る |
-| shipment_boxes | order_id, packing_run_id, sequence, delivery_type（normal / mail / cool）, slip_number（UNIQUE）, status（packed / shipped / returned）, shipped_at | 箱割りで作られる箱。伝票番号は箱ごとに採番する |
+| shipment_boxes | order_id, packing_run_id, sequence, delivery_type（normal / mail / cool）, slip_number（UNIQUE）, status（packed / shipped / returned）, shipped_at | 箱割りで作られる箱。伝票番号は箱ごとに採番する。order_id は代表注文（まとめ出荷では同梱注文のうち最も小さい注文ID）で、同梱注文は箱明細→引当→注文明細で辿る |
 | shipment_box_items | shipment_box_id, allocation_id, quantity | 箱に入る引当明細と数量。1つの引当が複数箱に分かれることもある |
 
 詳細は stories/box-packing.md、stories/slip-export.md を参照。

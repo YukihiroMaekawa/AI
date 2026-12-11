@@ -45,7 +45,7 @@ RSpec.describe "Delivery slips" do
 
   it "slip is not available before packing" do
     order = orders(:ord_001) # pending
-    box = order.shipment_boxes.create!(sequence: 1, delivery_type: "normal",
+    box = ShipmentBox.create!(order: order, sequence: 1, delivery_type: "normal",
                                        slip_number: "DSP-TEST-01", status: "packed",
                                        packing_run: PackingRun.create!)
     get delivery_slip_shipment_box_path(box)

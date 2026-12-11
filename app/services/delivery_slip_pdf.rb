@@ -42,7 +42,8 @@ class DeliverySlipPdf
     pdf.text "配送伝票", size: 22, style: :bold
     pdf.move_down 6
     pdf.text "伝票番号: #{@box.slip_number}", size: 12
-    pdf.text "注文番号: #{@order.order_number}", size: 12
+    # まとめ出荷の箱では同梱注文の注文番号をすべて併記する
+    pdf.text "注文番号: #{@box.order_numbers.join('、')}", size: 12
     pdf.text "配送種別: #{@box.delivery_type_label}", size: 12
     pdf.text "配送業者: #{@order.carrier_label}", size: 12
     pdf.text "配送予定日: #{@order.delivery_date}", size: 12

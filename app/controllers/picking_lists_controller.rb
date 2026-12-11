@@ -26,7 +26,10 @@ class PickingListsController < ApplicationController
   private
 
   def set_packing_run
-    @packing_run = PackingRun.includes(:shipment_boxes).find(params[:id])
+    # orders_count が同梱注文を数えるため、箱明細の先（注文）まで読み込む
+    @packing_run = PackingRun.includes(
+      shipment_boxes: [ :order, { items: { allocation: { order_line: :order } } } ]
+    ).find(params[:id])
   end
 
   def serialize_run(builder)

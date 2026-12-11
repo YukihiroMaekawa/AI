@@ -2,12 +2,19 @@
 
 # 箱割りの結果できる「箱」= 伝票1枚に対応する配送単位。
 # 1注文が配送種別（通常／メール便／クール便）と容積率の都合で複数箱に分かれる。
+# 同一出荷先のまとめ出荷では、1つの箱に複数注文の商品が入る。
+# order は代表注文（同梱注文のうち最も小さい注文ID）で、伝票番号の採番と
+# 宛名・配送業者などの表示に使う。同梱注文の正は箱明細→引当→注文明細で辿る
+# （member_orders）ため、箱と注文の対応を別テーブルに二重に持たない（SSoT）。
 class ShipmentBox < ApplicationRecord
   include AuditLoggable
+  # 代表注文（まとめ出荷でない箱では、その箱の唯一の注文）
   belongs_to :order
   belongs_to :packing_run
   has_many :items, class_name: "ShipmentBoxItem", dependent: :destroy, inverse_of: :shipment_box
   has_many :allocations, through: :items
+  has_many :order_lines, through: :allocations
+  has_many :orders, -> { distinct.reorder("orders.id") }, through: :order_lines
   # 返品の記録（1箱につき1件まで。登録・取消で箱と注文のステータスが連動する）
   has_one :shipment_return, dependent: :destroy
 
@@ -34,6 +41,30 @@ class ShipmentBox < ApplicationRecord
 
   def status_label
     STATUSES[status]
+  end
+
+  # この箱に商品が入っている注文の一覧（注文ID順）。
+  # 明細が無い箱（手作業で作られた箱など）は代表注文だけを返す。
+  # items とその先（引当→注文明細→注文）が読み込み済みならクエリを発行しない。
+  def member_orders
+    found =
+      if items.loaded?
+        items.filter_map { |item| item.allocation&.order_line&.order }
+             .uniq.sort_by(&:id)
+      else
+        orders.to_a
+      end
+    found.presence || [ order ]
+  end
+
+  # 同梱注文の注文番号（表示・API・Webhook 用）
+  def order_numbers
+    member_orders.map(&:order_number)
+  end
+
+  # 複数注文のまとめ出荷の箱か
+  def consolidated?
+    member_orders.size > 1
   end
 
   def shipped?
