@@ -3,6 +3,10 @@
 # Webhook 1件への配送。イベント発生時に購読先ごとに作られ、
 # WebhookDeliveryJob が非同期に送信する。試行履歴は WebhookDeliveryAttempt に残る。
 class WebhookDelivery < ApplicationRecord
+  include HasLabels
+
+  has_label :status
+
   belongs_to :webhook
   has_many :webhook_delivery_attempts, -> { order(:attempt_number) },
            dependent: :destroy, inverse_of: :webhook_delivery
@@ -16,10 +20,6 @@ class WebhookDelivery < ApplicationRecord
   enum :status, { pending: "pending", succeeded: "succeeded", failed: "failed" }, validate: true
 
   validates :event, presence: true
-
-  def status_label
-    STATUSES[status]
-  end
 
   def event_label
     WebhookEventCatalog.label_for(event)

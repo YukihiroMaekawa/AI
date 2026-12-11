@@ -9,6 +9,9 @@ class InboundSchedule < ApplicationRecord
   include HasLines
   include WebhookNotifiable
   include AuditLoggable
+  include HasLabels
+
+  has_label :status
 
   # HasLines の差分宣言（明細の関連名と、変更を禁止するステータス・文言）
   self.lines_association = :inbound_schedule_lines
@@ -32,10 +35,6 @@ class InboundSchedule < ApplicationRecord
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_received, prepend: true
-
-  def status_label
-    STATUSES[status]
-  end
 
   def self.status_options
     hash_options(STATUSES)

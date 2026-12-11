@@ -4,6 +4,10 @@ class Product < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable
   include AuditLoggable
+  include HasLabels
+
+  has_label :packing_type, as: :packing
+
   # 既定仕入先（発注時に商品を選ぶと発注先へ自動補完される。任意項目）
   belongs_to :default_supplier, class_name: "Supplier", optional: true
   has_many :stocks, dependent: :restrict_with_error
@@ -45,10 +49,6 @@ class Product < ApplicationRecord
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_referenced, prepend: true
-
-  def packing_label
-    PACKING_TYPES[packing_type]
-  end
 
   # 1箱に入る個数（容積率から導出。例: 容積率20 → 5個）。未設定なら nil
   # 計算ルールは BoxCapacity に一元化されている
