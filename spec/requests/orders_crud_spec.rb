@@ -56,6 +56,19 @@ RSpec.describe "Orders CRUD" do
     }.not_to change { Order.count }
   end
 
+  it "create with blank recipient and delivery date is rejected" do
+    params = valid_params
+    params[:order].merge!(recipient_name: "", recipient_address: "", delivery_date: "")
+    expect {
+      post orders_path, params: params
+    }.not_to change { Order.count }
+    expect(response).to redirect_to(new_order_path)
+    follow_redirect!
+    expect(response.body).to include("Recipient name can't be blank")
+    expect(response.body).to include("Recipient address can't be blank")
+    expect(response.body).to include("Delivery date can't be blank")
+  end
+
   it "create with unknown product is rejected" do
     params = valid_params
     params[:order][:lines] = [ { product_id: 999_999, quantity: 1 } ]

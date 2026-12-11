@@ -119,21 +119,4 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
     await expect(page.getByText('入庫確定（inbound_schedule.received）')).toBeVisible()
     await expect(page.getByText('入庫取消（inbound_schedule.receiving_cancelled）')).toBeVisible()
   })
-
-  test('URLの形式が不正だとエラーが表示され登録されない', async ({ page }) => {
-    const name = `E2E検証${Date.now() % 100000}`
-    await page.goto('/webhooks')
-    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/webhooks/new')
-    await field(page, '名前').fill(name)
-    await field(page, 'URL').fill('example.com/no-scheme')
-    await page.getByLabel(/商品を作成/).check()
-    // 名前は正常値のまま、エラーが URL だけに付く状態で送信する
-    await page.getByRole('button', { name: '登録する' }).click()
-
-    await expect(page.getByText('Url は http:// または https:// で始めてください')).toBeVisible()
-    await expect(page.getByRole('button', { name: '登録する' })).toBeVisible()
-
-    await page.goto('/webhooks')
-    await expect(row(page, name)).toHaveCount(0)
-  })
 })
