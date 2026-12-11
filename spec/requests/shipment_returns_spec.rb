@@ -117,6 +117,67 @@ RSpec.describe "Shipment returns" do
     }.to change { ShipmentReturn.count }.by(1)
   end
 
+  it "restocks the returned box to the original lots and records the audit log" do
+    box = shipped_box(order_number: "ORD-RET-210")
+    record = ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
+    expect(stocks(:a_001).reload.quantity).to eq(0)
+    expect(stocks(:a_002).reload.quantity).to eq(5)
+
+    post restock_shipment_return_path(record)
+
+    expect(response).to redirect_to(shipment_returns_path)
+    expect(stocks(:a_001).reload.quantity).to eq(10)
+    expect(stocks(:a_002).reload.quantity).to eq(20)
+    expect(record.reload.restocked_at).to be_present
+
+    log = AuditLog.where(subject_type: "ShipmentReturn", action: "restock").last
+    expect(log).to be_present
+    expect(log.feature).to eq("returns")
+    expect(log.field_changes).to have_key("restocked_at")
+  end
+
+  it "lists restock state and operation flags in the return history" do
+    box = shipped_box(order_number: "ORD-RET-211")
+    record = ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
+
+    get shipment_returns_path
+    expect(response.body).to include('"restocked_at":null')
+    expect(response.body).to include('"restockable":true')
+    expect(response.body).to include('"cancellable":true')
+
+    ReturnRestocker.new(record).restock!
+    get shipment_returns_path
+    expect(response.body).not_to include('"restocked_at":null')
+    expect(response.body).to include('"restockable":false')
+    expect(response.body).to include('"cancellable":false')
+  end
+
+  it "rejects a second restock without changing stocks" do
+    box = shipped_box(order_number: "ORD-RET-212")
+    record = ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
+    ReturnRestocker.new(record).restock!
+
+    post restock_shipment_return_path(record)
+
+    expect(response).to redirect_to(shipment_returns_path)
+    expect(stocks(:a_001).reload.quantity).to eq(10)
+    expect(stocks(:a_002).reload.quantity).to eq(20)
+  end
+
+  it "rejects cancelling a restocked return" do
+    box = shipped_box(order_number: "ORD-RET-213")
+    record = ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
+    ReturnRestocker.new(record).restock!
+
+    expect {
+      delete shipment_return_path(record)
+    }.not_to change { ShipmentReturn.count }
+    expect(response).to redirect_to(shipment_returns_path)
+    expect(box.reload.status).to eq("returned")
+    expect(stocks(:a_001).reload.quantity).to eq(10)
+    expect(stocks(:a_002).reload.quantity).to eq(20)
+  end
+
   it "shipments index flags returned boxes" do
     box = shipped_box(order_number: "ORD-RET-209")
     get shipments_path

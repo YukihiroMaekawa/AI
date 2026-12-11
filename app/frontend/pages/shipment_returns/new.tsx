@@ -20,7 +20,7 @@ export default function ShipmentReturnNew({
 
   const handleSubmit = () => {
     confirmAction(
-      `伝票番号 ${box.slip_number} の箱（全${box.total_quantity}個）を返品として登録しますか？在庫は戻りません。`,
+      `伝票番号 ${box.slip_number} の箱（全${box.total_quantity}個）を返品として登録しますか？在庫はまだ戻りません（戻す場合は返品履歴から在庫戻しを行います）。`,
       submit,
     )
   }

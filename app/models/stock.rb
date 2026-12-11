@@ -9,9 +9,10 @@ class Stock < ApplicationRecord
   has_many :allocations, dependent: :restrict_with_error
   has_many :stock_disposals, dependent: :restrict_with_error
 
-  # 廃棄（StockDisposer）だけが立てるフラグ。通常は在庫数が引当済み数を
-  # 下回らないよう検証するが、引当済み分の廃棄では在庫数だけを減らすため、
-  # その経路に限って検証を外す（出庫時に在庫不足エラーとして表面化する）
+  # 廃棄（StockDisposer）と返品の在庫戻し（ReturnRestocker）だけが立てるフラグ。
+  # 通常は在庫数が引当済み数を下回らないよう検証するが、引当済み分の廃棄では
+  # 在庫数だけを減らし、廃棄後のロットへの在庫戻しでも下回ったままのことが
+  # あるため、その経路に限って検証を外す（出庫時に在庫不足エラーとして表面化する）
   attr_accessor :allow_quantity_below_allocated
 
   # 引当可能数（在庫数 − 引当済み数。引当済み数はカラムで管理する）

@@ -1,8 +1,8 @@
-import { Head, router } from '@inertiajs/react'
+import { Head, router, usePage } from '@inertiajs/react'
 import ShipmentReturnsIndexView, { Pagination, ShipmentReturn } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 
-// コンテナコンポーネント: 状態と通信（取消・ページ移動）を担当し、描画は View に委ねる
+// コンテナコンポーネント: 状態と通信（在庫戻し・取消・ページ移動）を担当し、描画は View に委ねる
 export default function ShipmentReturnsIndex({
   shipment_returns,
   pagination,
@@ -10,6 +10,15 @@ export default function ShipmentReturnsIndex({
   shipment_returns: ShipmentReturn[]
   pagination: Pagination
 }) {
+  const { errors } = usePage().props as unknown as { errors: Record<string, string> }
+
+  const restock = (record: ShipmentReturn) => {
+    confirmAction(
+      `伝票番号 ${record.slip_number} の箱（全${record.total_quantity}個）を元の棚・ロットへ在庫戻ししますか？戻すと取り消せません（返品取消もできなくなります）。`,
+      () => router.post(`/shipment_returns/${record.id}/restock`),
+    )
+  }
+
   const cancel = (record: ShipmentReturn) => {
     confirmAction(`伝票番号 ${record.slip_number} の返品登録を取り消しますか？`, () =>
       router.delete(`/shipment_returns/${record.id}`),
@@ -26,6 +35,8 @@ export default function ShipmentReturnsIndex({
       <ShipmentReturnsIndexView
         shipmentReturns={shipment_returns}
         pagination={pagination}
+        baseError={errors.base}
+        onRestock={restock}
         onCancel={cancel}
         onPageChange={movePage}
       />

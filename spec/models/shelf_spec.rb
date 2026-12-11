@@ -17,4 +17,15 @@ RSpec.describe Shelf do
     shelf = Shelf.new(location: other_location, code: "001", name: "棚")
     expect(shelf.valid?).to be_truthy
   end
+
+  it "cannot be destroyed while a shipment box item references it as the source shelf" do
+    data = create_stocked_product(code: "SKU-SHELF-RET", quantity: 3)
+    create_packed_order(order_number: "ORD-SHELF-RET", product: data[:product], quantity: 1,
+                        warehouse: data[:warehouse])
+    # 在庫行側の参照だけを外し、箱明細の引当元スナップショットで止まることを見る
+    data[:stock].update_columns(shelf_id: shelves(:a001_001).id)
+
+    expect(data[:shelf].destroy).to be(false)
+    expect(data[:shelf].errors[:base]).to include("出荷実績が存在する棚は削除できません")
+  end
 end

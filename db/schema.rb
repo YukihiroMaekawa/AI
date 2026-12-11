@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -313,8 +313,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_220000) do
     t.integer "quantity"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "source_shelf_id", null: false
+    t.date "source_expiry_date"
     t.index ["allocation_id"], name: "index_shipment_box_items_on_allocation_id"
     t.index ["shipment_box_id"], name: "index_shipment_box_items_on_shipment_box_id"
+    t.index ["source_shelf_id"], name: "index_shipment_box_items_on_source_shelf_id"
   end
 
   create_table "shipment_boxes", force: :cascade do |t|
@@ -338,6 +341,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_220000) do
     t.bigint "return_reason_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "restocked_at"
     t.index ["return_reason_id"], name: "index_shipment_returns_on_return_reason_id"
     t.index ["shipment_box_id"], name: "index_shipment_returns_on_shipment_box_id", unique: true
   end
@@ -440,6 +444,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_220000) do
   add_foreign_key "product_stocks", "warehouses"
   add_foreign_key "shelves", "locations"
   add_foreign_key "shipment_box_items", "allocations"
+  add_foreign_key "shipment_box_items", "shelves", column: "source_shelf_id"
   add_foreign_key "shipment_box_items", "shipment_boxes"
   add_foreign_key "shipment_boxes", "orders"
   add_foreign_key "shipment_boxes", "packing_runs"

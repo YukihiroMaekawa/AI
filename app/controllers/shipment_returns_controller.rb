@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# 返品の登録（箱にネストした単一リソース）と返品履歴。
-# 在庫は変更しない。箱・注文のステータス連動は ShipmentReturn モデルが行う。
-# 業務ルール（出庫済みの箱のみ・1箱1回）も ShipmentReturn モデルが担保する。
+# 返品の登録（箱にネストした単一リソース）と返品履歴・在庫戻し。
+# 登録時点では在庫を変更せず、在庫戻しは ReturnRestocker が行う。
+# 箱・注文のステータス連動と業務ルール（出庫済みの箱のみ・1箱1回・
+# 在庫戻し後は取消不可）は ShipmentReturn モデルが担保する。
 class ShipmentReturnsController < ApplicationController
   before_action :set_box, only: %i[new create]
 
@@ -47,6 +48,14 @@ class ShipmentReturnsController < ApplicationController
 
   def destroy
     destroy_and_redirect(ShipmentReturn.find(params[:id]), shipment_returns_path)
+  end
+
+  # 在庫戻し（箱の全量を元の棚・ロットへ戻す。1回までで、戻し後は取消不可）
+  def restock
+    ReturnRestocker.new(ShipmentReturn.find(params[:id])).restock!
+    redirect_to shipment_returns_path
+  rescue ReturnRestocker::Error => e
+    redirect_to shipment_returns_path, inertia: { errors: { base: e.message } }
   end
 
   private
@@ -95,7 +104,11 @@ class ShipmentReturnsController < ApplicationController
       delivery_type_label: box.delivery_type_label,
       total_quantity: box.total_quantity,
       reason_label: record.return_reason.label,
-      returned_at: record.created_at.iso8601
+      returned_at: record.created_at.iso8601,
+      restocked_at: record.restocked_at&.iso8601,
+      # 操作可否の判定はサーバー側が持ち、フロントは表示に徹する
+      restockable: record.restockable?,
+      cancellable: record.cancellable?
     }
   end
 end

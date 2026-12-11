@@ -19,16 +19,19 @@ RSpec.describe ShipmentBoxItem do
 
   it "quantity must be a positive integer" do
     [ 0, -1, 1.5, nil ].each do |quantity|
-      item = ShipmentBoxItem.new(shipment_box: @box, allocation: @allocation, quantity: quantity)
+      item = ShipmentBoxItem.new(shipment_box: @box, allocation: @allocation,
+                                 source_shelf: @allocation.stock.shelf, quantity: quantity)
       expect(item.valid?).to be_falsey, "quantity=#{quantity.inspect} は無効なはず"
       expect(item.errors[:quantity]).to be_present
     end
 
-    expect(ShipmentBoxItem.new(shipment_box: @box, allocation: @allocation, quantity: 1).valid?).to be_truthy
+    expect(ShipmentBoxItem.new(shipment_box: @box, allocation: @allocation,
+                               source_shelf: @allocation.stock.shelf, quantity: 1).valid?).to be_truthy
   end
 
   it "an item links a box to part of an allocation" do
-    item = ShipmentBoxItem.create!(shipment_box: @box, allocation: @allocation, quantity: 2)
+    item = ShipmentBoxItem.create!(shipment_box: @box, allocation: @allocation,
+                                   source_shelf: @allocation.stock.shelf, quantity: 2)
 
     expect(@box.items.reload).to eq([ item ])
     expect(@allocation.shipment_box_items.reload).to eq([ item ])

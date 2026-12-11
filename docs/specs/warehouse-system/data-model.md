@@ -196,7 +196,8 @@
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
 | return_reasons | code（UNIQUE）, name | 返品理由マスター。初期データは不良品・誤配送・配送破損・顧客都合 |
-| shipment_returns | shipment_box_id（UNIQUE）, return_reason_id | 返品履歴。出荷済みの箱単位で1件まで。在庫は変更しない（箱・注文のステータスは連動する） |
+| shipment_returns | shipment_box_id（UNIQUE）, return_reason_id, restocked_at | 返品履歴。出荷済みの箱単位で1件まで。登録時点では在庫を変更せず、在庫戻しで元の棚・ロットへ戻す（箱・注文のステータスは連動する） |
+| shipment_box_items | shipment_box_id, allocation_id, quantity, source_shelf_id, source_expiry_date | 箱の中身。source_* は箱割り時点の引当元（元の棚・賞味期限）のスナップショットで、返品の在庫戻しの戻し先特定に使う |
 
 詳細は returns.md を参照。
 
