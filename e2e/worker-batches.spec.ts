@@ -281,4 +281,14 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     }
     expect(slipNumbers[0]).toBe(slipNumbers[1])
   })
+
+  test('欠品シミュレーションを手動実行すると結果画面に判定が表示される', async ({ page }) => {
+    await page.goto('/shortage_simulations')
+    await expect(page.getByRole('heading', { name: '欠品シミュレーション' })).toBeVisible()
+    await page.getByRole('button', { name: '今すぐ実行' }).click()
+
+    // ワーカーでバッチが完了すると配信を受けて結果が表示される
+    await expect(page.getByText(/対象 \d+件：引当可能 \d+件/)).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('columnheader', { name: '判定' })).toBeVisible()
+  })
 })

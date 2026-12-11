@@ -38,6 +38,7 @@ class AuditLog < ApplicationRecord
     "inspections" => "検品",
     "shipments" => "出庫",
     "returns" => "返品",
+    "shortage_simulations" => "欠品シミュレーション",
     "batch_runs" => "バッチ",
     "webhooks" => "Webhook"
   }.freeze

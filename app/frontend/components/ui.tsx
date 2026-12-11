@@ -21,6 +21,10 @@ const badgeColors: Record<string, string> = {
   unexported: 'gray',
   // 入庫予定ステータス（pending は注文と共通の黄色）
   received: 'teal',
+  // 欠品シミュレーションの判定
+  allocatable: 'teal',
+  inbound_covered: 'blue',
+  shortage: 'red',
 }
 
 // チャート用の注文ステータス色（ドーナツグラフ等で使う濃淡付きの色名）
