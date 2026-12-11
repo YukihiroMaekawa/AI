@@ -25,6 +25,9 @@ const badgeColors: Record<string, string> = {
   allocatable: 'teal',
   inbound_covered: 'blue',
   shortage: 'red',
+  // 発注ステータス（completed / cancelled は他と共通）
+  draft: 'gray',
+  ordered: 'blue',
 }
 
 // チャート用の注文ステータス色（ドーナツグラフ等で使う濃淡付きの色名）

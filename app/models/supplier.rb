@@ -1,17 +1,21 @@
 # frozen_string_literal: true
 
-# 仕入先マスター。入庫予定が仕入先コード（CD）で参照する。
+# 仕入先マスター。入庫予定と発注が仕入先コード（CD）で参照し、
+# 商品マスターの既定仕入先からも参照される。
 class Supplier < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable
   include AuditLoggable
   has_many :inbound_schedules, dependent: :restrict_with_error
+  has_many :purchase_orders, dependent: :restrict_with_error
+  has_many :default_products, class_name: "Product", foreign_key: :default_supplier_id,
+           dependent: :restrict_with_error, inverse_of: :default_supplier
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
-  before_destroy :ensure_no_inbound_schedules, prepend: true
+  before_destroy :ensure_not_referenced, prepend: true
 
   def label
     "#{code} #{name}"
@@ -29,10 +33,12 @@ class Supplier < ApplicationRecord
 
   private
 
-  def ensure_no_inbound_schedules
-    return unless inbound_schedules.exists?
-
-    errors.add(:base, "入庫予定が存在する仕入先は削除できません")
-    throw(:abort)
+  def ensure_not_referenced
+    errors.add(:base, "入庫予定が存在する仕入先は削除できません") if inbound_schedules.exists?
+    errors.add(:base, "発注が存在する仕入先は削除できません") if purchase_orders.exists?
+    if default_products.exists?
+      errors.add(:base, "既定仕入先として設定されている仕入先は削除できません")
+    end
+    throw(:abort) if errors[:base].any?
   end
 end

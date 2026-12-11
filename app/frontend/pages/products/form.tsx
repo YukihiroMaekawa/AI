@@ -1,5 +1,6 @@
 import { useMasterForm } from '../../lib/useMasterForm'
 import ProductFormView, { PackingTypeOption, ProductFormData } from './formView'
+import type { LabeledOption } from '../../types'
 
 export type { ProductFormData, PackingTypeOption } from './formView'
 
@@ -7,6 +8,7 @@ export type { ProductFormData, PackingTypeOption } from './formView'
 export default function ProductForm({
   initial,
   packingTypes,
+  suppliers,
   unitsPerBox,
   url,
   method,
@@ -15,6 +17,7 @@ export default function ProductForm({
 }: {
   initial: ProductFormData
   packingTypes: PackingTypeOption[]
+  suppliers: LabeledOption[]
   unitsPerBox: number | null
   url: string
   method: 'post' | 'patch'
@@ -29,6 +32,7 @@ export default function ProductForm({
       errors={errors}
       processing={processing}
       packingTypes={packingTypes}
+      suppliers={suppliers}
       unitsPerBox={unitsPerBox}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}

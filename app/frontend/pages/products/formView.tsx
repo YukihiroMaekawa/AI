@@ -1,6 +1,7 @@
 import { Checkbox, NativeSelect, NumberInput, Paper, Stack, Text, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
 import { errText } from '../../lib/format'
+import type { LabeledOption } from '../../types'
 
 export type ProductFormData = {
   code: string
@@ -14,6 +15,7 @@ export type ProductFormData = {
   hazardous: boolean
   volume_rate: number | string
   low_stock_threshold: number | string
+  default_supplier_id: number | string
 }
 
 export type PackingTypeOption = { value: string; label: string }
@@ -28,6 +30,7 @@ export default function ProductFormView({
   errors,
   processing,
   packingTypes,
+  suppliers,
   unitsPerBox,
   submitLabel,
   codeReadOnly,
@@ -38,6 +41,7 @@ export default function ProductFormView({
   errors: FormErrors
   processing: boolean
   packingTypes: PackingTypeOption[]
+  suppliers: LabeledOption[]
   unitsPerBox: number | null
   submitLabel: string
   codeReadOnly?: boolean
@@ -115,6 +119,20 @@ export default function ProductFormView({
             onFieldChange('low_stock_threshold', value === '' ? '' : Number(value))
           }
           error={errText(errors.low_stock_threshold)}
+        />
+        <NativeSelect
+          label="既定仕入先"
+          description="発注時に商品を選ぶと発注先へ自動補完されます（未設定でも可）"
+          value={data.default_supplier_id}
+          onChange={(e) => onFieldChange('default_supplier_id', e.target.value)}
+          data={[
+            { value: '', label: '未設定' },
+            ...suppliers.map((supplier) => ({
+              value: String(supplier.id),
+              label: supplier.label,
+            })),
+          ]}
+          error={errText(errors.default_supplier_id)}
         />
         <Checkbox
           label="メール便対応"

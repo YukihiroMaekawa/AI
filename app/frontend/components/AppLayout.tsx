@@ -30,6 +30,7 @@ import {
   Printer,
   RotateCcw,
   ScrollText,
+  ShoppingCart,
   Trash2,
   Undo2,
   Search,
@@ -62,6 +63,7 @@ const NAV_GROUPS = [
     items: [
       { href: '/stocks', label: '在庫', title: '在庫管理', icon: Boxes },
       { href: '/stock_transfers/new', label: '在庫移動', title: '在庫移動', icon: ArrowLeftRight },
+      { href: '/purchase_orders', label: '発注', title: '発注管理', icon: ShoppingCart },
       { href: '/inbound_schedules', label: '入庫予定', title: '入庫予定管理', icon: PackagePlus },
       { href: '/orders', label: '注文', title: '注文管理', icon: ClipboardList },
       { href: '/allocations', label: '在庫引当', title: '在庫引当', icon: Link2 },

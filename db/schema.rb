@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -288,7 +288,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000000) do
     t.integer "low_stock_threshold"
     t.boolean "fragile", default: false, null: false
     t.boolean "hazardous", default: false, null: false
+    t.bigint "default_supplier_id"
     t.index ["code"], name: "index_products_on_code", unique: true
+    t.index ["default_supplier_id"], name: "index_products_on_default_supplier_id"
+  end
+
+  create_table "purchase_order_lines", force: :cascade do |t|
+    t.bigint "purchase_order_id", null: false
+    t.bigint "product_id", null: false
+    t.integer "quantity", null: false
+    t.integer "unit_price", null: false
+    t.integer "tax_rate", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["product_id"], name: "index_purchase_order_lines_on_product_id"
+    t.index ["purchase_order_id"], name: "index_purchase_order_lines_on_purchase_order_id"
+  end
+
+  create_table "purchase_orders", force: :cascade do |t|
+    t.string "order_number", null: false
+    t.bigint "supplier_id", null: false
+    t.bigint "warehouse_id", null: false
+    t.date "order_date", null: false
+    t.date "desired_delivery_date", null: false
+    t.string "status", default: "draft", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_number"], name: "index_purchase_orders_on_order_number", unique: true
+    t.index ["supplier_id"], name: "index_purchase_orders_on_supplier_id"
+    t.index ["warehouse_id"], name: "index_purchase_orders_on_warehouse_id"
   end
 
   create_table "return_reasons", force: :cascade do |t|
@@ -473,6 +501,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_000000) do
   add_foreign_key "orders", "warehouses"
   add_foreign_key "product_stocks", "products"
   add_foreign_key "product_stocks", "warehouses"
+  add_foreign_key "products", "suppliers", column: "default_supplier_id"
+  add_foreign_key "purchase_order_lines", "products"
+  add_foreign_key "purchase_order_lines", "purchase_orders"
+  add_foreign_key "purchase_orders", "suppliers"
+  add_foreign_key "purchase_orders", "warehouses"
   add_foreign_key "shelves", "locations"
   add_foreign_key "shipment_box_items", "allocations"
   add_foreign_key "shipment_box_items", "shelves", column: "source_shelf_id"

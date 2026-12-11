@@ -80,6 +80,15 @@ Rails.application.routes.draw do
     # 入庫確定・入庫取消（入口は InboundReceivingsController）
     resource :receiving, only: %i[show create destroy], controller: "inbound_receivings"
   end
+  # 発注（入庫予定とは別管理。状態遷移と発注書PDFは member アクション）
+  resources :purchase_orders, only: %i[index show new create edit update destroy] do
+    member do
+      post :place_order
+      post :complete
+      post :cancel
+      get :pdf
+    end
+  end
   # 外部システム連携用API（APIキー認証、識別子は注文番号・各マスターのコード）
   namespace :api do
     namespace :v1 do

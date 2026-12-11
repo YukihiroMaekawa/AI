@@ -213,4 +213,35 @@ RSpec.describe "Api::V1 products" do
     expect(response_json["fragile"]).to eq(false)
     expect(response_json["hazardous"]).to eq(false)
   end
+
+  # ---- 既定仕入先 ----
+
+  it "create and update round-trip default_supplier_code, and null clears it" do
+    post api_v1_products_path, params: valid_payload(default_supplier_code: "SUP-001"),
+         headers: auth_headers, as: :json
+    expect(response).to have_http_status(:created)
+    expect(response_json["default_supplier_code"]).to eq("SUP-001")
+
+    patch api_v1_product_path("SKU-100"), params: { default_supplier_code: "SUP-002" },
+          headers: auth_headers, as: :json
+    expect(response_json["default_supplier_code"]).to eq("SUP-002")
+
+    patch api_v1_product_path("SKU-100"), params: { default_supplier_code: nil },
+          headers: auth_headers, as: :json
+    expect(response_json["default_supplier_code"]).to be_nil
+    expect(Product.find_by!(code: "SKU-100").default_supplier).to be_nil
+  end
+
+  it "unknown default_supplier_code is unprocessable" do
+    post api_v1_products_path, params: valid_payload(default_supplier_code: "SUP-404"),
+         headers: auth_headers, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response_json["errors"].join).to include("default_supplier_code")
+  end
+
+  it "default_supplier_code is null when omitted" do
+    post api_v1_products_path, params: valid_payload,
+         headers: auth_headers, as: :json
+    expect(response_json["default_supplier_code"]).to be_nil
+  end
 end

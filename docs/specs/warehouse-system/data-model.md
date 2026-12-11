@@ -184,6 +184,16 @@
 
 詳細は inbound-schedules.md を参照。
 
+## 発注まわり
+
+| テーブル | 主なカラム | 説明 |
+|---|---|---|
+| purchase_orders | order_number（UNIQUE、自動採番）, supplier_id, warehouse_id, order_date, desired_delivery_date, status（draft / ordered / completed / cancelled） | 発注ヘッダー。入庫予定とは別管理 |
+| purchase_order_lines | purchase_order_id, product_id, quantity, unit_price, tax_rate（10 / 8） | 発注明細。単価は税抜（円） |
+| products.default_supplier_id | bigint, FK → suppliers, NULL可 | 商品の既定仕入先（発注時の自動補完用） |
+
+詳細は purchase-orders.md を参照。
+
 ## 廃棄まわり
 
 | テーブル | 主なカラム | 説明 |
