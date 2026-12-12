@@ -95,16 +95,10 @@ class InboundReceiver
     expiry_dates[line.id] || expiry_dates[line.id.to_s]
   end
 
-  # 棚・賞味期限（ロット）の在庫へ予定数量を加算する。在庫レコードが
-  # 無ければ作り（ロット番号は自動採番）、ある場合は行ロックを取ってから加算する
+  # 棚・賞味期限（ロット）の在庫へ予定数量を加算する
   def add_to_stock!(line, shelf, expiry_date)
-    stock = Stock.lot_for(product_id: line.product_id, shelf_id: shelf.id, expiry_date: expiry_date)
-    if stock
-      stock.lock!
-      stock.update!(quantity: stock.quantity + line.quantity)
-    else
-      Stock.create!(product: line.product, shelf: shelf, quantity: line.quantity, expiry_date: expiry_date)
-    end
+    Stock.add_to_lot!(product_id: line.product_id, shelf_id: shelf.id,
+                      expiry_date: expiry_date, quantity: line.quantity)
   end
 
   # 取消対象の在庫を { 明細ID => Stock } で返す（無い明細は nil）。

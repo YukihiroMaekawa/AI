@@ -104,4 +104,32 @@ RSpec.describe "Stocks" do
     expect(response.body).to include("商品B")
     expect(response.body).not_to include("商品A")
   end
+
+  it "registering and editing stock reflects the expired quantity immediately" do
+    travel_to Date.new(2026, 12, 10) do
+      post stocks_path, params: { stock: {
+        product_id: products(:one).id, shelf_id: shelves(:a001_001).id,
+        quantity: 4, expiry_date: "2026-12-09"
+      } }
+      stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001),
+                             expiry_date: Date.new(2026, 12, 9))
+      expect(stock.quantity).to eq(4)
+      expect(stock.expired_quantity).to eq(4)
+
+      # 同じロットへの合算でも期限切れ数が追随する
+      post stocks_path, params: { stock: {
+        product_id: products(:one).id, shelf_id: shelves(:a001_001).id,
+        quantity: 6, expiry_date: "2026-12-09"
+      } }
+      expect(stock.reload.quantity).to eq(10)
+      expect(stock.expired_quantity).to eq(10)
+
+      # 編集で数量を変えても、期限を未来へ延ばしても追随する
+      patch stock_path(stock), params: { stock: { quantity: 8, expiry_date: "2026-12-09" } }
+      expect(stock.reload.expired_quantity).to eq(8)
+
+      patch stock_path(stock), params: { stock: { quantity: 8, expiry_date: "2027-03-31" } }
+      expect(stock.reload.expired_quantity).to eq(0)
+    end
+  end
 end

@@ -38,19 +38,13 @@ class StocksController < ApplicationController
   # 同じ商品・棚・賞味期限の在庫が既にあれば、そのロットへ合算する
   # （ロットは「商品 × 棚 × 賞味期限」で一意のため）
   def create
-    stock = Stock.lot_for(product_id: stock_params[:product_id],
-                          shelf_id: stock_params[:shelf_id],
-                          expiry_date: stock_params[:expiry_date].presence)
-    if stock
-      stock.quantity += stock_params[:quantity].to_i
-    else
-      stock = Stock.new(stock_params)
-    end
-    if stock.save
-      redirect_to stocks_path
-    else
-      redirect_with_errors(new_stock_path, stock)
-    end
+    Stock.add_to_lot!(product_id: stock_params[:product_id],
+                      shelf_id: stock_params[:shelf_id],
+                      expiry_date: stock_params[:expiry_date].presence,
+                      quantity: stock_params[:quantity])
+    redirect_to stocks_path
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_with_errors(new_stock_path, e.record)
   end
 
   def edit

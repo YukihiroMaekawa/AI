@@ -47,6 +47,26 @@ class Stock < ApplicationRecord
     find_by(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date)
   end
 
+  # ロットへ数量を加算する。既存ロットがあれば行ロックを取ってから合算し、
+  # 無ければ新規作成する（ロット番号は自動採番）。入庫確定・在庫移動・
+  # 返品の在庫戻し・在庫登録の加算経路はここを共有する。
+  # ロック順序の調整（複数行を id 順にロックする等）は呼び出し側の責務で、
+  # 既にロック済みの行をここで再度ロックしても問題ない。
+  # 期限切れ数は保存時の同期（sync_expired_quantity）で即時反映される
+  def self.add_to_lot!(product_id:, shelf_id:, expiry_date:, quantity:,
+                       allow_quantity_below_allocated: false)
+    stock = lot_for(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date)
+    if stock
+      stock.lock!
+      stock.allow_quantity_below_allocated = allow_quantity_below_allocated
+      stock.update!(quantity: stock.quantity + quantity.to_i)
+    else
+      stock = create!(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date,
+                      quantity: quantity)
+    end
+    stock
+  end
+
   # 商品ごとの全倉庫合計の引当可能数（{ product_id => 数量 }）。
   # ロットごとに #allocatable_quantity で丸めてから合計するのが定義で、
   # 欠品シミュレーション・在庫日数レポートなどの集計はここを共有する。
@@ -74,6 +94,17 @@ class Stock < ApplicationRecord
   validates :shelf_id, uniqueness: { scope: %i[product_id expiry_date] }
   validate :quantity_not_below_allocated
 
+  # 期限切れ数の即時同期。期限切れロットは残数全量が期限切れ数、
+  # そうでなければ0という定義（ExpiredStockRefresher と同じ）を、
+  # 在庫数・賞味期限が変わる保存のたびに適用する。入庫・登録・移動・
+  # 編集・取消・出庫など、経路によらず期限切れ数が即時反映され、
+  # 日次ワーカーは「日付が過ぎて新たに期限切れになった分」の
+  # 反映だけを担う。
+  # 期限切れ数を明示的に指定した保存（廃棄の調整、再計算ワーカー、
+  # テストデータ作成など）はその値を尊重し、同期しない
+  before_save :sync_expired_quantity, if: :expired_quantity_sync_needed?
+  after_save :clear_expired_quantity_assignment
+
   # 商品単位の集計（product_stocks）を合計に追随させる
   after_save :sync_product_stock
   after_destroy :sync_product_stock
@@ -86,17 +117,42 @@ class Stock < ApplicationRecord
     shelf.location.warehouse
   end
 
+  # 明示的な期限切れ数の指定を記録する（sync_expired_quantity の判定用）。
+  # DBからの読み込みやデフォルト値では呼ばれない
+  def expired_quantity=(value)
+    @expired_quantity_assigned = true
+    super
+  end
+
   private
+
+  def expired_quantity_sync_needed?
+    return false if @expired_quantity_assigned
+
+    will_save_change_to_quantity? || will_save_change_to_expiry_date?
+  end
+
+  def sync_expired_quantity
+    self.expired_quantity = expired? && quantity.to_i.positive? ? quantity : 0
+    # 同期で立てたフラグは保存完了後に下ろす（明示指定ではないため）
+    @expired_quantity_assigned = false
+  end
+
+  def clear_expired_quantity_assignment
+    @expired_quantity_assigned = false
+  end
 
   # Webhook の更新イベントの振り分け（WebhookNotifiable のオーバーライド）。
   # 引当・出庫による内部更新（引当済み数が変わる変更）は業務イベント側で
   # 通知するため、在庫そのものの編集（数量・商品・棚の変更）だけを発火する
   def webhook_update_event
     return if saved_change_to_allocated_quantity?
-    return if saved_change_to_expired_quantity?
     return "stock.updated" if saved_change_to_quantity?
     return "stock.updated" if (saved_changes.keys & %w[product_id shelf_id expiry_date]).any?
 
+    # 期限切れ数だけの変更（再計算・即時同期のみ）は発火しない。
+    # 在庫数・賞味期限の変更に伴って期限切れ数も変わった場合は
+    # 上の分岐で発火する
     nil
   end
 

@@ -37,7 +37,7 @@ class StockTransfer
       lock_stocks!(destination)
       ensure_transferable!(qty)
       @source_stock.update!(quantity: @source_stock.quantity - qty)
-      add_to_destination!(destination, destination_shelf, qty)
+      add_to_destination!(destination_shelf, qty)
     end
   end
 
@@ -73,13 +73,9 @@ class StockTransfer
   end
 
   # 移動先の在庫へ加算する。在庫レコードが無ければ作る
-  def add_to_destination!(destination, shelf, quantity)
-    if destination
-      destination.update!(quantity: destination.quantity + quantity)
-      destination
-    else
-      Stock.create!(product_id: @source_stock.product_id, shelf: shelf, quantity: quantity,
-                    expiry_date: @source_stock.expiry_date)
-    end
+  # （移動先行のロックは lock_stocks! で取得済み）
+  def add_to_destination!(shelf, quantity)
+    Stock.add_to_lot!(product_id: @source_stock.product_id, shelf_id: shelf.id,
+                      expiry_date: @source_stock.expiry_date, quantity: quantity)
   end
 end
