@@ -49,6 +49,7 @@ npm run test:e2e
 | purchase-orders.spec.ts | 発注（登録、発注書PDF、ステータス遷移） |
 | returns.spec.ts | 返品（登録、在庫戻し、履歴） |
 | stock-days-report.spec.ts | 在庫日数レポート（表示、期間切替） |
+| stagnant-stock-report.spec.ts | 滞留在庫レポート（表示、しきい値切替） |
 | stock-transfers.spec.ts | 在庫移動（棚間の移動） |
 | ai-assistant.spec.ts | AIアシスタント（APIキー未設定時の無効表示） |
 

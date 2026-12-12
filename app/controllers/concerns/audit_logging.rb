@@ -24,6 +24,7 @@ module AuditLogging
     "shipment_returns" => "returns",
     "shortage_simulations" => "shortage_simulations",
     "stock_days_reports" => "stock_days_reports",
+    "stagnant_stock_reports" => "stagnant_stock_reports",
     "stocks" => "stocks",
     "stock_exports" => "stocks",
     "stock_disposals" => "stocks",

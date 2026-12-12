@@ -21,6 +21,7 @@ import {
   Factory,
   History,
   Home,
+  Hourglass,
   Layers,
   Link2,
   MapPin,
@@ -78,6 +79,12 @@ const NAV_GROUPS = [
         label: '在庫日数レポート',
         title: '在庫日数レポート',
         icon: CalendarClock,
+      },
+      {
+        href: '/stagnant_stock_report',
+        label: '滞留在庫レポート',
+        title: '滞留在庫レポート',
+        icon: Hourglass,
       },
       {
         href: '/shortage_simulations',
