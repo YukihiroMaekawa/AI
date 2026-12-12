@@ -1,6 +1,7 @@
 import { NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
 import { errText } from '../../lib/format'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LocationOption } from './indexView'
 
 export type ShelfFormData = { location_id: number | string; code: string; name: string }
@@ -44,10 +45,7 @@ export default function ShelfFormView({
           value={data.location_id}
           disabled={fixedFields}
           onChange={(e) => onFieldChange('location_id', e.target.value)}
-          data={[
-            { value: '', label: '選択してください' },
-            ...locations.map((loc) => ({ value: String(loc.id), label: loc.label })),
-          ]}
+          data={selectOptions(locations, '選択してください')}
           error={errText(errors.location_id)}
         />
         <TextInput

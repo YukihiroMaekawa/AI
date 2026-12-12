@@ -1,6 +1,7 @@
 import { Checkbox, NativeSelect, NumberInput, Paper, Stack, Text, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
 import { errText } from '../../lib/format'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type ProductFormData = {
@@ -125,13 +126,7 @@ export default function ProductFormView({
           description="発注時に商品を選ぶと発注先へ自動補完されます（未設定でも可）"
           value={data.default_supplier_id}
           onChange={(e) => onFieldChange('default_supplier_id', e.target.value)}
-          data={[
-            { value: '', label: '未設定' },
-            ...suppliers.map((supplier) => ({
-              value: String(supplier.id),
-              label: supplier.label,
-            })),
-          ]}
+          data={selectOptions(suppliers, '未設定')}
           error={errText(errors.default_supplier_id)}
         />
         <Checkbox

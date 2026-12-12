@@ -3,6 +3,7 @@ import { Button, Group, NativeSelect, Paper, Stack, TextInput } from '@mantine/c
 import { DateInput } from '@mantine/dates'
 import LineItemsEditor from '../../components/LineItemsEditor'
 import { errText } from '../../lib/format'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type InboundScheduleLineForm = { product_id: number | string; quantity: number }
@@ -73,20 +74,14 @@ export default function InboundScheduleFormView({
           label="仕入先"
           value={data.supplier_id}
           onChange={(e) => onFieldChange('supplier_id', e.target.value)}
-          data={[
-            { value: '', label: '選択してください' },
-            ...suppliers.map((s) => ({ value: String(s.id), label: s.label })),
-          ]}
+          data={selectOptions(suppliers, '選択してください')}
           error={errText(errors.supplier_id)}
         />
         <NativeSelect
           label="倉庫"
           value={data.warehouse_id}
           onChange={(e) => onFieldChange('warehouse_id', e.target.value)}
-          data={[
-            { value: '', label: '選択してください' },
-            ...warehouses.map((w) => ({ value: String(w.id), label: w.label })),
-          ]}
+          data={selectOptions(warehouses, '選択してください')}
           error={errText(errors.warehouse_id)}
         />
 

@@ -1,5 +1,6 @@
 import { Button, Group, NativeSelect, NumberInput, Stack, Text } from '@mantine/core'
 import { Plus, Trash2 } from 'lucide-react'
+import { selectOptions } from '../lib/selectOptions'
 import type { FormLine } from '../lib/useLineItems'
 import type { LabeledOption } from '../types'
 
@@ -34,10 +35,7 @@ export default function LineItemsEditor({
               label={index === 0 ? '商品' : undefined}
               value={line.product_id}
               onChange={(e) => onLineChange(index, 'product_id', e.target.value)}
-              data={[
-                { value: '', label: '選択してください' },
-                ...products.map((p) => ({ value: String(p.id), label: p.label })),
-              ]}
+              data={selectOptions(products, '選択してください')}
               style={{ flex: 1 }}
             />
             <NumberInput

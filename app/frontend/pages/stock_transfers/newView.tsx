@@ -11,6 +11,7 @@ import {
   Title,
 } from '@mantine/core'
 import { AlertCircle } from 'lucide-react'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type CascadeSelection = {
@@ -38,11 +39,6 @@ export type SourceSelection = CascadeSelection & {
 }
 
 export type DestinationSelection = CascadeSelection
-
-const selectData = (options: LabeledOption[]) => [
-  { value: '', label: '選択してください' },
-  ...options.map((o) => ({ value: String(o.id), label: o.label })),
-]
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない。
 // 選択肢の絞り込みと移動可能量の算出はサーバー側が行い、ここは表示だけを行う
@@ -93,27 +89,27 @@ export default function StockTransferNewView({
             label="移動元の倉庫"
             value={source.warehouse_id ?? ''}
             onChange={(e) => onSourceChange('warehouse_id', e.target.value)}
-            data={selectData(warehouses)}
+            data={selectOptions(warehouses, '選択してください')}
           />
           <NativeSelect
             label="移動元のロケーション"
             value={source.location_id ?? ''}
             onChange={(e) => onSourceChange('location_id', e.target.value)}
-            data={selectData(source.locations)}
+            data={selectOptions(source.locations, '選択してください')}
             disabled={source.warehouse_id == null}
           />
           <NativeSelect
             label="移動元の棚"
             value={source.shelf_id ?? ''}
             onChange={(e) => onSourceChange('shelf_id', e.target.value)}
-            data={selectData(source.shelves)}
+            data={selectOptions(source.shelves, '選択してください')}
             disabled={source.location_id == null}
           />
           <NativeSelect
             label="移動元の在庫"
             value={source.stock_id ?? ''}
             onChange={(e) => onSourceChange('stock_id', e.target.value)}
-            data={selectData(source.stocks)}
+            data={selectOptions(source.stocks, '選択してください')}
             disabled={source.shelf_id == null}
           />
           {source.stock && (
@@ -138,20 +134,20 @@ export default function StockTransferNewView({
             label="移動先の倉庫"
             value={destination.warehouse_id ?? ''}
             onChange={(e) => onDestinationChange('warehouse_id', e.target.value)}
-            data={selectData(warehouses)}
+            data={selectOptions(warehouses, '選択してください')}
           />
           <NativeSelect
             label="移動先のロケーション"
             value={destination.location_id ?? ''}
             onChange={(e) => onDestinationChange('location_id', e.target.value)}
-            data={selectData(destination.locations)}
+            data={selectOptions(destination.locations, '選択してください')}
             disabled={destination.warehouse_id == null}
           />
           <NativeSelect
             label="移動先の棚"
             value={destination.shelf_id ?? ''}
             onChange={(e) => onDestinationChange('shelf_id', e.target.value)}
-            data={selectData(destination.shelves)}
+            data={selectOptions(destination.shelves, '選択してください')}
             disabled={destination.location_id == null}
           />
           <NumberInput

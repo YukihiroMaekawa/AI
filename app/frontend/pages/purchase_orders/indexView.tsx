@@ -5,6 +5,7 @@ import { StatusBadge } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { formatNumber } from '../../lib/format'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type PurchaseOrder = {
@@ -81,19 +82,13 @@ export default function PurchaseOrdersIndexView({
           label="仕入先"
           value={form.supplier_id}
           onChange={(e) => onFormChange({ ...form, supplier_id: e.target.value })}
-          data={[
-            { value: '', label: 'すべて' },
-            ...suppliers.map((s) => ({ value: String(s.id), label: s.label })),
-          ]}
+          data={selectOptions(suppliers, 'すべて')}
         />
         <NativeSelect
           label="納品先倉庫"
           value={form.warehouse_id}
           onChange={(e) => onFormChange({ ...form, warehouse_id: e.target.value })}
-          data={[
-            { value: '', label: 'すべて' },
-            ...warehouses.map((w) => ({ value: String(w.id), label: w.label })),
-          ]}
+          data={selectOptions(warehouses, 'すべて')}
         />
         <NativeSelect
           label="ステータス"

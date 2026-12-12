@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, NumberInput, Paper, Stack, Text, Title } from '@mantine/core'
 import { errText } from '../../lib/format'
+import { selectOptions } from '../../lib/selectOptions'
 
 export type DisposalStockInfo = {
   id: number
@@ -74,10 +75,7 @@ export default function StockDisposalNewView({
             label="廃棄理由"
             value={data.disposal_reason_id}
             onChange={(e) => onFieldChange('disposal_reason_id', e.target.value)}
-            data={[
-              { value: '', label: '選択してください' },
-              ...disposalReasons.map((r) => ({ value: String(r.id), label: r.label })),
-            ]}
+            data={selectOptions(disposalReasons, '選択してください')}
             error={errText(errors.disposal_reason_id)}
           />
           <NumberInput
