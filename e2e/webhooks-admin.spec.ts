@@ -72,7 +72,7 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
     expect(after).not.toBe(before)
   })
 
-  test('購読イベントが発生すると送信履歴に送信待ちで表示される', async ({ page }) => {
+  test('購読イベントが発生すると送信履歴に表示される', async ({ page }) => {
     const name = `E2E履歴${Date.now() % 100000}`
     await createWebhook(page, name)
 
@@ -87,8 +87,8 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, code)).toBeVisible()
 
-    // Webhook 詳細の送信履歴に、作成した商品宛ての配送が送信待ちで残る
-    // （テスト環境では配送ジョブは external 実行モードのため送信されない）
+    // Webhook 詳細の送信履歴に、作成した商品宛ての配送が残る。
+    // 送信状態・試行回数はワーカーの稼働状況で変わるため固定しない
     await page.goto('/webhooks')
     await row(page, name).getByRole('link', { name: '詳細' }).click()
     await expect(page.getByRole('heading', { name: 'Webhook詳細' })).toBeVisible()
@@ -97,8 +97,8 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
     await expect(delivery).toBeVisible()
     await expect(delivery).toContainText('商品を作成')
     await expect(delivery).toContainText('product.created')
-    await expect(delivery).toContainText('送信待ち')
-    await expect(delivery).toContainText('0回')
+    await expect(delivery).toContainText(/送信待ち|成功|失敗/)
+    await expect(delivery).toContainText(/\d+回/)
   })
 
   test('入庫予定・仕入先のイベントも購読対象に選べる', async ({ page }) => {

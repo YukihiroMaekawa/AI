@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { spawn, type ChildProcess } from 'node:child_process'
+import { execSync, spawn, type ChildProcess } from 'node:child_process'
 import {
   clickLink,
   fetchOrderBoxes,
@@ -17,11 +17,13 @@ import {
 // バッチ詳細画面が Action Cable の配信で「完了」になるまで待つ。
 // 配信は Redis 経由（CABLE_ADAPTER=redis）でプロセス間を届く。
 //
-// 干渉対策: このファイルはファイル名順で全 spec の最後に実行される。
-// ワーカーはこのファイルの実行中だけ動くので、他の spec が開始したバッチは
-// 待機中のまま残り、既存のアサーション（待機中・処理中の表示）は壊れない。
-// ワーカーがキューに残っていた他 spec のジョブを処理しても、後に実行される
-// spec はないため、状態変更の影響を受けるテストはない。
+// 干渉対策: 実行順はファイル名順ではなく playwright.config.ts の project
+// 依存で明示し、このファイルはワーカーなしの全 spec の後に実行される。
+// あわせて beforeAll でワーカー起動前に未実行ジョブを全て破棄するので、
+// ワーカーが処理するのはこのファイルで開始したバッチだけになり、
+// 他 spec が開始したバッチ・Webhook配送で共有DBの状態は変わらない。
+// 他 spec 側もバッチの状態表示を「開始されたこと」だけに緩めてあり、
+// ワーカーの稼働状況に依存しない。
 
 let worker: ChildProcess | undefined
 
@@ -29,6 +31,11 @@ test.describe('バッチの完了（ワーカー連動）', () => {
   test.setTimeout(120_000)
 
   test.beforeAll(async () => {
+    // 他 spec がキューに残した未実行ジョブを破棄してからワーカーを起動する
+    execSync('bin/rails runner -e test e2e/discard-queued-jobs.rb', {
+      cwd: process.cwd(),
+      stdio: 'inherit',
+    })
     worker = spawn('bundle', ['exec', 'good_job', 'start'], {
       cwd: process.cwd(),
       env: { ...process.env, RAILS_ENV: 'test', CABLE_ADAPTER: 'redis' },
