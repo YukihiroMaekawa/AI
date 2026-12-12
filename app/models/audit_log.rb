@@ -77,6 +77,7 @@ class AuditLog < ApplicationRecord
     "lookup" => "伝票照合",
     "check" => "検品",
     "ship" => "出庫",
+    "bulk_ship" => "一括出庫",
     "restock" => "在庫戻し",
     "place_order" => "発注",
     "complete" => "完了",
@@ -212,6 +213,7 @@ class AuditLog < ApplicationRecord
     when PurchaseOrder then "発注 #{record.order_number}"
     when PurchaseOrderLine
       "発注明細 #{record.purchase_order.order_number} #{record.product.code}"
+    when ShortageSimulationRun then "欠品シミュレーション ##{record.id}"
     end
   end
 
