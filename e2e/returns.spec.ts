@@ -3,12 +3,12 @@ import {
   acceptDialogs,
   clickLink,
   fetchOrderBoxes,
-  field,
   gotoSlip,
   inspectBox,
   row,
   selectField,
-  dateAfter,
+  createOrder,
+  gotoList,
 } from './helpers'
 
 // 返品は出荷済みの箱が前提のため、各テストで自前の注文を
@@ -17,16 +17,12 @@ import {
 async function shipOwnBox(page: Page): Promise<{ orderNumber: string; slipNumber: string }> {
   const orderNumber = `E2E-RET-${Date.now()}`
 
-  await page.goto('/orders')
-  await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
-  await field(page, '注文番号').fill(orderNumber)
-  await selectField(page, '商品').selectOption({ label: 'E2E-002 E2Eサブ商品' })
-  await field(page, '個数').fill('2')
-  await field(page, '出荷先名').fill('返品太郎')
-  await field(page, '出荷先住所').fill('東京都千代田区3-3-3')
-  await field(page, '配送予定日').fill(dateAfter(14))
-  await page.getByRole('button', { name: '登録する' }).click()
-  await expect(row(page, orderNumber).getByText('未出荷')).toBeVisible()
+  await createOrder(page, orderNumber, {
+    productLabel: 'E2E-002 E2Eサブ商品',
+    quantity: '2',
+    recipientName: '返品太郎',
+    recipientAddress: '東京都千代田区3-3-3',
+  })
 
   await page.goto('/allocations')
   await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
@@ -89,7 +85,7 @@ test.describe('返品', () => {
     await expect(shippedRow.getByRole('link', { name: '返品登録' })).toHaveCount(0)
 
     // 箱が1つだけの注文なので、注文ステータスは全返品になる
-    await page.goto('/orders')
+    await gotoList(page, '/orders', { order_number: orderNumber })
     await expect(row(page, orderNumber).getByText('全返品')).toBeVisible()
   })
 

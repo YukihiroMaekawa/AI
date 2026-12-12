@@ -1,5 +1,14 @@
 import { test, expect, type Page } from '@playwright/test'
-import { acceptDialogs, clickLink, field, row, selectField, dateAfter } from './helpers'
+import {
+  acceptDialogs,
+  clickLink,
+  field,
+  row,
+  selectField,
+  dateAfter,
+  createProduct,
+  gotoList,
+} from './helpers'
 
 // 仕入先マスターと入庫予定（登録〜編集〜削除）の E2E。
 // 入庫予定は仕入先マスターを参照するため、仕入先の登録から通しで確認する。
@@ -73,6 +82,7 @@ test.describe('入庫予定', () => {
     await field(page, '入庫予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
 
+    await gotoList(page, '/inbound_schedules', { schedule_number: scheduleNumber })
     const created = row(page, scheduleNumber)
     await expect(created).toBeVisible()
     await expect(created).toContainText(supplierName)
@@ -83,6 +93,8 @@ test.describe('入庫予定', () => {
     await clickLink(created.getByRole('link', { name: '編集' }), /\/inbound_schedules\/\d+\/edit/)
     await field(page, '個数').fill('6')
     await page.getByRole('button', { name: '更新する' }).click()
+    await page.waitForURL('**/inbound_schedules')
+    await gotoList(page, '/inbound_schedules', { schedule_number: scheduleNumber })
     const updated = row(page, scheduleNumber)
     await expect(updated).toBeVisible()
     await expect(updated).toContainText('6')
@@ -102,14 +114,7 @@ test.describe('入庫予定', () => {
     // 在庫の増減を確実に追えるよう、このテスト専用の商品を作る
     const productCode = `E2E-INB-P-${Date.now()}`
     const productName = `E2E入庫テスト商品${suffix}`
-    await page.goto('/products')
-    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
-    await field(page, '商品コード').fill(productCode)
-    await field(page, '商品名').fill(productName)
-    await field(page, 'カテゴリ').fill('食品')
-    await field(page, '重量（g）').fill('300')
-    await page.getByRole('button', { name: '登録する' }).click()
-    await expect(row(page, productCode)).toBeVisible()
+    await createProduct(page, productCode, productName)
 
     const scheduleNumber = `E2E-INB-RCV-${Date.now()}`
     await page.goto('/inbound_schedules')
@@ -121,6 +126,8 @@ test.describe('入庫予定', () => {
     await field(page, '個数').fill('4')
     await field(page, '入庫予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
+    await page.waitForURL('**/inbound_schedules')
+    await gotoList(page, '/inbound_schedules', { schedule_number: scheduleNumber })
     const created = row(page, scheduleNumber)
     await expect(created).toBeVisible()
 
@@ -129,9 +136,13 @@ test.describe('入庫予定', () => {
       created.getByRole('link', { name: '入庫確定' }),
       /\/inbound_schedules\/\d+\/receiving/,
     )
-    const shelfSelect = selectField(page, '入庫先の棚')
+    const shelfSelect = selectField(page, `入庫先の棚（${productCode} ${productName}）`)
     await shelfSelect.selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
     await page.getByRole('button', { name: '入庫を確定する' }).click()
+    // 確定のPOST完了（一覧への遷移）を待ってから絞り込み直す。
+    // 待たずに goto すると送信が中断され、入庫確定が実行されない
+    await page.waitForURL('**/inbound_schedules')
+    await gotoList(page, '/inbound_schedules', { schedule_number: scheduleNumber })
     const received = row(page, scheduleNumber)
     await expect(received).toBeVisible()
     await expect(received.getByText('入庫済', { exact: true })).toBeVisible()
@@ -141,13 +152,15 @@ test.describe('入庫予定', () => {
     await expect(row(page, '棚001')).toContainText('4 個')
 
     // 入庫取消: 「予定」に戻り、在庫も0に戻る
-    await page.goto('/inbound_schedules')
+    await gotoList(page, '/inbound_schedules', { schedule_number: scheduleNumber })
     await clickLink(
       row(page, scheduleNumber).getByRole('link', { name: '入庫取消' }),
       /\/inbound_schedules\/\d+\/receiving/,
     )
     await expect(page.getByText('E2EL E2E第1ロケーション / 棚001')).toBeVisible()
     await page.getByRole('button', { name: '入庫を取り消す' }).click()
+    await page.waitForURL('**/inbound_schedules')
+    await gotoList(page, '/inbound_schedules', { schedule_number: scheduleNumber })
     const cancelled = row(page, scheduleNumber)
     await expect(cancelled).toBeVisible()
     await expect(cancelled.getByText('予定', { exact: true })).toBeVisible()

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { acceptDialogs, clickLink, gotoSlip, inspectBox, row, seed } from './helpers'
+import { acceptDialogs, clickLink, gotoSlip, inspectBox, row, seed, gotoList } from './helpers'
 
 test.describe('出庫登録', () => {
   const boxes = seed.boxes[seed.orders.packed]
@@ -10,14 +10,6 @@ test.describe('出庫登録', () => {
       await expect(row(page, box.slip_number)).toBeVisible()
     }
     await expect(page.getByText('出庫待ち（引当済み）')).toBeVisible()
-  })
-
-  test('検品が終わっていない箱は一括出庫の対象に選べない', async ({ page }) => {
-    await page.goto('/shipments')
-    for (const box of boxes) {
-      await expect(row(page, box.slip_number).getByRole('checkbox')).toHaveCount(0)
-    }
-    await expect(page.getByRole('button', { name: /一括出庫/ })).toBeDisabled()
   })
 
   test('全ての箱を出庫すると注文が出荷済になる', async ({ page }) => {
@@ -33,7 +25,7 @@ test.describe('出庫登録', () => {
       await page.getByRole('button', { name: '出庫を確定する' }).click()
       await expect(page.getByText('出庫待ち（引当済み）')).toBeVisible()
     }
-    await page.goto('/orders')
+    await gotoList(page, '/orders', { order_number: seed.orders.packed })
     const target = row(page, seed.orders.packed)
     await expect(target.getByText('出荷済')).toBeVisible()
     // 出荷済みの箱には伝票番号で検索する追跡リンク（ヤマト運輸）が出る

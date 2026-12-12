@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { acceptDialogs, clickLink, field, row } from './helpers'
+import { acceptDialogs, clickLink, field, row, createProduct } from './helpers'
 
 // Webhook 管理の編集・削除・シークレット再発行・送信履歴の E2E。
 // 一覧表示と新規登録そのものは webhooks.spec.ts が担当し、ここでは
@@ -78,14 +78,7 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
 
     // 商品を作成して product.created を発火させる
     const code = `E2E-WH-${Date.now() % 1000000}`
-    await page.goto('/products')
-    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
-    await field(page, '商品コード').fill(code)
-    await field(page, '商品名').fill('E2E履歴テスト商品')
-    await field(page, 'カテゴリ').fill('食品')
-    await field(page, '重量（g）').fill('100')
-    await page.getByRole('button', { name: '登録する' }).click()
-    await expect(row(page, code)).toBeVisible()
+    await createProduct(page, code, 'E2E履歴テスト商品', { weight: '100' })
 
     // Webhook 詳細の送信履歴に、作成した商品宛ての配送が残る。
     // 送信状態・試行回数はワーカーの稼働状況で変わるため固定しない

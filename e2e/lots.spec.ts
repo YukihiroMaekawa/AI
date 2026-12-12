@@ -1,5 +1,14 @@
 import { test, expect, type Page } from '@playwright/test'
-import { acceptDialogs, clickLink, field, row, selectField, dateAfter } from './helpers'
+import {
+  acceptDialogs,
+  clickLink,
+  field,
+  row,
+  selectField,
+  dateAfter,
+  createProduct,
+  gotoList,
+} from './helpers'
 
 // ロット・賞味期限管理の E2E。
 // 入庫確定で賞味期限を入れる → 在庫一覧にロット番号と賞味期限が出る →
@@ -24,14 +33,7 @@ test.describe('ロット・賞味期限', () => {
 
     const productCode = `E2E-LOT-P-${Date.now()}`
     const productName = `E2Eロット商品${suffix}`
-    await page.goto('/products')
-    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
-    await field(page, '商品コード').fill(productCode)
-    await field(page, '商品名').fill(productName)
-    await field(page, 'カテゴリ').fill('食品')
-    await field(page, '重量（g）').fill('300')
-    await page.getByRole('button', { name: '登録する' }).click()
-    await expect(row(page, productCode)).toBeVisible()
+    await createProduct(page, productCode, productName)
 
     const scheduleNumber = `E2E-LOT-${Date.now()}`
     const expiryDate = dateAfter(90)
@@ -44,6 +46,8 @@ test.describe('ロット・賞味期限', () => {
     await field(page, '個数').fill('6')
     await field(page, '入庫予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
+    await page.waitForURL('**/inbound_schedules')
+    await gotoList(page, '/inbound_schedules', { schedule_number: scheduleNumber })
     const created = row(page, scheduleNumber)
     await expect(created).toBeVisible()
 
@@ -52,10 +56,14 @@ test.describe('ロット・賞味期限', () => {
       created.getByRole('link', { name: '入庫確定' }),
       /\/inbound_schedules\/\d+\/receiving/,
     )
-    const shelfSelect = selectField(page, '入庫先の棚')
+    const shelfSelect = selectField(page, `入庫先の棚（${productCode} ${productName}）`)
     await shelfSelect.selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
-    await field(page, '賞味期限').fill(expiryDate)
+    await field(page, `賞味期限（${productCode} ${productName}）`).fill(expiryDate)
     await page.getByRole('button', { name: '入庫を確定する' }).click()
+    // 確定のPOST完了（一覧への遷移）を待ってから絞り込み直す。
+    // 待たずに goto すると送信が中断され、入庫確定が実行されない
+    await page.waitForURL('**/inbound_schedules')
+    await gotoList(page, '/inbound_schedules', { schedule_number: scheduleNumber })
     const received = row(page, scheduleNumber)
     await expect(received).toBeVisible()
     await expect(received.getByText('入庫済', { exact: true })).toBeVisible()
