@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Alert, Button, Group, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { AlertCircle } from 'lucide-react'
+import FormPaper from '../../components/FormPaper'
 import { selectOptions } from '../../lib/selectOptions'
 
 export type ReturnBoxInfo = {
@@ -81,17 +82,7 @@ export default function ShipmentReturnNewView({
         </Table>
       </Paper>
 
-      <Paper
-        component="form"
-        onSubmit={(e: React.FormEvent) => {
-          e.preventDefault()
-          onSubmit()
-        }}
-        withBorder
-        radius="md"
-        p="lg"
-        maw={600}
-      >
+      <FormPaper onSubmit={onSubmit} maw={600}>
         <Stack>
           <NativeSelect
             label="返品理由"
@@ -108,7 +99,7 @@ export default function ShipmentReturnNewView({
             </Button>
           </Group>
         </Stack>
-      </Paper>
+      </FormPaper>
     </div>
   )
 }

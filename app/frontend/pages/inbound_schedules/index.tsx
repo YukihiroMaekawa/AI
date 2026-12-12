@@ -5,6 +5,7 @@ import InboundSchedulesIndexView, {
   Pagination,
 } from './indexView'
 import { confirmAction } from '../../lib/confirm'
+import { csvExportHref } from '../../lib/csvExportHref'
 import { useListSearch } from '../../lib/useListSearch'
 import type { LabeledOption } from '../../types'
 
@@ -28,8 +29,7 @@ export default function InboundSchedulesIndex({
 }) {
   const { form, setForm, search, movePage } = useListSearch('/inbound_schedules', filters)
 
-  // CSVエクスポートは現在の一覧と同じ（確定済みの）絞り込み条件でダウンロードする
-  const exportHref = `/inbound_schedules/export?${new URLSearchParams(filters).toString()}`
+  const exportHref = csvExportHref('/inbound_schedules', filters)
 
   const destroy = (schedule: InboundSchedule) => {
     confirmAction(`入庫予定「${schedule.schedule_number}」を削除しますか？`, () =>

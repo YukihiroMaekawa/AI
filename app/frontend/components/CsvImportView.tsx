@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
-import { Anchor, Button, FileInput, Group, Paper, Text, Title } from '@mantine/core'
+import { Anchor, Button, FileInput, Group, Text, Title } from '@mantine/core'
 import { Upload } from 'lucide-react'
+import FormPaper from './FormPaper'
 
 // CSV取り込み画面の共通 View（注文・入庫予定で共用）。
 // 対象ごとの差分（タイトル・列説明・テンプレートURL・戻り先）は props で受け取る。
@@ -43,18 +44,7 @@ export default function CsvImportView({
         </Anchor>
       </Text>
 
-      <Paper
-        component="form"
-        onSubmit={(e: React.FormEvent) => {
-          e.preventDefault()
-          onSubmit()
-        }}
-        withBorder
-        radius="md"
-        p="md"
-        mb="lg"
-        maw={600}
-      >
+      <FormPaper onSubmit={onSubmit} p="md" mb="lg" maw={600}>
         <Group align="flex-end">
           <FileInput
             label="CSVファイル"
@@ -69,7 +59,7 @@ export default function CsvImportView({
             取り込む
           </Button>
         </Group>
-      </Paper>
+      </FormPaper>
 
       <Button component={Link} href={backUrl} variant="subtle" color="gray">
         {backLabel}

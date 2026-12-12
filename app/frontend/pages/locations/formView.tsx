@@ -1,5 +1,6 @@
-import { NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
+import { NativeSelect, Stack, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
+import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
@@ -27,17 +28,7 @@ export default function LocationFormView({
   onSubmit: () => void
 }) {
   return (
-    <Paper
-      component="form"
-      onSubmit={(e: React.FormEvent) => {
-        e.preventDefault()
-        onSubmit()
-      }}
-      withBorder
-      radius="md"
-      p="lg"
-      maw={600}
-    >
+    <FormPaper onSubmit={onSubmit} maw={600}>
       <Stack>
         <NativeSelect
           label="倉庫"
@@ -61,6 +52,6 @@ export default function LocationFormView({
         />
         <FormActions submitLabel={submitLabel} processing={processing} backHref="/locations" />
       </Stack>
-    </Paper>
+    </FormPaper>
   )
 }

@@ -1,5 +1,6 @@
-import { Paper, Stack, TextInput } from '@mantine/core'
+import { Stack, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
+import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
 
 export type DisposalReasonFormData = { code: string; name: string }
@@ -23,17 +24,7 @@ export default function DisposalReasonFormView({
   onSubmit: () => void
 }) {
   return (
-    <Paper
-      component="form"
-      onSubmit={(e: React.FormEvent) => {
-        e.preventDefault()
-        onSubmit()
-      }}
-      withBorder
-      radius="md"
-      p="lg"
-      maw={600}
-    >
+    <FormPaper onSubmit={onSubmit} maw={600}>
       <Stack>
         <TextInput
           label="理由コード"
@@ -55,6 +46,6 @@ export default function DisposalReasonFormView({
           backHref="/disposal_reasons"
         />
       </Stack>
-    </Paper>
+    </FormPaper>
   )
 }

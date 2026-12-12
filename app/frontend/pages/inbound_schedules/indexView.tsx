@@ -11,6 +11,7 @@ import {
   Title,
 } from '@mantine/core'
 import { Download, Plus, Upload } from 'lucide-react'
+import LineSummaryCells from '../../components/LineSummaryCells'
 import { StatusBadge } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
@@ -169,20 +170,7 @@ export default function InboundSchedulesIndexView({
                   <Table.Td>{schedule.schedule_number}</Table.Td>
                   <Table.Td>{schedule.supplier_name}</Table.Td>
                   <Table.Td>{schedule.warehouse_label}</Table.Td>
-                  <Table.Td>
-                    {schedule.lines.map((line, i) => (
-                      <Text key={i} size="sm">
-                        {line.product_label}
-                      </Text>
-                    ))}
-                  </Table.Td>
-                  <Table.Td>
-                    {schedule.lines.map((line, i) => (
-                      <Text key={i} size="sm">
-                        {line.quantity}
-                      </Text>
-                    ))}
-                  </Table.Td>
+                  <LineSummaryCells lines={schedule.lines} />
                   <Table.Td>
                     {schedule.scheduled_date}
                     {schedule.overdue && (

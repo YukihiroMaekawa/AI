@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, NumberInput, Paper, Stack, Text } from '@mantine/core'
+import { Button, Group, NativeSelect, NumberInput, Stack, Text } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { Plus, Trash2 } from 'lucide-react'
+import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
@@ -60,17 +61,7 @@ export default function PurchaseOrderFormView({
   onSubmit: () => void
 }) {
   return (
-    <Paper
-      component="form"
-      onSubmit={(e: React.FormEvent) => {
-        e.preventDefault()
-        onSubmit()
-      }}
-      withBorder
-      radius="md"
-      p="lg"
-      maw={820}
-    >
+    <FormPaper onSubmit={onSubmit} maw={820}>
       <Stack>
         <NativeSelect
           label="発注先（仕入先）"
@@ -182,6 +173,6 @@ export default function PurchaseOrderFormView({
           </Button>
         </Group>
       </Stack>
-    </Paper>
+    </FormPaper>
   )
 }

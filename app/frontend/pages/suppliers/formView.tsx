@@ -1,5 +1,6 @@
-import { Paper, Stack, Textarea, TextInput } from '@mantine/core'
+import { Stack, Textarea, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
+import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
 
 export type SupplierFormData = { code: string; name: string; address: string }
@@ -23,17 +24,7 @@ export default function SupplierFormView({
   onSubmit: () => void
 }) {
   return (
-    <Paper
-      component="form"
-      onSubmit={(e: React.FormEvent) => {
-        e.preventDefault()
-        onSubmit()
-      }}
-      withBorder
-      radius="md"
-      p="lg"
-      maw={600}
-    >
+    <FormPaper onSubmit={onSubmit} maw={600}>
       <Stack>
         <TextInput
           label="仕入先コード"
@@ -57,6 +48,6 @@ export default function SupplierFormView({
         />
         <FormActions submitLabel={submitLabel} processing={processing} backHref="/suppliers" />
       </Stack>
-    </Paper>
+    </FormPaper>
   )
 }

@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, NumberInput, Paper, Stack, Title } from '@mantine/core'
+import { Button, Group, NativeSelect, NumberInput, Stack, Title } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
+import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
@@ -36,17 +37,7 @@ export default function StockNewView({
       <Title order={2} mb="lg">
         在庫登録
       </Title>
-      <Paper
-        component="form"
-        onSubmit={(e: React.FormEvent) => {
-          e.preventDefault()
-          onSubmit()
-        }}
-        withBorder
-        radius="md"
-        p="lg"
-        maw={600}
-      >
+      <FormPaper onSubmit={onSubmit} maw={600}>
         <Stack>
           <NativeSelect
             label="商品"
@@ -88,7 +79,7 @@ export default function StockNewView({
             </Button>
           </Group>
         </Stack>
-      </Paper>
+      </FormPaper>
     </div>
   )
 }

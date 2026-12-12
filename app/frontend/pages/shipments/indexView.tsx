@@ -21,10 +21,21 @@ export type ShipmentSummary = {
   tracking_url: string | null
 }
 
-// プレゼンテーションコンポーネント: props とコールバックだけで描画する
-export default function ShipmentsIndexView({
+// 配送種別＋取扱いバッジのセル（出庫待ち・出荷済みの両テーブルで共用）
+function DeliveryTypeCell({ shipment }: { shipment: ShipmentSummary }) {
+  return (
+    <Table.Td>
+      <Group gap={4}>
+        {shipment.delivery_type_label}
+        <HandlingBadges labels={shipment.handling_labels} />
+      </Group>
+    </Table.Td>
+  )
+}
+
+// 出庫待ち（引当済み）のテーブルと一括出庫ボタン
+function WaitingShipments({
   waiting,
-  shipped,
   selectedIds,
   allSelected,
   isSelectable,
@@ -33,7 +44,6 @@ export default function ShipmentsIndexView({
   onBulkShip,
 }: {
   waiting: ShipmentSummary[]
-  shipped: ShipmentSummary[]
   selectedIds: number[]
   allSelected: boolean
   isSelectable: (o: ShipmentSummary) => boolean
@@ -42,11 +52,7 @@ export default function ShipmentsIndexView({
   onBulkShip: () => void
 }) {
   return (
-    <div>
-      <Title order={2} mb="lg">
-        出庫登録
-      </Title>
-
+    <>
       <Title order={4} mb="sm">
         出庫待ち（引当済み）
       </Title>
@@ -101,12 +107,7 @@ export default function ShipmentsIndexView({
                     </Table.Td>
                     <Table.Td>{o.order_numbers_label}</Table.Td>
                     <Table.Td>{o.slip_number}</Table.Td>
-                    <Table.Td>
-                      <Group gap={4}>
-                        {o.delivery_type_label}
-                        <HandlingBadges labels={o.handling_labels} />
-                      </Group>
-                    </Table.Td>
+                    <DeliveryTypeCell shipment={o} />
                     <Table.Td>{o.total_quantity}</Table.Td>
                     <Table.Td>{o.recipient_name}</Table.Td>
                     <Table.Td>{o.delivery_date}</Table.Td>
@@ -130,7 +131,14 @@ export default function ShipmentsIndexView({
           </Paper>
         </>
       )}
+    </>
+  )
+}
 
+// 出荷済み・返品済みのテーブル（追跡リンク・返品登録）
+function ShippedShipments({ shipped }: { shipped: ShipmentSummary[] }) {
+  return (
+    <>
       <Title order={4} mb="sm">
         出荷済み・返品済み（最近20件）
       </Title>
@@ -159,12 +167,7 @@ export default function ShipmentsIndexView({
                 <Table.Tr key={o.id}>
                   <Table.Td>{o.order_numbers_label}</Table.Td>
                   <Table.Td>{o.slip_number}</Table.Td>
-                  <Table.Td>
-                    <Group gap={4}>
-                      {o.delivery_type_label}
-                      <HandlingBadges labels={o.handling_labels} />
-                    </Group>
-                  </Table.Td>
+                  <DeliveryTypeCell shipment={o} />
                   <Table.Td>{o.total_quantity}</Table.Td>
                   <Table.Td>{o.recipient_name}</Table.Td>
                   <Table.Td>{o.carrier_label}</Table.Td>
@@ -197,6 +200,47 @@ export default function ShipmentsIndexView({
           </Table>
         </Paper>
       )}
+    </>
+  )
+}
+
+// プレゼンテーションコンポーネント: props とコールバックだけで描画する
+export default function ShipmentsIndexView({
+  waiting,
+  shipped,
+  selectedIds,
+  allSelected,
+  isSelectable,
+  onToggle,
+  onToggleAll,
+  onBulkShip,
+}: {
+  waiting: ShipmentSummary[]
+  shipped: ShipmentSummary[]
+  selectedIds: number[]
+  allSelected: boolean
+  isSelectable: (o: ShipmentSummary) => boolean
+  onToggle: (id: number) => void
+  onToggleAll: () => void
+  onBulkShip: () => void
+}) {
+  return (
+    <div>
+      <Title order={2} mb="lg">
+        出庫登録
+      </Title>
+
+      <WaitingShipments
+        waiting={waiting}
+        selectedIds={selectedIds}
+        allSelected={allSelected}
+        isSelectable={isSelectable}
+        onToggle={onToggle}
+        onToggleAll={onToggleAll}
+        onBulkShip={onBulkShip}
+      />
+
+      <ShippedShipments shipped={shipped} />
     </div>
   )
 }

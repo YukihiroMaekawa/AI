@@ -1,5 +1,6 @@
-import { Checkbox, NativeSelect, NumberInput, Paper, Stack, Text, TextInput } from '@mantine/core'
+import { Checkbox, NativeSelect, NumberInput, Stack, Text, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
+import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
@@ -50,17 +51,7 @@ export default function ProductFormView({
   onSubmit: () => void
 }) {
   return (
-    <Paper
-      component="form"
-      onSubmit={(e: React.FormEvent) => {
-        e.preventDefault()
-        onSubmit()
-      }}
-      withBorder
-      radius="md"
-      p="lg"
-      maw={600}
-    >
+    <FormPaper onSubmit={onSubmit} maw={600}>
       <Stack>
         <TextInput
           label="商品コード"
@@ -156,6 +147,6 @@ export default function ProductFormView({
         </Text>
         <FormActions submitLabel={submitLabel} processing={processing} backHref="/products" />
       </Stack>
-    </Paper>
+    </FormPaper>
   )
 }

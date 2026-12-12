@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, NumberInput, Paper, Stack, Text, Title } from '@mantine/core'
+import { Button, Group, NativeSelect, NumberInput, Stack, Text, Title } from '@mantine/core'
+import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
 
@@ -50,17 +51,7 @@ export default function StockDisposalNewView({
       <Title order={2} mb="lg">
         在庫廃棄
       </Title>
-      <Paper
-        component="form"
-        onSubmit={(e: React.FormEvent) => {
-          e.preventDefault()
-          onSubmit()
-        }}
-        withBorder
-        radius="md"
-        p="lg"
-        maw={600}
-      >
+      <FormPaper onSubmit={onSubmit} maw={600}>
         <Stack>
           <Text>{stock.product_label}</Text>
           <Text c="dimmed" size="sm">
@@ -100,7 +91,7 @@ export default function StockDisposalNewView({
             </Button>
           </Group>
         </Stack>
-      </Paper>
+      </FormPaper>
     </div>
   )
 }

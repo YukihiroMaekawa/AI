@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, Paper, Stack, Textarea, TextInput } from '@mantine/core'
+import { Button, Group, NativeSelect, Stack, Textarea, TextInput } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
+import FormPaper from '../../components/FormPaper'
 import LineItemsEditor from '../../components/LineItemsEditor'
 import { errText } from '../../lib/format'
 import type { LabeledOption } from '../../types'
@@ -49,17 +50,7 @@ export default function OrderFormView({
   onSubmit: () => void
 }) {
   return (
-    <Paper
-      component="form"
-      onSubmit={(e: React.FormEvent) => {
-        e.preventDefault()
-        onSubmit()
-      }}
-      withBorder
-      radius="md"
-      p="lg"
-      maw={720}
-    >
+    <FormPaper onSubmit={onSubmit} maw={720}>
       <Stack>
         <TextInput
           label="注文番号"
@@ -128,6 +119,6 @@ export default function OrderFormView({
           </Button>
         </Group>
       </Stack>
-    </Paper>
+    </FormPaper>
   )
 }
