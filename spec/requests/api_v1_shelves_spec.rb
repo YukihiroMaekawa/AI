@@ -37,7 +37,7 @@ RSpec.describe "Api::V1 shelves" do
   end
   let(:duplicate_params) { { code: "001", name: "重複棚" } }
   let(:invalid_create_params) { { name: "コードなし" } }
-  let(:invalid_create_error) { "code" }
+  let(:invalid_create_errors) { [ "code: can't be blank" ] }
   let(:existing_code) { "001" }
   let(:existing_name) { "上段" }
   let(:show_path) { shelf_path("MAIN", "A001", "001") }
@@ -49,32 +49,37 @@ RSpec.describe "Api::V1 shelves" do
   end
   # 棚コード 002 は A001 にだけ存在する
   let(:unknown_show_path) { shelf_path("MAIN", "A002", "002") }
+  let(:unknown_show_errors) { [ "棚コード 002 の棚が見つかりません" ] }
   let(:update_path) { shelf_path("MAIN", "A001", "001") }
   let(:update_params) { { code: "999", name: "最上段" } }
   let(:updated_name) { "最上段" }
   let(:update_extra) { -> { expect(shelves(:a001_001).reload.name).to eq("最上段") } }
   let(:unknown_update_path) { shelf_path("MAIN", "A002", "002") }
+  let(:unknown_update_errors) { [ "棚コード 002 の棚が見つかりません" ] }
   let(:deletable_delete_path) do
     shelf = Shelf.create!(location: locations(:a001), code: "DEL", name: "削除用")
     shelf_path("MAIN", "A001", shelf.code)
   end
   let(:deleted_code) { "DEL" }
   let(:conflict_delete_path) { shelf_path("MAIN", "A001", "001") }
-  let(:conflict_message) { "在庫が存在する棚は削除できません" }
+  let(:conflict_errors) do
+    [ "在庫が存在する棚は削除できません", "入庫実績が存在する棚は削除できません" ]
+  end
   let(:unknown_delete_path) { shelf_path("MAIN", "A001", "NOPE") }
+  let(:unknown_delete_errors) { [ "棚コード NOPE の棚が見つかりません" ] }
 
   it_behaves_like "master api", "shelves"
 
   it "index under location of another warehouse is not found" do
     get shelves_path("SUB", "A001"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "ロケーションコード A001 のロケーションが見つかりません" ])
   end
 
   it "index with unknown warehouse is not found" do
     get shelves_path("NOPE", "A001"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"].any? { |e| e.include?("NOPE") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "倉庫コード NOPE の倉庫が見つかりません" ])
   end
 
   it "create with same code in another location succeeds" do

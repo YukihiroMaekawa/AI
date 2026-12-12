@@ -37,7 +37,7 @@ RSpec.describe "Api::V1 products" do
   end
   let(:duplicate_params) { valid_payload(code: "SKU-001") }
   let(:invalid_create_params) { valid_payload.except(:name) }
-  let(:invalid_create_error) { "name" }
+  let(:invalid_create_errors) { [ "name: can't be blank" ] }
   let(:existing_code) { "SKU-001" }
   let(:existing_name) { "商品A" }
   let(:show_path) { api_v1_product_path("SKU-001") }
@@ -50,6 +50,7 @@ RSpec.describe "Api::V1 products" do
     }
   end
   let(:unknown_show_path) { api_v1_product_path("NO-SUCH-CODE") }
+  let(:unknown_show_errors) { [ "商品コード NO-SUCH-CODE の商品が見つかりません" ] }
   let(:update_path) { api_v1_product_path("SKU-001") }
   let(:update_params) { { code: "SKU-XXX", name: "変更後の商品A", volume_rate: 25 } }
   let(:updated_name) { "変更後の商品A" }
@@ -63,6 +64,7 @@ RSpec.describe "Api::V1 products" do
     }
   end
   let(:unknown_update_path) { api_v1_product_path("NO-SUCH-CODE") }
+  let(:unknown_update_errors) { [ "商品コード NO-SUCH-CODE の商品が見つかりません" ] }
   let(:deletable_delete_path) do
     product = Product.create!(code: "SKU-DEL", name: "削除用", category: "雑貨",
                               weight_grams: 100, packing_type: "small")
@@ -70,8 +72,11 @@ RSpec.describe "Api::V1 products" do
   end
   let(:deleted_code) { "SKU-DEL" }
   let(:conflict_delete_path) { api_v1_product_path("SKU-001") }
-  let(:conflict_message) { "削除できません" }
+  let(:conflict_errors) do
+    [ "注文または在庫が存在する商品は削除できません", "入庫予定が存在する商品は削除できません" ]
+  end
   let(:unknown_delete_path) { api_v1_product_path("NO-SUCH-CODE") }
+  let(:unknown_delete_errors) { [ "商品コード NO-SUCH-CODE の商品が見つかりません" ] }
 
   it_behaves_like "master api", "products"
 
@@ -83,7 +88,7 @@ RSpec.describe "Api::V1 products" do
            headers: auth_headers, as: :json
     }.not_to change { Product.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("packing_type") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "packing_type: is not included in the list" ])
   end
 
   it "create and update accept low_stock_threshold" do
@@ -161,7 +166,7 @@ RSpec.describe "Api::V1 products" do
     post api_v1_products_path, params: valid_payload(default_supplier_code: "SUP-404"),
          headers: auth_headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].join).to include("default_supplier_code")
+    expect(response_json["errors"]).to eq([ "default_supplier_code: 仕入先コード「SUP-404」が存在しません" ])
   end
 
   it "default_supplier_code is null when omitted" do

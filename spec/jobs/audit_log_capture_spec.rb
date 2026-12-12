@@ -6,6 +6,7 @@ require "rails_helper"
 # バッチ内の変更は経路=batch で変更行として残り、details の batch_run_id から
 # バッチ管理画面の詳細へ辿れること。Webhook は試行ごとに経路=webhook で残ること。
 RSpec.describe "Audit log capture for jobs" do
+  include WebhookHttpStub
   describe "batch jobs" do
     it "records batch-run lifecycle and inner changes with channel batch" do
       batch = BatchRun.create!(
@@ -30,18 +31,12 @@ RSpec.describe "Audit log capture for jobs" do
       expect(order_logs.last.details["batch_run_id"]).to eq(batch.id)
     end
 
-    # run_batch の途中で例外を上げるテスト用ジョブ（batch_job_spec と同じ方式）
-    class AuditExplodingJob < ApplicationJob
-      def run_batch(_batch)
-        raise "kaboom"
-      end
-    end
 
     it "records a failure row when the batch itself fails" do
       batch = BatchRun.create!(kind: "bulk_allocation", total_count: 1, input: {})
       AuditLog.delete_all
 
-      expect { AuditExplodingJob.perform_now(batch.id) }.to raise_error(RuntimeError)
+      expect { TestJobs::ExplodingJob.perform_now(batch.id) }.to raise_error(RuntimeError)
 
       log = AuditLog.where(channel: "batch", result: "failure").last
       expect(log).to be_present
@@ -78,16 +73,6 @@ RSpec.describe "Audit log capture for jobs" do
       )
     end
 
-    # WebhookHttpClient.post を一時的に差し替える（webhook_delivery_job_spec と同じ方式）
-    def perform_with_stubbed_http(response:)
-      original = WebhookHttpClient.method(:post)
-      WebhookHttpClient.define_singleton_method(:post) { |**_kwargs| response }
-      begin
-        WebhookDeliveryJob.perform_now(@delivery.id)
-      ensure
-        WebhookHttpClient.define_singleton_method(:post, original)
-      end
-    end
 
     it "records a successful attempt with channel webhook" do
       perform_with_stubbed_http(response: WebhookHttpClient::Response.new(200))

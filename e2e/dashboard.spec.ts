@@ -1,5 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
-import { clickLink, field, row, selectField, dateAfter } from './helpers'
+import {
+  clickLink,
+  field,
+  row,
+  selectField,
+  dateAfter,
+  createProduct,
+  uniqueSuffix,
+} from './helpers'
 
 // 統計カードの数値（値の直後に単位が並ぶレイアウトなので、単位の直前の要素を引く）
 const cardValue = (page: Page, suffix: string) =>
@@ -39,20 +47,12 @@ test.describe('ダッシュボード', () => {
   // 在庫アラート: 下限数を設定した専用商品を作り、在庫が下限未満の状態で
   // ダッシュボードと在庫一覧にアラートが出ることを確認する
   test('在庫下限数を下回る商品がダッシュボードと在庫一覧にアラート表示される', async ({ page }) => {
-    const suffix = Date.now() % 100000
+    const suffix = uniqueSuffix()
     const productCode = `E2E-LS-P-${Date.now()}`
     const productName = `E2Eアラートテスト商品${suffix}`
 
     // 専用商品を作る（在庫下限数5）
-    await page.goto('/products')
-    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
-    await field(page, '商品コード').fill(productCode)
-    await field(page, '商品名').fill(productName)
-    await field(page, 'カテゴリ').fill('食品')
-    await field(page, '重量（g）').fill('300')
-    await field(page, '在庫下限数').fill('5')
-    await page.getByRole('button', { name: '登録する' }).click()
-    await expect(row(page, productCode)).toBeVisible()
+    await createProduct(page, productCode, productName, { lowStockThreshold: '5' })
 
     // 在庫を2個だけ登録する（未引当2 < 下限5 でアラート対象になる）
     await page.goto('/stocks')
@@ -113,20 +113,13 @@ test.describe('ダッシュボード', () => {
   // 期限接近アラート: 賞味期限が3日後の在庫を登録し、ダッシュボードの
   // 期限接近アラートに商品・賞味期限・残り日数が出ることを確認する
   test('賞味期限が近い在庫がダッシュボードに期限接近アラート表示される', async ({ page }) => {
-    const suffix = Date.now() % 100000
+    const suffix = uniqueSuffix()
     const productCode = `E2E-EX-P-${Date.now()}`
     const productName = `E2E期限テスト商品${suffix}`
     const expiryDate = dateAfter(3)
 
     // 専用商品を作る
-    await page.goto('/products')
-    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
-    await field(page, '商品コード').fill(productCode)
-    await field(page, '商品名').fill(productName)
-    await field(page, 'カテゴリ').fill('食品')
-    await field(page, '重量（g）').fill('300')
-    await page.getByRole('button', { name: '登録する' }).click()
-    await expect(row(page, productCode)).toBeVisible()
+    await createProduct(page, productCode, productName)
 
     // 賞味期限3日後の在庫を登録する
     await page.goto('/stocks')

@@ -1,11 +1,19 @@
 import { test, expect } from '@playwright/test'
-import { acceptDialogs, clickLink, field, row, selectField } from './helpers'
+import {
+  acceptDialogs,
+  clickLink,
+  field,
+  row,
+  selectField,
+  gotoList,
+  uniqueSuffix,
+} from './helpers'
 
 // 発注の E2E（ハッピーパスのみ）: 登録→詳細で金額確認→発注済へ遷移→一覧表示。
 test.describe('発注', () => {
   test('発注を登録して発注済にできる', async ({ page }) => {
     acceptDialogs(page)
-    const suffix = Date.now() % 100000
+    const suffix = uniqueSuffix()
     const supplierCode = `E2EPO${suffix}`
     const supplierName = `E2E発注仕入先${suffix}`
 
@@ -41,6 +49,7 @@ test.describe('発注', () => {
 
     // 一覧にも表示される
     await clickLink(page.getByRole('link', { name: '一覧に戻る' }), '**/purchase_orders')
+    await gotoList(page, '/purchase_orders', { status: 'ordered' })
     await expect(row(page, supplierName)).toBeVisible()
     await expect(row(page, supplierName)).toContainText('発注済')
   })

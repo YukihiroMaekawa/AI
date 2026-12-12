@@ -22,7 +22,7 @@ RSpec.describe "Api::V1 suppliers" do
   end
   let(:duplicate_params) { { code: "SUP-001", name: "重複仕入先" } }
   let(:invalid_create_params) { { code: "SUP-101" } }
-  let(:invalid_create_error) { "name" }
+  let(:invalid_create_errors) { [ "name: can't be blank" ] }
   let(:existing_code) { "SUP-001" }
   let(:existing_name) { "仕入先A" }
   let(:show_path) { api_v1_supplier_path("SUP-001") }
@@ -33,6 +33,7 @@ RSpec.describe "Api::V1 suppliers" do
     }
   end
   let(:unknown_show_path) { api_v1_supplier_path("NOPE") }
+  let(:unknown_show_errors) { [ "仕入先コード NOPE の仕入先が見つかりません" ] }
   let(:update_path) { api_v1_supplier_path("SUP-001") }
   let(:update_params) { { code: "CHANGED", name: "仕入先A改", address: "東京都港区4-4-4" } }
   let(:updated_name) { "仕入先A改" }
@@ -44,13 +45,15 @@ RSpec.describe "Api::V1 suppliers" do
     }
   end
   let(:unknown_update_path) { api_v1_supplier_path("NOPE") }
+  let(:unknown_update_errors) { [ "仕入先コード NOPE の仕入先が見つかりません" ] }
   let(:deletable_delete_path) do
     api_v1_supplier_path(Supplier.create!(code: "SUP-200", name: "未使用仕入先").code)
   end
   let(:deleted_code) { "SUP-200" }
   let(:conflict_delete_path) { api_v1_supplier_path("SUP-001") }
-  let(:conflict_message) { "入庫予定が存在する仕入先は削除できません" }
+  let(:conflict_errors) { [ "入庫予定が存在する仕入先は削除できません" ] }
   let(:unknown_delete_path) { api_v1_supplier_path("NOPE") }
+  let(:unknown_delete_errors) { [ "仕入先コード NOPE の仕入先が見つかりません" ] }
 
   it_behaves_like "master api", "suppliers"
 
@@ -59,7 +62,7 @@ RSpec.describe "Api::V1 suppliers" do
           params: { name: "" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "name: can't be blank" ])
     expect(suppliers(:sup_one).reload.name).to eq("仕入先A")
   end
 end

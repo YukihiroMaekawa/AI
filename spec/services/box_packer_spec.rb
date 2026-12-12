@@ -21,21 +21,23 @@ RSpec.describe BoxPacker do
   end
 
   it "splits boxes by delivery type with sequential slip numbers" do
-    normal = create_product(code: "BP-N")
-    mail = create_product(code: "BP-M", mail: true)
-    cool = create_product(code: "BP-C", cool: true)
-    order = build_order([ [ normal, 2 ], [ mail, 1 ], [ cool, 1 ] ], number: "ORD-BP-001")
+    travel_to Time.zone.local(2026, 12, 12, 12, 0, 0) do
+      normal = create_product(code: "BP-N")
+      mail = create_product(code: "BP-M", mail: true)
+      cool = create_product(code: "BP-C", cool: true)
+      order = build_order([ [ normal, 2 ], [ mail, 1 ], [ cool, 1 ] ], number: "ORD-BP-001")
 
-    BoxPacker.new(order).pack!
+      BoxPacker.new(order).pack!
 
-    expect(order.reload.status).to eq("packed")
-    boxes = order.shipment_boxes.ordered
-    expect(boxes.map(&:delivery_type)).to eq(%w[normal mail cool])
-    # 伝票番号は箱割り時に箱ごとに採番する（日付は箱割り日、連番は通常→メール便→クール便）
-    base = "DSP-#{Time.zone.today.strftime('%Y%m%d')}-#{format('%06d', order.id % 1_000_000)}"
-    expect(boxes[0].slip_number).to eq("#{base}-01")
-    expect(boxes[1].slip_number).to eq("#{base}-02")
-    expect(boxes[2].slip_number).to eq("#{base}-03")
+      expect(order.reload.status).to eq("packed")
+      boxes = order.shipment_boxes.ordered
+      expect(boxes.map(&:delivery_type)).to eq(%w[normal mail cool])
+      # 伝票番号は箱割り時に箱ごとに採番する（日付は箱割り日、連番は通常→メール便→クール便）
+      base = "DSP-#{Time.zone.today.strftime('%Y%m%d')}-#{format('%06d', order.id % 1_000_000)}"
+      expect(boxes[0].slip_number).to eq("#{base}-01")
+      expect(boxes[1].slip_number).to eq("#{base}-02")
+      expect(boxes[2].slip_number).to eq("#{base}-03")
+    end
   end
 
   it "allocation alone does not assign slip numbers" do

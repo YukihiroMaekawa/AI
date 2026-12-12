@@ -24,32 +24,35 @@ RSpec.describe "Api::V1 locations" do
   end
   let(:duplicate_params) { { code: "A001", name: "重複ロケーション" } }
   let(:invalid_create_params) { { code: "B002" } }
-  let(:invalid_create_error) { "name" }
+  let(:invalid_create_errors) { [ "name: can't be blank" ] }
   let(:existing_code) { "A001" }
   let(:existing_name) { "第1倉庫" }
   let(:show_path) { api_v1_warehouse_location_path("MAIN", "A001") }
   let(:show_extra) { -> { expect(response_json["warehouse_code"]).to eq("MAIN") } }
   let(:unknown_show_path) { api_v1_warehouse_location_path("SUB", "A001") }
+  let(:unknown_show_errors) { [ "ロケーションコード A001 のロケーションが見つかりません" ] }
   let(:update_path) { api_v1_warehouse_location_path("MAIN", "A001") }
   let(:update_params) { { code: "ZZZ", name: "第1倉庫（改）" } }
   let(:updated_name) { "第1倉庫（改）" }
   let(:update_extra) { -> { expect(locations(:a001).reload.name).to eq("第1倉庫（改）") } }
   let(:unknown_update_path) { api_v1_warehouse_location_path("SUB", "A001") }
+  let(:unknown_update_errors) { [ "ロケーションコード A001 のロケーションが見つかりません" ] }
   let(:deletable_delete_path) do
     location = Location.create!(warehouse: warehouses(:main), code: "DEL", name: "削除用")
     api_v1_warehouse_location_path("MAIN", location.code)
   end
   let(:deleted_code) { "DEL" }
   let(:conflict_delete_path) { api_v1_warehouse_location_path("MAIN", "A001") }
-  let(:conflict_message) { "棚が存在するロケーションは削除できません" }
+  let(:conflict_errors) { [ "棚が存在するロケーションは削除できません" ] }
   let(:unknown_delete_path) { api_v1_warehouse_location_path("MAIN", "NOPE") }
+  let(:unknown_delete_errors) { [ "ロケーションコード NOPE のロケーションが見つかりません" ] }
 
   it_behaves_like "master api", "locations"
 
   it "index with unknown warehouse is not found" do
     get api_v1_warehouse_locations_path("NOPE"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "倉庫コード NOPE の倉庫が見つかりません" ])
   end
 
   it "create with same code in another warehouse succeeds" do
@@ -67,7 +70,7 @@ RSpec.describe "Api::V1 locations" do
           params: { name: "" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "name: can't be blank" ])
     expect(locations(:a001).reload.name).to eq("第1倉庫")
   end
 end

@@ -103,6 +103,22 @@ RSpec.describe "Shipments" do
     )
   end
 
+  # 一括出庫のチェックボックス表示はこの ready フラグで決まる。
+  # 未検品の箱が選べないことは E2E ではなくここで担保する
+  it "shipments index marks a box ready only after inspection is complete" do
+    order = packed_order(inspect: false)
+    box = order.shipment_boxes.first
+
+    get shipments_path
+    row = inertia_props.fetch("waiting").find { |entry| entry["id"] == box.id }
+    expect(row.fetch("ready")).to be(false)
+
+    box.allocations.each { |allocation| allocation.update!(inspected_at: Time.current) }
+    get shipments_path
+    row = inertia_props.fetch("waiting").find { |entry| entry["id"] == box.id }
+    expect(row.fetch("ready")).to be(true)
+  end
+
   it "shipments index builds the tracking url for the order's carrier" do
     order = create_packed_order(
       order_number: "ORD-SHIP-002", product: products(:one), quantity: 25, inspect: true,

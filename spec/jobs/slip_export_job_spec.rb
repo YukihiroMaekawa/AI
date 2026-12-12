@@ -6,6 +6,8 @@ require "fileutils"
 
 # 伝票出力ジョブ: 箱割り番号ごとにPDFを保存先フォルダへ書き出し、exported_at をセットする
 RSpec.describe SlipExportJob do
+  # 出力フォルダ名の日付は実行時刻で決まるため、深夜0時跨ぎで期待値がずれないよう固定する
+  around { |example| travel_to(Time.zone.local(2026, 12, 12, 12, 0, 0)) { example.run } }
   before do
     @dir = Dir.mktmpdir("slip_exports")
     @previous_env = ENV["SLIP_EXPORT_DIR"]

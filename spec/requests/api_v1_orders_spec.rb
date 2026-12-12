@@ -30,20 +30,20 @@ RSpec.describe "Api::V1 orders" do
   it "request without api key is unauthorized" do
     get api_v1_order_path("ORD-2026-001"), as: :json
     expect(response).to have_http_status(:unauthorized)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "認証に失敗しました" ])
   end
 
   it "request with wrong api key is unauthorized" do
     get api_v1_order_path("ORD-2026-001"), headers: auth_headers("wrong-key"), as: :json
     expect(response).to have_http_status(:unauthorized)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "認証に失敗しました" ])
   end
 
   it "request is unauthorized when no keys are configured (fail-closed)" do
     ENV.delete("ORDER_API_KEYS")
     get api_v1_order_path("ORD-2026-001"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:unauthorized)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "認証に失敗しました" ])
   end
 
   it "request with second configured key succeeds" do
@@ -98,7 +98,7 @@ RSpec.describe "Api::V1 orders" do
            headers: auth_headers, as: :json
     }.not_to change { Order.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("order_number") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "order_number: has already been taken" ])
   end
 
   it "create with unknown product code is unprocessable and identifies the line" do
@@ -110,7 +110,7 @@ RSpec.describe "Api::V1 orders" do
       post api_v1_orders_path, params: payload, headers: auth_headers, as: :json
     }.not_to change { Order.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("lines[1].product_code") && e.include?("NO-SUCH-CODE") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "lines[1].product_code: 商品コード「NO-SUCH-CODE」が存在しません" ])
   end
 
   it "create without required fields is unprocessable" do
@@ -120,7 +120,7 @@ RSpec.describe "Api::V1 orders" do
       post api_v1_orders_path, params: payload, headers: auth_headers, as: :json
     }.not_to change { Order.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("recipient_name") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "recipient_name: can't be blank" ])
   end
 
   it "create without lines is unprocessable" do
@@ -138,7 +138,7 @@ RSpec.describe "Api::V1 orders" do
       post api_v1_orders_path, params: payload, headers: auth_headers, as: :json
     }.not_to change { Order.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("lines[0].quantity") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "lines[0].quantity: は1以上の整数で入力してください" ])
   end
 
   # ---- 参照 ----
@@ -157,7 +157,7 @@ RSpec.describe "Api::V1 orders" do
   it "show with unknown order number is not found" do
     get api_v1_order_path("ORD-9999-999"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "注文番号 ORD-9999-999 の注文が見つかりません" ])
   end
 
   # ---- 更新 ----
@@ -197,7 +197,7 @@ RSpec.describe "Api::V1 orders" do
           params: { lines: [ { product_code: "NO-SUCH", quantity: 1 } ] },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("NO-SUCH") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "lines[0].product_code: 商品コード「NO-SUCH」が存在しません" ])
     expect(order.reload.order_lines.map(&:product)).to eq([ products(:one) ])
   end
 
@@ -207,7 +207,7 @@ RSpec.describe "Api::V1 orders" do
           params: { recipient_name: "" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "recipient_name: can't be blank" ])
     expect(order.reload.recipient_name).to eq("山田太郎")
   end
 
@@ -232,7 +232,7 @@ RSpec.describe "Api::V1 orders" do
           params: { recipient_name: "変更不可" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("出荷済みの注文は変更できません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "出荷済みの注文は変更できません" ])
     expect(order.reload.recipient_name).not_to eq("変更不可")
   end
 
@@ -249,11 +249,11 @@ RSpec.describe "Api::V1 orders" do
           params: { recipient_name: "変更不可" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("返品済みの注文は変更できません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "返品済みの注文は変更できません" ])
 
     delete api_v1_order_path(order.order_number), headers: auth_headers, as: :json
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("返品済みの注文はキャンセルできません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "返品済みの注文はキャンセルできません" ])
     expect(order.reload.status).to eq("fully_returned")
   end
 
@@ -266,7 +266,7 @@ RSpec.describe "Api::V1 orders" do
           params: { recipient_name: "変更不可" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("引当済み") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "引当済みの注文は変更できません。先に引当を取り消してください" ])
     expect(order.reload.recipient_name).not_to eq("変更不可")
   end
 
@@ -275,7 +275,7 @@ RSpec.describe "Api::V1 orders" do
           params: { recipient_name: "変更不可" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("キャンセル済みの注文は変更できません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "キャンセル済みの注文は変更できません" ])
     expect(orders(:ord_003).reload.recipient_name).to eq("山田次郎")
   end
 
@@ -284,7 +284,7 @@ RSpec.describe "Api::V1 orders" do
           params: { recipient_name: "誰か" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "注文番号 ORD-9999-999 の注文が見つかりません" ])
   end
 
   # ---- 削除（論理削除） ----
@@ -312,12 +312,12 @@ RSpec.describe "Api::V1 orders" do
     expect(order.cancelled?).to be_truthy
     delete api_v1_order_path(order.order_number), headers: auth_headers, as: :json
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("キャンセル済み") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "注文 ORD-2026-003 は既にキャンセル済みです" ])
   end
 
   it "delete unknown order is not found" do
     delete api_v1_order_path("ORD-9999-999"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "注文番号 ORD-9999-999 の注文が見つかりません" ])
   end
 end

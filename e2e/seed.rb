@@ -80,7 +80,9 @@ cool_p = Product.create!(code: "E2E-COOL", name: "E2Eクール商品", category:
                          cool_delivery: true, volume_rate: 50)
 
 Stock.create!(product: p1, shelf: shelf1, quantity: 30)
-Stock.create!(product: p1, shelf: shelf2, quantity: 30)
+# 棚002は多めに置く。引当済み46個（ORD-002の40＋ORD-003の6）を差し引いても
+# 引当可能が34個残り、worker-batches等が使っても余裕がある
+Stock.create!(product: p1, shelf: shelf2, quantity: 50)
 Stock.create!(product: mail_p, shelf: shelf1, quantity: 10)
 Stock.create!(product: cool_p, shelf: shelf2, quantity: 10)
 Stock.create!(product: p2, shelf: shelf2, quantity: 15)

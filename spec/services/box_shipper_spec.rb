@@ -64,6 +64,7 @@ RSpec.describe BoxShipper do
     order.shipment_boxes.ordered.each { |box| ship(box) }
 
     expect(order.reload.status).to eq("shipped")
+    expect(order.shipment_boxes.size).to be_positive
     expect(order.shipment_boxes.all?(&:shipped?)).to be_truthy
   end
 
@@ -79,7 +80,8 @@ RSpec.describe BoxShipper do
 
     boxes.each { |box| BoxShipper.new(box).ship! }
 
-    expect(order.shipment_boxes.reload.all?(&:shipped?)).to be_truthy
+    expect(order.shipment_boxes.reload.size).to be_positive
+    expect(order.shipment_boxes.all?(&:shipped?)).to be_truthy
     expect(order.reload.status).to eq("shipped")
   end
 

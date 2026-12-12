@@ -32,4 +32,21 @@ RSpec.describe PurchaseOrderPdf do
     expect(text).to include("消費税（8%対象 500円）: 40円")
     expect(text).to include("合計金額（税込）: 2,740円")
   end
+
+  it "prints without an address line when the supplier has no address" do
+    supplier = Supplier.create!(code: "SUP-003", name: "仕入先C")
+    purchase_order = PurchaseOrder.new(
+      supplier: supplier, warehouse: warehouses(:main),
+      order_date: Date.new(2026, 12, 11), desired_delivery_date: Date.new(2026, 12, 18)
+    )
+    purchase_order.build_lines([
+      { product_id: products(:one).id, quantity: 1, unit_price: 1000, tax_rate: 10 }
+    ])
+    purchase_order.save!
+
+    pages, text = extract(described_class.new(purchase_order).render)
+    expect(pages).to eq(1)
+    expect(text).to include("仕入先C 御中")
+    expect(text).to include("合計金額（税込）: 1,100円")
+  end
 end
