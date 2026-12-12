@@ -52,7 +52,7 @@ class ShortageSimulator
 
   def target_orders
     scope = @orders || Order.pending
-    scope.includes(order_lines: :product).order(:delivery_date, :id).to_a
+    scope.includes(order_lines: :product).in_delivery_order.to_a
   end
 
   # 商品ごとの入庫予定キュー（[入庫予定日, 数量] の配列、予定日の早い順）。

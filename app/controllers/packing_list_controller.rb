@@ -8,7 +8,7 @@ class PackingListController < ApplicationController
     orders = Order.where(status: %w[allocated packed])
              .includes(:warehouse, order_lines: :product,
                        shipment_boxes: { items: { allocation: { order_line: :order } } })
-             .order(:delivery_date, :id).map { |order| order_row(order) }
+             .in_delivery_order.map { |order| order_row(order) }
     render inertia: "packings/index", props: {
       orders: orders,
       result: session.delete(:packing_result)

@@ -15,7 +15,7 @@ class BoxPackingJob < ApplicationJob
     # 一括箱割り1回の実行 = 箱割り番号1つ。対象注文全部の箱に同じ run を付ける
     run = PackingRun.create!
     begin
-      targets = Order.where(id: ids).allocated.order(:delivery_date, :id)
+      targets = Order.where(id: ids).allocated.in_delivery_order
       details, success, failure = pack_groups(targets, run)
       batch.finish!(success_count: success, failure_count: failure, details: details)
     ensure
