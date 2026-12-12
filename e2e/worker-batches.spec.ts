@@ -1,5 +1,7 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { spawn, type ChildProcess } from 'node:child_process'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import {
   clickLink,
   fetchOrderBoxes,
@@ -14,8 +16,11 @@ import {
 // E2E 用サーバーは test 環境（GoodJob は :external）で動くため、通常はジョブが
 // 実行されず、他の spec は「バッチが開始される（待機中）」までしか見ていない。
 // ここでは beforeAll で GoodJob ワーカー（RAILS_ENV=test）を起動し、
-// バッチ詳細画面が Action Cable の配信で「完了」になるまで待つ。
-// 配信は Redis 経由（CABLE_ADAPTER=redis）でプロセス間を届く。
+// バッチ詳細画面が「完了」になるまで待つ。通常は Action Cable の配信
+// （Redis 経由、CABLE_ADAPTER=redis）で画面が更新されるが、配信を
+// 取りこぼしても検知できるよう、再読み込みでの確認も併用する。
+// ワーカーのログは tmp/e2e-worker.log に出し、起動確認と失敗時の
+// 原因調査に使う。
 //
 // 干渉対策: このファイルはファイル名順で全 spec の最後に実行される。
 // ワーカーはこのファイルの実行中だけ動くので、他の spec が開始したバッチは
@@ -23,36 +28,127 @@ import {
 // ワーカーがキューに残っていた他 spec のジョブを処理しても、後に実行される
 // spec はないため、状態変更の影響を受けるテストはない。
 
+// ワーカーのログ出力先（tmp/ は git 管理外）
+const WORKER_LOG_PATH = path.join(process.cwd(), 'tmp', 'e2e-worker.log')
+// 起動完了の判定に使うログ行（GoodJob がジョブ受付を開始した印）
+const WORKER_READY_PATTERN = /Notifier subscribed with LISTEN/
+// バッチ完了待ちの上限。ワーカー起動直後は他 spec がキューに残した
+// ジョブ（Webhook配送など）の処理が先行し、完了まで1分を超えることが
+// あるため余裕を持たせる。1テストで2回待つケース（箱割り→伝票出力
+// など）があるため、テスト timeout（240秒）に対しても余裕を持たせる
+const COMPLETION_TIMEOUT_MS = 90_000
+
 let worker: ChildProcess | undefined
+let workerLogFd: number | undefined
+let workerSpawnError: Error | undefined
+
+function workerLogTail(lines = 50): string {
+  if (!existsSync(WORKER_LOG_PATH)) return '(ワーカーログなし)'
+  return readFileSync(WORKER_LOG_PATH, 'utf8').split('\n').slice(-lines).join('\n')
+}
+
+// ログに起動完了の印が出るまで条件待ちする。起動前にワーカーが
+// 終了したら、ログ末尾を添えて即座に失敗させる（各テストが
+// 完了待ちでタイムアウトするまで待たない）
+async function waitForWorkerReady(proc: ChildProcess): Promise<void> {
+  const deadline = Date.now() + 60_000
+  while (Date.now() < deadline) {
+    if (workerSpawnError) {
+      throw new Error(
+        `ワーカーの起動に失敗しました: ${workerSpawnError.message}\n${workerLogTail()}`,
+      )
+    }
+    if (proc.exitCode !== null || proc.signalCode !== null) {
+      throw new Error(`ワーカーが起動前に終了しました\n${workerLogTail()}`)
+    }
+    if (
+      existsSync(WORKER_LOG_PATH) &&
+      WORKER_READY_PATTERN.test(readFileSync(WORKER_LOG_PATH, 'utf8'))
+    ) {
+      return
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+  throw new Error(`ワーカーの起動確認がタイムアウトしました\n${workerLogTail()}`)
+}
+
+// バッチ完了表示を待つ。通常は画面遷移と Action Cable の配信で
+// 完了表示になるため、まず再読み込みなしで待つ（遷移途中の再読み込みは
+// 遷移自体を中断してしまう）。配信を取りこぼした可能性がある場合は、
+// 画面を再読み込みしてサーバー側の最新状態で確認するフォールバックに
+// 切り替える
+async function waitForCompletion(page: Page, completed: Locator): Promise<void> {
+  const graceMs = 10_000
+  const delivered = await expect(completed)
+    .toBeVisible({ timeout: graceMs })
+    .then(
+      () => true,
+      () => false,
+    )
+  if (delivered) return
+
+  try {
+    await expect
+      .poll(
+        async () => {
+          if (await completed.isVisible().catch(() => false)) return true
+          await page.reload()
+          return completed.isVisible().catch(() => false)
+        },
+        { timeout: COMPLETION_TIMEOUT_MS - graceMs, intervals: [1_000, 2_000, 3_000, 5_000] },
+      )
+      .toBe(true)
+  } catch (error) {
+    throw new Error(
+      `バッチ完了待ちがタイムアウトしました（${COMPLETION_TIMEOUT_MS / 1_000}秒）: ` +
+        `${error instanceof Error ? error.message : String(error)}\n` +
+        `--- ワーカーログ末尾 ---\n${workerLogTail()}`,
+      { cause: error },
+    )
+  }
+}
 
 test.describe('バッチの完了（ワーカー連動）', () => {
-  test.setTimeout(120_000)
+  // 完了待ち最大90秒を2回含むテストがあるため、画面操作分も含めて余裕を持たせる
+  test.setTimeout(240_000)
 
   test.beforeAll(async () => {
+    test.setTimeout(120_000)
+    mkdirSync(path.dirname(WORKER_LOG_PATH), { recursive: true })
+    workerLogFd = openSync(WORKER_LOG_PATH, 'w')
+    workerSpawnError = undefined
     worker = spawn('bundle', ['exec', 'good_job', 'start'], {
       cwd: process.cwd(),
       env: { ...process.env, RAILS_ENV: 'test', CABLE_ADAPTER: 'redis' },
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['ignore', workerLogFd, workerLogFd],
     })
-    // パイプを読み捨ててワーカーがログで詰まらないようにする
-    worker.stdout?.on('data', () => {})
-    worker.stderr?.on('data', () => {})
-    // 起動（Rails の読み込み）待ちとして少し待つ。
-    // 実際の同期は各テスト側の完了待ち（最大60秒）で取る
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, 5_000)
-      worker?.on('error', () => {
-        clearTimeout(timer)
-        resolve()
-      })
+    // spawn 自体の失敗（コマンドが無い等）は終了検知では拾えないため記録しておく
+    worker.on('error', (error) => {
+      workerSpawnError = error
     })
+    await waitForWorkerReady(worker)
   })
 
   test.afterAll(async () => {
-    worker?.kill('SIGTERM')
-    await new Promise((resolve) => setTimeout(resolve, 1_000))
-    worker?.kill('SIGKILL')
+    test.setTimeout(60_000)
+    if (worker && worker.exitCode === null && worker.signalCode === null) {
+      const proc = worker
+      const exited = new Promise<void>((resolve) => proc.once('exit', () => resolve()))
+      proc.kill('SIGTERM')
+      const graceful = await Promise.race([
+        exited.then(() => true),
+        new Promise<false>((resolve) => setTimeout(() => resolve(false), 15_000)),
+      ])
+      if (!graceful) {
+        proc.kill('SIGKILL')
+        await exited
+      }
+    }
     worker = undefined
+    if (workerLogFd !== undefined) {
+      closeSync(workerLogFd)
+      workerLogFd = undefined
+    }
   })
 
   test('CSV取り込みバッチが完了し、注文が取り込まれる', async ({ page }) => {
@@ -70,9 +166,11 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     })
     await page.getByRole('button', { name: '取り込む' }).click()
 
-    // バッチ詳細画面に遷移する。状態遷移は Action Cable で配信されるので完了まで待てる
+    // バッチ詳細画面に遷移する（取り込み画面にも同じ見出しがあるため、
+    // 遷移完了はバッチ詳細の見出しで確認する）
+    await expect(page.getByRole('heading', { name: /バッチ詳細/ })).toBeVisible()
     await expect(page.getByText('注文CSV取り込み')).toBeVisible()
-    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    await waitForCompletion(page, page.getByText('完了', { exact: true }))
     // 対象はCSVの行数（2行）、成功は取り込めた注文件数（同じ注文番号の2行で1件）
     await expect(page.getByText(/対象 2 \/ 成功 1 \/ 失敗 0/)).toBeVisible()
 
@@ -101,7 +199,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     await page.getByRole('button', { name: /選択した1件を一括引当/ }).click()
 
     await expect(page.getByText('一括引当', { exact: true })).toBeVisible()
-    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    await waitForCompletion(page, page.getByText('完了', { exact: true }))
     await expect(page.getByText(/対象 1 \/ 成功 1 \/ 失敗 0/)).toBeVisible()
 
     await page.goto('/allocations')
@@ -132,7 +230,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     await page.getByRole('checkbox', { name: `${orderNumber} を選択` }).check()
     await page.getByRole('button', { name: /選択した1件を一括箱割り/ }).click()
     await expect(page.getByText('一括箱割り', { exact: true })).toBeVisible()
-    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    await waitForCompletion(page, page.getByText('完了', { exact: true }))
     await expect(page.getByText(/対象 1 \/ 成功 1 \/ 失敗 0/)).toBeVisible()
 
     await page.goto('/packings')
@@ -149,7 +247,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     await runRow.getByRole('button', { name: '出力' }).click()
     await expect(page.getByRole('heading', { name: /バッチ詳細/ })).toBeVisible()
     await expect(page.locator('main').getByText('伝票出力', { exact: true })).toBeVisible()
-    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    await waitForCompletion(page, page.getByText('完了', { exact: true }))
     await expect(page.getByText(/対象 1 \/ 成功 1 \/ 失敗 0/)).toBeVisible()
 
     await page.goto('/slip_exports')
@@ -192,7 +290,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     await page.getByRole('checkbox', { name: `${boxes[0].slip_number} を選択` }).check()
     await page.getByRole('button', { name: /選択した1件を一括出庫/ }).click()
     await expect(page.getByText('一括出庫', { exact: true })).toBeVisible()
-    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    await waitForCompletion(page, page.getByText('完了', { exact: true }))
     await expect(page.getByText(/対象 1 \/ 成功 1 \/ 失敗 0/)).toBeVisible()
 
     await page.goto('/orders')
@@ -224,7 +322,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     }
     await page.getByRole('button', { name: /選択した2件を一括引当/ }).click()
     await expect(page.getByText('一括引当', { exact: true })).toBeVisible()
-    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    await waitForCompletion(page, page.getByText('完了', { exact: true }))
     await expect(page.getByText(/対象 2 \/ 成功 2 \/ 失敗 0/)).toBeVisible()
 
     // 2件を選んで一括箱割りし、ワーカーで完了するまで待つ
@@ -234,7 +332,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     }
     await page.getByRole('button', { name: /選択した2件を一括箱割り/ }).click()
     await expect(page.getByText('一括箱割り', { exact: true })).toBeVisible()
-    await expect(page.getByText('完了', { exact: true })).toBeVisible({ timeout: 60_000 })
+    await waitForCompletion(page, page.getByText('完了', { exact: true }))
     await expect(page.getByText(/対象 2 \/ 成功 2 \/ 失敗 0/)).toBeVisible()
 
     // 両注文とも箱割り済で、同じ伝票に同梱バッジが付く
@@ -259,7 +357,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     await page.getByRole('button', { name: '今すぐ実行' }).click()
 
     // ワーカーでバッチが完了すると配信を受けて結果が表示される
-    await expect(page.getByText(/対象 \d+件：引当可能 \d+件/)).toBeVisible({ timeout: 60_000 })
+    await waitForCompletion(page, page.getByText(/対象 \d+件：引当可能 \d+件/))
     await expect(page.getByRole('columnheader', { name: '判定' })).toBeVisible()
   })
 })
