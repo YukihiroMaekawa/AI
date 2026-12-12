@@ -22,6 +22,8 @@ export default function SlipExportListView({
   runs,
   pagination,
   selectedIds,
+  allSelected,
+  isSelectable,
   onToggle,
   onToggleAll,
   onExportOne,
@@ -31,14 +33,14 @@ export default function SlipExportListView({
   runs: SlipExportRun[]
   pagination: Pagination
   selectedIds: number[]
+  allSelected: boolean
+  isSelectable: (run: SlipExportRun) => boolean
   onToggle: (id: number) => void
   onToggleAll: () => void
   onExportOne: (id: number) => void
   onBulkExport: () => void
   onPageChange: (page: number) => void
 }) {
-  const selectableCount = runs.filter((r) => r.exportable).length
-
   return (
     <div>
       <Title order={2} mb="xs">
@@ -72,7 +74,7 @@ export default function SlipExportListView({
                 <Table.Th w={36}>
                   <Checkbox
                     aria-label="未出力の箱割り番号をすべて選択"
-                    checked={selectableCount > 0 && selectedIds.length === selectableCount}
+                    checked={allSelected}
                     onChange={onToggleAll}
                   />
                 </Table.Th>
@@ -88,7 +90,7 @@ export default function SlipExportListView({
               {runs.map((run) => (
                 <Table.Tr key={run.id}>
                   <Table.Td>
-                    {run.exportable && (
+                    {isSelectable(run) && (
                       <Checkbox
                         aria-label={`箱割り番号 ${run.id} を選択`}
                         checked={selectedIds.includes(run.id)}

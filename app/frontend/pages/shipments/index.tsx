@@ -10,7 +10,10 @@ export default function ShipmentsIndex({
   waiting: ShipmentSummary[]
   shipped: ShipmentSummary[]
 }) {
-  const { selectedIds, toggle, toggleAll } = useBulkSelection(waiting, (o) => o.ready)
+  const { selectedIds, toggle, toggleAll, allSelected, isSelectable } = useBulkSelection(
+    waiting,
+    (o) => o.ready,
+  )
 
   const bulkShip = () => router.post('/shipments/bulk', { box_ids: selectedIds })
 
@@ -21,6 +24,8 @@ export default function ShipmentsIndex({
         waiting={waiting}
         shipped={shipped}
         selectedIds={selectedIds}
+        allSelected={allSelected}
+        isSelectable={isSelectable}
         onToggle={toggle}
         onToggleAll={toggleAll}
         onBulkShip={bulkShip}
