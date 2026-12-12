@@ -10,9 +10,26 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "ai_conversations", force: :cascade do |t|
+    t.string "title", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "ai_messages", force: :cascade do |t|
+    t.bigint "ai_conversation_id", null: false
+    t.string "role", null: false
+    t.text "body", null: false
+    t.string "error_message"
+    t.jsonb "tool_names", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ai_conversation_id"], name: "index_ai_messages_on_ai_conversation_id"
+  end
 
   create_table "allocations", force: :cascade do |t|
     t.bigint "stock_id", null: false
@@ -484,6 +501,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_040000) do
     t.datetime "updated_at", null: false
   end
 
+  add_foreign_key "ai_messages", "ai_conversations"
   add_foreign_key "allocations", "order_lines"
   add_foreign_key "allocations", "stocks"
   add_foreign_key "inbound_schedule_lines", "inbound_schedules"

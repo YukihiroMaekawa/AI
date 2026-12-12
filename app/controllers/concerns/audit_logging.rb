@@ -45,7 +45,8 @@ module AuditLogging
     "inspections" => "inspections",
     "shipments" => "shipments",
     "batch_runs" => "batch_runs",
-    "webhooks" => "webhooks"
+    "webhooks" => "webhooks",
+    "ai_assistant" => "ai_assistant"
   }.freeze
 
   # 書き込みメソッドでも中身は参照だけの操作（変更行が無くても失敗にしない）
