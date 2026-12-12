@@ -109,6 +109,53 @@ class AiAssistantTools
           period_days: { type: "INTEGER", description: "集計期間（30 / 90 / 180 日、既定30日）" }
         }
       }
+    },
+    {
+      name: "stagnant_stock",
+      description: "滞留在庫（最終出荷から長く出荷されていない商品）の一覧（滞留日数の長い順）",
+      parameters: {
+        type: "OBJECT",
+        properties: {
+          threshold_days: {
+            type: "INTEGER",
+            description: "滞留とみなす日数（30 / 60 / 90 日、既定30日）"
+          }
+        }
+      }
+    },
+    {
+      name: "abc_analysis",
+      description: "ABC分析（出荷数量の累計構成比によるA/B/C分類、分類別の件数と上位商品、" \
+                   "棚配置の移動提案がある商品）",
+      parameters: {
+        type: "OBJECT",
+        properties: {
+          period_days: { type: "INTEGER", description: "集計期間（30 / 90 / 180 日、既定90日）" }
+        }
+      }
+    },
+    {
+      name: "recent_returns",
+      description: "返品履歴の要約（理由別の件数と直近の返品。在庫戻しの状況も含む）",
+      parameters: { type: "OBJECT", properties: {} }
+    },
+    {
+      name: "batch_runs",
+      description: "一括処理（バッチ）の実行状況（待機中・処理中・失敗と直近の実行結果）",
+      parameters: {
+        type: "OBJECT",
+        properties: {
+          status: {
+            type: "STRING",
+            description: "queued=待機中, processing=処理中, completed=完了, failed=失敗"
+          }
+        }
+      }
+    },
+    {
+      name: "stock_disposals",
+      description: "在庫廃棄の履歴（理由別の数量と直近の廃棄）",
+      parameters: { type: "OBJECT", properties: {} }
     }
   ].freeze
 
@@ -132,6 +179,11 @@ class AiAssistantTools
     when "inbound_schedules" then inbound_schedules(args["status"])
     when "purchase_orders" then purchase_orders(args["status"])
     when "stock_days_report" then stock_days_report(args["period_days"])
+    when "stagnant_stock" then stagnant_stock(args["threshold_days"])
+    when "abc_analysis" then abc_analysis(args["period_days"])
+    when "recent_returns" then recent_returns
+    when "batch_runs" then batch_runs(args["status"])
+    when "stock_disposals" then stock_disposals
     else { error: "未知のツールです: #{name}" }
     end
   end
@@ -316,6 +368,112 @@ class AiAssistantTools
           allocatable_quantity: row.allocatable_quantity,
           stock_days: row.stock_days&.round(1),
           warning_label: row.warning_label
+        }
+      end
+    }
+  end
+
+  def self.stagnant_stock(threshold_days)
+    report = StagnantStockReport.new(threshold_days: threshold_days)
+    rows = report.rows
+    {
+      threshold_days: report.threshold_days,
+      stagnant_count: rows.size,
+      products: rows.first(LIMIT).map do |row|
+        {
+          code: row.product.code, name: row.product.name,
+          total_quantity: row.total_quantity,
+          allocatable_quantity: row.allocatable_quantity,
+          last_shipped_on: row.last_shipped_on&.iso8601,
+          stagnant_days: row.stagnant_days
+        }
+      end
+    }
+  end
+
+  def self.abc_analysis(period_days)
+    analysis = AbcAnalysis.new(period_days: period_days)
+    rows = analysis.rows
+    {
+      period_days: analysis.period_days,
+      classification_counts: rows.group_by(&:classification)
+                                 .transform_values(&:size),
+      top_products: rows.first(LIMIT).map do |row|
+        {
+          code: row.product.code, name: row.product.name,
+          classification: row.classification,
+          net_shipped_quantity: row.net_shipped_quantity,
+          cumulative_percent: row.cumulative_percent,
+          suggestion: row.suggestion_label
+        }
+      end,
+      relocation_suggestions: rows.select(&:suggestion).first(LIMIT).map do |row|
+        {
+          code: row.product.code, name: row.product.name,
+          classification: row.classification,
+          suggestion: row.suggestion_label,
+          storages: row.storages.map(&:label)
+        }
+      end
+    }
+  end
+
+  def self.recent_returns
+    returns = ShipmentReturn.includes(:return_reason, shipment_box: :order).recent
+    {
+      total_count: returns.count,
+      restocked_count: returns.where.not(restocked_at: nil).count,
+      counts_by_reason: ShipmentReturn.joins(:return_reason)
+                                      .group("return_reasons.name").count,
+      returns: returns.limit(LIMIT).map do |shipment_return|
+        box = shipment_return.shipment_box
+        {
+          slip_number: box.slip_number,
+          order_numbers: box.order_numbers,
+          reason_label: shipment_return.return_reason.name,
+          returned_on: shipment_return.created_at.to_date.iso8601,
+          restocked: shipment_return.restocked?
+        }
+      end
+    }
+  end
+
+  def self.batch_runs(status)
+    runs = BatchRun.recent
+    runs = runs.where(status: status) if BatchRun::STATUSES.key?(status)
+    {
+      running_count: BatchRun.where(status: %w[queued processing]).count,
+      failed_count: BatchRun.where(status: "failed").count,
+      batch_runs: runs.limit(LIMIT).map do |run|
+        {
+          id: run.id,
+          kind_label: run.kind_label,
+          status_label: run.status_label,
+          success_count: run.success_count,
+          failure_count: run.failure_count,
+          error_message: run.error_message,
+          created_at: run.created_at.iso8601,
+          finished_at: run.finished_at&.iso8601
+        }
+      end
+    }
+  end
+
+  def self.stock_disposals
+    disposals = StockDisposal.includes(:disposal_reason, stock: :product)
+                             .order(created_at: :desc, id: :desc)
+    {
+      total_quantity: disposals.sum(:quantity),
+      quantities_by_reason: StockDisposal.joins(:disposal_reason)
+                                         .group("disposal_reasons.name").sum(:quantity),
+      disposals: disposals.limit(LIMIT).map do |disposal|
+        {
+          product_code: disposal.stock.product.code,
+          product_name: disposal.stock.product.name,
+          lot_number: disposal.stock.lot_number,
+          quantity: disposal.quantity,
+          reason_label: disposal.disposal_reason.name,
+          disposed_on: disposal.created_at.to_date.iso8601
         }
       end
     }
