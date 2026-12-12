@@ -68,6 +68,72 @@ RSpec.describe "Packing list" do
     expect(response.body).to include("箱割り済みの注文のみ取り消せます")
   end
 
+  # 一括箱割りの入口: バッチ履歴を作ってジョブを投入し、バッチ詳細へ送る。
+  # ジョブ投入の検証は webhook 系スペックと同じく queue_adapter を :test に
+  # 差し替えて enqueued_jobs を見る（通常は GoodJob が DB に積むだけ）
+  describe "bulk pack" do
+    include ActiveJob::TestHelper
+
+    before do
+      @original_adapter = ActiveJob::Base.queue_adapter
+      ActiveJob::Base.queue_adapter = :test
+    end
+
+    after do
+      ActiveJob::Base.queue_adapter = @original_adapter
+    end
+
+    it "creates a box_packing batch run, enqueues the job and redirects to the batch" do
+      orders = [ allocated_order("ORD-PK-101"), allocated_order("ORD-PK-102") ]
+      clear_enqueued_jobs
+      batch = nil
+      expect {
+        post bulk_pack_packings_path, params: { order_ids: orders.map(&:id) }
+        batch = BatchRun.last
+      }.to change { BatchRun.count }.by(1)
+      expect(response).to redirect_to(batch_run_path(batch))
+      expect(batch.kind).to eq("box_packing")
+      expect(batch.total_count).to eq(2)
+      expect(batch.input["order_ids"]).to eq(orders.map(&:id))
+      expect(enqueued_jobs.map { |job| job["job_class"] }).to eq([ "BoxPackingJob" ])
+      expect(enqueued_jobs.last["arguments"]).to eq([ batch.id ])
+      # ワーカー未実行の間はまだ箱割りされない
+      expect(orders.map { |order| order.reload.status }).to eq(%w[allocated allocated])
+    end
+
+    it "with an empty order_ids still creates a batch" do
+      clear_enqueued_jobs
+      batch = nil
+      expect {
+        post bulk_pack_packings_path, params: { order_ids: [] }
+        batch = BatchRun.last
+      }.to change { BatchRun.count }.by(1)
+      expect(response).to redirect_to(batch_run_path(batch))
+      expect(batch.kind).to eq("box_packing")
+      # 空配列はフォーム送信で [""] になり to_i で 0 になるため、現行挙動では
+      # total_count 1・order_ids [0] のバッチが作られる（ジョブ側では対象外になる）
+      expect(batch.total_count).to eq(1)
+      expect(batch.input["order_ids"]).to eq([ 0 ])
+      expect(enqueued_jobs.map { |job| job["job_class"] }).to eq([ "BoxPackingJob" ])
+      expect(enqueued_jobs.last["arguments"]).to eq([ batch.id ])
+    end
+
+    it "without order_ids still creates a zero-count batch" do
+      clear_enqueued_jobs
+      batch = nil
+      expect {
+        post bulk_pack_packings_path
+        batch = BatchRun.last
+      }.to change { BatchRun.count }.by(1)
+      expect(response).to redirect_to(batch_run_path(batch))
+      expect(batch.kind).to eq("box_packing")
+      expect(batch.total_count).to eq(0)
+      expect(batch.input["order_ids"]).to eq([])
+      expect(enqueued_jobs.map { |job| job["job_class"] }).to eq([ "BoxPackingJob" ])
+      expect(enqueued_jobs.last["arguments"]).to eq([ batch.id ])
+    end
+  end
+
   it "index issues a constant number of queries regardless of order count" do
     stocked = create_stocked_product(code: "PK-N1", quantity: 100_000)
     5.times do |i|

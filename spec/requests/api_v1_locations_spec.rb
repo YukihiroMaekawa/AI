@@ -13,7 +13,7 @@ RSpec.describe "Api::V1 locations" do
   it "request without api key is unauthorized" do
     get api_v1_warehouse_locations_path("MAIN"), as: :json
     expect(response).to have_http_status(:unauthorized)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "認証に失敗しました" ])
   end
 
   # ---- 一覧 ----
@@ -31,7 +31,7 @@ RSpec.describe "Api::V1 locations" do
   it "index with unknown warehouse is not found" do
     get api_v1_warehouse_locations_path("NOPE"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "倉庫コード NOPE の倉庫が見つかりません" ])
   end
 
   # ---- 登録 ----
@@ -57,7 +57,7 @@ RSpec.describe "Api::V1 locations" do
            headers: auth_headers, as: :json
     }.not_to change { Location.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("code") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "code: has already been taken" ])
   end
 
   it "create with same code in another warehouse succeeds" do
@@ -77,7 +77,7 @@ RSpec.describe "Api::V1 locations" do
            headers: auth_headers, as: :json
     }.not_to change { Location.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("name") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "name: can't be blank" ])
   end
 
   # ---- 参照 ----
@@ -95,7 +95,7 @@ RSpec.describe "Api::V1 locations" do
   it "show location under another warehouse is not found" do
     get api_v1_warehouse_location_path("SUB", "A001"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "ロケーションコード A001 のロケーションが見つかりません" ])
   end
 
   # ---- 更新 ----
@@ -117,7 +117,7 @@ RSpec.describe "Api::V1 locations" do
           params: { name: "" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "name: can't be blank" ])
     expect(locations(:a001).reload.name).to eq("第1倉庫")
   end
 
@@ -126,7 +126,7 @@ RSpec.describe "Api::V1 locations" do
           params: { name: "変更不可" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "ロケーションコード A001 のロケーションが見つかりません" ])
   end
 
   # ---- 削除 ----
@@ -147,12 +147,12 @@ RSpec.describe "Api::V1 locations" do
              headers: auth_headers, as: :json
     }.not_to change { Location.count }
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("棚が存在するロケーションは削除できません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "棚が存在するロケーションは削除できません" ])
   end
 
   it "delete unknown location is not found" do
     delete api_v1_warehouse_location_path("MAIN", "NOPE"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "ロケーションコード NOPE のロケーションが見つかりません" ])
   end
 end

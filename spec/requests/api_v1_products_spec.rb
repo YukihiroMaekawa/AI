@@ -25,7 +25,7 @@ RSpec.describe "Api::V1 products" do
   it "request without api key is unauthorized" do
     get api_v1_products_path, as: :json
     expect(response).to have_http_status(:unauthorized)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "認証に失敗しました" ])
   end
 
   # ---- 一覧 ----
@@ -61,7 +61,7 @@ RSpec.describe "Api::V1 products" do
            headers: auth_headers, as: :json
     }.not_to change { Product.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("code") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "code: has already been taken" ])
   end
 
   it "create without required fields is unprocessable" do
@@ -71,7 +71,7 @@ RSpec.describe "Api::V1 products" do
       post api_v1_products_path, params: payload, headers: auth_headers, as: :json
     }.not_to change { Product.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("name") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "name: can't be blank" ])
   end
 
   it "create with invalid packing_type is unprocessable" do
@@ -80,7 +80,7 @@ RSpec.describe "Api::V1 products" do
            headers: auth_headers, as: :json
     }.not_to change { Product.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("packing_type") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "packing_type: is not included in the list" ])
   end
 
   # ---- 参照 ----
@@ -123,7 +123,7 @@ RSpec.describe "Api::V1 products" do
   it "show with unknown code is not found" do
     get api_v1_product_path("NO-SUCH-CODE"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "商品コード NO-SUCH-CODE の商品が見つかりません" ])
   end
 
   # ---- 更新 ----
@@ -159,7 +159,7 @@ RSpec.describe "Api::V1 products" do
           params: { name: "誰か" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "商品コード NO-SUCH-CODE の商品が見つかりません" ])
   end
 
   # ---- 削除 ----
@@ -179,13 +179,13 @@ RSpec.describe "Api::V1 products" do
       delete api_v1_product_path("SKU-001"), headers: auth_headers, as: :json
     }.not_to change { Product.count }
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("削除できません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "注文または在庫が存在する商品は削除できません", "入庫予定が存在する商品は削除できません" ])
   end
 
   it "delete unknown product is not found" do
     delete api_v1_product_path("NO-SUCH-CODE"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "商品コード NO-SUCH-CODE の商品が見つかりません" ])
   end
   # ---- 取扱フラグ（割れ物・危険物） ----
 
@@ -236,7 +236,7 @@ RSpec.describe "Api::V1 products" do
     post api_v1_products_path, params: valid_payload(default_supplier_code: "SUP-404"),
          headers: auth_headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].join).to include("default_supplier_code")
+    expect(response_json["errors"]).to eq([ "default_supplier_code: 仕入先コード「SUP-404」が存在しません" ])
   end
 
   it "default_supplier_code is null when omitted" do

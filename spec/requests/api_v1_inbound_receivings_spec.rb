@@ -73,14 +73,14 @@ RSpec.describe "Api::V1 inbound receivings" do
     ]
     receive_via_api("INB-2026-001", assignments)
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("expiry_date") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "lines[0].expiry_date: 賞味期限「2027-13-40」の日付形式が不正です" ])
     expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
   end
 
   it "receive with a missing line assignment is unprocessable and changes nothing" do
     receive_via_api("INB-2026-001", full_assignments.first(1))
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("SKU-002") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "lines: 商品コード「SKU-002」の入庫先の棚が指定されていません" ])
     expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
     expect(stocks(:a_001).reload.quantity).to eq(10)
   end
@@ -90,7 +90,7 @@ RSpec.describe "Api::V1 inbound receivings" do
                     [ { product_code: "SKU-001", location_code: "A001", shelf_code: "999" },
                       { product_code: "SKU-002", location_code: "A002", shelf_code: "001" } ])
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("lines[0].shelf_code") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "lines[0].shelf_code: 棚（ロケーションコード「A001」・棚コード「999」）が入庫予定の倉庫に存在しません" ])
     expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
   end
 
@@ -102,7 +102,7 @@ RSpec.describe "Api::V1 inbound receivings" do
                     [ { product_code: "SKU-001", location_code: "B001", shelf_code: "001" },
                       { product_code: "SKU-002", location_code: "A002", shelf_code: "001" } ])
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("lines[0].shelf_code") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "lines[0].shelf_code: 棚（ロケーションコード「B001」・棚コード「001」）が入庫予定の倉庫に存在しません" ])
     expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
     expect(stocks(:a_001).reload.quantity).to eq(10)
   end
@@ -112,20 +112,20 @@ RSpec.describe "Api::V1 inbound receivings" do
                     full_assignments + [ { product_code: "SKU-999", location_code: "A001",
                                            shelf_code: "001" } ])
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("lines[2].product_code") && e.include?("SKU-999") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "lines[2].product_code: 入庫予定明細にない商品コード「SKU-999」です" ])
     expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
   end
 
   it "receive an already received schedule is conflict" do
     receive_via_api("INB-2026-002", [ { product_code: "SKU-001", location_code: "A001", shelf_code: "001" } ])
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "入庫予定 INB-2026-002 は既に入庫済みです" ])
   end
 
   it "receive an unknown schedule is not found" do
     receive_via_api("NOPE", full_assignments)
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "入庫予定番号 NOPE の入庫予定が見つかりません" ])
   end
 
   # ---- 入庫取消 ----
@@ -155,7 +155,7 @@ RSpec.describe "Api::V1 inbound receivings" do
     delete api_v1_inbound_schedule_receiving_path("INB-2026-001"),
            headers: auth_headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("SKU-001") && e.include?("入庫分10") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "SKU-001 商品A（A001 第1倉庫 / 棚001）: 在庫数20 − 引当済み数15 = 5 のため、入庫分10を取り消せません" ])
     # 何も差し引かれず、入庫済みのまま
     expect(inbound_schedules(:inb_001).reload.received?).to be_truthy
     expect(stocks(:a_001).reload.quantity).to eq(20)
@@ -166,13 +166,13 @@ RSpec.describe "Api::V1 inbound receivings" do
     delete api_v1_inbound_schedule_receiving_path("INB-2026-001"),
            headers: auth_headers, as: :json
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "入庫予定 INB-2026-001 は入庫済みではありません" ])
   end
 
   it "cancel an unknown schedule is not found" do
     delete api_v1_inbound_schedule_receiving_path("NOPE"),
            headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "入庫予定番号 NOPE の入庫予定が見つかりません" ])
   end
 end
