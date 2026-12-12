@@ -32,6 +32,10 @@ Rails.application.routes.draw do
   # 在庫日数レポート（表示とCSV書き出し）
   get "stock_days_report", to: "stock_days_reports#index", as: :stock_days_report
   get "stock_days_report/export", to: "stock_days_reports#export", as: :export_stock_days_report
+  # 滞留在庫レポート（表示とCSV書き出し）
+  get "stagnant_stock_report", to: "stagnant_stock_reports#index", as: :stagnant_stock_report
+  get "stagnant_stock_report/export", to: "stagnant_stock_reports#export",
+      as: :export_stagnant_stock_report
   # ABC分析（表示とCSV書き出し）
   get "abc_report", to: "abc_reports#index", as: :abc_report
   get "abc_report/export", to: "abc_reports#export", as: :export_abc_report
