@@ -36,22 +36,8 @@ RSpec.describe BatchRunBroadcaster do
   end
 
   describe "発火点" do
-    # run_batch が完了処理まで行う正常系ジョブ（BatchJob は ApplicationJob が include 済み）
-    class BroadcastingFinishingJob < ApplicationJob
-      def run_batch(batch)
-        batch.finish!(success_count: 1, failure_count: 0, details: [])
-      end
-    end
-
-    # run_batch の途中で想定外の例外を上げるジョブ
-    class BroadcastingExplodingJob < ApplicationJob
-      def run_batch(_batch)
-        raise "kaboom"
-      end
-    end
-
     it "BatchStarter broadcasts the queued batch on creation" do
-      batch = BatchStarter.start!(kind: "bulk_allocation", job: BroadcastingFinishingJob, total_count: 2)
+      batch = BatchStarter.start!(kind: "bulk_allocation", job: TestJobs::FinishingJob, total_count: 2)
 
       statuses = payloads_for(batch).map { |payload| payload[:batch][:status] }
       expect(statuses).to include("queued")
@@ -60,7 +46,7 @@ RSpec.describe BatchRunBroadcaster do
     it "job execution broadcasts processing then completed" do
       batch = BatchRun.create!(kind: "bulk_allocation", total_count: 1)
 
-      BroadcastingFinishingJob.perform_now(batch.id)
+      TestJobs::FinishingJob.perform_now(batch.id)
 
       statuses = payloads_for(batch).map { |payload| payload[:batch][:status] }
       expect(statuses).to eq(%w[processing completed])
@@ -69,7 +55,7 @@ RSpec.describe BatchRunBroadcaster do
     it "job failure broadcasts failed" do
       batch = BatchRun.create!(kind: "bulk_allocation", total_count: 1)
 
-      expect { BroadcastingExplodingJob.perform_now(batch.id) }.to raise_error("kaboom")
+      expect { TestJobs::ExplodingJob.perform_now(batch.id) }.to raise_error("kaboom")
 
       statuses = payloads_for(batch).map { |payload| payload[:batch][:status] }
       expect(statuses.last).to eq("failed")

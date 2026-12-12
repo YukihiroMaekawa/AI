@@ -6,6 +6,7 @@ require "rails_helper"
 # × 試行結果（成功／HTTPエラー）× 試行回数（初回／再送）の組み合わせを固定する。
 # 基本の検証は webhook_delivery_job_spec が担う。
 RSpec.describe "WebhookDeliveryJob combinations" do
+  include WebhookHttpStub
   before do
     @original_adapter = ActiveJob::Base.queue_adapter
     ActiveJob::Base.queue_adapter = :test
@@ -25,25 +26,6 @@ RSpec.describe "WebhookDeliveryJob combinations" do
     )
   end
 
-  # WebhookHttpClient.post を一時的に差し替えてジョブを実行する
-  # （webhook_delivery_job_spec と同じ方式）。戻り値は送信引数（呼ばれなければ nil）
-  def perform_with_stubbed_http(response: nil, error: nil)
-    captured = nil
-    original = WebhookHttpClient.method(:post)
-    fake = lambda do |url:, body:, headers:|
-      captured = { url: url, body: body, headers: headers }
-      raise error if error
-
-      response
-    end
-    WebhookHttpClient.define_singleton_method(:post) { |**kwargs| fake.call(**kwargs) }
-    begin
-      WebhookDeliveryJob.perform_now(@delivery.id)
-    ensure
-      WebhookHttpClient.define_singleton_method(:post, original)
-    end
-    captured
-  end
 
   it "a delivery already marked failed is not sent again" do
     @delivery.update!(status: "failed", attempts_count: 4)

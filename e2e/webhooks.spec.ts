@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { clickLink, field, row } from './helpers'
+import { clickLink, field, row, uniqueSuffix } from './helpers'
 
 test.describe('Webhook管理', () => {
   test('Webhook一覧が表示され、新規登録できる', async ({ page }) => {
-    const name = `E2E連携先${Date.now() % 100000}`
+    const name = `E2E連携先${uniqueSuffix()}`
     await page.goto('/webhooks')
     await expect(page.getByRole('heading', { name: 'Webhook管理' })).toBeVisible()
 

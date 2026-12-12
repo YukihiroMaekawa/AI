@@ -1,5 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
-import { acceptDialogs, clickLink, field, row, selectField, dateAfter } from './helpers'
+import {
+  acceptDialogs,
+  clickLink,
+  field,
+  row,
+  selectField,
+  dateAfter,
+  uniqueSuffix,
+} from './helpers'
 
 // ロット・賞味期限管理の E2E。
 // 入庫確定で賞味期限を入れる → 在庫一覧にロット番号と賞味期限が出る →
@@ -17,7 +25,7 @@ test.describe('ロット・賞味期限', () => {
 
   test('入庫確定で賞味期限を入れるとロットができ、在庫一覧から廃棄できる', async ({ page }) => {
     acceptDialogs(page)
-    const suffix = Date.now() % 100000
+    const suffix = uniqueSuffix()
     const supplierCode = `E2ELOTSUP${suffix}`
     const supplierName = `E2Eロット仕入先${suffix}`
     await createSupplier(page, supplierCode, supplierName)

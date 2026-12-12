@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { acceptDialogs, clickLink, field, row } from './helpers'
+import { acceptDialogs, clickLink, field, row, uniqueSuffix } from './helpers'
 
 // Webhook 管理の編集・削除・シークレット再発行・送信履歴の E2E。
 // 一覧表示と新規登録そのものは webhooks.spec.ts が担当し、ここでは
@@ -17,7 +17,7 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
   }
 
   test('Webhookを編集すると詳細と一覧に反映される', async ({ page }) => {
-    const suffix = Date.now() % 100000
+    const suffix = uniqueSuffix()
     await createWebhook(page, `E2E編集前${suffix}`)
 
     await page.getByRole('link', { name: '編集' }).click()
@@ -47,7 +47,7 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
 
   test('Webhookを削除すると一覧から消える', async ({ page }) => {
     acceptDialogs(page)
-    const name = `E2E削除${Date.now() % 100000}`
+    const name = `E2E削除${uniqueSuffix()}`
     await createWebhook(page, name)
 
     await page.getByRole('button', { name: '削除' }).click()
@@ -58,7 +58,7 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
 
   test('シークレットを再発行すると値が変わる', async ({ page }) => {
     acceptDialogs(page)
-    const name = `E2E再発行${Date.now() % 100000}`
+    const name = `E2E再発行${uniqueSuffix()}`
     await createWebhook(page, name)
 
     const secret = page.locator('code').first()
@@ -73,11 +73,11 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
   })
 
   test('購読イベントが発生すると送信履歴に表示される', async ({ page }) => {
-    const name = `E2E履歴${Date.now() % 100000}`
+    const name = `E2E履歴${uniqueSuffix()}`
     await createWebhook(page, name)
 
     // 商品を作成して product.created を発火させる
-    const code = `E2E-WH-${Date.now() % 1000000}`
+    const code = `E2E-WH-${uniqueSuffix()}`
     await page.goto('/products')
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
     await field(page, '商品コード').fill(code)
@@ -102,7 +102,7 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
   })
 
   test('入庫予定・仕入先のイベントも購読対象に選べる', async ({ page }) => {
-    const name = `E2E入庫イベント${Date.now() % 100000}`
+    const name = `E2E入庫イベント${uniqueSuffix()}`
     await page.goto('/webhooks')
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/webhooks/new')
     await field(page, '名前').fill(name)

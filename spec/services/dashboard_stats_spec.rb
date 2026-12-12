@@ -48,18 +48,20 @@ RSpec.describe DashboardStats do
   end
 
   it "daily_orders covers 14 days ending today" do
-    daily = @dashboard.daily_orders
-    expect(daily.size).to eq(14)
-    expect(daily.last[:date]).to eq(Time.zone.today.strftime("%m/%d"))
-    expect(daily.all? { |d| d[:orders].is_a?(Integer) && d[:orders] >= 0 }).to be_truthy
-    # フィクスチャの注文3件はすべて14日以内（当日）に作られているので、
-    # 日別件数の合計は3になる（集計対象を絞る実装に化けたら検出できる）
-    expect(daily.sum { |d| d[:orders] }).to eq(3)
+    travel_to Time.zone.local(2026, 12, 12, 12, 0, 0) do
+      daily = @dashboard.daily_orders
+      expect(daily.size).to eq(14)
+      expect(daily.last[:date]).to eq(Time.zone.today.strftime("%m/%d"))
+      expect(daily.all? { |d| d[:orders].is_a?(Integer) && d[:orders] >= 0 }).to be_truthy
+      # フィクスチャの注文3件はすべて14日以内（当日）に作られているので、
+      # 日別件数の合計は3になる（集計対象を絞る実装に化けたら検出できる）
+      expect(daily.sum { |d| d[:orders] }).to eq(3)
+    end
   end
 
   it "status_breakdown has one entry per status with fixture counts" do
     breakdown = @dashboard.status_breakdown
-    expect(breakdown.size).to eq(Order::STATUSES.size)
+    expect(breakdown.size).to eq(7) # 未出荷・引当済・箱割り済・出荷済・一部返品・全返品・キャンセル
     by_name = breakdown.index_by { |item| item[:name] }
     expect(by_name["未出荷"][:value]).to eq(1)
     expect(by_name["出荷済"][:value]).to eq(1)

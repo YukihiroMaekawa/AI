@@ -3,6 +3,7 @@
 require "rails_helper"
 
 RSpec.describe WebhookDeliveryJob do
+  include WebhookHttpStub
   before do
     @original_adapter = ActiveJob::Base.queue_adapter
     ActiveJob::Base.queue_adapter = :test
@@ -23,26 +24,6 @@ RSpec.describe WebhookDeliveryJob do
     )
   end
 
-  # WebhookHttpClient.post を一時的に差し替えてジョブを実行する
-  # （minitest/mock が使えないため、特異メソッドを退避・復元する）。
-  # 戻り値は送信引数（url:, body:, headers:）
-  def perform_with_stubbed_http(response: nil, error: nil)
-    captured = nil
-    original = WebhookHttpClient.method(:post)
-    fake = lambda do |url:, body:, headers:|
-      captured = { url: url, body: body, headers: headers }
-      raise error if error
-
-      response
-    end
-    WebhookHttpClient.define_singleton_method(:post) { |**kwargs| fake.call(**kwargs) }
-    begin
-      WebhookDeliveryJob.perform_now(@delivery.id)
-    ensure
-      WebhookHttpClient.define_singleton_method(:post, original)
-    end
-    captured
-  end
 
   it "successful delivery marks succeeded and sends a signed request" do
     captured = perform_with_stubbed_http(response: WebhookHttpClient::Response.new(200))
