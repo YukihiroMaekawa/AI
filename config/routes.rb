@@ -32,6 +32,10 @@ Rails.application.routes.draw do
   # 在庫日数レポート（表示とCSV書き出し）
   get "stock_days_report", to: "stock_days_reports#index", as: :stock_days_report
   get "stock_days_report/export", to: "stock_days_reports#export", as: :export_stock_days_report
+  # 滞留在庫レポート（表示とCSV書き出し）
+  get "stagnant_stock_report", to: "stagnant_stock_reports#index", as: :stagnant_stock_report
+  get "stagnant_stock_report/export", to: "stagnant_stock_reports#export",
+      as: :export_stagnant_stock_report
   resources :audit_logs, only: %i[index]
   # AIアシスタント照会チャット（専用画面・会話履歴保存・読み取り専用）
   get "ai_assistant", to: "ai_assistant#index", as: :ai_assistant
