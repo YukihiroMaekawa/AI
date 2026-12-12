@@ -109,6 +109,39 @@ RSpec.describe DashboardStats do
     expect(alerts.first[:low_stock_threshold]).to eq(5)
   end
 
+  it "expiry_alerts lists lots expiring within 7 days and expired lots with location and days" do
+    travel_to Time.zone.local(2026, 12, 12, 12, 0, 0) do
+      near = Stock.create!(product: products(:one), shelf: shelves(:a001_001), quantity: 6,
+                           allocated_quantity: 2, expiry_date: Date.new(2026, 12, 19))
+      expired = Stock.create!(product: products(:two), shelf: shelves(:a002_001), quantity: 4,
+                              expiry_date: Date.new(2026, 12, 10))
+      Stock.create!(product: products(:one), shelf: shelves(:a001_002), quantity: 9,
+                    expiry_date: Date.new(2026, 12, 20))
+
+      alerts = @dashboard.expiry_alerts
+
+      # 期限の早い順。8日後（2026-12-20）のロットと期限なしのフィクスチャは含めない
+      expect(alerts.map { |a| a[:id] }).to eq([ expired.id, near.id ])
+      expect(alerts.first[:product_label]).to eq("SKU-002 商品B")
+      expect(alerts.first[:warehouse_label]).to eq("MAIN メイン倉庫")
+      expect(alerts.first[:location_label]).to eq("A002 第2倉庫")
+      expect(alerts.first[:shelf_code]).to eq("001")
+      expect(alerts.first[:lot_number]).to eq(expired.lot_number)
+      expect(alerts.first[:expiry_date]).to eq("2026-12-10")
+      expect(alerts.first[:days_until_expiry]).to eq(-2)
+      expect(alerts.first[:quantity]).to eq(4)
+      expect(alerts.first[:expired_quantity]).to eq(4)
+      expect(alerts.last[:days_until_expiry]).to eq(7)
+      expect(alerts.last[:quantity]).to eq(6)
+      expect(alerts.last[:allocated_quantity]).to eq(2)
+      expect(alerts.last[:expired_quantity]).to eq(0)
+    end
+  end
+
+  it "expiry_alerts is empty when no lot is near expiry" do
+    expect(@dashboard.expiry_alerts).to eq([])
+  end
+
   it "overdue_orders lists unshipped orders past delivery date with days overdue" do
     travel_to Time.zone.local(2026, 12, 5, 12, 0, 0) do
       allocated = create_order_with_line(order_number: "ORD-DS-LATE", product: products(:one),

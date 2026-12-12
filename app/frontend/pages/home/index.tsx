@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react'
 import HomeView, {
   DailyOrder,
+  ExpiryAlert,
   HomeStats,
   LowStockAlert,
   MonthlyOrder,
@@ -18,6 +19,7 @@ export default function Home({
   monthly_orders,
   recent_orders,
   low_stock_alerts,
+  expiry_alerts,
   overdue_orders,
   overdue_inbound_schedules,
 }: {
@@ -27,6 +29,7 @@ export default function Home({
   monthly_orders: MonthlyOrder[]
   recent_orders: RecentOrder[]
   low_stock_alerts: LowStockAlert[]
+  expiry_alerts: ExpiryAlert[]
   overdue_orders: OverdueOrder[]
   overdue_inbound_schedules: OverdueInboundSchedule[]
 }) {
@@ -40,6 +43,7 @@ export default function Home({
         monthlyOrders={monthly_orders}
         recentOrders={recent_orders}
         lowStockAlerts={low_stock_alerts}
+        expiryAlerts={expiry_alerts}
         overdueOrders={overdue_orders}
         overdueInboundSchedules={overdue_inbound_schedules}
       />

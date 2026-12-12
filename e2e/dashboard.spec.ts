@@ -109,4 +109,48 @@ test.describe('ダッシュボード', () => {
     await expect(overdueCard).toContainText('2020-01-06')
     await expect(overdueCard).toContainText(/遅延日数/)
   })
+
+  // 期限接近アラート: 賞味期限が3日後の在庫を登録し、ダッシュボードの
+  // 期限接近アラートに商品・賞味期限・残り日数が出ることを確認する
+  test('賞味期限が近い在庫がダッシュボードに期限接近アラート表示される', async ({ page }) => {
+    const suffix = Date.now() % 100000
+    const productCode = `E2E-EX-P-${Date.now()}`
+    const productName = `E2E期限テスト商品${suffix}`
+    const expiry = new Date()
+    expiry.setDate(expiry.getDate() + 3)
+    const expiryDate = [
+      expiry.getFullYear(),
+      String(expiry.getMonth() + 1).padStart(2, '0'),
+      String(expiry.getDate()).padStart(2, '0'),
+    ].join('-')
+
+    // 専用商品を作る
+    await page.goto('/products')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
+    await field(page, '商品コード').fill(productCode)
+    await field(page, '商品名').fill(productName)
+    await field(page, 'カテゴリ').fill('食品')
+    await field(page, '重量（g）').fill('300')
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(row(page, productCode)).toBeVisible()
+
+    // 賞味期限3日後の在庫を登録する
+    await page.goto('/stocks')
+    await clickLink(page.getByRole('link', { name: '在庫登録' }), '**/stocks/new')
+    await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
+    await page
+      .getByLabel('棚', { exact: true })
+      .selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
+    await field(page, '数量').fill('4')
+    await field(page, '賞味期限（任意）').fill(expiryDate)
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(page.getByText(productName)).toBeVisible()
+
+    // ダッシュボードの期限接近アラートに載る
+    await page.goto('/')
+    const expiryCard = page.locator('.mantine-Card-root', { hasText: '期限接近アラート' })
+    await expect(expiryCard.getByText(productName)).toBeVisible()
+    await expect(expiryCard).toContainText(expiryDate)
+    await expect(expiryCard).toContainText('あと 3 日')
+  })
 })

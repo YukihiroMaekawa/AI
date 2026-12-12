@@ -100,7 +100,7 @@
 
 | 画面 | パス | 仕様書 |
 |---|---|---|
-| ダッシュボード | / | 在庫アラート・遅延アラートを含む集計（stories/orders.md、stories/products.md） |
+| ダッシュボード | / | 在庫アラート・期限接近アラート・遅延アラートを含む集計（stories/orders.md、stories/products.md） |
 | 倉庫マスター | /warehouses | stories/warehouses.md |
 | 仕入先マスター | /suppliers | inbound-schedules.md |
 | 廃棄理由マスター | /disposal_reasons | lots.md |
