@@ -78,16 +78,16 @@ export function fetchOrderBoxes(orderNumber: string): {
   return JSON.parse(lastLine) as { packing_run_id: number; boxes: SeedBox[] }
 }
 
-// フォームのラベルは htmlFor 未対応のため、ラベル文言の直後にある入力欄を引く。
-// 探索範囲は main 内に限定する。レイアウト側（サイドバーの「ロケーション」等）に
-// 同じ文言があると、そちらを起点に一覧画面の絞り込み select などを掴んでしまうため
+// フォーム入力欄はラベル文言で引く（Mantine の label は htmlFor で
+// 入力欄に関連付けられている）。探索範囲は main 内に限定する。レイアウト側
+// （サイドバーの「ロケーション」等）に同じ文言があると、そちらを掴んで
+// しまうため。exact 指定で「商品」と「商品コード」のような部分一致の
+// 取り違えを防ぐ（必須マーク等の付加表示は許容される）
 export const field = (page: Page, label: string) =>
-  page.locator(
-    `xpath=//main//*[normalize-space(text())="${label}"]/following::*[self::input or self::textarea][1]`,
-  )
+  page.locator('main').getByLabel(label, { exact: true })
 
 export const selectField = (page: Page, label: string) =>
-  page.locator(`xpath=//main//*[normalize-space(text())="${label}"]/following::select[1]`)
+  page.locator('main').getByLabel(label, { exact: true })
 
 // リンクをクリックし、Inertia の遷移が完了して URL が遷移先に変わるまで待つ。
 // Inertia の画面遷移は非同期（ページ情報の取得とコンポーネントの読み込み後に
@@ -101,6 +101,68 @@ export async function clickLink(locator: Locator, url: string | RegExp) {
 
 // テーブルの行（テキストを含む行）
 export const row = (page: Page, text: string) => page.locator('tr', { hasText: text })
+
+// 一覧画面を絞り込み条件付きで開く。一覧は20件ページネーションのため、
+// 無条件で開くと作った行が2ページ目以降に押し出されて見えなくなる。
+// 特定の行を確認するときは、検索パラメータで絞ってから開く
+export async function gotoList(page: Page, path: string, params: Record<string, string> = {}) {
+  const query = new URLSearchParams(params).toString()
+  await page.goto(query ? `${path}?${query}` : path)
+}
+
+// テスト専用の商品を画面から登録し、商品コードで絞った一覧で表示を確認する。
+// 商品登録そのものが検証対象のspec（products.spec.ts）では使わない
+export async function createProduct(
+  page: Page,
+  code: string,
+  name: string,
+  options: { category?: string; weight?: string; lowStockThreshold?: string } = {},
+) {
+  await page.goto('/products')
+  await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
+  await field(page, '商品コード').fill(code)
+  await field(page, '商品名').fill(name)
+  await field(page, 'カテゴリ').fill(options.category ?? '食品')
+  await field(page, '重量（g）').fill(options.weight ?? '300')
+  if (options.lowStockThreshold !== undefined) {
+    await field(page, '在庫下限数').fill(options.lowStockThreshold)
+  }
+  await page.getByRole('button', { name: '登録する' }).click()
+  // 登録のPOST完了（一覧への遷移）を待ってから絞り込み直す。
+  // 待たずに goto すると送信が中断され、登録が実行されないことがある
+  await page.waitForURL('**/products')
+  await gotoList(page, '/products', { code })
+  await expect(row(page, code)).toBeVisible()
+}
+
+// テスト専用の注文（1明細）を画面から登録し、注文番号で絞った一覧で
+// 表示を確認する。注文登録そのものが検証対象のspecでは使わない
+export async function createOrder(
+  page: Page,
+  orderNumber: string,
+  options: {
+    productLabel?: string
+    quantity?: string
+    recipientName?: string
+    recipientAddress?: string
+    deliveryDays?: number
+  } = {},
+) {
+  await page.goto('/orders')
+  await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
+  await field(page, '注文番号').fill(orderNumber)
+  await selectField(page, '商品').selectOption({
+    label: options.productLabel ?? 'E2E-001 E2E通常商品',
+  })
+  await field(page, '個数').fill(options.quantity ?? '1')
+  await field(page, '出荷先名').fill(options.recipientName ?? 'E2E太郎')
+  await field(page, '出荷先住所').fill(options.recipientAddress ?? '東京都千代田区1-1-1')
+  await field(page, '配送予定日').fill(dateAfter(options.deliveryDays ?? 14))
+  await page.getByRole('button', { name: '登録する' }).click()
+  await page.waitForURL('**/orders')
+  await gotoList(page, '/orders', { order_number: orderNumber })
+  await expect(row(page, orderNumber)).toBeVisible()
+}
 
 // window.confirm を自動で承認する。想定外のダイアログ（alert / prompt や、
 // expected に一致しない confirm）は素通りさせず、閉じてテストを落とす

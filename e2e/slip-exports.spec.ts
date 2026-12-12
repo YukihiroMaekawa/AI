@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { clickLink, fetchOrderBoxes, field, row, selectField, dateAfter } from './helpers'
+import { clickLink, fetchOrderBoxes, row, selectField, createOrder } from './helpers'
 
 // 箱割り番号の行（チェックボックスの aria-label で特定する）
 const runRow = (page: Page, id: number) =>
@@ -13,16 +13,11 @@ const runRow = (page: Page, id: number) =>
 // 押し出されない
 async function createUnexportedRun(page: Page): Promise<{ id: number; boxesCount: number }> {
   const orderNumber = `E2E-SLIP-${Date.now()}`
-  await page.goto('/orders')
-  await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
-  await field(page, '注文番号').fill(orderNumber)
-  await selectField(page, '商品').selectOption({ label: 'E2E-002 E2Eサブ商品' })
-  await field(page, '個数').fill('1')
-  await field(page, '出荷先名').fill('E2E伝票太郎')
-  await field(page, '出荷先住所').fill('東京都千代田区1-1-1')
-  await field(page, '配送予定日').fill(dateAfter(14))
-  await page.getByRole('button', { name: '登録する' }).click()
-  await expect(row(page, orderNumber)).toBeVisible()
+  await createOrder(page, orderNumber, {
+    productLabel: 'E2E-002 E2Eサブ商品',
+    recipientName: 'E2E伝票太郎',
+    recipientAddress: '東京都千代田区1-1-1',
+  })
 
   await page.goto('/allocations')
   await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })

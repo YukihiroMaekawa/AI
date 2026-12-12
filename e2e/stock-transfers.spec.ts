@@ -1,5 +1,13 @@
 import { test, expect } from '@playwright/test'
-import { acceptDialogs, clickLink, field, row, selectField, uniqueSuffix } from './helpers'
+import {
+  acceptDialogs,
+  clickLink,
+  field,
+  row,
+  selectField,
+  createProduct,
+  uniqueSuffix,
+} from './helpers'
 
 // 在庫移動: 棚の在庫を別の倉庫の棚へ移す E2E。
 // 在庫の増減を確実に追えるよう、このテスト専用の商品を作ってから移動する。
@@ -11,14 +19,7 @@ test.describe('在庫移動', () => {
     const productName = `E2E移動テスト商品${suffix}`
 
     // 専用商品を作る
-    await page.goto('/products')
-    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
-    await field(page, '商品コード').fill(productCode)
-    await field(page, '商品名').fill(productName)
-    await field(page, 'カテゴリ').fill('食品')
-    await field(page, '重量（g）').fill('300')
-    await page.getByRole('button', { name: '登録する' }).click()
-    await expect(row(page, productCode)).toBeVisible()
+    await createProduct(page, productCode, productName)
 
     // 移動元の在庫を登録する（メイン倉庫の棚001に10個）
     await page.goto('/stocks')
