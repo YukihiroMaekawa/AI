@@ -5,7 +5,7 @@
 class DashboardStats
   # キャッシュキーの算出元テーブル。いずれかの作成・更新・削除で
   # 件数か最大 updated_at が動くため、キーが変わって再計算される
-  CACHE_SOURCE_MODELS = [ Order, OrderLine, Product, ProductStock, InboundSchedule ].freeze
+  CACHE_SOURCE_MODELS = [ Order, OrderLine, Product, ProductStock, Stock, InboundSchedule ].freeze
   CACHE_KEY_PREFIX = "dashboard_stats/v1"
 
   # ダッシュボード画面の props 一式（HomeController がそのまま渡す形）
@@ -17,6 +17,7 @@ class DashboardStats
       monthly_orders: monthly_orders,
       recent_orders: recent_orders,
       low_stock_alerts: low_stock_alerts,
+      expiry_alerts: expiry_alerts,
       overdue_orders: overdue_orders,
       overdue_inbound_schedules: overdue_inbound_schedules
     }
@@ -24,7 +25,7 @@ class DashboardStats
 
   # props 一式をキャッシュ経由で返す。キーは算出元テーブルの状態と当日から
   # 組み立てる（バージョン方式）ため、関連データの変更でも、日付の切り替わり
-  # （遅延アラートはデータ変更がなくても日付で変化する）でも古い結果が
+  # （遅延・期限接近アラートはデータ変更がなくても日付で変化する）でも古い結果が
   # 残らない。キャッシュストア障害時は fetch が素通りして通常集計になる
   def self.cached_snapshot
     Rails.cache.fetch(cache_key) { new.snapshot }
@@ -100,6 +101,29 @@ class DashboardStats
         product_label: product.label,
         unallocated_quantity: alert[:unallocated_quantity],
         low_stock_threshold: product.low_stock_threshold
+      }
+    end
+  end
+
+  # 期限接近アラート対象のロット（賞味期限が Stock::EXPIRY_ALERT_DAYS 日以内、
+  # 期限切れ済みも含む）。判定は Stock.expiry_alerts が持ち、
+  # ここでは表示用の形に整えるだけ。数量は在庫数そのもので、
+  # 引当済み数・期限切れ数は内訳として併せて渡す
+  def expiry_alerts
+    Stock.expiry_alerts.map do |stock|
+      warehouse = stock.shelf.location.warehouse
+      {
+        id: stock.id,
+        product_label: stock.product.label,
+        warehouse_label: warehouse.label,
+        location_label: stock.shelf.location.label,
+        shelf_code: stock.shelf.code,
+        lot_number: stock.lot_number,
+        expiry_date: stock.expiry_date.iso8601,
+        days_until_expiry: stock.days_until_expiry,
+        quantity: stock.quantity,
+        allocated_quantity: stock.allocated_quantity,
+        expired_quantity: stock.expired_quantity
       }
     end
   end

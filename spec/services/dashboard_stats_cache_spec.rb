@@ -85,6 +85,25 @@ RSpec.describe "DashboardStats cache" do
     end
   end
 
+  it "reflects an expiry alert appearing after stock changes and date rollover" do
+    stock = nil
+    travel_to Time.zone.local(2026, 12, 12, 12, 0, 0) do
+      expect(DashboardStats.cached_snapshot[:expiry_alerts]).to eq([])
+
+      # 8日後期限のロットはまだ対象外だが、在庫変更でキャッシュが切り替わる
+      stock = Stock.create!(product: products(:one), shelf: shelves(:a001_001), quantity: 3,
+                            expiry_date: Date.new(2026, 12, 20))
+      expect(DashboardStats.cached_snapshot[:expiry_alerts]).to eq([])
+    end
+
+    # データ変更がなくても、日付が変われば7日前の範囲に入って表示される
+    travel_to Time.zone.local(2026, 12, 13, 12, 0, 0) do
+      alerts = DashboardStats.cached_snapshot[:expiry_alerts]
+      expect(alerts.map { |a| a[:id] }).to eq([ stock.id ])
+      expect(alerts.first[:days_until_expiry]).to eq(7)
+    end
+  end
+
   it "falls back to computing when the cache store is unreachable" do
     dead_store = ActiveSupport::Cache::RedisCacheStore.new(url: "redis://127.0.0.1:6399/1")
     allow(Rails).to receive(:cache).and_return(dead_store)

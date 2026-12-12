@@ -31,6 +31,29 @@ class Stock < ApplicationRecord
     expiry_date.present? && expiry_date < today
   end
 
+  # 期限接近アラートの対象範囲（賞味期限の何日前から警告するか）。
+  # 判定はここが正で、ダッシュボード表示もこの定数を参照する
+  EXPIRY_ALERT_DAYS = 7
+
+  # 賞味期限までの残り日数（期限なしは nil。期限切れは負数で、
+  # 絶対値が超過日数になる。当日期限は0）
+  def days_until_expiry(today = Date.current)
+    return nil if expiry_date.blank?
+
+    (expiry_date - today).to_i
+  end
+
+  # 期限接近アラート対象のロット（賞味期限が EXPIRY_ALERT_DAYS 日以内、
+  # 期限切れ済みも含む。残数が残っているものだけ。引当済み分や
+  # 期限切れ分も残数に含まれるため、対象判定は在庫数そのもので行う）。
+  # 期限の早い順（同期限はロット番号順）
+  def self.expiry_alerts(today = Date.current)
+    where(expiry_date: ..(today + EXPIRY_ALERT_DAYS))
+      .where(quantity: 1..)
+      .includes(:product, shelf: { location: :warehouse })
+      .order(:expiry_date, :lot_number, :id)
+  end
+
   # 期限切れのロット（#expired? のクエリ版。期限切れ数再計算の対象）
   def self.expired(today = Date.current)
     where("expiry_date < ?", today)

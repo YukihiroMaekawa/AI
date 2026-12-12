@@ -1,5 +1,6 @@
 import { Grid, Group, Paper, Text, Title } from '@mantine/core'
 import { CalendarDays } from 'lucide-react'
+import { ExpiryAlert, ExpiryAlertCard } from './expiryAlertCard'
 import { LowStockAlert, LowStockAlertCard } from './lowStockAlertCard'
 import {
   DailyAndStatusCharts,
@@ -14,6 +15,7 @@ import { HomeStats, StatCards } from './statCards'
 
 export type {
   DailyOrder,
+  ExpiryAlert,
   HomeStats,
   LowStockAlert,
   MonthlyOrder,
@@ -31,6 +33,7 @@ export default function HomeView({
   monthlyOrders,
   recentOrders,
   lowStockAlerts,
+  expiryAlerts,
   overdueOrders,
   overdueInboundSchedules,
 }: {
@@ -40,6 +43,7 @@ export default function HomeView({
   monthlyOrders: MonthlyOrder[]
   recentOrders: RecentOrder[]
   lowStockAlerts: LowStockAlert[]
+  expiryAlerts: ExpiryAlert[]
   overdueOrders: OverdueOrder[]
   overdueInboundSchedules: OverdueInboundSchedule[]
 }) {
@@ -67,6 +71,8 @@ export default function HomeView({
       <StatCards stats={stats} />
 
       <LowStockAlertCard lowStockAlerts={lowStockAlerts} />
+
+      <ExpiryAlertCard expiryAlerts={expiryAlerts} />
 
       <OverdueAlerts
         overdueOrders={overdueOrders}
