@@ -13,6 +13,7 @@ module Api
         {
           code: @location.code,
           name: @location.name,
+          priority: @location.priority,
           warehouse_code: @location.warehouse.code
         }
       end

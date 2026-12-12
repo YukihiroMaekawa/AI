@@ -11,6 +11,11 @@ class Location < ApplicationRecord
   validates :code, presence: true, uniqueness: { scope: :warehouse_id }
   validates :name, presence: true
 
+  # 出荷口からの近さを表す優先順位（小さいほど近い）。
+  # 既定値はマイグレーションの100で、ABC分析の移動提案の判定に使う
+  DEFAULT_PRIORITY = 100
+  validates :priority, numericality: { only_integer: true, greater_than: 0 }
+
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_no_shelves, prepend: true
 

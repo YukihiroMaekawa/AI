@@ -50,6 +50,7 @@
 | warehouse_id | bigint | NOT NULL, FK → warehouses | 所属倉庫 |
 | code | string | NOT NULL, UNIQUE (warehouse_id, code) | ロケーションコード（例: A001）。同じ倉庫の中で一意 |
 | name | string | NOT NULL | 名称（例: 常温エリア） |
+| priority | integer | NOT NULL, DEFAULT 100 | 優先順位（出荷口からの近さ。小さいほど近い。ABC分析の移動提案に使う） |
 | created_at / updated_at | datetime | NOT NULL | |
 
 ## shelves（棚マスター）

@@ -15,6 +15,7 @@ import {
 } from '@mantine/core'
 import {
   ArrowLeftRight,
+  BarChart3,
   Boxes,
   CalendarClock,
   ClipboardList,
@@ -78,6 +79,12 @@ const NAV_GROUPS = [
         label: '在庫日数レポート',
         title: '在庫日数レポート',
         icon: CalendarClock,
+      },
+      {
+        href: '/abc_report',
+        label: 'ABC分析',
+        title: 'ABC分析',
+        icon: BarChart3,
       },
       {
         href: '/shortage_simulations',

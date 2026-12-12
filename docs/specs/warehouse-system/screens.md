@@ -116,6 +116,7 @@
 | 在庫移動 | /stock_transfers/new | stock-transfers.md |
 | 欠品シミュレーション | /shortage_simulations | stories/shortage-simulation.md |
 | 在庫日数レポート | /stock_days_report | stories/stock-days-report.md |
+| ABC分析 | /abc_report | stories/abc-analysis.md |
 | バッチ管理 | /batch_runs | stories/batch-runs.md |
 | Webhook管理 | /webhooks | webhooks.md |
 | 監査ログ | /audit_logs | audit-logs.md |

@@ -97,27 +97,8 @@ class StockDaysReport
     end
   end
 
-  # 商品ごとの [期間内出荷量, うち返品分]。
-  # 出庫日時が期間内（直近 period_days 日間）の箱明細を対象にする
+  # 商品ごとの [期間内出荷量, うち返品分]。定義は NetShipmentTotals が正
   def build_shipment_totals
-    totals = {}
-    shipped_items_in_period.each do |product_id, quantity, returned|
-      shipped, returned_quantity = totals[product_id] || [ 0, 0 ]
-      totals[product_id] = [
-        shipped + quantity,
-        returned_quantity + (returned ? quantity : 0)
-      ]
-    end
-    totals
-  end
-
-  def shipped_items_in_period
-    ShipmentBoxItem
-      .joins(shipment_box: [], allocation: :stock)
-      .joins("LEFT JOIN shipment_returns " \
-             "ON shipment_returns.shipment_box_id = shipment_boxes.id")
-      .where(shipment_boxes: { shipped_at: (@now - period_days.days)..@now })
-      .pluck("stocks.product_id", :quantity,
-             Arel.sql("shipment_returns.id IS NOT NULL"))
+    NetShipmentTotals.by_product(period_days: period_days, now: @now)
   end
 end

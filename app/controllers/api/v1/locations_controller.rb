@@ -57,7 +57,7 @@ module Api
       private
 
       def location_params
-        params.permit(:code, :name)
+        params.permit(:code, :name, :priority)
       end
     end
   end
