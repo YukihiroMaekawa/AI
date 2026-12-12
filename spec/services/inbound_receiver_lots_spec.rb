@@ -100,4 +100,27 @@ RSpec.describe "InboundReceiver lots" do
     expect(line.reload.expiry_date).to be_nil
     expect(schedule.reload).to be_pending
   end
+
+  it "receiving with a past expiry date reflects the expired quantity immediately" do
+    travel_to Date.new(2026, 12, 10) do
+      existing = Stock.create!(product: products(:two), shelf: shelves(:a001_001), quantity: 3,
+                               expiry_date: Date.new(2026, 12, 9), expired_quantity: 3)
+      schedule = build_schedule(number: "INB-LOT-007", lines: [ [ products(:two), 4 ] ])
+      line = line_of(schedule, products(:two))
+
+      InboundReceiver.new(schedule).receive!(
+        { line.id => shelves(:a001_001).id },
+        { line.id => Date.new(2026, 12, 9) }
+      )
+
+      expect(existing.reload.quantity).to eq(7)
+      expect(existing.expired_quantity).to eq(7)
+      expect(existing.allocatable_quantity).to eq(0)
+
+      # 入庫取消でも期限切れ数は残数に追随する
+      InboundReceiver.new(schedule.reload).cancel!
+      expect(existing.reload.quantity).to eq(3)
+      expect(existing.expired_quantity).to eq(3)
+    end
+  end
 end

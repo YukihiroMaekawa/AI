@@ -25,10 +25,12 @@ RSpec.describe "ReturnRestocker combinations" do
     ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
   end
 
-  # メイン倉庫の棚に、指定した賞味期限の在庫を持つ商品を作る
+  # メイン倉庫の棚に、指定した賞味期限の在庫を持つ商品を作る。
+  # 期限切れ数は明示的に0にする（出庫後に期限が切れたロットの再現で、
+  # 出庫時点では引当可能だった状態。戻し時の即時反映を検証する）
   def stocked(code:, quantity:, expiry_date:)
     data = create_stocked_product(code: code, quantity: quantity, shelf: shelves(:a002_001))
-    data[:stock].update!(expiry_date: expiry_date)
+    data[:stock].update!(expiry_date: expiry_date, expired_quantity: 0)
     data
   end
 

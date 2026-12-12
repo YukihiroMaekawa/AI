@@ -75,25 +75,14 @@ class ReturnRestocker
   end
 
   # ロットの在庫へ数量を加算する。在庫行が無ければ再作成する。
-  # 期限切れ数は戻し後の在庫数に合わせて即時再計算する
-  def add_to_stock!(key, quantity, stock)
+  # 期限切れ数は Stock の保存時同期で即時反映される。
+  # stock はロック順序のために先に引いたもので、加算自体は
+  # Stock.add_to_lot! がロットを引き直して行う
+  def add_to_stock!(key, quantity, _stock)
     product_id, shelf_id, expiry_date = key
-    if stock
-      new_quantity = stock.quantity + quantity
-      # 廃棄で在庫数が引当済み数を下回っているロットへ戻す場合も、
-      # 戻し自体は止めない（在庫数は増える方向のため）
-      stock.allow_quantity_below_allocated = true
-      stock.update!(quantity: new_quantity,
-                    expired_quantity: expired_quantity_for(expiry_date, new_quantity))
-    else
-      Stock.create!(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date,
-                    quantity: quantity,
-                    expired_quantity: expired_quantity_for(expiry_date, quantity))
-    end
-  end
-
-  # 賞味期限を過ぎたロットは残数全量が期限切れ数（ExpiredStockRefresher と同じ定義）
-  def expired_quantity_for(expiry_date, quantity)
-    expiry_date.present? && expiry_date < Date.current ? quantity : 0
+    # 廃棄で在庫数が引当済み数を下回っているロットへ戻す場合も、
+    # 戻し自体は止めない（在庫数は増える方向のため）
+    Stock.add_to_lot!(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date,
+                      quantity: quantity, allow_quantity_below_allocated: true)
   end
 end

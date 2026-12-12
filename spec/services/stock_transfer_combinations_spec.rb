@@ -34,11 +34,11 @@ RSpec.describe "StockTransfer combinations" do
       expect(source.reload.quantity).to eq(4)
       expect(source.expired_quantity).to eq(4)
       expect(source.allocatable_quantity).to eq(0)
-      # 移動先は同じ賞味期限で新規作成され、期限切れ数は即時には反映されない
-      # （翌朝の ExpiredStockRefresher で残数全量が期限切れ数になる）
+      # 移動先は同じ賞味期限で新規作成され、期限切れ数は即時反映される
+      # （残数全量が期限切れ数。翌朝の再計算でも同じ結果になる）
       expect(destination.quantity).to eq(6)
       expect(destination.expiry_date).to eq(Date.new(2026, 12, 9))
-      expect(destination.expired_quantity).to eq(0)
+      expect(destination.expired_quantity).to eq(6)
 
       ExpiredStockRefresher.refresh!
       expect(destination.reload.expired_quantity).to eq(6)
@@ -61,10 +61,11 @@ RSpec.describe "StockTransfer combinations" do
 
       StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_001), quantity: 3)
 
-      # 移動元は引当済み数 + 期限切れ数ちょうどまで減る
+      # 移動元は引当済み数 + 期限切れ数ちょうどまで減る。
+      # 期限切れロットの残数は全量が期限切れ数として即時反映される
       expect(source.reload.quantity).to eq(7)
       expect(source.allocated_quantity).to eq(3)
-      expect(source.expired_quantity).to eq(4)
+      expect(source.expired_quantity).to eq(7)
       expect(source.allocatable_quantity).to eq(0)
     end
   end
@@ -104,7 +105,7 @@ RSpec.describe "StockTransfer combinations" do
     end
   end
 
-  it "merges into the destination lot of the same expiry without touching its expired quantity" do
+  it "merges into the destination lot of the same expiry and reflects its expired quantity immediately" do
     travel_to Date.new(2026, 12, 10) do
       data = stocked(code: "SKU-TRF-MERGE", quantity: 10,
                      expiry_date: Date.new(2026, 12, 9), expired_quantity: 4)
@@ -117,8 +118,9 @@ RSpec.describe "StockTransfer combinations" do
 
       expect(result).to eq(destination)
       expect(destination.reload.quantity).to eq(11)
-      # 移動先の期限切れ数は移動では変わらず、再計算で残数全量になる
-      expect(destination.expired_quantity).to eq(5)
+      # 移動先の期限切れ数は合算後の残数全量へ即時反映される
+      # （翌朝の再計算でも同じ結果になる）
+      expect(destination.expired_quantity).to eq(11)
       ExpiredStockRefresher.refresh!
       expect(destination.reload.expired_quantity).to eq(11)
       expect(data[:stock].reload.expired_quantity).to eq(4)
