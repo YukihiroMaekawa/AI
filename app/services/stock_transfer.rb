@@ -60,7 +60,7 @@ class StockTransfer
     [ @source_stock, destination ].compact.sort_by(&:id).each(&:lock!)
   end
 
-  # 移動可能数（在庫数 − 引当済み数、0未満は0）を超えていないか確認する
+  # 移動可能数（在庫数 − 引当済み数 − 期限切れ数、0未満は0）を超えていないか確認する
   def ensure_transferable!(quantity)
     transferable = @source_stock.allocatable_quantity
     return if quantity <= transferable

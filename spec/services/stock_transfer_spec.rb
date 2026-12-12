@@ -3,7 +3,9 @@
 require "rails_helper"
 
 # 在庫移動: 棚の在庫を別の棚へ移す。移動できるのは引当可能数
-# （在庫数 − 引当済み数）までで、集計（product_stocks）は両倉庫とも追随する
+# （在庫数 − 引当済み数 − 期限切れ数）までで、集計（product_stocks）は
+# 両倉庫とも追随する。期限切れ数との組み合わせは
+# stock_transfer_combinations_spec が担う
 RSpec.describe StockTransfer do
   # サブ倉庫にロケーションと棚を作って返す
   def build_sub_shelf(code: "001")
