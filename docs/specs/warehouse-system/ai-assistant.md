@@ -40,6 +40,11 @@ LLM に自由に SQL を書かせず、`AiAssistantTools` に定義した照会�
 | `inbound_schedules` | 入庫予定一覧 |
 | `purchase_orders` | 発注一覧 |
 | `stock_days_report` | 在庫日数の少ない商品（StockDaysReport） |
+| `stagnant_stock` | 滞留在庫（StagnantStockReport、しきい値30/60/90日） |
+| `abc_analysis` | ABC分析の分類別件数・上位商品・移動提案（AbcAnalysis、期間30/90/180日） |
+| `recent_returns` | 返品履歴の要約（理由別件数と直近の返品、在庫戻し状況） |
+| `batch_runs` | 一括処理（バッチ）の実行状況（待機中・処理中・失敗と直近の結果） |
+| `stock_disposals` | 在庫廃棄の履歴（理由別の数量と直近の廃棄） |
 
 ツール呼び出しの往復は最大5回。未知のツールや引数の不備は
 例外にせず error を返し、LLM が答え直せるようにする。

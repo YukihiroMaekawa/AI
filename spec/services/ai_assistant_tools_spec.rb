@@ -73,4 +73,80 @@ RSpec.describe AiAssistantTools do
     expect(described_class.execute("shortage_summary", {})[:error])
       .to include("まだ実行されていません")
   end
+
+  # 商品を指定数量だけ出庫済みにして箱を返す
+  def ship_product(data, code, quantity, shipped_at: 1.day.ago)
+    order = create_packed_order(order_number: "ORD-#{code}-#{SecureRandom.hex(2)}",
+                                product: data[:product], quantity: quantity,
+                                warehouse: data[:warehouse], inspect: true)
+    box = order.shipment_boxes.first
+    BoxShipper.new(box).ship!
+    box.update!(shipped_at: shipped_at)
+    box
+  end
+
+  it "stagnant_stock lists products not shipped for the threshold days" do
+    data = create_stocked_product(code: "AI-006", quantity: 8)
+    data[:product].update!(created_at: 100.days.ago)
+
+    result = described_class.execute("stagnant_stock", { "threshold_days" => 90 })
+
+    expect(result[:threshold_days]).to eq(90)
+    row = result[:products].find { |product| product[:code] == "AI-006" }
+    expect(row).to include(total_quantity: 8, last_shipped_on: nil)
+    expect(row[:stagnant_days]).to be >= 100
+
+    # 選択肢以外のしきい値は既定の30日に正規化される
+    expect(described_class.execute("stagnant_stock", { "threshold_days" => 45 })[:threshold_days])
+      .to eq(30)
+  end
+
+  it "abc_analysis returns classification counts and top products" do
+    data = create_stocked_product(code: "AI-007", quantity: 100)
+    ship_product(data, "AI-007", 10)
+
+    result = described_class.execute("abc_analysis", { "period_days" => 90 })
+
+    expect(result[:period_days]).to eq(90)
+    expect(result[:classification_counts].values.sum).to eq(Product.count)
+    top = result[:top_products].find { |product| product[:code] == "AI-007" }
+    expect(top).to include(classification: "A", net_shipped_quantity: 10)
+    expect(result[:relocation_suggestions]).to be_an(Array)
+  end
+
+  it "recent_returns summarizes returns by reason with restock status" do
+    data = create_stocked_product(code: "AI-008", quantity: 10)
+    box = ship_product(data, "AI-008", 2)
+    ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
+
+    result = described_class.execute("recent_returns", {})
+
+    expect(result[:counts_by_reason]["不良品"]).to be >= 1
+    entry = result[:returns].find { |item| item[:slip_number] == box.slip_number }
+    expect(entry).to include(reason_label: "不良品", restocked: false)
+    expect(entry[:order_numbers]).to be_present
+  end
+
+  it "batch_runs reports running and failed counts and filters by status" do
+    BatchRun.create!(kind: "bulk_allocation", status: "failed",
+                     error_message: "テスト失敗", finished_at: Time.current)
+
+    result = described_class.execute("batch_runs", { "status" => "failed" })
+
+    expect(result[:failed_count]).to be >= 1
+    expect(result[:batch_runs].map { |run| run[:status_label] }.uniq).to eq([ "失敗" ])
+    expect(result[:batch_runs].first).to include(kind_label: "一括引当")
+  end
+
+  it "stock_disposals summarizes disposed quantities by reason" do
+    data = create_stocked_product(code: "AI-009", quantity: 10)
+    StockDisposal.create!(stock: data[:stock], disposal_reason: disposal_reasons(:damaged),
+                          quantity: 3)
+
+    result = described_class.execute("stock_disposals", {})
+
+    expect(result[:quantities_by_reason]["破損"]).to be >= 3
+    entry = result[:disposals].find { |item| item[:product_code] == "AI-009" }
+    expect(entry).to include(quantity: 3, reason_label: "破損")
+  end
 end
