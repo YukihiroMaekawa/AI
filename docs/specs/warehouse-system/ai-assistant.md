@@ -50,7 +50,7 @@ LLM に自由に SQL を書かせず、`AiAssistantTools` に定義した照会�
 - APIキーは環境変数 `GEMINI_API_KEY`。未設定の環境では画面に無効と表示し、
   送信も受け付けない（fail-closed）
 - モデルは環境変数 `GEMINI_MODEL` で上書き可能。既定は無料枠で使える
-  `gemini-2.5-flash`
+  `gemini-3.5-flash-lite`
 - エラーは種類ごとに画面へ出す: 利用上限（429・無料枠）、設定不備
   （400/401/403/404）、タイムアウト、接続失敗、その他APIエラー
 

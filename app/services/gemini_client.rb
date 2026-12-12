@@ -6,7 +6,7 @@ require "net/http"
 # APIキーは環境変数 GEMINI_API_KEY から読み、未設定なら enabled? が false
 # （画面は無効表示、送信不可。公開APIのキー未設定時と同じ fail-closed）。
 # モデルは環境変数 GEMINI_MODEL で上書きでき、既定は無料枠で使える
-# gemini-2.5-flash。呼び出しはサーバー側のみで、キーは画面へ渡さない。
+# gemini-3.5-flash-lite。呼び出しはサーバー側のみで、キーは画面へ渡さない。
 class GeminiClient
   # 画面に理由を出せるよう、失敗の種類を分けて伝える
   class Error < StandardError
@@ -19,7 +19,7 @@ class GeminiClient
   end
 
   ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models"
-  DEFAULT_MODEL = "gemini-2.5-flash"
+  DEFAULT_MODEL = "gemini-3.5-flash-lite"
   OPEN_TIMEOUT_SECONDS = 10
   READ_TIMEOUT_SECONDS = 60
   WRITE_TIMEOUT_SECONDS = 10

@@ -599,7 +599,7 @@ AIアシスタントは Google Gemini API を使います。未設定の環境�
 
 1. [Google AI Studio](https://aistudio.google.com/apikey) で Gemini API のAPIキーを発行します（無料枠があります）
 2. サーバーの環境変数 `GEMINI_API_KEY` に発行したキーを設定して再起動します。キーは画面やリポジトリに書かないでください
-3. 使うモデルを変えたい場合は環境変数 `GEMINI_MODEL` を設定します（既定は `gemini-2.5-flash`）
+3. 使うモデルを変えたい場合は環境変数 `GEMINI_MODEL` を設定します（既定は `gemini-3.5-flash-lite`）
 
 質問と照会結果は Gemini API へ送信されます。無料枠には1分・1日あたりの利用上限があり、上限に達すると回答を生成できません。
 

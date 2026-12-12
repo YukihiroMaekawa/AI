@@ -54,7 +54,7 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 | `API_RATE_LIMIT_PER_MINUTE` | 公開APIのレート制限（APIキーごとに1分あたり） | 300 |
 | `SLIP_EXPORT_DIR` | 伝票PDFの保存先フォルダ | `storage/slip_exports` |
 | `GEMINI_API_KEY` | AIアシスタント照会チャット用の Gemini API キー。未設定の環境では無効表示で送信不可 | （なし） |
-| `GEMINI_MODEL` | AIアシスタントで使う Gemini モデル | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | AIアシスタントで使う Gemini モデル | `gemini-3.5-flash-lite` |
 
 ## テスト・CI
 

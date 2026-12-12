@@ -35,7 +35,7 @@ RSpec.describe GeminiClient do
 
   it "uses the default model and allows overriding it" do
     ENV.delete("GEMINI_MODEL")
-    expect(described_class.model).to eq("gemini-2.5-flash")
+    expect(described_class.model).to eq("gemini-3.5-flash-lite")
 
     ENV["GEMINI_MODEL"] = "gemini-custom"
     expect(described_class.model).to eq("gemini-custom")
@@ -53,7 +53,7 @@ RSpec.describe GeminiClient do
 
     expect(result).to eq("candidates" => [])
     expect(http).to have_received(:request) do |request|
-      expect(request.uri.to_s).to include("gemini-2.5-flash:generateContent")
+      expect(request.uri.to_s).to include("gemini-3.5-flash-lite:generateContent")
       expect(request["x-goog-api-key"]).to eq("test-key")
       payload = JSON.parse(request.body)
       expect(payload.dig("systemInstruction", "parts", 0, "text")).to eq("指示")
