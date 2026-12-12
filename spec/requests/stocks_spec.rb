@@ -15,13 +15,19 @@ RSpec.describe "Stocks" do
     # フィクスチャ: 商品A は未引当30。下限31でアラート、下限30ではアラートにしない
     products(:one).update!(low_stock_threshold: 31)
     get stocks_path
-    expect(response.body).to include('"low_stock_alert":{"unallocated_quantity":30,"low_stock_threshold":31}')
+    groups = inertia_props.fetch("groups")
+    group_a = groups.find { |group| group.dig("product", "code") == "SKU-001" }
+    expect(group_a.fetch("low_stock_alert")).to eq(
+      "unallocated_quantity" => 30, "low_stock_threshold" => 31
+    )
     # 下限未設定の商品B のグループは null
-    expect(response.body).to include('"low_stock_alert":null')
+    group_b = groups.find { |group| group.dig("product", "code") == "SKU-002" }
+    expect(group_b.fetch("low_stock_alert")).to be_nil
 
     products(:one).update!(low_stock_threshold: 30)
     get stocks_path
-    expect(response.body).not_to include('"low_stock_threshold":30')
+    group_a = inertia_props.fetch("groups").find { |group| group.dig("product", "code") == "SKU-001" }
+    expect(group_a.fetch("low_stock_alert")).to be_nil
   end
 
   it "same product can be stocked on multiple shelves" do

@@ -162,32 +162,28 @@ RSpec.describe "Audit logs" do
 
     it "shows all logs with labels by default" do
       get audit_logs_path
-      expect(response.body).to include("audit_logs/index")
-      expect(response.body).to include("商品")
-      expect(response.body).to include("注文")
+      expect(inertia_component).to eq("audit_logs/index")
+      expect(inertia_prop_values("logs", "feature_label")).to include("商品", "注文")
     end
 
     # 件数ではなく IP（レコードごとの目印）の有無で照合する
     # （監査ログは fixtures が無く、E2E 実行時の残存行が混ざり得るため）
     it "filters by feature" do
       get audit_logs_path, params: { feature: "products" }
-      expect(response.body).to include("192.0.2.1")
-      expect(response.body).not_to include("192.0.2.2")
-      expect(response.body).not_to include("192.0.2.3")
+      expect(inertia_prop_values("logs", "ip_address")).to include("192.0.2.1")
+      expect(inertia_prop_values("logs", "ip_address")).not_to include("192.0.2.2", "192.0.2.3")
     end
 
     it "filters by channel" do
       get audit_logs_path, params: { channel: "api" }
-      expect(response.body).to include("192.0.2.2")
-      expect(response.body).not_to include("192.0.2.1")
-      expect(response.body).not_to include("192.0.2.3")
+      expect(inertia_prop_values("logs", "ip_address")).to include("192.0.2.2")
+      expect(inertia_prop_values("logs", "ip_address")).not_to include("192.0.2.1", "192.0.2.3")
     end
 
     it "filters by date range" do
       get audit_logs_path, params: { date_from: Date.current.to_s, date_to: Date.current.to_s }
-      expect(response.body).to include("192.0.2.1")
-      expect(response.body).to include("192.0.2.2")
-      expect(response.body).not_to include("192.0.2.3")
+      expect(inertia_prop_values("logs", "ip_address")).to include("192.0.2.1", "192.0.2.2")
+      expect(inertia_prop_values("logs", "ip_address")).not_to include("192.0.2.3")
     end
   end
 end

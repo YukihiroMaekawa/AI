@@ -14,12 +14,10 @@ RSpec.describe "Disposal reasons CRUD" do
 
   it "index filters by code and name" do
     get disposal_reasons_path, params: { code: "dam" }
-    expect(response.body).to include("damaged")
-    expect(response.body).not_to include("期限切れ")
+    expect(inertia_prop_values("disposal_reasons", "code")).to eq(%w[damaged])
 
     get disposal_reasons_path, params: { name: "期限" }
-    expect(response.body).to include("expired")
-    expect(response.body).not_to include("破損")
+    expect(inertia_prop_values("disposal_reasons", "code")).to eq(%w[expired])
   end
 
   it "creates a reason with valid params" do

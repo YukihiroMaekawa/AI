@@ -36,20 +36,16 @@ RSpec.describe "Inbound schedules CRUD" do
 
   it "index filters by schedule number, supplier, status and date range" do
     get inbound_schedules_path, params: { schedule_number: "001" }
-    expect(response.body).to include("INB-2026-001")
-    expect(response.body).not_to include("INB-2026-002")
+    expect(inertia_prop_values("schedules", "schedule_number")).to eq(%w[INB-2026-001])
 
     get inbound_schedules_path, params: { supplier_id: suppliers(:sup_two).id }
-    expect(response.body).to include("INB-2026-002")
-    expect(response.body).not_to include("INB-2026-001")
+    expect(inertia_prop_values("schedules", "schedule_number")).to eq(%w[INB-2026-002])
 
     get inbound_schedules_path, params: { status: "pending" }
-    expect(response.body).to include("INB-2026-001")
-    expect(response.body).not_to include("INB-2026-002")
+    expect(inertia_prop_values("schedules", "schedule_number")).to eq(%w[INB-2026-001])
 
     get inbound_schedules_path, params: { scheduled_from: "2026-12-16", scheduled_to: "2026-12-31" }
-    expect(response.body).to include("INB-2026-002")
-    expect(response.body).not_to include("INB-2026-001")
+    expect(inertia_prop_values("schedules", "schedule_number")).to eq(%w[INB-2026-002])
   end
 
   it "create schedule with valid params" do

@@ -20,9 +20,8 @@ RSpec.describe "Allocation list" do
       delivery_date: Date.new(2026, 12, 22), status: "pending"
     )
     get allocations_path
-    expect(response.body).to include('"order_number":"ORD-LIST-900"')
-    expect(response.body).to include('"sufficient":false')
-    expect(response.body).to include('"allocatable":false')
+    row = inertia_props.fetch("orders").find { |order| order["order_number"] == "ORD-LIST-900" }
+    expect(row).to include("sufficient" => false, "allocatable" => false)
   end
 
   it "allocated orders appear with allocated location lines" do

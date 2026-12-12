@@ -26,26 +26,19 @@ RSpec.describe "Orders list" do
 
   it "filter by order number, product, recipient, status and date range" do
     get orders_path, params: { order_number: "001" }
-    expect(response.body).to include("ORD-2026-001")
-    expect(response.body).not_to include("ORD-2026-002")
+    expect(inertia_prop_values("orders", "order_number")).to eq(%w[ORD-2026-001])
 
     get orders_path, params: { product_id: products(:two).id }
-    expect(response.body).to include("ORD-2026-002")
-    expect(response.body).not_to include("ORD-2026-001")
+    expect(inertia_prop_values("orders", "order_number")).to eq(%w[ORD-2026-002])
 
     get orders_path, params: { recipient_name: "山田" }
-    expect(response.body).to include("ORD-2026-001")
-    expect(response.body).to include("ORD-2026-003")
-    expect(response.body).not_to include("ORD-2026-002")
+    expect(inertia_prop_values("orders", "order_number")).to eq(%w[ORD-2026-001 ORD-2026-003])
 
     get orders_path, params: { status: "shipped" }
-    expect(response.body).to include("ORD-2026-002")
-    expect(response.body).not_to include("ORD-2026-001")
+    expect(inertia_prop_values("orders", "order_number")).to eq(%w[ORD-2026-002])
 
     get orders_path, params: { delivery_from: "2026-12-02", delivery_to: "2026-12-05" }
-    expect(response.body).to include("ORD-2026-002")
-    expect(response.body).not_to include("ORD-2026-001")
-    expect(response.body).not_to include("ORD-2026-003")
+    expect(inertia_prop_values("orders", "order_number")).to eq(%w[ORD-2026-002])
   end
 
   it "order validations" do
