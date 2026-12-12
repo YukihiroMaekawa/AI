@@ -1,12 +1,20 @@
 import { test, expect } from '@playwright/test'
-import { acceptDialogs, clickLink, field, row, selectField, createProduct } from './helpers'
+import {
+  acceptDialogs,
+  clickLink,
+  field,
+  row,
+  selectField,
+  createProduct,
+  uniqueSuffix,
+} from './helpers'
 
 // 在庫移動: 棚の在庫を別の倉庫の棚へ移す E2E。
 // 在庫の増減を確実に追えるよう、このテスト専用の商品を作ってから移動する。
 test.describe('在庫移動', () => {
   test('棚の在庫を別の倉庫の棚へ一部移動できる', async ({ page }) => {
     acceptDialogs(page)
-    const suffix = Date.now() % 100000
+    const suffix = uniqueSuffix()
     const productCode = `E2E-TR-P-${Date.now()}`
     const productName = `E2E移動テスト商品${suffix}`
 

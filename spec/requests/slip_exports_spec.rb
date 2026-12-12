@@ -27,11 +27,12 @@ RSpec.describe "Slip exports" do
   end
 
   it "index paginates packing runs" do
-    Stock.where(product: products(:one)).update_all(quantity: 1000)
     get slip_exports_path
     before = response.body[/"total_count":(\d+)/, 1].to_i
 
-    21.times { |i| packed_run(number: format("ORD-SE-P%02d", i + 1)) }
+    # ページネーションの検証に箱の中身は不要なため、注文登録→引当→箱割りの
+    # フルフローではなく PackingRun を直接作る（21件分の処理時間を避ける）
+    21.times { PackingRun.create! }
 
     get slip_exports_path
     expect(response.body[/"total_count":(\d+)/, 1].to_i).to eq(before + 21)

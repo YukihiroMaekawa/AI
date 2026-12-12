@@ -29,10 +29,26 @@ export type SeedData = {
   packing_runs: SeedPackingRun[]
 }
 
-// seed.rb が書き出す初期データ（注文番号・伝票番号・検品用QRペイロード）
-export const seed = JSON.parse(
-  fs.readFileSync(path.resolve(process.cwd(), 'e2e/.seed.json'), 'utf-8'),
-) as SeedData
+// seed.rb が書き出す初期データ（注文番号・伝票番号・検品用QRペイロード）。
+// .seed.json は生成物で git 管理しないため、ファイルが無い状態で spec が
+// 読み込まれても落ちないよう、アクセスのたびに読み直す遅延評価にする
+// （globalSetup の seed 実行後に読まれる）
+export const seed = new Proxy({} as SeedData, {
+  get: (_target, prop) =>
+    (
+      JSON.parse(
+        fs.readFileSync(path.resolve(process.cwd(), 'e2e/.seed.json'), 'utf-8'),
+      ) as SeedData
+    )[prop as keyof SeedData],
+})
+
+// テストデータのコード・名称に付ける一意な接尾辞。
+// Date.now() % 100000 は100秒周期で衝突するため、時刻＋乱数で作る
+export function uniqueSuffix(): string {
+  return `${Date.now().toString(36)}${Math.floor(Math.random() * 36 ** 4)
+    .toString(36)
+    .padStart(4, '0')}`.toUpperCase()
+}
 
 // 今日から指定日数後の日付（YYYY-MM-DD）。配送予定日・入庫予定日・賞味期限など
 // 「未来の日付」が前提の入力に使う。固定日付だと、その日を過ぎた時点で
@@ -148,9 +164,17 @@ export async function createOrder(
   await expect(row(page, orderNumber)).toBeVisible()
 }
 
-// window.confirm を自動で承認する
-export function acceptDialogs(page: Page) {
-  page.on('dialog', (dialog) => void dialog.accept())
+// window.confirm を自動で承認する。想定外のダイアログ（alert / prompt や、
+// expected に一致しない confirm）は素通りさせず、閉じてテストを落とす
+export function acceptDialogs(page: Page, expected?: RegExp) {
+  page.on('dialog', (dialog) => {
+    if (dialog.type() === 'confirm' && (!expected || expected.test(dialog.message()))) {
+      void dialog.accept()
+    } else {
+      void dialog.dismiss()
+      throw new Error(`想定外のダイアログ: ${dialog.type()} ${dialog.message()}`)
+    }
+  })
 }
 
 // 箱割り画面から伝票ページへ移動する（伝票番号リンクをクリック）
@@ -168,8 +192,16 @@ export async function inspectBox(page: Page, box: SeedBox) {
   for (let i = 0; i < box.payloads.length; i++) {
     await slipInput.fill(box.payloads[i])
     await shelfInput.fill(box.shelf_payloads[i])
-    await page.getByRole('button', { name: '照合する' }).click()
-    await page.getByText(/検品OK/).waitFor()
+    // 2明細目以降は前回の「検品OK」表示が残っているため、表示の有無だけでは
+    // 今回の照合完了を待てない。POST の完了と OK 件数の増加で待つ
+    const okBefore = await page.getByText(/検品OK/).count()
+    await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes('/inspection/check') && res.request().method() === 'POST',
+      ),
+      page.getByRole('button', { name: '照合する' }).click(),
+    ])
+    await expect.poll(async () => page.getByText(/検品OK/).count()).toBeGreaterThan(okBefore)
   }
   await page.getByText('検品完了: 全ての明細が検品済みです').waitFor()
 }

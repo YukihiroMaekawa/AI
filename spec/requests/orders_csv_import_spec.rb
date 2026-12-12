@@ -66,11 +66,28 @@ RSpec.describe "Orders CSV import" do
     }.not_to change { Order.count }
   end
 
+  it "malformed csv is reported as an error and imports nothing" do
+    # 閉じていない引用符は CSV::MalformedCSVError になる
+    malformed = "order_number,product_code,quantity,recipient_name,recipient_address," \
+                "recipient_phone,delivery_date\n\"ORD-BAD,SKU-001,1,山田,東京,,2026-12-20\n"
+
+    result = nil
+    expect {
+      result = OrderCsvImporter.new.import(malformed)
+    }.not_to change { Order.count }
+    expect(result.imported).to eq(0)
+    expect(result.errors.size).to eq(1)
+    expect(result.errors.first[:line]).to eq(0)
+    expect(result.errors.first[:reason]).to include("CSVを読み取れませんでした")
+  end
+
   it "template download returns csv with headers" do
     get template_orders_path
     expect(response).to have_http_status(:success)
     expect(response.body).to include("order_number,product_code,quantity")
-    expect(response.body.lines.first.strip).to eq(OrderCsvImporter::HEADERS.join(","))
+    expect(response.body.lines.first.strip).to eq(
+        "order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date"
+      )
   end
 
   it "rejects a csv containing the abolished status column as a format error" do

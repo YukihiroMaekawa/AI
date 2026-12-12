@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test'
-import { acceptDialogs, row, createProduct, gotoList } from './helpers'
+import { acceptDialogs, row, createProduct, gotoList, uniqueSuffix } from './helpers'
 
 // 監査ログの E2E。画面操作（商品登録）が監査ログに記録され、
 // 監査ログ画面で機能を指定して検索できることを確認する。
 test.describe('監査ログ', () => {
   test('商品登録が記録され、機能で絞り込んで確認できる', async ({ page }) => {
     acceptDialogs(page)
-    const code = `E2E-AUDIT-${Date.now() % 100000}`
+    const code = `E2E-AUDIT-${uniqueSuffix()}`
     await createProduct(page, code, 'E2E監査テスト商品')
 
     await page.goto('/audit_logs')

@@ -48,7 +48,8 @@ RSpec.describe "Inspections" do
     body = JSON.parse(response.body)
     expect(body["result"]).to eq("ng")
     expect(body["message"]).to include("別の注文")
-    expect(order.allocations.reload.all? { |a| a.inspected_at.nil? }).to be_truthy
+    expect(order.allocations.reload.size).to be_positive
+    expect(order.allocations.all? { |a| a.inspected_at.nil? }).to be_truthy
   end
 
   it "shelf QR of a different shelf is rejected" do

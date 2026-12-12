@@ -32,7 +32,7 @@ RSpec.describe ApiRateLimiter do
 
   it "sets the window expiry only on the first count" do
     limiter.check(api_key)
-    expect(redis.ttls[redis_key]).to eq(described_class::WINDOW_SECONDS)
+    expect(redis.ttls[redis_key]).to eq(60) # 仕様: ウィンドウは60秒
 
     redis.ttls.delete(redis_key)
     limiter.check(api_key)
@@ -53,7 +53,7 @@ RSpec.describe ApiRateLimiter do
     result = limiter.check(api_key)
 
     expect(result).not_to be_allowed
-    expect(result.retry_after).to eq(described_class::WINDOW_SECONDS)
+    expect(result.retry_after).to eq(60) # 仕様: ウィンドウは60秒
   end
 
   it "counts each api key independently" do
@@ -67,15 +67,15 @@ RSpec.describe ApiRateLimiter do
   it "uses the default limit when the env is not set" do
     ENV.delete("API_RATE_LIMIT_PER_MINUTE")
 
-    expect(described_class.limit_per_minute).to eq(described_class::DEFAULT_LIMIT_PER_MINUTE)
+    expect(described_class.limit_per_minute).to eq(300) # 仕様: 既定上限は毎分300件
   end
 
   it "falls back to the default limit when the env is invalid" do
     ENV["API_RATE_LIMIT_PER_MINUTE"] = "0"
-    expect(described_class.limit_per_minute).to eq(described_class::DEFAULT_LIMIT_PER_MINUTE)
+    expect(described_class.limit_per_minute).to eq(300) # 仕様: 既定上限は毎分300件
 
     ENV["API_RATE_LIMIT_PER_MINUTE"] = "abc"
-    expect(described_class.limit_per_minute).to eq(described_class::DEFAULT_LIMIT_PER_MINUTE)
+    expect(described_class.limit_per_minute).to eq(300) # 仕様: 既定上限は毎分300件
   end
 
   it "fails open when redis is unavailable" do

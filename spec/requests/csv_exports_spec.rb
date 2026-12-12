@@ -4,6 +4,9 @@ require "rails_helper"
 require "csv"
 
 RSpec.describe "CSV exports" do
+  # ファイル名の日付は実行時刻で決まるため、深夜0時跨ぎで期待値がずれないよう固定する
+  around { |example| travel_to(Time.zone.local(2026, 12, 12, 12, 0, 0)) { example.run } }
+
   def parsed_csv
     CSV.parse(response.body, headers: true)
   end
@@ -21,7 +24,8 @@ RSpec.describe "CSV exports" do
       expect(response.headers["Content-Disposition"]).to include(expected_filename("orders"))
 
       table = parsed_csv
-      expect(table.headers).to eq(OrderCsvImporter::HEADERS)
+      expect(table.headers).to eq(%w[order_number product_code quantity recipient_name
+                                     recipient_address recipient_phone delivery_date])
       expect(table.size).to eq(3)
       first = table.first
       expect(first["order_number"]).to eq("ORD-2026-001")
@@ -34,7 +38,7 @@ RSpec.describe "CSV exports" do
       expect(table.headers).not_to include("status")
     end
 
-    it "reflects the list filters" do
+    it "reflects the order list filters" do
       get export_orders_path, params: { status: "shipped" }
       expect(parsed_csv.map { |row| row["order_number"] }).to eq(%w[ORD-2026-002])
 
@@ -66,7 +70,8 @@ RSpec.describe "CSV exports" do
         .to include(expected_filename("inbound_schedules"))
 
       table = parsed_csv
-      expect(table.headers).to eq(InboundCsvImporter::HEADERS)
+      expect(table.headers).to eq(%w[schedule_number supplier_code warehouse_code
+                                     scheduled_date product_code quantity])
       expect(table.size).to eq(3)
       first = table.first
       expect(first["schedule_number"]).to eq("INB-2026-001")
@@ -78,7 +83,7 @@ RSpec.describe "CSV exports" do
       expect(table.map { |row| row["product_code"] }).to eq(%w[SKU-001 SKU-002 SKU-001])
     end
 
-    it "reflects the list filters" do
+    it "reflects the inbound schedule list filters" do
       get export_inbound_schedules_path, params: { status: "received" }
       expect(parsed_csv.map { |row| row["schedule_number"] }).to eq(%w[INB-2026-002])
 
@@ -96,7 +101,9 @@ RSpec.describe "CSV exports" do
       expect(response.headers["Content-Disposition"]).to include(expected_filename("stocks"))
 
       table = parsed_csv
-      expect(table.headers).to eq(StockCsvExporter::HEADERS)
+      expect(table.headers).to eq(%w[warehouse_code location_code shelf_code product_code
+                                     lot_number expiry_date quantity allocated_quantity
+                                     available_quantity expired_quantity])
       expect(table.size).to eq(3)
       first = table.first
       expect(first["warehouse_code"]).to eq("MAIN")
@@ -130,7 +137,7 @@ RSpec.describe "CSV exports" do
       expect(row["available_quantity"]).to eq("6")
     end
 
-    it "reflects the list filters" do
+    it "reflects the stock list filters" do
       get export_stocks_path, params: { warehouse_id: warehouses(:sub).id }
       expect(parsed_csv.size).to eq(0)
 

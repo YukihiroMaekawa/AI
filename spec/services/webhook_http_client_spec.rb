@@ -8,25 +8,9 @@ require "net/http"
 # 差し替え先へ渡ったリクエストの内容（URL・ヘッダー・ボディ・接続設定）を
 # 検証するので、クライアントのリクエスト組み立てが壊れたら落ちる。
 RSpec.describe WebhookHttpClient do
-  # Net::HTTP の代わりに使うフェイク。設定された値を保持し、
-  # request で受け取ったリクエストを記録して、固定のレスポンスを返す。
-  class FakeHttp
-    attr_accessor :use_ssl, :open_timeout, :read_timeout, :write_timeout
-    attr_reader :requests
-
-    def initialize(response_code)
-      @response = Struct.new(:code).new(response_code)
-      @requests = []
-    end
-
-    def request(request)
-      @requests << request
-      @response
-    end
-  end
-
   # Net::HTTP.new を一時的に差し替えてブロックを実行する
-  # （webhook_delivery_job のスペックと同じく特異メソッドを退避・復元する方式）。
+  # （特異メソッドを退避・復元する方式。RSpec のスタブは Net::HTTP.new の
+  #   キーワード引数まわりで実物と食い違いやすいため、手書きで差し替える）。
   # ブロックにはフェイクと、Net::HTTP.new に渡った引数（host / port）が渡る。
   def with_stubbed_http(response_code: "200")
     fake = FakeHttp.new(response_code)
@@ -72,9 +56,9 @@ RSpec.describe WebhookHttpClient do
       expect(connection[:host]).to eq("example.com")
       expect(connection[:port]).to eq(443)
       expect(http.use_ssl).to be_truthy
-      expect(http.open_timeout).to eq(WebhookHttpClient::OPEN_TIMEOUT_SECONDS)
-      expect(http.read_timeout).to eq(WebhookHttpClient::READ_TIMEOUT_SECONDS)
-      expect(http.write_timeout).to eq(WebhookHttpClient::WRITE_TIMEOUT_SECONDS)
+      expect(http.open_timeout).to eq(5) # 仕様: 接続タイムアウト5秒
+      expect(http.read_timeout).to eq(10) # 仕様: 読み取りタイムアウト10秒
+      expect(http.write_timeout).to eq(5) # 仕様: 書き込みタイムアウト5秒
     end
   end
 

@@ -8,6 +8,7 @@ import {
   dateAfter,
   createProduct,
   gotoList,
+  uniqueSuffix,
 } from './helpers'
 
 // ロット・賞味期限管理の E2E。
@@ -26,7 +27,7 @@ test.describe('ロット・賞味期限', () => {
 
   test('入庫確定で賞味期限を入れるとロットができ、在庫一覧から廃棄できる', async ({ page }) => {
     acceptDialogs(page)
-    const suffix = Date.now() % 100000
+    const suffix = uniqueSuffix()
     const supplierCode = `E2ELOTSUP${suffix}`
     const supplierName = `E2Eロット仕入先${suffix}`
     await createSupplier(page, supplierCode, supplierName)
