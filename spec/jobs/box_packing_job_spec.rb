@@ -90,4 +90,94 @@ RSpec.describe BoxPackingJob do
     expect(runs.size).to eq(1)
     expect(runs.first.orders_count).to eq(2)
   end
+
+  it "packs only allocated orders when other statuses are mixed in" do
+    allocated = create_allocated_order(
+      order_number: "ORD-JOB-805", product: products(:one), quantity: 2,
+      recipient_name: "引当済み太郎", recipient_address: "東京都",
+      delivery_date: Date.new(2026, 12, 24)
+    )
+    packed = create_packed_order(
+      order_number: "ORD-JOB-806", product: products(:one), quantity: 2,
+      recipient_name: "箱割り済み太郎", recipient_address: "東京都",
+      delivery_date: Date.new(2026, 12, 24)
+    )
+    # ord_001 は未引当（pending）、ord_002 は出荷済み（shipped）
+    ids = [ allocated.id, orders(:ord_001).id, packed.id, orders(:ord_002).id ]
+    batch = BatchRun.create!(
+      kind: "box_packing", total_count: ids.size,
+      input: { order_ids: ids }
+    )
+
+    BoxPackingJob.perform_now(batch.id)
+
+    batch.reload
+    expect(batch.status).to eq("completed")
+    expect(batch.success_count).to eq(1)
+    expect(batch.failure_count).to eq(0)
+    # 対象外（allocated 以外）は失敗にも数えず、details にも入らない
+    expect(batch.details).to eq([
+      { "label" => "ORD-JOB-805", "ok" => true, "reason" => "1箱に分割" }
+    ])
+    expect(allocated.reload.status).to eq("packed")
+    expect(allocated.shipment_boxes.count).to eq(1)
+    expect(orders(:ord_001).reload.status).to eq("pending")
+    expect(packed.reload.status).to eq("packed")
+    expect(packed.shipment_boxes.count).to eq(1)
+    expect(orders(:ord_002).reload.status).to eq("shipped")
+  end
+
+  it "records every order of a failed group as failure and still completes" do
+    # 同一出荷先の2注文はまとめ出荷の1グループになる
+    failing = %w[ORD-JOB-807 ORD-JOB-808].map do |number|
+      create_allocated_order(
+        order_number: number, product: products(:one), quantity: 2,
+        recipient_name: "失敗グループ太郎", recipient_address: "東京都",
+        delivery_date: Date.new(2026, 12, 24)
+      )
+    end
+    succeeding = create_allocated_order(
+      order_number: "ORD-JOB-809", product: products(:one), quantity: 2,
+      recipient_name: "成功グループ花子", recipient_address: "大阪府",
+      delivery_date: Date.new(2026, 12, 24)
+    )
+    batch = BatchRun.create!(
+      kind: "box_packing", total_count: 3,
+      input: { order_ids: (failing + [ succeeding ]).map(&:id) }
+    )
+    # 失敗グループの注文を含む BoxPacker だけ InvalidStatus を上げ、
+    # 他グループは元の実装で箱割りさせる
+    original_pack = BoxPacker.instance_method(:pack!)
+    failing_numbers = failing.map(&:order_number)
+    allow_any_instance_of(BoxPacker).to receive(:pack!) do |instance, *args, **kwargs|
+      group_numbers = instance.instance_variable_get(:@orders).map(&:order_number)
+      if (group_numbers & failing_numbers).any?
+        raise BoxPacker::InvalidStatus, "引当済みの注文のみ箱割りできます"
+      end
+
+      original_pack.bind(instance).call(*args, **kwargs)
+    end
+
+    expect {
+      BoxPackingJob.perform_now(batch.id)
+    }.to change { PackingRun.count }.by(1)
+
+    batch.reload
+    expect(batch.status).to eq("completed")
+    expect(batch.success_count).to eq(1)
+    expect(batch.failure_count).to eq(2)
+    expect(batch.details).to eq([
+      { "label" => "ORD-JOB-807", "ok" => false,
+        "reason" => "引当済みの注文のみ箱割りできます" },
+      { "label" => "ORD-JOB-808", "ok" => false,
+        "reason" => "引当済みの注文のみ箱割りできます" },
+      { "label" => "ORD-JOB-809", "ok" => true, "reason" => "1箱に分割" }
+    ])
+    failing.each do |order|
+      expect(order.reload.status).to eq("allocated")
+      expect(order.shipment_boxes.count).to eq(0)
+    end
+    expect(succeeding.reload.status).to eq("packed")
+    expect(succeeding.shipment_boxes.count).to eq(1)
+  end
 end

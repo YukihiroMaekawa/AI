@@ -18,6 +18,7 @@ RSpec.describe "Api::V1 allocations" do
     post api_v1_order_allocations_path(orders(:ord_001).order_number),
          params: { warehouse_code: "MAIN" }, as: :json
     expect(response).to have_http_status(:unauthorized)
+    expect(response_json["errors"]).to eq([ "認証に失敗しました" ])
     expect(orders(:ord_001).reload.pending?).to be_truthy
   end
 
@@ -31,6 +32,7 @@ RSpec.describe "Api::V1 allocations" do
 
     delete api_v1_order_allocations_path(order.order_number), as: :json
     expect(response).to have_http_status(:unauthorized)
+    expect(response_json["errors"]).to eq([ "認証に失敗しました" ])
     expect(order.reload.allocated?).to be_truthy
     expect(order.allocations.count).to eq(1)
     expect(stocks(:a_001).reload.allocated_quantity).to eq(3)
@@ -77,14 +79,14 @@ RSpec.describe "Api::V1 allocations" do
     post api_v1_order_allocations_path(order.order_number),
          params: {}, headers: auth_headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("warehouse_code") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "warehouse_code: 倉庫コードを指定してください" ])
     expect(order.reload.pending?).to be_truthy
   end
 
   it "allocate with unknown warehouse code is unprocessable" do
     allocate_via_api(orders(:ord_001).order_number, warehouse_code: "NO-SUCH")
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("warehouse_code") && e.include?("NO-SUCH") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "warehouse_code: 倉庫コード「NO-SUCH」が存在しません" ])
     expect(orders(:ord_001).reload.pending?).to be_truthy
   end
 
@@ -97,9 +99,9 @@ RSpec.describe "Api::V1 allocations" do
     }.not_to change { Allocation.count }
     expect(response).to have_http_status(:unprocessable_entity)
 
-    errors = response_json["errors"]
-    expect(errors.any? { |e| e.include?("SKU-001") && e.include?("31") && e.include?("30") }).to be_truthy,
-           "不足明細（商品コード・必要数・引当可能数）が返ること: #{errors}"
+    expect(response_json["errors"]).to eq(
+      [ "lines: 商品コード「SKU-001」の在庫が不足しています（必要数: 31、引当可能数: 30）" ]
+    )
     expect(order.reload.pending?).to be_truthy
     expect(stocks(:a_001).reload.allocated_quantity).to eq(0)
     expect(stocks(:a_002).reload.allocated_quantity).to eq(0)
@@ -112,7 +114,7 @@ RSpec.describe "Api::V1 allocations" do
 
     allocate_via_api(order.order_number)
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("引当済み") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "注文 ORD-2026-001 は既に引当済みです" ])
   end
 
   it "allocate a packed order is conflict" do
@@ -124,26 +126,41 @@ RSpec.describe "Api::V1 allocations" do
 
     allocate_via_api(order.order_number)
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("箱割り済みの注文は引当できません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "箱割り済みの注文は引当できません" ])
     expect(order.reload.packed?).to be_truthy
   end
 
   it "allocate a shipped order is conflict" do
     allocate_via_api(orders(:ord_002).order_number)
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("出荷済みの注文は引当できません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "出荷済みの注文は引当できません" ])
   end
 
   it "allocate a cancelled order is conflict" do
     allocate_via_api(orders(:ord_003).order_number)
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("キャンセル済みの注文は引当できません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "キャンセル済みの注文は引当できません" ])
+  end
+
+  { "partially_returned" => "API-2026-210", "fully_returned" => "API-2026-211" }.each do |status, number|
+    it "allocate a #{status} order is conflict" do
+      order = create_order_with_line(order_number: number,
+                                     product: products(:one), quantity: 1)
+      order.update!(status: status)
+
+      expect {
+        allocate_via_api(order.order_number)
+      }.not_to change { Allocation.count }
+      expect(response).to have_http_status(:conflict)
+      expect(response_json["errors"]).to eq([ "返品済みの注文は引当できません" ])
+      expect(order.reload.status).to eq(status)
+    end
   end
 
   it "allocate unknown order is not found" do
     allocate_via_api("ORD-9999-999")
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "注文番号 ORD-9999-999 の注文が見つかりません" ])
   end
 
   # ---- 引当取消 ----
@@ -172,7 +189,7 @@ RSpec.describe "Api::V1 allocations" do
     order = orders(:ord_001)
     delete api_v1_order_allocations_path(order.order_number), headers: auth_headers, as: :json
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("引当されていません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "注文 ORD-2026-001 は引当されていません" ])
   end
 
   it "release a packed order is conflict" do
@@ -184,6 +201,9 @@ RSpec.describe "Api::V1 allocations" do
 
     delete api_v1_order_allocations_path(order.order_number), headers: auth_headers, as: :json
     expect(response).to have_http_status(:conflict)
+    expect(response_json["errors"]).to eq(
+      [ "箱割り済みの注文の引当は取り消せません。先に箱割りを取り消してください" ]
+    )
     expect(order.reload.packed?).to be_truthy
     expect(stocks(:a_001).reload.allocated_quantity).to eq(2)
   end
@@ -191,20 +211,33 @@ RSpec.describe "Api::V1 allocations" do
   it "release a shipped order is conflict" do
     delete api_v1_order_allocations_path(orders(:ord_002).order_number), headers: auth_headers, as: :json
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("出荷済みの注文の引当は取り消せません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "出荷済みの注文の引当は取り消せません" ])
     expect(orders(:ord_002).reload.shipped?).to be_truthy
   end
 
   it "release a cancelled order is conflict" do
     delete api_v1_order_allocations_path(orders(:ord_003).order_number), headers: auth_headers, as: :json
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("キャンセル済みの注文の引当は取り消せません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "キャンセル済みの注文の引当は取り消せません" ])
     expect(orders(:ord_003).reload.cancelled?).to be_truthy
+  end
+
+  { "partially_returned" => "API-2026-212", "fully_returned" => "API-2026-213" }.each do |status, number|
+    it "release a #{status} order is conflict" do
+      order = create_order_with_line(order_number: number,
+                                     product: products(:one), quantity: 1)
+      order.update!(status: status)
+
+      delete api_v1_order_allocations_path(order.order_number), headers: auth_headers, as: :json
+      expect(response).to have_http_status(:conflict)
+      expect(response_json["errors"]).to eq([ "返品済みの注文の引当は取り消せません" ])
+      expect(order.reload.status).to eq(status)
+    end
   end
 
   it "release unknown order is not found" do
     delete api_v1_order_allocations_path("ORD-9999-999"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "注文番号 ORD-9999-999 の注文が見つかりません" ])
   end
 end

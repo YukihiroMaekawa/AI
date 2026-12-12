@@ -12,7 +12,7 @@ RSpec.describe "Api::V1 suppliers" do
   it "request without api key is unauthorized" do
     get api_v1_suppliers_path, as: :json
     expect(response).to have_http_status(:unauthorized)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "認証に失敗しました" ])
   end
 
   # ---- 一覧 ----
@@ -45,7 +45,7 @@ RSpec.describe "Api::V1 suppliers" do
            headers: auth_headers, as: :json
     }.not_to change { Supplier.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("code") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "code: has already been taken" ])
   end
 
   it "create without name is unprocessable" do
@@ -54,7 +54,7 @@ RSpec.describe "Api::V1 suppliers" do
            headers: auth_headers, as: :json
     }.not_to change { Supplier.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("name") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "name: can't be blank" ])
   end
 
   # ---- 参照 ----
@@ -69,7 +69,7 @@ RSpec.describe "Api::V1 suppliers" do
   it "show with unknown code is not found" do
     get api_v1_supplier_path("NOPE"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "仕入先コード NOPE の仕入先が見つかりません" ])
   end
 
   # ---- 更新 ----
@@ -89,7 +89,7 @@ RSpec.describe "Api::V1 suppliers" do
           params: { name: "" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "name: can't be blank" ])
     expect(suppliers(:sup_one).reload.name).to eq("仕入先A")
   end
 
@@ -98,7 +98,7 @@ RSpec.describe "Api::V1 suppliers" do
           params: { name: "誰か" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "仕入先コード NOPE の仕入先が見つかりません" ])
   end
 
   # ---- 削除 ----
@@ -117,12 +117,12 @@ RSpec.describe "Api::V1 suppliers" do
       delete api_v1_supplier_path("SUP-001"), headers: auth_headers, as: :json
     }.not_to change { Supplier.count }
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("入庫予定が存在する仕入先は削除できません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "入庫予定が存在する仕入先は削除できません" ])
   end
 
   it "delete unknown supplier is not found" do
     delete api_v1_supplier_path("NOPE"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "仕入先コード NOPE の仕入先が見つかりません" ])
   end
 end

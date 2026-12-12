@@ -22,7 +22,7 @@ RSpec.describe "Api::V1 shelves" do
   it "request without api key is unauthorized" do
     get shelves_path, as: :json
     expect(response).to have_http_status(:unauthorized)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "認証に失敗しました" ])
   end
 
   # ---- 一覧 ----
@@ -41,13 +41,13 @@ RSpec.describe "Api::V1 shelves" do
   it "index under location of another warehouse is not found" do
     get shelves_path("SUB", "A001"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "ロケーションコード A001 のロケーションが見つかりません" ])
   end
 
   it "index with unknown warehouse is not found" do
     get shelves_path("NOPE", "A001"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"].any? { |e| e.include?("NOPE") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "倉庫コード NOPE の倉庫が見つかりません" ])
   end
 
   # ---- 登録 ----
@@ -71,7 +71,7 @@ RSpec.describe "Api::V1 shelves" do
            headers: auth_headers, as: :json
     }.not_to change { Shelf.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("code") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "code: has already been taken" ])
   end
 
   it "create with same code in another location succeeds" do
@@ -89,7 +89,7 @@ RSpec.describe "Api::V1 shelves" do
            headers: auth_headers, as: :json
     }.not_to change { Shelf.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("code") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "code: can't be blank" ])
   end
 
   # ---- 参照 ----
@@ -109,7 +109,7 @@ RSpec.describe "Api::V1 shelves" do
     # 棚コード 002 は A001 にだけ存在する
     get shelf_path("MAIN", "A002", "002"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "棚コード 002 の棚が見つかりません" ])
   end
 
   # ---- 更新 ----
@@ -131,7 +131,7 @@ RSpec.describe "Api::V1 shelves" do
           params: { name: "変更不可" },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "棚コード 002 の棚が見つかりません" ])
   end
 
   # ---- 削除 ----
@@ -150,12 +150,12 @@ RSpec.describe "Api::V1 shelves" do
       delete shelf_path("MAIN", "A001", "001"), headers: auth_headers, as: :json
     }.not_to change { Shelf.count }
     expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("在庫が存在する棚は削除できません") }).to be_truthy
+    expect(response_json["errors"]).to eq([ "在庫が存在する棚は削除できません", "入庫実績が存在する棚は削除できません" ])
   end
 
   it "delete unknown shelf is not found" do
     delete shelf_path("MAIN", "A001", "NOPE"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
+    expect(response_json["errors"]).to eq([ "棚コード NOPE の棚が見つかりません" ])
   end
 end
