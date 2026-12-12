@@ -6,6 +6,7 @@ export type Location = {
   id: number
   code: string
   name: string
+  priority: number
   shelves_count: number
   warehouse_label: string
 }
@@ -36,6 +37,7 @@ export default function LocationsIndexView({
                 <Table.Th>倉庫</Table.Th>
                 <Table.Th>コード</Table.Th>
                 <Table.Th>名称</Table.Th>
+                <Table.Th>優先順位</Table.Th>
                 <Table.Th>棚の数</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
@@ -46,6 +48,7 @@ export default function LocationsIndexView({
                   <Table.Td>{location.warehouse_label}</Table.Td>
                   <Table.Td>{location.code}</Table.Td>
                   <Table.Td>{location.name}</Table.Td>
+                  <Table.Td>{location.priority}</Table.Td>
                   <Table.Td>{location.shelves_count}</Table.Td>
                   <Table.Td>
                     <Group gap="xs">

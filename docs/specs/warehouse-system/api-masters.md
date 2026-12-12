@@ -113,6 +113,7 @@
 |---|---|---|
 | code | ○ | ロケーションコード（**倉庫単位で一意**）。更新では変更不可（ボディの値は無視する） |
 | name | ○ | ロケーション名 |
+| priority | | 優先順位（出荷口からの近さ。1以上の整数、小さいほど近い。未指定なら100。ABC分析の移動提案に使う） |
 
 ### 棚
 
@@ -160,7 +161,7 @@
 - 商品の `units_per_box` は容積率から導く値（1箱に入る個数）で、
   計算ルールはサーバー側（BoxCapacity）が持つ。volume_rate 未設定なら null
 - 倉庫は `{ "code", "name" }`、仕入先は `{ "code", "name", "address" }`、
-  ロケーションは親の `warehouse_code` を、
+  ロケーションは親の `warehouse_code` と `priority` を、
   棚は親の `warehouse_code` と `location_code` を含めて返す
 - 削除成功時は、削除したマスターの JSON 表現を `200` で返す
 

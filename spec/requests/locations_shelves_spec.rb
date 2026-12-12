@@ -53,11 +53,12 @@ RSpec.describe "Locations and shelves" do
 
   it "location update changes the name but not the code" do
     location = locations(:a002)
-    patch location_path(location), params: { location: { code: "ZZZ", name: "変更ロケ" } }
+    patch location_path(location), params: { location: { code: "ZZZ", name: "変更ロケ", priority: 3 } }
     expect(response).to redirect_to(locations_path)
     location.reload
     expect(location.code).to eq("A002")
     expect(location.name).to eq("変更ロケ")
+    expect(location.priority).to eq(3)
   end
 
   it "location update with a blank name does not save" do

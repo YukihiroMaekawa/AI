@@ -36,6 +36,9 @@ Rails.application.routes.draw do
   get "stagnant_stock_report", to: "stagnant_stock_reports#index", as: :stagnant_stock_report
   get "stagnant_stock_report/export", to: "stagnant_stock_reports#export",
       as: :export_stagnant_stock_report
+  # ABC分析（表示とCSV書き出し）
+  get "abc_report", to: "abc_reports#index", as: :abc_report
+  get "abc_report/export", to: "abc_reports#export", as: :export_abc_report
   resources :audit_logs, only: %i[index]
   # AIアシスタント照会チャット（専用画面・会話履歴保存・読み取り専用）
   get "ai_assistant", to: "ai_assistant#index", as: :ai_assistant

@@ -5,7 +5,8 @@ class LocationsController < ApplicationController
     locations = Location.ordered.with_shelves_count.includes(:warehouse)
     render inertia: "locations/index", props: {
       locations: locations.map { |loc|
-        { id: loc.id, code: loc.code, name: loc.name, shelves_count: loc.shelves_count,
+        { id: loc.id, code: loc.code, name: loc.name, priority: loc.priority,
+          shelves_count: loc.shelves_count,
           warehouse_label: loc.warehouse.label }
       }
     }
@@ -13,7 +14,7 @@ class LocationsController < ApplicationController
 
   def new
     render inertia: "locations/new", props: {
-      location: { code: "", name: "", warehouse_id: "" },
+      location: { code: "", name: "", warehouse_id: "", priority: Location::DEFAULT_PRIORITY },
       warehouses: Warehouse.labeled_options
     }
   end
@@ -31,7 +32,7 @@ class LocationsController < ApplicationController
     location = Location.find(params[:id])
     render inertia: "locations/edit", props: {
       location: { id: location.id, code: location.code, name: location.name,
-                  warehouse_id: location.warehouse_id },
+                  warehouse_id: location.warehouse_id, priority: location.priority },
       warehouses: Warehouse.labeled_options
     }
   end
@@ -52,6 +53,6 @@ class LocationsController < ApplicationController
   private
 
   def location_params
-    params.require(:location).permit(:code, :name, :warehouse_id)
+    params.require(:location).permit(:code, :name, :warehouse_id, :priority)
   end
 end

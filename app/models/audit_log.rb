@@ -49,6 +49,7 @@ class AuditLog < ApplicationRecord
     "shortage_simulations" => "欠品シミュレーション",
     "stock_days_reports" => "在庫日数レポート",
     "stagnant_stock_reports" => "滞留在庫レポート",
+    "abc_reports" => "ABC分析",
     "batch_runs" => "バッチ",
     "webhooks" => "Webhook",
     "ai_assistant" => "AIアシスタント"
