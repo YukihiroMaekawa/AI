@@ -32,6 +32,7 @@ import {
   RotateCcw,
   ScrollText,
   ShoppingCart,
+  Sparkles,
   Trash2,
   Undo2,
   Search,
@@ -90,6 +91,7 @@ const NAV_GROUPS = [
   {
     label: 'システム',
     items: [
+      { href: '/ai_assistant', label: 'AIアシスタント', title: 'AIアシスタント', icon: Sparkles },
       { href: '/webhooks', label: 'Webhook', title: 'Webhook管理', icon: Webhook },
       { href: '/audit_logs', label: '監査ログ', title: '監査ログ', icon: ScrollText },
     ],
