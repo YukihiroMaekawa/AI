@@ -26,10 +26,13 @@ module AuditLoggable
     "OrderLine" => "orders",
     "InboundSchedule" => "inbound_schedules",
     "InboundScheduleLine" => "inbound_schedules",
+    "PurchaseOrder" => "purchase_orders",
+    "PurchaseOrderLine" => "purchase_orders",
     "Allocation" => "allocations",
     "ShipmentBox" => "shipments",
     "PackingRun" => "packings",
     "BatchRun" => "batch_runs",
+    "ShortageSimulationRun" => "shortage_simulations",
     "Webhook" => "webhooks"
   }.freeze
 
