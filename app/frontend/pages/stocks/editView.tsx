@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NumberInput, Paper, Stack, Text, Title } from '@mantine/core'
+import { Button, Group, NumberInput, Stack, Text, Title } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
+import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
@@ -39,17 +40,7 @@ export default function StockEditView({
       <Title order={2} mb="lg">
         在庫数量編集
       </Title>
-      <Paper
-        component="form"
-        onSubmit={(e: React.FormEvent) => {
-          e.preventDefault()
-          onSubmit()
-        }}
-        withBorder
-        radius="md"
-        p="lg"
-        maw={600}
-      >
+      <FormPaper onSubmit={onSubmit} maw={600}>
         <Stack>
           <Text>{stock.product_label}</Text>
           <Text c="dimmed" size="sm">
@@ -85,7 +76,7 @@ export default function StockEditView({
             </Button>
           </Group>
         </Stack>
-      </Paper>
+      </FormPaper>
     </div>
   )
 }

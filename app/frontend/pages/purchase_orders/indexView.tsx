@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Table, Text, TextInput, Title } from '@mantine/core'
 import { Plus } from 'lucide-react'
+import LineSummaryCells from '../../components/LineSummaryCells'
 import { StatusBadge } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
@@ -145,20 +146,7 @@ export default function PurchaseOrdersIndexView({
                   </Table.Td>
                   <Table.Td>{purchaseOrder.supplier_name}</Table.Td>
                   <Table.Td>{purchaseOrder.warehouse_label}</Table.Td>
-                  <Table.Td>
-                    {purchaseOrder.lines.map((line, i) => (
-                      <Text key={i} size="sm">
-                        {line.product_label}
-                      </Text>
-                    ))}
-                  </Table.Td>
-                  <Table.Td>
-                    {purchaseOrder.lines.map((line, i) => (
-                      <Text key={i} size="sm">
-                        {line.quantity}
-                      </Text>
-                    ))}
-                  </Table.Td>
+                  <LineSummaryCells lines={purchaseOrder.lines} />
                   <Table.Td>{formatNumber(purchaseOrder.total_amount)}円</Table.Td>
                   <Table.Td>{purchaseOrder.order_date}</Table.Td>
                   <Table.Td>{purchaseOrder.desired_delivery_date}</Table.Td>

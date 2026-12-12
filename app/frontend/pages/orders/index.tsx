@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react'
 import OrdersIndexView, { Order, OrderFilters, Pagination } from './indexView'
 import { confirmAction } from '../../lib/confirm'
+import { csvExportHref } from '../../lib/csvExportHref'
 import { useListSearch } from '../../lib/useListSearch'
 import type { LabeledOption } from '../../types'
 
@@ -20,8 +21,7 @@ export default function OrdersIndex({
 }) {
   const { form, setForm, search, movePage } = useListSearch('/orders', filters)
 
-  // CSVエクスポートは現在の一覧と同じ（確定済みの）絞り込み条件でダウンロードする
-  const exportHref = `/orders/export?${new URLSearchParams(filters).toString()}`
+  const exportHref = csvExportHref('/orders', filters)
 
   const destroy = (order: Order) => {
     confirmAction(`注文「${order.order_number}」を削除しますか？`, () =>

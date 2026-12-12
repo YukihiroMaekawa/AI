@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react'
 import StocksIndexView, { StockFilters, StockGroup, StockRow } from './indexView'
 import type { Pagination } from '../../components/Pager'
 import { confirmAction } from '../../lib/confirm'
+import { csvExportHref } from '../../lib/csvExportHref'
 import { useListSearch } from '../../lib/useListSearch'
 import type { LabeledOption } from '../../types'
 
@@ -21,8 +22,7 @@ export default function StocksIndex({
 }) {
   const { form, setForm, search, movePage } = useListSearch('/stocks', filters)
 
-  // CSVエクスポートは現在の一覧と同じ（確定済みの）絞り込み条件でダウンロードする
-  const exportHref = `/stocks/export?${new URLSearchParams(filters).toString()}`
+  const exportHref = csvExportHref('/stocks', filters)
 
   const destroy = (row: StockRow) => {
     confirmAction('この在庫を削除しますか？', () => router.delete(`/stocks/${row.id}`))

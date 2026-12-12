@@ -1,5 +1,6 @@
-import { Checkbox, Paper, Stack, Switch, Text, TextInput } from '@mantine/core'
+import { Checkbox, Stack, Switch, Text, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
+import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
 
 export type WebhookFormData = {
@@ -35,17 +36,7 @@ export default function WebhookFormView({
   onSubmit: () => void
 }) {
   return (
-    <Paper
-      component="form"
-      onSubmit={(e: React.FormEvent) => {
-        e.preventDefault()
-        onSubmit()
-      }}
-      withBorder
-      radius="md"
-      p="lg"
-      maw={720}
-    >
+    <FormPaper onSubmit={onSubmit} maw={720}>
       <Stack>
         <TextInput
           label="名前"
@@ -96,6 +87,6 @@ export default function WebhookFormView({
         </div>
         <FormActions submitLabel={submitLabel} processing={processing} backHref="/webhooks" />
       </Stack>
-    </Paper>
+    </FormPaper>
   )
 }

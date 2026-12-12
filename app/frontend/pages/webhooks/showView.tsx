@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from '@inertiajs/react'
 import { Badge, Button, Code, Group, Paper, Stack, Table, Text, Title } from '@mantine/core'
 
@@ -40,89 +41,80 @@ const STATUS_COLORS: Record<string, string> = {
   failed: 'red',
 }
 
-// プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
-export default function WebhookShowView({
-  webhook,
-  deliveries,
-  onRegenerateSecret,
-  onDelete,
+// 詳細カードの1行（項目名＋値）
+function DetailRow({
+  label,
+  align,
+  children,
 }: {
-  webhook: WebhookDetail
-  deliveries: WebhookDelivery[]
-  onRegenerateSecret: () => void
-  onDelete: () => void
+  label: string
+  align?: 'flex-start'
+  children: ReactNode
 }) {
   return (
-    <div>
-      <Group justify="space-between" mb="lg">
-        <Title order={2}>Webhook詳細</Title>
-        <Group gap="xs">
-          <Button component={Link} href={`/webhooks/${webhook.id}/edit`} variant="subtle">
-            編集
-          </Button>
-          <Button variant="subtle" color="red" onClick={onDelete}>
-            削除
-          </Button>
-          <Button component={Link} href="/webhooks" variant="subtle" color="gray">
-            一覧に戻る
-          </Button>
-        </Group>
-      </Group>
+    <Group align={align}>
+      <Text fw={600} w={120}>
+        {label}
+      </Text>
+      {children}
+    </Group>
+  )
+}
 
-      <Paper withBorder radius="md" p="lg" mb="lg" maw={720}>
-        <Stack gap="sm">
-          <Group>
-            <Text fw={600} w={120}>
-              名前
-            </Text>
-            <Text>{webhook.name}</Text>
-          </Group>
-          <Group>
-            <Text fw={600} w={120}>
-              URL
-            </Text>
-            <Text>{webhook.url}</Text>
-          </Group>
-          <Group>
-            <Text fw={600} w={120}>
-              状態
-            </Text>
-            <Badge color={webhook.enabled ? 'green' : 'gray'}>
-              {webhook.enabled ? '有効' : '無効'}
-            </Badge>
-          </Group>
-          <Group align="flex-start">
-            <Text fw={600} w={120}>
-              対象イベント
-            </Text>
-            <Stack gap={2}>
-              {webhook.events_with_labels.length === 0 ? (
-                <Text c="dimmed">なし</Text>
-              ) : (
-                webhook.events_with_labels.map((event) => (
-                  <Text key={event.name} size="sm">
-                    {event.label}（{event.name}）
-                  </Text>
-                ))
-              )}
-            </Stack>
-          </Group>
-          <Group align="flex-start">
-            <Text fw={600} w={120}>
-              シークレット
-            </Text>
-            <Stack gap="xs">
-              <Code>{webhook.secret}</Code>
-              <div>
-                <Button size="xs" variant="subtle" onClick={onRegenerateSecret}>
-                  シークレットを再発行
-                </Button>
-              </div>
-            </Stack>
-          </Group>
-        </Stack>
-      </Paper>
+// Webhookの設定内容（名前・URL・状態・対象イベント・シークレット）
+function WebhookDetailCard({
+  webhook,
+  onRegenerateSecret,
+}: {
+  webhook: WebhookDetail
+  onRegenerateSecret: () => void
+}) {
+  return (
+    <Paper withBorder radius="md" p="lg" mb="lg" maw={720}>
+      <Stack gap="sm">
+        <DetailRow label="名前">
+          <Text>{webhook.name}</Text>
+        </DetailRow>
+        <DetailRow label="URL">
+          <Text>{webhook.url}</Text>
+        </DetailRow>
+        <DetailRow label="状態">
+          <Badge color={webhook.enabled ? 'green' : 'gray'}>
+            {webhook.enabled ? '有効' : '無効'}
+          </Badge>
+        </DetailRow>
+        <DetailRow label="対象イベント" align="flex-start">
+          <Stack gap={2}>
+            {webhook.events_with_labels.length === 0 ? (
+              <Text c="dimmed">なし</Text>
+            ) : (
+              webhook.events_with_labels.map((event) => (
+                <Text key={event.name} size="sm">
+                  {event.label}（{event.name}）
+                </Text>
+              ))
+            )}
+          </Stack>
+        </DetailRow>
+        <DetailRow label="シークレット" align="flex-start">
+          <Stack gap="xs">
+            <Code>{webhook.secret}</Code>
+            <div>
+              <Button size="xs" variant="subtle" onClick={onRegenerateSecret}>
+                シークレットを再発行
+              </Button>
+            </div>
+          </Stack>
+        </DetailRow>
+      </Stack>
+    </Paper>
+  )
+}
 
+// 送信履歴のテーブル（試行ごとの結果を含む）
+function DeliveryHistory({ deliveries }: { deliveries: WebhookDelivery[] }) {
+  return (
+    <>
       <Title order={3} mb="md">
         送信履歴
       </Title>
@@ -184,6 +176,42 @@ export default function WebhookShowView({
           </Table>
         </Paper>
       )}
+    </>
+  )
+}
+
+// プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
+export default function WebhookShowView({
+  webhook,
+  deliveries,
+  onRegenerateSecret,
+  onDelete,
+}: {
+  webhook: WebhookDetail
+  deliveries: WebhookDelivery[]
+  onRegenerateSecret: () => void
+  onDelete: () => void
+}) {
+  return (
+    <div>
+      <Group justify="space-between" mb="lg">
+        <Title order={2}>Webhook詳細</Title>
+        <Group gap="xs">
+          <Button component={Link} href={`/webhooks/${webhook.id}/edit`} variant="subtle">
+            編集
+          </Button>
+          <Button variant="subtle" color="red" onClick={onDelete}>
+            削除
+          </Button>
+          <Button component={Link} href="/webhooks" variant="subtle" color="gray">
+            一覧に戻る
+          </Button>
+        </Group>
+      </Group>
+
+      <WebhookDetailCard webhook={webhook} onRegenerateSecret={onRegenerateSecret} />
+
+      <DeliveryHistory deliveries={deliveries} />
     </div>
   )
 }

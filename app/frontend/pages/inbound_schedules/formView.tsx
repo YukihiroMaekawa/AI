@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
+import { Button, Group, NativeSelect, Stack, TextInput } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
+import FormPaper from '../../components/FormPaper'
 import LineItemsEditor from '../../components/LineItemsEditor'
 import { errText } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
@@ -51,17 +52,7 @@ export default function InboundScheduleFormView({
   onSubmit: () => void
 }) {
   return (
-    <Paper
-      component="form"
-      onSubmit={(e: React.FormEvent) => {
-        e.preventDefault()
-        onSubmit()
-      }}
-      withBorder
-      radius="md"
-      p="lg"
-      maw={720}
-    >
+    <FormPaper onSubmit={onSubmit} maw={720}>
       <Stack>
         <TextInput
           label="入庫予定番号"
@@ -111,6 +102,6 @@ export default function InboundScheduleFormView({
           </Button>
         </Group>
       </Stack>
-    </Paper>
+    </FormPaper>
   )
 }

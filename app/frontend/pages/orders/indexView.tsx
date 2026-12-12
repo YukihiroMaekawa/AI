@@ -11,6 +11,7 @@ import {
   Title,
 } from '@mantine/core'
 import { Download, Plus, Upload } from 'lucide-react'
+import LineSummaryCells from '../../components/LineSummaryCells'
 import { StatusBadge } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
@@ -162,20 +163,7 @@ export default function OrdersIndexView({
               {orders.map((order) => (
                 <Table.Tr key={order.id}>
                   <Table.Td>{order.order_number}</Table.Td>
-                  <Table.Td>
-                    {order.lines.map((line, i) => (
-                      <Text key={i} size="sm">
-                        {line.product_label}
-                      </Text>
-                    ))}
-                  </Table.Td>
-                  <Table.Td>
-                    {order.lines.map((line, i) => (
-                      <Text key={i} size="sm">
-                        {line.quantity}
-                      </Text>
-                    ))}
-                  </Table.Td>
+                  <LineSummaryCells lines={order.lines} />
                   <Table.Td>
                     {order.recipient_name}
                     <Text size="xs" c="dimmed">
