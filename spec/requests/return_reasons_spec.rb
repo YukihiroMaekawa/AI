@@ -14,12 +14,11 @@ RSpec.describe "Return reasons CRUD" do
 
   it "index filters by code and name" do
     get return_reasons_path, params: { code: "wrong" }
-    expect(response.body).to include("wrong_delivery")
-    expect(response.body).not_to include("不良品")
+    expect(inertia_prop_values("return_reasons", "code")).to eq(%w[wrong_delivery])
 
     get return_reasons_path, params: { name: "配送" }
-    expect(response.body).to include("transit_damage")
-    expect(response.body).not_to include("不良品")
+    # 誤配送・配送破損の両方に一致する
+    expect(inertia_prop_values("return_reasons", "code")).to eq(%w[transit_damage wrong_delivery])
   end
 
   it "creates a reason with valid params" do

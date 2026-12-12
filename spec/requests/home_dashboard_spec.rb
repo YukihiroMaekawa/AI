@@ -33,22 +33,25 @@ RSpec.describe "Home dashboard" do
 
   it "low_stock_alerts prop is empty when nothing alerts" do
     get root_path
-    expect(response.body).to include('"low_stock_alerts":[]')
+    expect(inertia_props.fetch("low_stock_alerts")).to eq([])
   end
 
   it "low_stock_alerts prop lists products below their threshold" do
-    create_stocked_product(code: "HD-LOW", quantity: 2, low_stock_threshold: 5)
+    product = create_stocked_product(code: "HD-LOW", quantity: 2, low_stock_threshold: 5)[:product]
     get root_path
-    expect(response.body).to include('"low_stock_alerts":[{"product_id"')
-    expect(response.body).to include('"product_label":"HD-LOW 商品HD-LOW"')
-    expect(response.body).to include('"unallocated_quantity":2,"low_stock_threshold":5')
+    expect(inertia_props.fetch("low_stock_alerts")).to eq([ {
+      "product_id" => product.id,
+      "product_label" => "HD-LOW 商品HD-LOW",
+      "unallocated_quantity" => 2,
+      "low_stock_threshold" => 5
+    } ])
   end
 
   it "overdue props are empty when nothing is overdue" do
     travel_to Time.zone.local(2026, 11, 30, 12, 0, 0) do
       get root_path
-      expect(response.body).to include('"overdue_orders":[]')
-      expect(response.body).to include('"overdue_inbound_schedules":[]')
+      expect(inertia_props.fetch("overdue_orders")).to eq([])
+      expect(inertia_props.fetch("overdue_inbound_schedules")).to eq([])
     end
   end
 

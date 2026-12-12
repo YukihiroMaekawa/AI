@@ -59,13 +59,13 @@ RSpec.describe "Purchase orders" do
     purchase_order = create_purchase_order!
 
     get purchase_orders_path, params: { supplier_id: suppliers(:sup_two).id }
-    expect(response.body).not_to include(purchase_order.order_number)
+    expect(inertia_prop_values("purchase_orders", "order_number")).to eq([])
 
     get purchase_orders_path, params: { status: "ordered" }
-    expect(response.body).not_to include(purchase_order.order_number)
+    expect(inertia_prop_values("purchase_orders", "order_number")).to eq([])
 
     get purchase_orders_path, params: { status: "draft" }
-    expect(response.body).to include(purchase_order.order_number)
+    expect(inertia_prop_values("purchase_orders", "order_number")).to eq([ purchase_order.order_number ])
   end
 
   it "show displays lines, tax breakdown and operation flags" do

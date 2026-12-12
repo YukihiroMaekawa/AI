@@ -92,12 +92,13 @@ RSpec.describe "Shipments" do
     box = order.shipment_boxes.first
 
     get shipments_path
-    expect(response.body).to include('"tracking_url":null')
-    expect(response.body).not_to include("kuronekoyamato")
+    row = inertia_props.fetch("waiting").find { |entry| entry["id"] == box.id }
+    expect(row.fetch("tracking_url")).to be_nil
 
     BoxShipper.new(box).ship!
     get shipments_path
-    expect(response.body).to include(
+    row = inertia_props.fetch("shipped").find { |entry| entry["id"] == box.id }
+    expect(row.fetch("tracking_url")).to eq(
       "https://jizen.kuronekoyamato.co.jp/jizen/servlet/crjz.b.NQ0010?id=#{box.slip_number}"
     )
   end
@@ -112,7 +113,8 @@ RSpec.describe "Shipments" do
     BoxShipper.new(box).ship!
 
     get shipments_path
-    expect(response.body).to include(
+    row = inertia_props.fetch("shipped").find { |entry| entry["id"] == box.id }
+    expect(row.fetch("tracking_url")).to eq(
       "https://k2k.sagawa-exp.co.jp/p/web/okurijosearch.do?okurijoNo=#{box.slip_number}"
     )
   end

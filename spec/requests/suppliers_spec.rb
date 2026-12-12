@@ -13,12 +13,10 @@ RSpec.describe "Suppliers CRUD" do
 
   it "index filters by code and name" do
     get suppliers_path, params: { code: "002" }
-    expect(response.body).to include("SUP-002")
-    expect(response.body).not_to include("SUP-001")
+    expect(inertia_prop_values("suppliers", "code")).to eq(%w[SUP-002])
 
     get suppliers_path, params: { name: "仕入先A" }
-    expect(response.body).to include("SUP-001")
-    expect(response.body).not_to include("SUP-002")
+    expect(inertia_prop_values("suppliers", "code")).to eq(%w[SUP-001])
   end
 
   it "create supplier with valid params" do
