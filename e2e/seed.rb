@@ -22,6 +22,8 @@ WebhookDeliveryAttempt.delete_all
 WebhookDelivery.delete_all
 Webhook.delete_all
 AuditLog.delete_all
+AiMessage.delete_all
+AiConversation.delete_all
 ShortageSimulationResult.delete_all
 ShortageSimulationRun.delete_all
 ShipmentReturn.delete_all

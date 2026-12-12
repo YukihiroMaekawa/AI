@@ -49,7 +49,8 @@ class AuditLog < ApplicationRecord
     "shortage_simulations" => "欠品シミュレーション",
     "stock_days_reports" => "在庫日数レポート",
     "batch_runs" => "バッチ",
-    "webhooks" => "Webhook"
+    "webhooks" => "Webhook",
+    "ai_assistant" => "AIアシスタント"
   }.freeze
 
   # 操作（キーに無い操作はキー文字列をそのまま表示する）
@@ -86,6 +87,7 @@ class AuditLog < ApplicationRecord
     "import_csv" => "CSV取り込み",
     "template" => "テンプレートダウンロード",
     "regenerate_secret" => "シークレット再発行",
+    "ask" => "質問送信",
     "execute" => "バッチ実行",
     "refresh" => "期限切れ再計算",
     "deliver" => "Webhook送信"
@@ -217,6 +219,8 @@ class AuditLog < ApplicationRecord
     when PurchaseOrderLine
       "発注明細 #{record.purchase_order.order_number} #{record.product.code}"
     when ShortageSimulationRun then "欠品シミュレーション ##{record.id}"
+    when AiConversation then "AI会話 ##{record.id}"
+    when AiMessage then "AI発言 ##{record.id}"
     end
   end
 

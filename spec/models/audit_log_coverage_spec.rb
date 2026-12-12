@@ -84,6 +84,8 @@ RSpec.describe "audit log coverage" do
     allocation.association(:order).target = order
 
     {
+      "AiConversation" => [ AiConversation.new(id: 1), "AI会話 #1" ],
+      "AiMessage" => [ AiMessage.new(id: 1), "AI発言 #1" ],
       "Allocation" => [ allocation, "注文 ORD-1" ],
       "BatchRun" => [ BatchRun.new(id: 1, kind: "bulk_allocation"), "バッチ #1（一括引当）" ],
       "DisposalReason" => [ DisposalReason.new(name: "破損"), "廃棄理由 破損" ],

@@ -33,7 +33,9 @@ module AuditLoggable
     "PackingRun" => "packings",
     "BatchRun" => "batch_runs",
     "ShortageSimulationRun" => "shortage_simulations",
-    "Webhook" => "webhooks"
+    "Webhook" => "webhooks",
+    "AiConversation" => "ai_assistant",
+    "AiMessage" => "ai_assistant"
   }.freeze
 
   # 変更前後の値に残さない項目（タイムスタンプと、名前から機微と分かるもの）

@@ -33,6 +33,11 @@ Rails.application.routes.draw do
   get "stock_days_report", to: "stock_days_reports#index", as: :stock_days_report
   get "stock_days_report/export", to: "stock_days_reports#export", as: :export_stock_days_report
   resources :audit_logs, only: %i[index]
+  # AIアシスタント照会チャット（専用画面・会話履歴保存・読み取り専用）
+  get "ai_assistant", to: "ai_assistant#index", as: :ai_assistant
+  post "ai_assistant/conversations", to: "ai_assistant#create", as: :ai_assistant_conversations
+  post "ai_assistant/conversations/:id/ask", to: "ai_assistant#ask", as: :ask_ai_assistant_conversation
+  delete "ai_assistant/conversations/:id", to: "ai_assistant#destroy", as: :ai_assistant_conversation
   resources :webhooks, only: %i[index show new create edit update destroy] do
     member do
       post :regenerate_secret
