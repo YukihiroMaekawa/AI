@@ -65,17 +65,70 @@ RSpec.describe "audit log coverage" do
     expect(missing).to be_empty
   end
 
-  it "subject_label_for covers every AuditLoggable model" do
-    missing = audit_loggable_models.select { |model|
-      begin
-        AuditLog.subject_label_for(model.new(id: 1)).nil?
-      rescue NoMethodError
-        # ラベル生成が関連レコードを辿るモデルは、空のインスタンスでは
-        # 例外になるが、対応する分岐自体は存在する
-        false
-      end
+  # 対象ラベルの検証ケース。関連を最小限持つ未保存インスタンスと期待ラベル。
+  # AuditLoggable なモデルを追加したらここへの追加も必須
+  # （下のキー網羅 assert で強制する）。例外は握り潰さないため、
+  # ラベル生成分岐内の typo 等もそのまま失敗になる。
+  def subject_label_cases
+    warehouse = Warehouse.new(code: "WH-1")
+    location = Location.new(code: "LOC-1", warehouse: warehouse)
+    shelf = Shelf.new(code: "SH-1", location: location)
+    product = Product.new(code: "SKU-1")
+    order = Order.new(order_number: "ORD-1")
+    order_line = OrderLine.new(order: order, product: product)
+    inbound_schedule = InboundSchedule.new(schedule_number: "INB-1")
+    purchase_order = PurchaseOrder.new(order_number: "PO-1")
+    shipment_box = ShipmentBox.new(slip_number: "DSP-1")
+    allocation = Allocation.new(order_line: order_line)
+    # has_one through は未保存レコードでは辿れないため関連先を明示する
+    allocation.association(:order).target = order
+
+    {
+      "Allocation" => [ allocation, "注文 ORD-1" ],
+      "BatchRun" => [ BatchRun.new(id: 1, kind: "bulk_allocation"), "バッチ #1（一括引当）" ],
+      "DisposalReason" => [ DisposalReason.new(name: "破損"), "廃棄理由 破損" ],
+      "InboundSchedule" => [ inbound_schedule, "入庫予定 INB-1" ],
+      "InboundScheduleLine" => [
+        InboundScheduleLine.new(inbound_schedule: inbound_schedule, product: product),
+        "入庫予定明細 INB-1 SKU-1"
+      ],
+      "Location" => [ location, "ロケーション WH-1/LOC-1" ],
+      "Order" => [ order, "注文 ORD-1" ],
+      "OrderLine" => [ order_line, "注文明細 ORD-1 SKU-1" ],
+      "PackingRun" => [ PackingRun.new(id: 1), "箱割り番号 1" ],
+      "Product" => [ product, "商品 SKU-1" ],
+      "PurchaseOrder" => [ purchase_order, "発注 PO-1" ],
+      "PurchaseOrderLine" => [
+        PurchaseOrderLine.new(purchase_order: purchase_order, product: product),
+        "発注明細 PO-1 SKU-1"
+      ],
+      "ReturnReason" => [ ReturnReason.new(name: "不良品"), "返品理由 不良品" ],
+      "Shelf" => [ shelf, "棚 WH-1/LOC-1/SH-1" ],
+      "ShipmentBox" => [ shipment_box, "伝票 DSP-1" ],
+      "ShipmentReturn" => [
+        ShipmentReturn.new(shipment_box: shipment_box), "返品 DSP-1"
+      ],
+      "ShortageSimulationRun" => [
+        ShortageSimulationRun.new(id: 1), "欠品シミュレーション #1"
+      ],
+      "Stock" => [
+        Stock.new(product: product, shelf: shelf), "在庫 SKU-1（LOC-1 棚SH-1）"
+      ],
+      "StockDisposal" => [ StockDisposal.new(id: 1), "在庫廃棄 #1" ],
+      "Supplier" => [ Supplier.new(code: "SUP-1"), "仕入先 SUP-1" ],
+      "Warehouse" => [ warehouse, "倉庫 WH-1" ],
+      "Webhook" => [ Webhook.new(name: "通知先"), "Webhook 通知先" ]
     }
-    expect(missing).to be_empty
+  end
+
+  it "subject_label_for returns the expected label for every AuditLoggable model" do
+    cases = subject_label_cases
+    expect(cases.keys.sort).to eq(audit_loggable_models.map(&:name).sort)
+
+    cases.each do |model_name, (record, expected_label)|
+      expect(AuditLog.subject_label_for(record)).to eq(expected_label),
+             "subject_label_for(#{model_name})"
+    end
   end
 
   # 実害の再現防止: バッチ文脈で作られる欠品シミュレーション実行が
