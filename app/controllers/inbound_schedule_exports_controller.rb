@@ -10,18 +10,6 @@ class InboundScheduleExportsController < ApplicationController
   private
 
   def csv_export_scope
-    InboundSchedule.filtered(**filter_params).order(:scheduled_date, :schedule_number)
-  end
-
-  def filter_params
-    {
-      schedule_number: params[:schedule_number] || "",
-      supplier_id: params[:supplier_id] || "",
-      warehouse_id: params[:warehouse_id] || "",
-      product_id: params[:product_id] || "",
-      status: params[:status] || "",
-      scheduled_from: params[:scheduled_from] || "",
-      scheduled_to: params[:scheduled_to] || ""
-    }
+    InboundSchedule.filtered(**filter_params_for(InboundSchedule)).order(:scheduled_date, :schedule_number)
   end
 end

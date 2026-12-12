@@ -17,7 +17,7 @@ class InboundSchedulesController < ApplicationController
       warehouses: Warehouse.labeled_options,
       products: Product.labeled_options,
       statuses: InboundSchedule.status_options,
-      filters: filter_params
+      filters: filter_params_for(InboundSchedule)
     }
   end
 
@@ -90,19 +90,7 @@ class InboundSchedulesController < ApplicationController
   end
 
   def filtered_schedules
-    InboundSchedule.filtered(**filter_params)
-  end
-
-  def filter_params
-    {
-      schedule_number: params[:schedule_number] || "",
-      supplier_id: params[:supplier_id] || "",
-      warehouse_id: params[:warehouse_id] || "",
-      product_id: params[:product_id] || "",
-      status: params[:status] || "",
-      scheduled_from: params[:scheduled_from] || "",
-      scheduled_to: params[:scheduled_to] || ""
-    }
+    InboundSchedule.filtered(**filter_params_for(InboundSchedule))
   end
 
   def serialize(schedule)

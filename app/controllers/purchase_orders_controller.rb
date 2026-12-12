@@ -21,7 +21,7 @@ class PurchaseOrdersController < ApplicationController
       suppliers: Supplier.labeled_options,
       warehouses: Warehouse.labeled_options,
       statuses: PurchaseOrder.status_options,
-      filters: filter_params
+      filters: filter_params_for(PurchaseOrder)
     }
   end
 
@@ -138,18 +138,7 @@ class PurchaseOrdersController < ApplicationController
   end
 
   def filtered_orders
-    PurchaseOrder.filtered(**filter_params)
-  end
-
-  def filter_params
-    {
-      order_number: params[:order_number] || "",
-      supplier_id: params[:supplier_id] || "",
-      warehouse_id: params[:warehouse_id] || "",
-      status: params[:status] || "",
-      ordered_from: params[:ordered_from] || "",
-      ordered_to: params[:ordered_to] || ""
-    }
+    PurchaseOrder.filtered(**filter_params_for(PurchaseOrder))
   end
 
   def serialize(purchase_order)

@@ -15,7 +15,7 @@ class OrdersController < ApplicationController
       pagination: pagination,
       products: Product.labeled_options,
       statuses: Order.status_options,
-      filters: filter_params
+      filters: filter_params_for(Order)
     }
   end
 
@@ -82,18 +82,7 @@ class OrdersController < ApplicationController
   end
 
   def filtered_orders
-    Order.filtered(**filter_params)
-  end
-
-  def filter_params
-    {
-      order_number: params[:order_number] || "",
-      product_id: params[:product_id] || "",
-      recipient_name: params[:recipient_name] || "",
-      status: params[:status] || "",
-      delivery_from: params[:delivery_from] || "",
-      delivery_to: params[:delivery_to] || ""
-    }
+    Order.filtered(**filter_params_for(Order))
   end
 
   def serialize(order)

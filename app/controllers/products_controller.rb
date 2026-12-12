@@ -2,15 +2,13 @@
 
 class ProductsController < ApplicationController
   def index
-    scope = Product.includes(:default_supplier).search(code: params[:code], name: params[:name], category: params[:category],
-                           fragile: params[:fragile], hazardous: params[:hazardous])
+    scope = Product.includes(:default_supplier).search(**filter_params_for(Product))
     products, pagination = paginate(scope)
 
     render inertia: "products/index", props: {
       products: products.map { |product| serialize(product) },
       pagination: pagination,
-      filters: { code: params[:code] || "", name: params[:name] || "", category: params[:category] || "",
-                 fragile: params[:fragile] || "", hazardous: params[:hazardous] || "" }
+      filters: filter_params_for(Product)
     }
   end
 

@@ -19,6 +19,9 @@ class ReturnReason < ApplicationRecord
 
   scope :ordered, -> { order(:code) }
 
+  # 一覧共通の絞り込みキー（ListFilters が参照する正）
+  FILTER_KEYS = %i[code name].freeze
+
   # 返品理由マスター一覧の検索（部分一致、いずれも任意）
   def self.search(code: nil, name: nil)
     scope = ordered

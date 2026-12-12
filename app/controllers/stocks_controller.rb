@@ -2,9 +2,7 @@
 
 class StocksController < ApplicationController
   def index
-    filtered = Stock.search(code: params[:code], name: params[:name],
-                            location_id: params[:location_id],
-                            warehouse_id: params[:warehouse_id])
+    filtered = Stock.search(**filter_params_for(Stock))
     # ページネーションは行ではなく「倉庫×商品」グループ単位（StockGroupPaginator）
     paginator = StockGroupPaginator.new(filtered, page: params[:page])
     # 在庫アラートの判定は商品単位（全倉庫合計）なので、グループへフラグとして渡す
@@ -25,8 +23,7 @@ class StocksController < ApplicationController
       pagination: paginator.pagination,
       locations: Location.labeled_options,
       warehouses: Warehouse.labeled_options,
-      filters: { code: params[:code] || "", name: params[:name] || "",
-                 location_id: params[:location_id] || "", warehouse_id: params[:warehouse_id] || "" }
+      filters: filter_params_for(Stock)
     }
   end
 

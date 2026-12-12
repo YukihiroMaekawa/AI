@@ -2,13 +2,13 @@
 
 class ReturnReasonsController < ApplicationController
   def index
-    scope = ReturnReason.search(code: params[:code], name: params[:name])
+    scope = ReturnReason.search(**filter_params_for(ReturnReason))
     reasons, pagination = paginate(scope)
 
     render inertia: "return_reasons/index", props: {
       return_reasons: reasons.map { |reason| serialize(reason) },
       pagination: pagination,
-      filters: { code: params[:code] || "", name: params[:name] || "" }
+      filters: filter_params_for(ReturnReason)
     }
   end
 

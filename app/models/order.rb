@@ -167,6 +167,9 @@ class Order < ApplicationRecord
     hash_options(STATUSES)
   end
 
+  # 一覧・CSVエクスポート共通の絞り込みキー（ListFilters が参照する正）
+  FILTER_KEYS = %i[order_number product_id recipient_name status delivery_from delivery_to].freeze
+
   # 注文一覧の絞り込み（いずれも任意、部分一致は ILIKE）
   def self.filtered(order_number: nil, product_id: nil, recipient_name: nil,
                     status: nil, delivery_from: nil, delivery_to: nil)
