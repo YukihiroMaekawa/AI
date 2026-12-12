@@ -104,12 +104,9 @@ RSpec.describe "Products" do
                     weight_grams: 100, packing_type: "small", hazardous: true)
 
     get products_path, params: { fragile: "1" }
-    expect(response.body).to include("SKU-FRA")
-    expect(response.body).not_to include("SKU-HAZ")
-    expect(response.body).not_to include("SKU-001")
+    expect(inertia_prop_values("products", "code")).to eq(%w[SKU-FRA])
 
     get products_path, params: { hazardous: "1" }
-    expect(response.body).to include("SKU-HAZ")
-    expect(response.body).not_to include("SKU-FRA")
+    expect(inertia_prop_values("products", "code")).to eq(%w[SKU-HAZ])
   end
 end

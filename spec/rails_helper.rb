@@ -49,6 +49,9 @@ RSpec.configure do |config|
   # テスト用データ作成ヘルパー（旧 test_helper の自作ヘルパー）
   config.include TestDataHelpers
 
+  # Inertia props の構造検証ヘルパー（リクエストスペック専用）
+  config.include InertiaProps, type: :request
+
   # You can uncomment this line to turn off ActiveRecord support entirely.
   # config.use_active_record = false
 

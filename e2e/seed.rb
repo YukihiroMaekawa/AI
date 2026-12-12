@@ -12,7 +12,20 @@
 
 require "json"
 
+# Webhookとジョブを最初に消す。enabledなWebhookが残っていると、この後の
+# 削除・作成操作で配送ジョブが積まれ、ワーカー起動時にexample.comへの
+# 実HTTP送信（最大10秒タイムアウト）でバッチ完了が遅延する。
+# 実行回数を重ねるほど蓄積して悪化するため、毎回ここで掃除する。
+GoodJob::Job.delete_all
+GoodJob::Execution.delete_all
+WebhookDeliveryAttempt.delete_all
+WebhookDelivery.delete_all
+Webhook.delete_all
+AuditLog.delete_all
+ShortageSimulationResult.delete_all
+ShortageSimulationRun.delete_all
 ShipmentReturn.delete_all
+ReturnReason.delete_all
 ShipmentBoxItem.delete_all
 ShipmentBox.delete_all
 PackingRun.delete_all
@@ -26,6 +39,7 @@ PurchaseOrderLine.delete_all
 PurchaseOrder.delete_all
 Supplier.delete_all
 StockDisposal.delete_all
+DisposalReason.delete_all
 Stock.delete_all
 ProductStock.delete_all
 Shelf.delete_all

@@ -58,10 +58,16 @@ RSpec.describe "Stock disposals" do
 
     get stocks_path
 
-    expect(response.body).to include('"lot_number":"LOT-20260101-000001"')
-    expect(response.body).to include('"expiry_date":"2027-03-31"')
-    expect(response.body).to include('"expired_quantity":2')
-    expect(response.body).to include('"expiry_date":null')
+    rows = inertia_props.fetch("groups").flat_map { |group| group.fetch("stocks") }
+    row = rows.find { |stock| stock["id"] == stocks(:a_001).id }
+    expect(row).to include(
+      "lot_number" => "LOT-20260101-000001",
+      "expiry_date" => "2027-03-31",
+      "expired_quantity" => 2
+    )
+    # 賞味期限未設定のロットは null で出る
+    other = rows.find { |stock| stock["id"] == stocks(:a_002).id }
+    expect(other.fetch("expiry_date")).to be_nil
   end
 
   it "create with an expiry date registers a separate lot, and edit updates quantity and expiry" do

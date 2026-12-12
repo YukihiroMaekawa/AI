@@ -141,15 +141,14 @@ RSpec.describe "Shipment returns" do
     record = ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
 
     get shipment_returns_path
-    expect(response.body).to include('"restocked_at":null')
-    expect(response.body).to include('"restockable":true')
-    expect(response.body).to include('"cancellable":true')
+    row = inertia_props.fetch("shipment_returns").find { |entry| entry["id"] == record.id }
+    expect(row).to include("restocked_at" => nil, "restockable" => true, "cancellable" => true)
 
     ReturnRestocker.new(record).restock!
     get shipment_returns_path
-    expect(response.body).not_to include('"restocked_at":null')
-    expect(response.body).to include('"restockable":false')
-    expect(response.body).to include('"cancellable":false')
+    row = inertia_props.fetch("shipment_returns").find { |entry| entry["id"] == record.id }
+    expect(row.fetch("restocked_at")).to be_present
+    expect(row).to include("restockable" => false, "cancellable" => false)
   end
 
   it "rejects a second restock without changing stocks" do
@@ -181,10 +180,12 @@ RSpec.describe "Shipment returns" do
   it "shipments index flags returned boxes" do
     box = shipped_box(order_number: "ORD-RET-209")
     get shipments_path
-    expect(response.body).to include('"returned":false')
+    row = inertia_props.fetch("shipped").find { |entry| entry["id"] == box.id }
+    expect(row.fetch("returned")).to be(false)
 
     ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
     get shipments_path
-    expect(response.body).to include('"returned":true')
+    row = inertia_props.fetch("shipped").find { |entry| entry["id"] == box.id }
+    expect(row.fetch("returned")).to be(true)
   end
 end

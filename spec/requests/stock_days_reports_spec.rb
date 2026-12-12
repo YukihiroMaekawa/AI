@@ -7,16 +7,29 @@ RSpec.describe "Stock days reports" do
     get stock_days_report_path
 
     expect(response).to have_http_status(:success)
-    expect(response.body).to include('"component":"stock_days_reports/index"')
-    expect(response.body).to include('"period_days":30')
-    expect(response.body).to include(products(:one).code)
+    expect(inertia_component).to eq("stock_days_reports/index")
+    expect(inertia_props.fetch("period_days")).to eq(30)
+    expect(inertia_prop_values("rows", "product_code")).to include(products(:one).code)
   end
 
   it "index switches the period" do
-    get stock_days_report_path, params: { period_days: 90 }
+    # 60日前に9個出荷した実績は、30日集計では対象外・90日集計では対象になる
+    order = create_packed_order(order_number: "ORD-SD-REQ", product: products(:one),
+                                quantity: 9, inspect: true)
+    box = order.shipment_boxes.first
+    BoxShipper.new(box).ship!
+    box.update!(shipped_at: 60.days.ago)
 
+    get stock_days_report_path, params: { period_days: 30 }
+    row = inertia_props.fetch("rows").find { |entry| entry["product_code"] == products(:one).code }
+    expect(row.fetch("net_shipped_quantity")).to eq(0)
+
+    get stock_days_report_path, params: { period_days: 90 }
     expect(response).to have_http_status(:success)
-    expect(response.body).to include('"period_days":90')
+    expect(inertia_props.fetch("period_days")).to eq(90)
+    row = inertia_props.fetch("rows").find { |entry| entry["product_code"] == products(:one).code }
+    expect(row.fetch("net_shipped_quantity")).to eq(9)
+    expect(row.fetch("daily_shipment_quantity")).to eq(0.1)
   end
 
   it "export downloads a CSV with all products" do
