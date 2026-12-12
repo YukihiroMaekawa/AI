@@ -26,6 +26,8 @@ export default function ShipmentsIndexView({
   waiting,
   shipped,
   selectedIds,
+  allSelected,
+  isSelectable,
   onToggle,
   onToggleAll,
   onBulkShip,
@@ -33,12 +35,12 @@ export default function ShipmentsIndexView({
   waiting: ShipmentSummary[]
   shipped: ShipmentSummary[]
   selectedIds: number[]
+  allSelected: boolean
+  isSelectable: (o: ShipmentSummary) => boolean
   onToggle: (id: number) => void
   onToggleAll: () => void
   onBulkShip: () => void
 }) {
-  const selectableCount = waiting.filter((o) => o.ready).length
-
   return (
     <div>
       <Title order={2} mb="lg">
@@ -71,7 +73,7 @@ export default function ShipmentsIndexView({
                   <Table.Th w={36}>
                     <Checkbox
                       aria-label="検品完了の箱をすべて選択"
-                      checked={selectableCount > 0 && selectedIds.length === selectableCount}
+                      checked={allSelected}
                       onChange={onToggleAll}
                     />
                   </Table.Th>
@@ -89,7 +91,7 @@ export default function ShipmentsIndexView({
                 {waiting.map((o) => (
                   <Table.Tr key={o.id}>
                     <Table.Td>
-                      {o.ready && (
+                      {isSelectable(o) && (
                         <Checkbox
                           aria-label={`${o.slip_number} を選択`}
                           checked={selectedIds.includes(o.id)}

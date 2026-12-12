@@ -16,10 +16,8 @@ export default function AllocationList({
   warehouses: LabeledOption[]
   warehouse_id: number | null
 }) {
-  const { selectedIds, setSelectedIds, toggle, toggleAll } = useBulkSelection(
-    orders,
-    (o) => o.allocatable,
-  )
+  const { selectedIds, setSelectedIds, toggle, toggleAll, allSelected, isSelectable } =
+    useBulkSelection(orders, (o) => o.allocatable)
 
   const changeWarehouse = (id: string) => {
     setSelectedIds([])
@@ -46,6 +44,8 @@ export default function AllocationList({
         warehouses={warehouses}
         warehouseId={warehouse_id}
         selectedIds={selectedIds}
+        allSelected={allSelected}
+        isSelectable={isSelectable}
         onToggle={toggle}
         onToggleAll={toggleAll}
         onAllocateOne={allocateOne}

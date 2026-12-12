@@ -101,6 +101,8 @@ export default function PackingListView({
   orders,
   result,
   selectedIds,
+  allSelected,
+  isSelectable,
   onToggle,
   onToggleAll,
   onPackOne,
@@ -110,14 +112,14 @@ export default function PackingListView({
   orders: PackingOrderRow[]
   result: PackingResult | null
   selectedIds: number[]
+  allSelected: boolean
+  isSelectable: (order: PackingOrderRow) => boolean
   onToggle: (id: number) => void
   onToggleAll: () => void
   onPackOne: (id: number) => void
   onBulkPack: () => void
   onUnpack: (order: PackingOrderRow) => void
 }) {
-  const selectableCount = orders.filter((o) => o.packable).length
-
   return (
     <div>
       <Title order={2} mb="xs">
@@ -152,7 +154,7 @@ export default function PackingListView({
                 <Table.Th w={36}>
                   <Checkbox
                     aria-label="引当済みの注文をすべて選択"
-                    checked={selectableCount > 0 && selectedIds.length === selectableCount}
+                    checked={allSelected}
                     onChange={onToggleAll}
                   />
                 </Table.Th>
@@ -170,7 +172,7 @@ export default function PackingListView({
               {orders.map((order) => (
                 <Table.Tr key={order.id}>
                   <Table.Td>
-                    {order.packable && (
+                    {isSelectable(order) && (
                       <Checkbox
                         aria-label={`${order.order_number} を選択`}
                         checked={selectedIds.includes(order.id)}

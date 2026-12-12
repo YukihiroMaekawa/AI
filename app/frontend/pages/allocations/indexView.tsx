@@ -106,6 +106,8 @@ export default function AllocationListView({
   warehouses,
   warehouseId,
   selectedIds,
+  allSelected,
+  isSelectable,
   onToggle,
   onToggleAll,
   onAllocateOne,
@@ -118,6 +120,8 @@ export default function AllocationListView({
   warehouses: LabeledOption[]
   warehouseId: number | null
   selectedIds: number[]
+  allSelected: boolean
+  isSelectable: (order: AllocationOrderRow) => boolean
   onToggle: (id: number) => void
   onToggleAll: () => void
   onAllocateOne: (id: number) => void
@@ -125,8 +129,6 @@ export default function AllocationListView({
   onRelease: (order: AllocationOrderRow) => void
   onWarehouseChange: (id: string) => void
 }) {
-  const selectableCount = orders.filter((o) => o.allocatable).length
-
   return (
     <div>
       <Title order={2} mb="xs">
@@ -170,7 +172,7 @@ export default function AllocationListView({
                 <Table.Th w={36}>
                   <Checkbox
                     aria-label="引当可能な注文をすべて選択"
-                    checked={selectableCount > 0 && selectedIds.length === selectableCount}
+                    checked={allSelected}
                     onChange={onToggleAll}
                   />
                 </Table.Th>
@@ -192,7 +194,7 @@ export default function AllocationListView({
                       <Checkbox
                         aria-label={`${order.order_number} を選択`}
                         checked={selectedIds.includes(order.id)}
-                        disabled={!order.allocatable}
+                        disabled={!isSelectable(order)}
                         onChange={() => onToggle(order.id)}
                       />
                     )}

@@ -11,7 +11,10 @@ export default function PackingList({
   orders: PackingOrderRow[]
   result: PackingResult | null
 }) {
-  const { selectedIds, toggle, toggleAll } = useBulkSelection(orders, (o) => o.packable)
+  const { selectedIds, toggle, toggleAll, allSelected, isSelectable } = useBulkSelection(
+    orders,
+    (o) => o.packable,
+  )
 
   const packOne = (id: number) => router.post(`/packings/${id}/pack`)
 
@@ -31,6 +34,8 @@ export default function PackingList({
         orders={orders}
         result={result}
         selectedIds={selectedIds}
+        allSelected={allSelected}
+        isSelectable={isSelectable}
         onToggle={toggle}
         onToggleAll={toggleAll}
         onPackOne={packOne}
