@@ -143,6 +143,11 @@ class Order < ApplicationRecord
     (today - delivery_date).to_i
   end
 
+  # 業務処理・一覧の優先順（配送予定日の早い順、同日は登録順）。
+  # 一括引当・箱割り・欠品シミュレーションと各一覧で共用し、
+  # 在庫が足りないときは配送予定日の早い注文から処理される
+  scope :in_delivery_order, -> { order(:delivery_date, :id) }
+
   # 遅延アラート対象の注文（配送予定日の古い＝遅延の大きい順）
   def self.overdue(today = Time.zone.today)
     where(delivery_date: ...today)

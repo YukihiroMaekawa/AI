@@ -107,6 +107,22 @@ RSpec.describe "Allocation list" do
     expect(orders(:ord_001).reload.status).to eq("pending")
   end
 
+  # 一覧は一括引当の処理順と同じく配送予定日の早い順（同日は登録順）
+  it "index lists orders by delivery date, then registration order" do
+    create_order_with_line(order_number: "ORD-LIST-920", product: products(:one), quantity: 1,
+                           delivery_date: Date.new(2026, 12, 25), status: "pending")
+    create_order_with_line(order_number: "ORD-LIST-921", product: products(:one), quantity: 1,
+                           delivery_date: Date.new(2026, 12, 20), status: "pending")
+    create_order_with_line(order_number: "ORD-LIST-922", product: products(:one), quantity: 1,
+                           delivery_date: Date.new(2026, 12, 20), status: "pending")
+
+    get allocations_path
+
+    numbers = inertia_props.fetch("orders").map { |order| order["order_number"] }
+    expect(numbers & %w[ORD-LIST-920 ORD-LIST-921 ORD-LIST-922])
+      .to eq(%w[ORD-LIST-921 ORD-LIST-922 ORD-LIST-920])
+  end
+
   it "index issues a constant number of queries regardless of order count" do
     stocked = create_stocked_product(code: "LIST-N1", quantity: 100_000)
     5.times do |i|

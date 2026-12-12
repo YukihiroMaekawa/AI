@@ -29,6 +29,50 @@ RSpec.describe BulkAllocationJob do
     expect(failure["reason"]).to include("在庫が不足")
   end
 
+  # 在庫（商品one: 30個）に対して2件とも20個必要なため、片方しか引当できない。
+  # 選択順・登録順ではなく配送予定日の早い注文が優先されること
+  it "allocates earlier delivery dates first when stock is short" do
+    late = create_order_with_line(
+      order_number: "ORD-JOB-910", product: products(:one), quantity: 20,
+      delivery_date: Date.new(2026, 12, 25), status: "pending"
+    )
+    early = create_order_with_line(
+      order_number: "ORD-JOB-911", product: products(:one), quantity: 20,
+      delivery_date: Date.new(2026, 12, 20), status: "pending"
+    )
+    batch = BatchRun.create!(
+      kind: "bulk_allocation", total_count: 2,
+      input: { order_ids: [ late.id, early.id ] }
+    )
+
+    BulkAllocationJob.perform_now(batch.id)
+
+    expect(early.reload.status).to eq("allocated")
+    expect(late.reload.status).to eq("pending")
+    expect(batch.reload.success_count).to eq(1)
+    expect(batch.failure_count).to eq(1)
+  end
+
+  it "allocates in registration order when delivery dates are the same" do
+    first = create_order_with_line(
+      order_number: "ORD-JOB-912", product: products(:one), quantity: 20,
+      delivery_date: Date.new(2026, 12, 20), status: "pending"
+    )
+    second = create_order_with_line(
+      order_number: "ORD-JOB-913", product: products(:one), quantity: 20,
+      delivery_date: Date.new(2026, 12, 20), status: "pending"
+    )
+    batch = BatchRun.create!(
+      kind: "bulk_allocation", total_count: 2,
+      input: { order_ids: [ second.id, first.id ] }
+    )
+
+    BulkAllocationJob.perform_now(batch.id)
+
+    expect(first.reload.status).to eq("allocated")
+    expect(second.reload.status).to eq("pending")
+  end
+
   it "nonexistent orders are out of scope and the batch still completes" do
     batch = BatchRun.create!(kind: "bulk_allocation", total_count: 1, input: { order_ids: [ 999_999 ] })
     # 対象が存在しない場合は全件対象外として完了する（例外にはならない）。

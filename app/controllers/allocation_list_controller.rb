@@ -13,7 +13,7 @@ class AllocationListController < ApplicationController
     records = Order.where(status: %w[pending allocated])
               .includes(:warehouse, order_lines: :product,
                         allocations: { stock: [ :product, { shelf: :location } ] })
-              .order(:delivery_date, :id).to_a
+              .in_delivery_order.to_a
     # 未出荷分の引当可能数・充足可否は在庫をまとめて読む一覧用集計で出す
     summaries = AllocationAvailability.summaries(records.select(&:pending?), warehouse: warehouse)
     orders = records.map { |order| order_row(order, summaries[order.id]) }
