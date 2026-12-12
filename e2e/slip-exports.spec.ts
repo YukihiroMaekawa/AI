@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { clickLink, fetchOrderBoxes, field, row, selectField } from './helpers'
+import { clickLink, fetchOrderBoxes, field, row, selectField, dateAfter } from './helpers'
 
 // 箱割り番号の行（チェックボックスの aria-label で特定する）
 const runRow = (page: Page, id: number) =>
@@ -20,7 +20,7 @@ async function createUnexportedRun(page: Page): Promise<{ id: number; boxesCount
   await field(page, '個数').fill('1')
   await field(page, '出荷先名').fill('E2E伝票太郎')
   await field(page, '出荷先住所').fill('東京都千代田区1-1-1')
-  await field(page, '配送予定日').fill('2026-12-26')
+  await field(page, '配送予定日').fill(dateAfter(14))
   await page.getByRole('button', { name: '登録する' }).click()
   await expect(row(page, orderNumber)).toBeVisible()
 

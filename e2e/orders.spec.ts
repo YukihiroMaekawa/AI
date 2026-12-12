@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { clickLink, field, row, selectField } from './helpers'
+import { clickLink, field, row, selectField, dateAfter } from './helpers'
 
 test.describe('注文', () => {
   test('複数明細の注文を登録できる', async ({ page }) => {
@@ -19,7 +19,7 @@ test.describe('注文', () => {
     await secondRow.locator('input').fill('1')
     await field(page, '出荷先名').fill('E2E花子')
     await field(page, '出荷先住所').fill('大阪府大阪市1-1-1')
-    await field(page, '配送予定日').fill('2026-12-26')
+    await field(page, '配送予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
 
     const created = row(page, orderNumber)
@@ -44,8 +44,8 @@ test.describe('注文', () => {
     const orderNumber = `E2E-CSV-${Date.now()}`
     const csv = [
       'order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date',
-      `${orderNumber},E2E-001,2,CSV太郎,東京都,090-0000-0000,2026-12-27`,
-      `${orderNumber},E2E-MAIL,1,CSV太郎,東京都,090-0000-0000,2026-12-27`,
+      `${orderNumber},E2E-001,2,CSV太郎,東京都,090-0000-0000,${dateAfter(15)}`,
+      `${orderNumber},E2E-MAIL,1,CSV太郎,東京都,090-0000-0000,${dateAfter(15)}`,
     ].join('\n')
     await page.goto('/orders/import')
     await page.locator('input[type="file"]').setInputFiles({

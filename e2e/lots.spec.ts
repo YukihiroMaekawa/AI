@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { acceptDialogs, clickLink, field, row, selectField } from './helpers'
+import { acceptDialogs, clickLink, field, row, selectField, dateAfter } from './helpers'
 
 // ロット・賞味期限管理の E2E。
 // 入庫確定で賞味期限を入れる → 在庫一覧にロット番号と賞味期限が出る →
@@ -34,6 +34,7 @@ test.describe('ロット・賞味期限', () => {
     await expect(row(page, productCode)).toBeVisible()
 
     const scheduleNumber = `E2E-LOT-${Date.now()}`
+    const expiryDate = dateAfter(90)
     await page.goto('/inbound_schedules')
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/inbound_schedules/new')
     await field(page, '入庫予定番号').fill(scheduleNumber)
@@ -41,7 +42,7 @@ test.describe('ロット・賞味期限', () => {
     await selectField(page, '倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
     await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
     await field(page, '個数').fill('6')
-    await field(page, '入庫予定日').fill('2026-12-26')
+    await field(page, '入庫予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
     const created = row(page, scheduleNumber)
     await expect(created).toBeVisible()
@@ -53,7 +54,7 @@ test.describe('ロット・賞味期限', () => {
     )
     const shelfSelect = selectField(page, '入庫先の棚')
     await shelfSelect.selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
-    await field(page, '賞味期限').fill('2027-03-31')
+    await field(page, '賞味期限').fill(expiryDate)
     await page.getByRole('button', { name: '入庫を確定する' }).click()
     const received = row(page, scheduleNumber)
     await expect(received).toBeVisible()
@@ -64,7 +65,7 @@ test.describe('ロット・賞味期限', () => {
     const stockRow = row(page, '棚001')
     await expect(stockRow).toContainText('6 個')
     await expect(stockRow).toContainText('ロット LOT-')
-    await expect(stockRow).toContainText('賞味期限 2027-03-31')
+    await expect(stockRow).toContainText(`賞味期限 ${expiryDate}`)
 
     // 廃棄: 破損を理由に2個廃棄すると4個になる
     await clickLink(stockRow.getByRole('link', { name: '廃棄' }), /\/stocks\/\d+\/disposal\/new/)
@@ -76,6 +77,6 @@ test.describe('ロット・賞味期限', () => {
     await page.waitForURL('**/stocks')
     // 廃棄後は在庫一覧（無条件）へ戻るため、商品コードで絞り直して確認する
     await page.goto(`/stocks?code=${productCode}`)
-    await expect(row(page, '2027-03-31')).toContainText('4 個')
+    await expect(row(page, expiryDate)).toContainText('4 個')
   })
 })
