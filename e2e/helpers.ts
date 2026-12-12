@@ -34,6 +34,19 @@ export const seed = JSON.parse(
   fs.readFileSync(path.resolve(process.cwd(), 'e2e/.seed.json'), 'utf-8'),
 ) as SeedData
 
+// 今日から指定日数後の日付（YYYY-MM-DD）。配送予定日・入庫予定日・賞味期限など
+// 「未来の日付」が前提の入力に使う。固定日付だと、その日を過ぎた時点で
+// 全注文が遅延扱いになるなど表示前提が静かに変わってしまうため
+export function dateAfter(days: number): string {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-')
+}
+
 // 画面操作で作った注文の箱情報と箱割り番号を、テスト用DBから取得する。
 // 検品の手入力フォールバックに必要な QR ペイロードは、QR を実際に読み取る
 // 代わりに seed.rb と同じ経路（rails runner）で得る。

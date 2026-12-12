@@ -10,6 +10,7 @@ import {
   inspectBox,
   row,
   selectField,
+  dateAfter,
 } from './helpers'
 
 // バッチが「完了」まで進むことを確認する spec。
@@ -161,8 +162,8 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     const orderNumber = `E2E-CSV-DONE-${Date.now()}`
     const csv = [
       'order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date',
-      `${orderNumber},E2E-001,2,CSV太郎,東京都,090-0000-0000,2026-12-27`,
-      `${orderNumber},E2E-MAIL,1,CSV太郎,東京都,090-0000-0000,2026-12-27`,
+      `${orderNumber},E2E-001,2,CSV太郎,東京都,090-0000-0000,${dateAfter(15)}`,
+      `${orderNumber},E2E-MAIL,1,CSV太郎,東京都,090-0000-0000,${dateAfter(15)}`,
     ].join('\n')
     await page.goto('/orders/import')
     await page.locator('input[type="file"]').setInputFiles({
@@ -195,7 +196,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     await field(page, '個数').fill('3')
     await field(page, '出荷先名').fill('E2E花子')
     await field(page, '出荷先住所').fill('大阪府大阪市1-1-1')
-    await field(page, '配送予定日').fill('2026-12-26')
+    await field(page, '配送予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, orderNumber)).toBeVisible()
 
@@ -222,7 +223,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     await field(page, '個数').fill('2')
     await field(page, '出荷先名').fill('E2E花子')
     await field(page, '出荷先住所').fill('大阪府大阪市1-1-1')
-    await field(page, '配送予定日').fill('2026-12-26')
+    await field(page, '配送予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, orderNumber)).toBeVisible()
 
@@ -274,7 +275,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     await field(page, '個数').fill('2')
     await field(page, '出荷先名').fill('E2E花子')
     await field(page, '出荷先住所').fill('大阪府大阪市1-1-1')
-    await field(page, '配送予定日').fill('2026-12-26')
+    await field(page, '配送予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, orderNumber)).toBeVisible()
 
@@ -315,7 +316,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
       await field(page, '個数').fill('2')
       await field(page, '出荷先名').fill('E2E同梱太郎')
       await field(page, '出荷先住所').fill('東京都千代田区9-9-9')
-      await field(page, '配送予定日').fill('2026-12-26')
+      await field(page, '配送予定日').fill(dateAfter(14))
       await page.getByRole('button', { name: '登録する' }).click()
       await expect(row(page, orderNumber)).toBeVisible()
     }

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { clickLink, field, row, selectField } from './helpers'
+import { clickLink, field, row, selectField, dateAfter } from './helpers'
 
 // 統計カードの数値（値の直後に単位が並ぶレイアウトなので、単位の直前の要素を引く）
 const cardValue = (page: Page, suffix: string) =>
@@ -116,13 +116,7 @@ test.describe('ダッシュボード', () => {
     const suffix = Date.now() % 100000
     const productCode = `E2E-EX-P-${Date.now()}`
     const productName = `E2E期限テスト商品${suffix}`
-    const expiry = new Date()
-    expiry.setDate(expiry.getDate() + 3)
-    const expiryDate = [
-      expiry.getFullYear(),
-      String(expiry.getMonth() + 1).padStart(2, '0'),
-      String(expiry.getDate()).padStart(2, '0'),
-    ].join('-')
+    const expiryDate = dateAfter(3)
 
     // 専用商品を作る
     await page.goto('/products')

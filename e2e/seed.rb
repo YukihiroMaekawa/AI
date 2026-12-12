@@ -90,7 +90,7 @@ def build_order(number, lines)
   order = Order.new(
     order_number: number, recipient_name: "E2E太郎",
     recipient_address: "東京都千代田区1-1-1", recipient_phone: "090-0000-0000",
-    delivery_date: Date.new(2026, 12, 25), status: "pending", carrier: "yamato"
+    delivery_date: Date.current + 13, status: "pending", carrier: "yamato"
   )
   lines.each { |product, qty| order.order_lines.build(product: product, quantity: qty) }
   order.save!

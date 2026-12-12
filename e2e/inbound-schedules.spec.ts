@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { acceptDialogs, clickLink, field, row, selectField } from './helpers'
+import { acceptDialogs, clickLink, field, row, selectField, dateAfter } from './helpers'
 
 // 仕入先マスターと入庫予定（登録〜編集〜削除）の E2E。
 // 入庫予定は仕入先マスターを参照するため、仕入先の登録から通しで確認する。
@@ -40,8 +40,8 @@ test.describe('入庫予定', () => {
     const scheduleNumber = `E2E-INB-CSV-${Date.now()}`
     const csv = [
       'schedule_number,supplier_code,warehouse_code,scheduled_date,product_code,quantity',
-      `${scheduleNumber},${supplierCode},E2EWH,2026-12-27,E2E-001,2`,
-      `${scheduleNumber},${supplierCode},E2EWH,2026-12-27,E2E-MAIL,1`,
+      `${scheduleNumber},${supplierCode},E2EWH,${dateAfter(15)},E2E-001,2`,
+      `${scheduleNumber},${supplierCode},E2EWH,${dateAfter(15)},E2E-MAIL,1`,
     ].join('\n')
     await page.goto('/inbound_schedules/import')
     await page.locator('input[type="file"]').setInputFiles({
@@ -70,7 +70,7 @@ test.describe('入庫予定', () => {
     await selectField(page, '倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
     await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
     await field(page, '個数').fill('4')
-    await field(page, '入庫予定日').fill('2026-12-26')
+    await field(page, '入庫予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
 
     const created = row(page, scheduleNumber)
@@ -119,7 +119,7 @@ test.describe('入庫予定', () => {
     await selectField(page, '倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
     await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
     await field(page, '個数').fill('4')
-    await field(page, '入庫予定日').fill('2026-12-26')
+    await field(page, '入庫予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
     const created = row(page, scheduleNumber)
     await expect(created).toBeVisible()

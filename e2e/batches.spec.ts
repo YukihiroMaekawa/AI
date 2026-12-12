@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { clickLink, field, row, selectField } from './helpers'
+import { clickLink, field, row, selectField, dateAfter } from './helpers'
 
 test.describe('バッチ管理', () => {
   // 他specが開始したバッチに依存せず、このテスト専用の注文を一括引当して
@@ -13,7 +13,7 @@ test.describe('バッチ管理', () => {
     await field(page, '個数').fill('1')
     await field(page, '出荷先名').fill('E2Eバッチ太郎')
     await field(page, '出荷先住所').fill('東京都千代田区1-1-1')
-    await field(page, '配送予定日').fill('2026-12-26')
+    await field(page, '配送予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, orderNumber)).toBeVisible()
 
