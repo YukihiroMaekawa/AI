@@ -22,7 +22,9 @@ test.describe('在庫引当', () => {
     await page.getByRole('checkbox', { name: `${seed.orders.pending_bulk} を選択` }).check()
     await page.getByRole('button', { name: /選択した1件を一括引当/ }).click()
     await expect(page.getByText('一括引当', { exact: true })).toBeVisible()
-    await expect(page.getByText(/待機中|処理中/).first()).toBeVisible()
+    // バッチが開始されたことだけを見る（ワーカー稼働状況で状態は変わる。
+    // 完了まで進むことは worker-batches.spec.ts が担保する）
+    await expect(page.getByText(/待機中|処理中|完了/).first()).toBeVisible()
   })
 
   test('引当プレビューで明細と倉庫が確認できる', async ({ page }) => {

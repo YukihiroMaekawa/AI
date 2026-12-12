@@ -23,6 +23,8 @@ test.describe('箱割り', () => {
     await page.getByRole('checkbox', { name: `${seed.orders.allocated} を選択` }).check()
     await page.getByRole('button', { name: /選択した1件を一括箱割り/ }).click()
     await expect(page.getByText('一括箱割り', { exact: true })).toBeVisible()
-    await expect(page.getByText(/待機中|処理中/).first()).toBeVisible()
+    // バッチが開始されたことだけを見る（ワーカー稼働状況で状態は変わる。
+    // 完了まで進むことは worker-batches.spec.ts が担保する）
+    await expect(page.getByText(/待機中|処理中|完了/).first()).toBeVisible()
   })
 })

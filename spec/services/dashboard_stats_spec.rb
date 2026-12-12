@@ -65,6 +65,7 @@ RSpec.describe DashboardStats do
     expect(by_name["出荷済"][:value]).to eq(1)
     expect(by_name["キャンセル"][:value]).to eq(1)
     expect(by_name["引当済"][:value]).to eq(0)
+    expect(by_name["箱割り済"][:value]).to eq(0)
     expect(by_name["一部返品"][:value]).to eq(0)
     expect(by_name["全返品"][:value]).to eq(0)
   end

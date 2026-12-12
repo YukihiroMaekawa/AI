@@ -63,10 +63,11 @@ test.describe('業務フロー通し（ブラウザ経由）', () => {
     })
     await expect(runRow.getByText('未出力')).toBeVisible()
     await runRow.getByRole('button', { name: '出力' }).click()
-    // テスト環境ではジョブは external 実行モードのため、バッチは待機中で止まる
+    // バッチが開始されたことだけを見る（ワーカー稼働状況で状態は変わる。
+    // 完了まで進むことは worker-batches.spec.ts が担保する）
     await expect(page.getByRole('heading', { name: /バッチ詳細/ })).toBeVisible()
     await expect(page.locator('main').getByText('伝票出力', { exact: true })).toBeVisible()
-    await expect(page.getByText('待機中')).toBeVisible()
+    await expect(page.getByText(/待機中|処理中|完了/).first()).toBeVisible()
     await expect(page.getByText(/対象 1 \//)).toBeVisible()
 
     // 5. 検品（伝票 QR＋棚 QR の手入力フォールバックで照合する）

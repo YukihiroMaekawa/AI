@@ -12,12 +12,18 @@ npm run test:e2e
 - テスト用サーバー（test環境、ポート3101）が自動で起動します
 - 実行前に `e2e/seed.rb` がテスト用DBへ初期データを投入します（全件作り直し）
 - ファイル単位でも実行できます: `npx playwright test -c e2e/playwright.config.ts e2e/orders.spec.ts`
+- ワーカー連動の `worker-batches.spec.ts` は、他のspecが開始したバッチ・Webhook配送を
+  ワーカーが処理して共有DBの状態を変えないよう、project依存で全specの最後に実行されます。
+  単体で回す場合は依存を外してください:
+  `npx playwright test -c e2e/playwright.config.ts e2e/worker-batches.spec.ts --no-deps`
+- 各specは自分でデータを作って検証し、実行順や他specの後片付けに依存しません。
+  集計値そのものの正しさはRSpecで担保し、E2Eでは表示を確認します
 
 ## テスト内容
 
 | ファイル | 内容 |
 |---|---|
-| dashboard.spec.ts | ダッシュボードの統計カード（数値・ステータス内訳）と直近の注文 |
+| dashboard.spec.ts | ダッシュボードの統計カード・ステータス内訳の表示と直近の注文 |
 | products.spec.ts | 商品マスター（容積率・配送バッジ表示、登録、検索） |
 | warehouses.spec.ts | 倉庫・ロケーション・棚マスターの登録、棚QRラベル |
 | stocks.spec.ts | 在庫一覧（倉庫・商品グループ表示）、登録 |

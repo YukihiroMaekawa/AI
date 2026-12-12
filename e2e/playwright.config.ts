@@ -11,6 +11,20 @@ export default defineConfig({
   // 根本対策したため、失敗はそのまま検出できる状態にする
   retries: 0,
   reporter: 'list',
+  // ワーカー連動specはGoodJobワーカーを起動し、キューに残った他specの
+  // バッチ・Webhook配送まで処理して共有DBの状態を変えうる。そのため
+  // ファイル名順に頼らず、project依存で「ワーカーなしの全specが終わって
+  // から worker-batches を実行する」順序を明示する。
+  // worker-batches 単体で回す場合は依存を外す:
+  //   npx playwright test -c e2e/playwright.config.ts e2e/worker-batches.spec.ts --no-deps
+  projects: [
+    { name: 'no-worker', testIgnore: /worker-batches\.spec\.ts/ },
+    {
+      name: 'worker',
+      testMatch: /worker-batches\.spec\.ts/,
+      dependencies: ['no-worker'],
+    },
+  ],
   globalSetup: './global-setup.ts',
   use: {
     baseURL: 'http://localhost:3101',

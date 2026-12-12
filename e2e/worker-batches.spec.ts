@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { spawn, type ChildProcess } from 'node:child_process'
+import { execSync, spawn, type ChildProcess } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import {
@@ -22,19 +22,20 @@ import {
 // ワーカーのログは tmp/e2e-worker.log に出し、起動確認と失敗時の
 // 原因調査に使う。
 //
-// 干渉対策: このファイルはファイル名順で全 spec の最後に実行される。
-// ワーカーはこのファイルの実行中だけ動くので、他の spec が開始したバッチは
-// 待機中のまま残り、既存のアサーション（待機中・処理中の表示）は壊れない。
-// ワーカーがキューに残っていた他 spec のジョブを処理しても、後に実行される
-// spec はないため、状態変更の影響を受けるテストはない。
+// 干渉対策: 実行順はファイル名順ではなく playwright.config.ts の project
+// 依存で明示し、このファイルはワーカーなしの全 spec の後に実行される。
+// あわせて beforeAll でワーカー起動前に未実行ジョブを全て破棄するので、
+// ワーカーが処理するのはこのファイルで開始したバッチだけになり、
+// 他 spec が開始したバッチ・Webhook配送で共有DBの状態は変わらない。
+// 他 spec 側もバッチの状態表示を「開始されたこと」だけに緩めてあり、
+// ワーカーの稼働状況に依存しない。
 
 // ワーカーのログ出力先（tmp/ は git 管理外）
 const WORKER_LOG_PATH = path.join(process.cwd(), 'tmp', 'e2e-worker.log')
 // 起動完了の判定に使うログ行（GoodJob がジョブ受付を開始した印）
 const WORKER_READY_PATTERN = /Notifier subscribed with LISTEN/
-// バッチ完了待ちの上限。ワーカー起動直後は他 spec がキューに残した
-// ジョブ（Webhook配送など）の処理が先行し、完了まで1分を超えることが
-// あるため余裕を持たせる。1テストで2回待つケース（箱割り→伝票出力
+// バッチ完了待ちの上限。負荷次第で完了まで時間がかかることがあるため
+// 余裕を持たせる。1テストで2回待つケース（箱割り→伝票出力
 // など）があるため、テスト timeout（240秒）に対しても余裕を持たせる
 const COMPLETION_TIMEOUT_MS = 90_000
 
@@ -114,6 +115,11 @@ test.describe('バッチの完了（ワーカー連動）', () => {
 
   test.beforeAll(async () => {
     test.setTimeout(120_000)
+    // 他 spec がキューに残した未実行ジョブを破棄してからワーカーを起動する
+    execSync('bin/rails runner -e test e2e/discard-queued-jobs.rb', {
+      cwd: process.cwd(),
+      stdio: 'inherit',
+    })
     mkdirSync(path.dirname(WORKER_LOG_PATH), { recursive: true })
     workerLogFd = openSync(WORKER_LOG_PATH, 'w')
     workerSpawnError = undefined
