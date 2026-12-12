@@ -148,9 +148,18 @@ jobs:
       - name: Install packages
         run: npm ci
 
+      # フロントエンド資産はテスト実行中の autoBuild に頼らず、事前に明示的に
+      # ビルドする。ビルド失敗がテスト失敗として現れるのを防ぎ、
+      # request spec の実行中に再ビルドが走る無駄もなくす。
+      - name: Build frontend assets for tests
+        env:
+          RAILS_ENV: test
+        run: bin/vite build --mode=test
+
       - name: Run tests
         env:
           RAILS_ENV: test
+          VITE_RUBY_AUTO_BUILD: "false"
           # コンテナジョブでは services は localhost ではなくサービス名で届く
           DATABASE_URL: postgres://postgres:postgres@postgres:5432
           # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
@@ -221,9 +230,16 @@ jobs:
       - name: Start Redis
         run: redis-server --daemonize yes
 
+      # test ジョブと同様、autoBuild に頼らず事前に明示的にビルドする
+      - name: Build frontend assets for tests
+        env:
+          RAILS_ENV: test
+        run: bin/vite build --mode=test
+
       - name: Run E2E tests
         env:
           RAILS_ENV: test
+          VITE_RUBY_AUTO_BUILD: "false"
           # コンテナジョブでは services は localhost ではなくサービス名で届く
           DATABASE_URL: postgres://postgres:postgres@postgres:5432
         run: |

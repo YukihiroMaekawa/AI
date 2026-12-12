@@ -60,9 +60,16 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 
 - バックエンド: RSpec（`bundle exec rspec`）
 - E2E: Playwright（`e2e/`）
+- フロントエンド資産は、CIではテスト前に `bin/vite build --mode=test` で
+  明示的にビルドし、テスト実行時は `VITE_RUBY_AUTO_BUILD=false` で
+  autoBuild を無効化する。ローカルでも同じ形で回せる
+  （ビルド済み資産があれば再ビルドなしで request spec / E2E が速くなる）
+- カバレッジの下限ガード（全体: 行 95% / 分岐 92%、services / models は
+  ファイル別に 行 90% / 分岐 70%）は全件実行が前提のためCIでのみ有効。
+  ローカルで再現する場合は `COVERAGE_GUARD=1 bundle exec rspec`
 - CI: GitHub Actions（`.github/workflows/ci.yml`）で scan_ruby（brakeman /
   bundler-audit）、lint（RuboCop）、frontend（tsc / ESLint / Prettier）、
-  test（RSpec。カバレッジの下限ガード付き: 行 95% / 分岐 92%）、
+  test（RSpec。カバレッジの下限ガード付き）、
   e2e（Playwright）の5ジョブを実行する
 
 ## ドキュメント
