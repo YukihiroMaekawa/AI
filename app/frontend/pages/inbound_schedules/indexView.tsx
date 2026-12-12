@@ -14,6 +14,7 @@ import { Download, Plus, Upload } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type InboundSchedule = {
@@ -111,28 +112,19 @@ export default function InboundSchedulesIndexView({
           label="仕入先"
           value={form.supplier_id}
           onChange={(e) => onFormChange({ ...form, supplier_id: e.target.value })}
-          data={[
-            { value: '', label: 'すべて' },
-            ...suppliers.map((s) => ({ value: String(s.id), label: s.label })),
-          ]}
+          data={selectOptions(suppliers, 'すべて')}
         />
         <NativeSelect
           label="倉庫"
           value={form.warehouse_id}
           onChange={(e) => onFormChange({ ...form, warehouse_id: e.target.value })}
-          data={[
-            { value: '', label: 'すべて' },
-            ...warehouses.map((w) => ({ value: String(w.id), label: w.label })),
-          ]}
+          data={selectOptions(warehouses, 'すべて')}
         />
         <NativeSelect
           label="商品"
           value={form.product_id}
           onChange={(e) => onFormChange({ ...form, product_id: e.target.value })}
-          data={[
-            { value: '', label: 'すべて' },
-            ...products.map((p) => ({ value: String(p.id), label: p.label })),
-          ]}
+          data={selectOptions(products, 'すべて')}
         />
         <NativeSelect
           label="ステータス"

@@ -14,6 +14,7 @@ import {
 } from '@mantine/core'
 import { ArrowRight, CheckCheck, CircleCheck, TriangleAlert } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 type AllocationLine = {
@@ -142,7 +143,7 @@ export default function AllocationListView({
           label="引当倉庫"
           value={warehouseId ?? ''}
           onChange={(e) => onWarehouseChange(e.target.value)}
-          data={warehouses.map((w) => ({ value: String(w.id), label: w.label }))}
+          data={selectOptions(warehouses)}
           w={280}
         />
       </Group>

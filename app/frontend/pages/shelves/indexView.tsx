@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Table, Text, Title } from '@mantine/core'
 import { Plus, QrCode } from 'lucide-react'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type Shelf = {
@@ -50,10 +51,7 @@ export default function ShelvesIndexView({
         style={{ maxWidth: 320 }}
         value={filters.location_id}
         onChange={(e) => onFilterChange(e.target.value)}
-        data={[
-          { value: '', label: 'すべて' },
-          ...locations.map((loc) => ({ value: String(loc.id), label: loc.label })),
-        ]}
+        data={selectOptions(locations, 'すべて')}
       />
       {shelves.length === 0 ? (
         <Text c="dimmed">棚が登録されていません</Text>

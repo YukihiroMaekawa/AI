@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { StatusBadge } from '../../components/ui'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type ReceivingScheduleInfo = {
@@ -93,10 +94,7 @@ export default function ReceivingView({
                       aria-label={`入庫先の棚（${line.product_label}）`}
                       value={selections[line.id] ?? ''}
                       onChange={(e) => onSelect(line.id, e.target.value)}
-                      data={[
-                        { value: '', label: '選択してください' },
-                        ...shelfOptions.map((s) => ({ value: String(s.id), label: s.label })),
-                      ]}
+                      data={selectOptions(shelfOptions, '選択してください')}
                     />
                   ) : (
                     line.shelf_label

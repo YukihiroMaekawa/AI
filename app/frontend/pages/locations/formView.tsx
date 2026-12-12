@@ -1,6 +1,7 @@
 import { NativeSelect, Paper, Stack, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
 import { errText } from '../../lib/format'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type LocationFormData = { code: string; name: string; warehouse_id: number | string }
@@ -42,10 +43,7 @@ export default function LocationFormView({
           label="倉庫"
           value={data.warehouse_id}
           onChange={(e) => onFieldChange('warehouse_id', e.target.value)}
-          data={[
-            { value: '', label: '選択してください' },
-            ...warehouses.map((w) => ({ value: String(w.id), label: w.label })),
-          ]}
+          data={selectOptions(warehouses, '選択してください')}
           error={errText(errors.warehouse_id)}
         />
         <TextInput

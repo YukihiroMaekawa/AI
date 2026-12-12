@@ -14,6 +14,7 @@ import { Download, Plus, Upload } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type Order = {
@@ -114,10 +115,7 @@ export default function OrdersIndexView({
           label="商品"
           value={form.product_id}
           onChange={(e) => onFormChange({ ...form, product_id: e.target.value })}
-          data={[
-            { value: '', label: 'すべて' },
-            ...products.map((p) => ({ value: String(p.id), label: p.label })),
-          ]}
+          data={selectOptions(products, 'すべて')}
         />
         <TextInput
           label="出荷先名"

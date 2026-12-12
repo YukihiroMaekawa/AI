@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Alert, Button, Group, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { AlertCircle } from 'lucide-react'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type AllocationOrderInfo = {
@@ -117,7 +118,7 @@ export default function AllocationView({
             maw={360}
             value={warehouseId ?? ''}
             onChange={(e) => onWarehouseChange?.(e.target.value)}
-            data={(warehouses ?? []).map((w) => ({ value: String(w.id), label: w.label }))}
+            data={selectOptions(warehouses ?? [])}
           />
         ) : (
           order.warehouse_label && (

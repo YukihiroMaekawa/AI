@@ -3,6 +3,7 @@ import { Button, Group, NativeSelect, NumberInput, Paper, Stack, Text } from '@m
 import { DateInput } from '@mantine/dates'
 import { Plus, Trash2 } from 'lucide-react'
 import { errText } from '../../lib/format'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type PurchaseOrderLineForm = {
@@ -76,20 +77,14 @@ export default function PurchaseOrderFormView({
           description="商品を選ぶと、商品マスターの既定仕入先が自動で入ります（発注先が未選択の場合）"
           value={data.supplier_id}
           onChange={(e) => onFieldChange('supplier_id', e.target.value)}
-          data={[
-            { value: '', label: '選択してください' },
-            ...suppliers.map((s) => ({ value: String(s.id), label: s.label })),
-          ]}
+          data={selectOptions(suppliers, '選択してください')}
           error={errText(errors.supplier_id)}
         />
         <NativeSelect
           label="納品先倉庫"
           value={data.warehouse_id}
           onChange={(e) => onFieldChange('warehouse_id', e.target.value)}
-          data={[
-            { value: '', label: '選択してください' },
-            ...warehouses.map((w) => ({ value: String(w.id), label: w.label })),
-          ]}
+          data={selectOptions(warehouses, '選択してください')}
           error={errText(errors.warehouse_id)}
         />
 
@@ -104,10 +99,7 @@ export default function PurchaseOrderFormView({
                   label={index === 0 ? '商品' : undefined}
                   value={line.product_id}
                   onChange={(e) => onLineChange(index, 'product_id', e.target.value)}
-                  data={[
-                    { value: '', label: '選択してください' },
-                    ...products.map((p) => ({ value: String(p.id), label: p.label })),
-                  ]}
+                  data={selectOptions(products, '選択してください')}
                   style={{ flex: 1 }}
                 />
                 <NumberInput

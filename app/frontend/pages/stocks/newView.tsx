@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react'
 import { Button, Group, NativeSelect, NumberInput, Paper, Stack, Title } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { errText } from '../../lib/format'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type StockFormData = {
@@ -51,20 +52,14 @@ export default function StockNewView({
             label="商品"
             value={data.product_id}
             onChange={(e) => onFieldChange('product_id', e.target.value)}
-            data={[
-              { value: '', label: '選択してください' },
-              ...products.map((p) => ({ value: String(p.id), label: p.label })),
-            ]}
+            data={selectOptions(products, '選択してください')}
             error={errText(errors.product_id)}
           />
           <NativeSelect
             label="棚"
             value={data.shelf_id}
             onChange={(e) => onFieldChange('shelf_id', e.target.value)}
-            data={[
-              { value: '', label: '選択してください' },
-              ...shelves.map((s) => ({ value: String(s.id), label: s.label })),
-            ]}
+            data={selectOptions(shelves, '選択してください')}
             error={errText(errors.shelf_id)}
           />
           <NumberInput

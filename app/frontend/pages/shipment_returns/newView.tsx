@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Alert, Button, Group, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
 import { AlertCircle } from 'lucide-react'
+import { selectOptions } from '../../lib/selectOptions'
 
 export type ReturnBoxInfo = {
   id: number
@@ -96,10 +97,7 @@ export default function ShipmentReturnNewView({
             label="返品理由"
             value={data.return_reason_id}
             onChange={(e) => onFieldChange('return_reason_id', e.target.value)}
-            data={[
-              { value: '', label: '選択してください' },
-              ...returnReasons.map((r) => ({ value: String(r.id), label: r.label })),
-            ]}
+            data={selectOptions(returnReasons, '選択してください')}
           />
           <Group mt="xs">
             <Button type="submit" loading={processing}>

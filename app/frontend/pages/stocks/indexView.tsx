@@ -14,6 +14,7 @@ import {
 import { Download, Plus, TriangleAlert } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type { Pagination }
@@ -100,19 +101,13 @@ export default function StocksIndexView({
           label="倉庫"
           value={form.warehouse_id}
           onChange={(e) => onFormChange({ ...form, warehouse_id: e.target.value })}
-          data={[
-            { value: '', label: 'すべて' },
-            ...warehouses.map((wh) => ({ value: String(wh.id), label: wh.label })),
-          ]}
+          data={selectOptions(warehouses, 'すべて')}
         />
         <NativeSelect
           label="ロケーション"
           value={form.location_id}
           onChange={(e) => onFormChange({ ...form, location_id: e.target.value })}
-          data={[
-            { value: '', label: 'すべて' },
-            ...locations.map((loc) => ({ value: String(loc.id), label: loc.label })),
-          ]}
+          data={selectOptions(locations, 'すべて')}
         />
       </SearchPanel>
 
