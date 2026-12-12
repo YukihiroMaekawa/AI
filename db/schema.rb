@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_040000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -22,7 +22,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
     t.datetime "inspected_at"
     t.bigint "order_line_id", null: false
     t.index ["order_line_id", "stock_id"], name: "index_allocations_on_order_line_id_and_stock_id", unique: true
-    t.index ["order_line_id"], name: "index_allocations_on_order_line_id"
     t.index ["stock_id"], name: "index_allocations_on_stock_id"
   end
 
@@ -44,7 +43,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
     t.datetime "updated_at", null: false
     t.index ["channel"], name: "index_audit_logs_on_channel"
     t.index ["created_at"], name: "index_audit_logs_on_created_at"
-    t.index ["feature"], name: "index_audit_logs_on_feature"
+    t.index ["feature", "created_at"], name: "index_audit_logs_on_feature_and_created_at"
     t.index ["subject_type", "subject_id"], name: "index_audit_logs_on_subject_type_and_subject_id"
   end
 
@@ -203,7 +202,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
     t.datetime "updated_at", null: false
     t.date "expiry_date"
     t.index ["inbound_schedule_id", "product_id"], name: "index_inbound_schedule_lines_on_schedule_and_product", unique: true
-    t.index ["inbound_schedule_id"], name: "index_inbound_schedule_lines_on_inbound_schedule_id"
     t.index ["product_id"], name: "index_inbound_schedule_lines_on_product_id"
     t.index ["shelf_id"], name: "index_inbound_schedule_lines_on_shelf_id"
   end
@@ -217,6 +215,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["schedule_number"], name: "index_inbound_schedules_on_schedule_number", unique: true
+    t.index ["status", "scheduled_date"], name: "index_inbound_schedules_on_status_and_scheduled_date"
     t.index ["supplier_id"], name: "index_inbound_schedules_on_supplier_id"
     t.index ["warehouse_id"], name: "index_inbound_schedules_on_warehouse_id"
   end
@@ -228,7 +227,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
     t.datetime "updated_at", null: false
     t.bigint "warehouse_id", null: false
     t.index ["warehouse_id", "code"], name: "index_locations_on_warehouse_id_and_code", unique: true
-    t.index ["warehouse_id"], name: "index_locations_on_warehouse_id"
   end
 
   create_table "order_lines", force: :cascade do |t|
@@ -238,7 +236,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["order_id", "product_id"], name: "index_order_lines_on_order_id_and_product_id", unique: true
-    t.index ["order_id"], name: "index_order_lines_on_order_id"
     t.index ["product_id"], name: "index_order_lines_on_product_id"
   end
 
@@ -254,6 +251,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
     t.string "carrier"
     t.bigint "warehouse_id"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
+    t.index ["status", "delivery_date"], name: "index_orders_on_status_and_delivery_date"
     t.index ["warehouse_id"], name: "index_orders_on_warehouse_id"
   end
 
@@ -334,7 +332,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["location_id", "code"], name: "index_shelves_on_location_id_and_code", unique: true
-    t.index ["location_id"], name: "index_shelves_on_location_id"
   end
 
   create_table "shipment_box_items", force: :cascade do |t|
@@ -361,9 +358,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
     t.datetime "updated_at", null: false
     t.bigint "packing_run_id", null: false
     t.index ["order_id", "sequence"], name: "index_shipment_boxes_on_order_id_and_sequence", unique: true
-    t.index ["order_id"], name: "index_shipment_boxes_on_order_id"
     t.index ["packing_run_id"], name: "index_shipment_boxes_on_packing_run_id"
     t.index ["slip_number"], name: "index_shipment_boxes_on_slip_number", unique: true
+    t.index ["status", "shipped_at"], name: "index_shipment_boxes_on_status_and_shipped_at"
   end
 
   create_table "shipment_returns", force: :cascade do |t|
@@ -425,9 +422,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
     t.string "lot_number"
     t.date "expiry_date"
     t.integer "expired_quantity", default: 0, null: false
+    t.index ["expiry_date"], name: "index_stocks_on_expiry_date", where: "(expiry_date IS NOT NULL)"
     t.index ["lot_number"], name: "index_stocks_on_lot_number", unique: true
     t.index ["product_id", "shelf_id", "expiry_date"], name: "index_stocks_on_product_id_and_shelf_id_and_expiry_date", unique: true, nulls_not_distinct: true
-    t.index ["product_id"], name: "index_stocks_on_product_id"
     t.index ["shelf_id"], name: "index_stocks_on_shelf_id"
   end
 
@@ -475,7 +472,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_010000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["webhook_delivery_id", "attempt_number"], name: "index_webhook_attempts_on_delivery_and_number", unique: true
-    t.index ["webhook_delivery_id"], name: "index_webhook_delivery_attempts_on_webhook_delivery_id"
   end
 
   create_table "webhooks", force: :cascade do |t|
