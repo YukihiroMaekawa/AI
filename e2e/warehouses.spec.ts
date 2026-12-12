@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { clickLink, field, row, selectField } from './helpers'
+import { clickLink, field, row, selectField, uniqueSuffix } from './helpers'
 
 test.describe('倉庫・ロケーション・棚マスター', () => {
   test('倉庫一覧にシード倉庫が表示され、新規登録できる', async ({ page }) => {
-    const code = `E2EW${Date.now() % 100000}`
+    const code = `E2EW${uniqueSuffix()}`
     await page.goto('/warehouses')
     await expect(row(page, 'E2EWH')).toContainText('E2Eメイン倉庫')
     await expect(row(page, 'E2ESUB')).toContainText('E2Eサブ倉庫')
@@ -16,7 +16,7 @@ test.describe('倉庫・ロケーション・棚マスター', () => {
   })
 
   test('ロケーションを登録できる', async ({ page }) => {
-    const code = `E2L${Date.now() % 100000}`
+    const code = `E2L${uniqueSuffix()}`
     await page.goto('/locations')
     await expect(row(page, 'E2E第1ロケーション')).toContainText('E2EL')
 

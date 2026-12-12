@@ -18,7 +18,7 @@ RSpec.describe "DashboardStats cache" do
     # 2回目はキー算出のためのバージョン確認クエリ
     # （算出元テーブルごとの COUNT / MAX(updated_at) を1本ずつ）だけで、
     # 集計クエリは再実行されない
-    expect(queries).to eq(DashboardStats::CACHE_SOURCE_MODELS.size)
+    expect(queries).to eq(6) # 算出元6テーブル（注文・注文明細・商品・商品在庫・在庫・入庫予定）
     expect(@second).to eq(first)
   end
 
@@ -105,8 +105,7 @@ RSpec.describe "DashboardStats cache" do
   end
 
   it "falls back to computing when the cache store is unreachable" do
-    dead_store = ActiveSupport::Cache::RedisCacheStore.new(url: "redis://127.0.0.1:6399/1")
-    allow(Rails).to receive(:cache).and_return(dead_store)
+    allow(Rails).to receive(:cache).and_return(BrokenCacheStore.new)
 
     snapshot = DashboardStats.cached_snapshot
     expect(snapshot[:stats][:total_orders]).to eq(3)

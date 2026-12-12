@@ -48,7 +48,7 @@ RSpec.describe "Api::V1 rate limit" do
     request_order
     expect(response).to have_http_status(:too_many_requests)
     expect(response_json["errors"]).to eq([ "リクエスト数の上限を超えました。しばらく待ってから再試行してください" ])
-    expect(response.headers["Retry-After"]).to eq(ApiRateLimiter::WINDOW_SECONDS.to_s)
+    expect(response.headers["Retry-After"]).to eq("60") # 仕様: ウィンドウは60秒
   end
 
   it "does not count unauthenticated requests" do

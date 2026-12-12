@@ -35,6 +35,44 @@ RSpec.describe "Stock transfers" do
       expect(response.body).to include("A001 第1倉庫 / 棚001")
       expect(response.body).to include("SKU-001 商品A")
     end
+    it "destination cascade starts empty and narrows by warehouse then location" do
+      get new_stock_transfer_path
+      destination = inertia_props.fetch("destination")
+      expect(destination.fetch("locations")).to eq([])
+      expect(destination.fetch("shelves")).to eq([])
+
+      get new_stock_transfer_path(destination_warehouse_id: warehouses(:main).id)
+      destination = inertia_props.fetch("destination")
+      expect(destination.fetch("locations").map { |l| l["label"] })
+        .to eq([ "A001 第1倉庫", "A002 第2倉庫" ])
+      expect(destination.fetch("shelves")).to eq([])
+
+      get new_stock_transfer_path(destination_warehouse_id: warehouses(:main).id,
+                                  destination_location_id: locations(:a001).id)
+      destination = inertia_props.fetch("destination")
+      expect(destination.fetch("shelves").map { |shelf| shelf["id"] })
+        .to eq([ shelves(:a001_001).id, shelves(:a001_002).id ])
+    end
+
+    it "destination shelf preselection completes the upper cascade" do
+      get new_stock_transfer_path(destination_shelf_id: shelves(:a002_001).id)
+
+      destination = inertia_props.fetch("destination")
+      expect(destination.fetch("warehouse_id")).to eq(warehouses(:main).id)
+      expect(destination.fetch("location_id")).to eq(locations(:a002).id)
+      expect(destination.fetch("shelf_id")).to eq(shelves(:a002_001).id)
+      expect(destination.fetch("shelves").map { |shelf| shelf["id"] })
+        .to eq([ shelves(:a002_001).id ])
+    end
+
+    it "unknown destination ids yield empty options" do
+      get new_stock_transfer_path(destination_warehouse_id: 999_999,
+                                  destination_location_id: 999_999)
+
+      destination = inertia_props.fetch("destination")
+      expect(destination.fetch("locations")).to eq([])
+      expect(destination.fetch("shelves")).to eq([])
+    end
   end
 
   describe "POST create" do

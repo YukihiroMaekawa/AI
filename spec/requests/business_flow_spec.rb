@@ -11,6 +11,8 @@ require "fileutils"
 # ステップ間の受け渡し（ステータス遷移や集計の追随）が改修で壊れても
 # 検出できるよう、ここでは一連の流れを通しで担保する。
 RSpec.describe "Business flow" do
+  # 伝票出力フォルダ名の日付は実行時刻で決まるため、深夜0時跨ぎで期待値がずれないよう固定する
+  around { |example| travel_to(Time.zone.local(2026, 12, 12, 12, 0, 0)) { example.run } }
   before do
     @dir = Dir.mktmpdir("slip_exports")
     @previous_env = ENV["SLIP_EXPORT_DIR"]
@@ -86,6 +88,7 @@ RSpec.describe "Business flow" do
            as: :json
       expect(JSON.parse(response.body)["result"]).to eq("ok")
     end
+    expect(box.allocations.size).to be_positive
     expect(box.allocations.all? { |a| a.reload.inspected_at.present? }).to be_truthy
 
     # 6. 出庫（画面）: 在庫数と引当済み数が両方減り、注文が出荷済みになる

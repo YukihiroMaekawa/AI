@@ -1,5 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
-import { acceptDialogs, clickLink, field, row, selectField, dateAfter } from './helpers'
+import {
+  acceptDialogs,
+  clickLink,
+  field,
+  row,
+  selectField,
+  dateAfter,
+  uniqueSuffix,
+} from './helpers'
 
 // 仕入先マスターと入庫予定（登録〜編集〜削除）の E2E。
 // 入庫予定は仕入先マスターを参照するため、仕入先の登録から通しで確認する。
@@ -16,7 +24,7 @@ test.describe('入庫予定', () => {
 
   test('仕入先を登録・編集・削除できる', async ({ page }) => {
     acceptDialogs(page)
-    const suffix = Date.now() % 100000
+    const suffix = uniqueSuffix()
     const code = `E2ESUP${suffix}`
     await createSupplier(page, code, `E2E仕入先${suffix}`)
 
@@ -33,7 +41,7 @@ test.describe('入庫予定', () => {
   })
 
   test('入庫予定CSV取り込みはバッチとして開始される', async ({ page }) => {
-    const suffix = Date.now() % 100000
+    const suffix = uniqueSuffix()
     const supplierCode = `E2ESUP${suffix}`
     await createSupplier(page, supplierCode, `E2E取込仕入先${suffix}`)
 
@@ -57,7 +65,7 @@ test.describe('入庫予定', () => {
 
   test('入庫予定を登録・編集・削除できる', async ({ page }) => {
     acceptDialogs(page)
-    const suffix = Date.now() % 100000
+    const suffix = uniqueSuffix()
     const supplierCode = `E2ESUP${suffix}`
     const supplierName = `E2E入庫仕入先${suffix}`
     await createSupplier(page, supplierCode, supplierName)
@@ -94,7 +102,7 @@ test.describe('入庫予定', () => {
 
   test('入庫確定で在庫が増え、入庫取消で在庫が戻る', async ({ page }) => {
     acceptDialogs(page)
-    const suffix = Date.now() % 100000
+    const suffix = uniqueSuffix()
     const supplierCode = `E2ESUP${suffix}`
     const supplierName = `E2E確定仕入先${suffix}`
     await createSupplier(page, supplierCode, supplierName)
