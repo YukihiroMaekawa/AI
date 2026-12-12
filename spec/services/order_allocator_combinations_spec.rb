@@ -6,41 +6,13 @@ require "rails_helper"
 # 0丸め（ロット単位）、複数明細の充足・不足の組み合わせを固定する。
 # 単独条件の検証は order_allocator_fefo_spec / order_allocator_warehouse_spec が担う。
 RSpec.describe "OrderAllocator combinations" do
-  # 期限・引当済み・期限切れを個別に持つロット群を持つ商品を作る
-  def build_product_with_lots(lots)
-    location = Location.create!(warehouse: warehouses(:main),
-                                code: "ALC-#{SecureRandom.hex(2).upcase}", name: "引当組合せロケ")
-    product = Product.create!(code: "SKU-ALC-#{SecureRandom.hex(2).upcase}", name: "引当組合せ商品",
-                              category: "テスト", weight_grams: 100, packing_type: "small")
-    stocks = lots.each_with_index.map do |lot, index|
-      shelf = Shelf.create!(location: location, code: format("%03d", index + 1), name: "棚#{index + 1}")
-      stock = Stock.create!(product: product, shelf: shelf, quantity: lot[:quantity],
-                            expiry_date: lot[:expiry_date])
-      stock.update!(allocated_quantity: lot[:allocated_quantity]) if lot[:allocated_quantity]
-      stock.update!(expired_quantity: lot[:expired_quantity]) if lot[:expired_quantity]
-      stock
-    end
-    [ product, stocks ]
-  end
-
-  def build_multi_line_order(lines)
-    order = Order.new(
-      order_number: "ORD-ALC-#{SecureRandom.hex(3).upcase}",
-      recipient_name: "テスト", recipient_address: "東京都",
-      delivery_date: Date.new(2026, 12, 20), status: "pending"
-    )
-    lines.each { |product, qty| order.order_lines.build(product: product, quantity: qty) }
-    order.save!
-    order
-  end
-
   it "subtracts both allocated and expired quantities from a lot before taking" do
-    product, stocks = build_product_with_lots([
+    product, stocks = create_product_with_lots([
       # 引当可能数 = 10 - 3（引当済） - 4（期限切れ） = 3
       { quantity: 10, expiry_date: Date.new(2027, 3, 31), allocated_quantity: 3, expired_quantity: 4 },
       { quantity: 5, expiry_date: Date.new(2027, 6, 30) }
     ])
-    order = build_multi_line_order([ [ product, 6 ] ])
+    order = create_order_with_lines(lines: [ [ product, 6 ] ])
 
     allocator = OrderAllocator.new(order, warehouse: warehouses(:main))
     takes = allocator.plan_for(order.order_lines.first)
@@ -54,12 +26,12 @@ RSpec.describe "OrderAllocator combinations" do
   end
 
   it "floors a lot's allocatable quantity at zero instead of offsetting other lots" do
-    product, stocks = build_product_with_lots([
+    product, stocks = create_product_with_lots([
       # 引当可能数 = 5 - 4 - 3 = -2 → 0 に丸める（他のロットを食わない）
       { quantity: 5, expiry_date: Date.new(2027, 3, 31), allocated_quantity: 4, expired_quantity: 3 },
       { quantity: 5, expiry_date: nil }
     ])
-    order = build_multi_line_order([ [ product, 5 ] ])
+    order = create_order_with_lines(lines: [ [ product, 5 ] ])
 
     allocator = OrderAllocator.new(order, warehouse: warehouses(:main))
     plan = allocator.plans.first
@@ -74,7 +46,7 @@ RSpec.describe "OrderAllocator combinations" do
   it "allocates nothing when a later line is insufficient, and reports that line" do
     p1 = create_stocked_product(code: "ALC-P1", quantity: 10, shelf: shelves(:a001_001))[:product]
     p2 = create_stocked_product(code: "ALC-P2", quantity: 2, shelf: shelves(:a001_001))[:product]
-    order = build_multi_line_order([ [ p1, 5 ], [ p2, 4 ] ])
+    order = create_order_with_lines(lines: [ [ p1, 5 ], [ p2, 4 ] ])
 
     error = nil
     begin
@@ -95,7 +67,7 @@ RSpec.describe "OrderAllocator combinations" do
   it "reports the first insufficient line when several lines are short" do
     p1 = create_stocked_product(code: "ALC-P3", quantity: 10, shelf: shelves(:a001_001))[:product]
     p2 = create_stocked_product(code: "ALC-P4", quantity: 2, shelf: shelves(:a001_001))[:product]
-    order = build_multi_line_order([ [ p1, 20 ], [ p2, 4 ] ])
+    order = create_order_with_lines(lines: [ [ p1, 20 ], [ p2, 4 ] ])
 
     error = nil
     begin

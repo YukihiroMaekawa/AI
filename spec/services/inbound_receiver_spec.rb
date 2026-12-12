@@ -15,10 +15,6 @@ RSpec.describe InboundReceiver do
     schedule
   end
 
-  def line_of(schedule, product)
-    schedule.inbound_schedule_lines.find_by!(product: product)
-  end
-
   describe "#receive!" do
     it "adds quantities to existing stocks and marks the schedule received" do
       schedule = build_schedule(number: "INB-R-001", lines: [ [ products(:one), 5 ], [ products(:two), 3 ] ])

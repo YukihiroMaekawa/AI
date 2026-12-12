@@ -8,26 +8,10 @@ require "rails_helper"
 # ステータスに触れるため、条件の組み合わせ（C2相当）を意識して検証する。
 RSpec.describe "consolidated shipment" do
   def build_product(code:, volume_rate: nil, mail: false, cool: false)
-    product = Product.create!(code: code, name: "商品#{code}", category: "テスト",
-                              weight_grams: 100, packing_type: "small",
-                              volume_rate: volume_rate,
-                              mail_delivery: mail, cool_delivery: cool)
+    product = create_product(code: code, volume_rate: volume_rate, mail: mail, cool: cool)
     create_stocked_product(code: code, quantity: 100,
                            shelf: shelves(:a001_001), product: product)
     product
-  end
-
-  # 引当済み注文を作る。既定は同一出荷先の条件を満たす宛先情報
-  def build_order(number:, lines:, warehouse: nil, **attrs)
-    order = Order.new({
-      order_number: number, recipient_name: "同梱太郎",
-      recipient_address: "東京都千代田区1-1-1",
-      delivery_date: Date.new(2026, 12, 20), status: "pending"
-    }.merge(attrs))
-    lines.each { |product, quantity| order.order_lines.build(product: product, quantity: quantity) }
-    order.save!
-    OrderAllocator.new(order, warehouse: warehouse || warehouses(:main)).allocate!
-    order.reload
   end
 
   def bulk_pack(orders)
@@ -46,8 +30,8 @@ RSpec.describe "consolidated shipment" do
 
   it "bulk packing consolidates two orders to the same destination into one box" do
     product = build_product(code: "CS-1")
-    order_a = build_order(number: "ORD-CS-001", lines: [ [ product, 2 ] ])
-    order_b = build_order(number: "ORD-CS-002", lines: [ [ product, 3 ] ])
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-001", lines: [ [ product, 2 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-002", lines: [ [ product, 3 ] ])
 
     batch = bulk_pack([ order_a, order_b ])
 
@@ -76,8 +60,8 @@ RSpec.describe "consolidated shipment" do
 
   it "carrier blank and explicit default carrier are treated as the same destination" do
     product = build_product(code: "CS-2")
-    order_a = build_order(number: "ORD-CS-011", lines: [ [ product, 1 ] ], carrier: nil)
-    order_b = build_order(number: "ORD-CS-012", lines: [ [ product, 1 ] ], carrier: "yamato")
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-011", lines: [ [ product, 1 ] ], carrier: nil)
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-012", lines: [ [ product, 1 ] ], carrier: "yamato")
 
     bulk_pack([ order_a, order_b ])
 
@@ -94,8 +78,8 @@ RSpec.describe "consolidated shipment" do
   }.each do |field, diff|
     it "does not consolidate when #{field} differs" do
       product = build_product(code: "CS-D-#{field}")
-      order_a = build_order(number: "ORD-CS-D1-#{field}", lines: [ [ product, 1 ] ])
-      order_b = build_order(number: "ORD-CS-D2-#{field}", lines: [ [ product, 1 ] ], **diff)
+      order_a = create_allocated_order_with_lines(order_number: "ORD-CS-D1-#{field}", lines: [ [ product, 1 ] ])
+      order_b = create_allocated_order_with_lines(order_number: "ORD-CS-D2-#{field}", lines: [ [ product, 1 ] ], **diff)
 
       bulk_pack([ order_a, order_b ])
 
@@ -110,8 +94,8 @@ RSpec.describe "consolidated shipment" do
     sub_shelf = Shelf.create!(location: sub_location, code: "001", name: "サブ棚")
     create_stocked_product(code: product.code, quantity: 100, shelf: sub_shelf, product: product)
 
-    order_a = build_order(number: "ORD-CS-021", lines: [ [ product, 1 ] ])
-    order_b = build_order(number: "ORD-CS-022", lines: [ [ product, 1 ] ],
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-021", lines: [ [ product, 1 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-022", lines: [ [ product, 1 ] ],
                           warehouse: warehouses(:sub))
 
     bulk_pack([ order_a, order_b ])
@@ -123,8 +107,8 @@ RSpec.describe "consolidated shipment" do
   it "keeps delivery types in separate boxes while consolidating within each type" do
     normal = build_product(code: "CS-N")
     mail = build_product(code: "CS-M", mail: true)
-    order_a = build_order(number: "ORD-CS-031", lines: [ [ normal, 1 ], [ mail, 1 ] ])
-    order_b = build_order(number: "ORD-CS-032", lines: [ [ normal, 1 ] ])
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-031", lines: [ [ normal, 1 ], [ mail, 1 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-032", lines: [ [ normal, 1 ] ])
 
     bulk_pack([ order_a, order_b ])
 
@@ -136,8 +120,8 @@ RSpec.describe "consolidated shipment" do
 
   it "individual packing does not pull in another order to the same destination" do
     product = build_product(code: "CS-I")
-    order_a = build_order(number: "ORD-CS-041", lines: [ [ product, 1 ] ])
-    order_b = build_order(number: "ORD-CS-042", lines: [ [ product, 1 ] ])
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-041", lines: [ [ product, 1 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-042", lines: [ [ product, 1 ] ])
 
     BoxPacker.new(order_a).pack!
 
@@ -154,7 +138,7 @@ RSpec.describe "consolidated shipment" do
   it "bulk packing only consolidates the selected orders, leaving unselected ones alone" do
     product = build_product(code: "CS-P")
     orders = (1..3).map do |i|
-      build_order(number: "ORD-CS-05#{i}", lines: [ [ product, 1 ] ])
+      create_allocated_order_with_lines(order_number: "ORD-CS-05#{i}", lines: [ [ product, 1 ] ])
     end
 
     bulk_pack(orders.first(2))
@@ -167,8 +151,8 @@ RSpec.describe "consolidated shipment" do
 
   it "capacity overflow splits into multiple boxes and keeps consolidation" do
     product = build_product(code: "CS-V", volume_rate: 30) # 1箱3個まで
-    order_a = build_order(number: "ORD-CS-061", lines: [ [ product, 2 ] ])
-    order_b = build_order(number: "ORD-CS-062", lines: [ [ product, 2 ] ])
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-061", lines: [ [ product, 2 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-062", lines: [ [ product, 2 ] ])
 
     bulk_pack([ order_a, order_b ])
 
@@ -183,8 +167,8 @@ RSpec.describe "consolidated shipment" do
 
   it "shipping a consolidated box ships both orders and decrements stock once per item" do
     product = build_product(code: "CS-S")
-    order_a = build_order(number: "ORD-CS-071", lines: [ [ product, 2 ] ])
-    order_b = build_order(number: "ORD-CS-072", lines: [ [ product, 3 ] ])
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-071", lines: [ [ product, 2 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-072", lines: [ [ product, 3 ] ])
     bulk_pack([ order_a, order_b ])
     box = ShipmentBox.first
 
@@ -200,8 +184,8 @@ RSpec.describe "consolidated shipment" do
 
   it "returning a consolidated box reflects on both orders, and cancelling restores both" do
     product = build_product(code: "CS-R")
-    order_a = build_order(number: "ORD-CS-081", lines: [ [ product, 1 ] ])
-    order_b = build_order(number: "ORD-CS-082", lines: [ [ product, 1 ] ])
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-081", lines: [ [ product, 1 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-082", lines: [ [ product, 1 ] ])
     bulk_pack([ order_a, order_b ])
     box = ShipmentBox.first
     inspect_and_ship(box)
@@ -218,8 +202,8 @@ RSpec.describe "consolidated shipment" do
 
   it "return status is derived per order from the boxes containing its items" do
     product = build_product(code: "CS-R2", volume_rate: 30) # 1箱3個まで
-    order_a = build_order(number: "ORD-CS-091", lines: [ [ product, 2 ] ])
-    order_b = build_order(number: "ORD-CS-092", lines: [ [ product, 2 ] ])
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-091", lines: [ [ product, 2 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-092", lines: [ [ product, 2 ] ])
     bulk_pack([ order_a, order_b ])
     first, second = ShipmentBox.order(:sequence)
     # 1箱目: A2個+B1個、2箱目: B1個
@@ -238,8 +222,8 @@ RSpec.describe "consolidated shipment" do
 
   it "unpacking from a non-representative order returns all consolidated orders to allocated" do
     product = build_product(code: "CS-U")
-    order_a = build_order(number: "ORD-CS-101", lines: [ [ product, 1 ] ])
-    order_b = build_order(number: "ORD-CS-102", lines: [ [ product, 1 ] ])
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-101", lines: [ [ product, 1 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-102", lines: [ [ product, 1 ] ])
     bulk_pack([ order_a, order_b ])
     run = ShipmentBox.first.packing_run
 
@@ -254,8 +238,8 @@ RSpec.describe "consolidated shipment" do
 
   it "unpacking consolidated boxes is rejected when one of them has shipped" do
     product = build_product(code: "CS-U2", volume_rate: 30) # 1箱3個までで2箱になる
-    order_a = build_order(number: "ORD-CS-111", lines: [ [ product, 2 ] ])
-    order_b = build_order(number: "ORD-CS-112", lines: [ [ product, 2 ] ])
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-111", lines: [ [ product, 2 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-112", lines: [ [ product, 2 ] ])
     bulk_pack([ order_a, order_b ])
     inspect_and_ship(ShipmentBox.order(:sequence).first)
 
@@ -269,9 +253,9 @@ RSpec.describe "consolidated shipment" do
 
   it "inspection accepts slip QRs of every consolidated order and rejects other orders" do
     product = build_product(code: "CS-Q")
-    order_a = build_order(number: "ORD-CS-121", lines: [ [ product, 1 ] ])
-    order_b = build_order(number: "ORD-CS-122", lines: [ [ product, 1 ] ])
-    other = build_order(number: "ORD-CS-123", lines: [ [ product, 1 ] ],
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-121", lines: [ [ product, 1 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-122", lines: [ [ product, 1 ] ])
+    other = create_allocated_order_with_lines(order_number: "ORD-CS-123", lines: [ [ product, 1 ] ],
                         recipient_name: "別人")
     bulk_pack([ order_a, order_b ])
     box = ShipmentBox.first
@@ -288,8 +272,8 @@ RSpec.describe "consolidated shipment" do
 
   it "an order with a consolidated box cannot be destroyed until unpacked" do
     product = build_product(code: "CS-DEL")
-    order_a = build_order(number: "ORD-CS-141", lines: [ [ product, 1 ] ])
-    order_b = build_order(number: "ORD-CS-142", lines: [ [ product, 1 ] ])
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-141", lines: [ [ product, 1 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-142", lines: [ [ product, 1 ] ])
     bulk_pack([ order_a, order_b ])
 
     expect(order_b.reload.destroy).to be_falsey
@@ -302,8 +286,8 @@ RSpec.describe "consolidated shipment" do
 
   it "picking list aggregates a consolidated run by shelf and product" do
     product = build_product(code: "CS-PICK")
-    order_a = build_order(number: "ORD-CS-151", lines: [ [ product, 2 ] ])
-    order_b = build_order(number: "ORD-CS-152", lines: [ [ product, 3 ] ])
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-151", lines: [ [ product, 2 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-152", lines: [ [ product, 3 ] ])
     bulk_pack([ order_a, order_b ])
     run = ShipmentBox.first.packing_run
 
@@ -320,8 +304,8 @@ RSpec.describe "consolidated shipment" do
   it "fires packing.completed for each consolidated order with all order numbers in the payload" do
     create_webhook(%w[packing.completed])
     product = build_product(code: "CS-W")
-    order_a = build_order(number: "ORD-CS-131", lines: [ [ product, 1 ] ])
-    order_b = build_order(number: "ORD-CS-132", lines: [ [ product, 1 ] ])
+    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-131", lines: [ [ product, 1 ] ])
+    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-132", lines: [ [ product, 1 ] ])
 
     expect {
       bulk_pack([ order_a, order_b ])

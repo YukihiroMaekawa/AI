@@ -13,10 +13,6 @@ RSpec.describe "Webhook inbound and supplier events" do
     WebhookDelivery.where(event: event)
   end
 
-  def line_of(schedule, product)
-    schedule.inbound_schedule_lines.find_by!(product: product)
-  end
-
   # ---- 仕入先（画面） ----
 
   it "creating a supplier from the screen fires supplier.created" do

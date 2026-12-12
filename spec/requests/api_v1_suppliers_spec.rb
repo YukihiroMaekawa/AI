@@ -3,86 +3,56 @@
 require "rails_helper"
 
 # 外部連携用の仕入先マスターAPI（/api/v1/suppliers）のリクエストスペック。
-# 仕様は docs/specs/warehouse-system/api-masters.md を参照。
+# 共通契約は spec/support/master_api_examples.rb、仕様は
+# docs/specs/warehouse-system/api-masters.md を参照。
 RSpec.describe "Api::V1 suppliers" do
   include ApiKeyAuth
 
-  # ---- 認証 ----
-
-  it "request without api key is unauthorized" do
-    get api_v1_suppliers_path, as: :json
-    expect(response).to have_http_status(:unauthorized)
-    expect(response_json["errors"]).to be_present
+  let(:model_class) { Supplier }
+  let(:collection_path) { api_v1_suppliers_path }
+  let(:collection_key) { "suppliers" }
+  let(:index_codes) { %w[SUP-001 SUP-002] }
+  let(:create_params) { { code: "SUP-100", name: "仕入先X", address: "北海道札幌市3-3-3" } }
+  let(:created_code) { "SUP-100" }
+  let(:create_extra) do
+    lambda {
+      expect(response_json).to eq({ "code" => "SUP-100", "name" => "仕入先X",
+                                    "address" => "北海道札幌市3-3-3" })
+    }
   end
-
-  # ---- 一覧 ----
-
-  it "index returns suppliers with pagination" do
-    get api_v1_suppliers_path, headers: auth_headers, as: :json
-    expect(response).to have_http_status(:success)
-
-    body = response_json
-    expect(body["suppliers"].map { |s| s["code"] }).to eq(%w[SUP-001 SUP-002])
-    expect(body["pagination"]).to eq({ "page" => 1, "total_pages" => 1, "total_count" => 2 })
+  let(:duplicate_params) { { code: "SUP-001", name: "重複仕入先" } }
+  let(:invalid_create_params) { { code: "SUP-101" } }
+  let(:invalid_create_error) { "name" }
+  let(:existing_code) { "SUP-001" }
+  let(:existing_name) { "仕入先A" }
+  let(:show_path) { api_v1_supplier_path("SUP-001") }
+  let(:show_extra) do
+    lambda {
+      expect(response_json).to eq({ "code" => "SUP-001", "name" => "仕入先A",
+                                    "address" => "東京都千代田区1-1-1" })
+    }
   end
-
-  # ---- 登録 ----
-
-  it "create supplier returns 201" do
-    expect {
-      post api_v1_suppliers_path,
-           params: { code: "SUP-100", name: "仕入先X", address: "北海道札幌市3-3-3" },
-           headers: auth_headers, as: :json
-    }.to change { Supplier.count }.by(1)
-    expect(response).to have_http_status(:created)
-    expect(response_json).to eq({ "code" => "SUP-100", "name" => "仕入先X",
-                                  "address" => "北海道札幌市3-3-3" })
+  let(:unknown_show_path) { api_v1_supplier_path("NOPE") }
+  let(:update_path) { api_v1_supplier_path("SUP-001") }
+  let(:update_params) { { code: "CHANGED", name: "仕入先A改", address: "東京都港区4-4-4" } }
+  let(:updated_name) { "仕入先A改" }
+  let(:update_extra) do
+    lambda {
+      expect(response_json).to eq({ "code" => "SUP-001", "name" => "仕入先A改",
+                                    "address" => "東京都港区4-4-4" })
+      expect(suppliers(:sup_one).reload.name).to eq("仕入先A改")
+    }
   end
-
-  it "create with duplicate code is unprocessable" do
-    expect {
-      post api_v1_suppliers_path, params: { code: "SUP-001", name: "重複仕入先" },
-           headers: auth_headers, as: :json
-    }.not_to change { Supplier.count }
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("code") }).to be_truthy
+  let(:unknown_update_path) { api_v1_supplier_path("NOPE") }
+  let(:deletable_delete_path) do
+    api_v1_supplier_path(Supplier.create!(code: "SUP-200", name: "未使用仕入先").code)
   end
+  let(:deleted_code) { "SUP-200" }
+  let(:conflict_delete_path) { api_v1_supplier_path("SUP-001") }
+  let(:conflict_message) { "入庫予定が存在する仕入先は削除できません" }
+  let(:unknown_delete_path) { api_v1_supplier_path("NOPE") }
 
-  it "create without name is unprocessable" do
-    expect {
-      post api_v1_suppliers_path, params: { code: "SUP-101" },
-           headers: auth_headers, as: :json
-    }.not_to change { Supplier.count }
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"].any? { |e| e.include?("name") }).to be_truthy
-  end
-
-  # ---- 参照 ----
-
-  it "show returns the supplier" do
-    get api_v1_supplier_path("SUP-001"), headers: auth_headers, as: :json
-    expect(response).to have_http_status(:success)
-    expect(response_json).to eq({ "code" => "SUP-001", "name" => "仕入先A",
-                                  "address" => "東京都千代田区1-1-1" })
-  end
-
-  it "show with unknown code is not found" do
-    get api_v1_supplier_path("NOPE"), headers: auth_headers, as: :json
-    expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
-  end
-
-  # ---- 更新 ----
-
-  it "update changes name and address and ignores code" do
-    patch api_v1_supplier_path("SUP-001"),
-          params: { code: "CHANGED", name: "仕入先A改", address: "東京都港区4-4-4" },
-          headers: auth_headers, as: :json
-    expect(response).to have_http_status(:success)
-    expect(response_json).to eq({ "code" => "SUP-001", "name" => "仕入先A改",
-                                  "address" => "東京都港区4-4-4" })
-    expect(suppliers(:sup_one).reload.name).to eq("仕入先A改")
-  end
+  it_behaves_like "master api", "suppliers"
 
   it "update with a blank name is unprocessable" do
     patch api_v1_supplier_path("SUP-001"),
@@ -91,38 +61,5 @@ RSpec.describe "Api::V1 suppliers" do
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response_json["errors"]).to be_present
     expect(suppliers(:sup_one).reload.name).to eq("仕入先A")
-  end
-
-  it "update unknown supplier is not found" do
-    patch api_v1_supplier_path("NOPE"),
-          params: { name: "誰か" },
-          headers: auth_headers, as: :json
-    expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
-  end
-
-  # ---- 削除 ----
-
-  it "delete supplier without inbound schedules removes it" do
-    supplier = Supplier.create!(code: "SUP-200", name: "未使用仕入先")
-    expect {
-      delete api_v1_supplier_path(supplier.code), headers: auth_headers, as: :json
-    }.to change { Supplier.count }.by(-1)
-    expect(response).to have_http_status(:success)
-    expect(response_json["code"]).to eq("SUP-200")
-  end
-
-  it "delete supplier with inbound schedules is conflict" do
-    expect {
-      delete api_v1_supplier_path("SUP-001"), headers: auth_headers, as: :json
-    }.not_to change { Supplier.count }
-    expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"].any? { |e| e.include?("入庫予定が存在する仕入先は削除できません") }).to be_truthy
-  end
-
-  it "delete unknown supplier is not found" do
-    delete api_v1_supplier_path("NOPE"), headers: auth_headers, as: :json
-    expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to be_present
   end
 end
