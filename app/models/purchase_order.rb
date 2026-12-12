@@ -137,6 +137,9 @@ class PurchaseOrder < ApplicationRecord
     subtotal + tax_total
   end
 
+  # 一覧共通の絞り込みキー（ListFilters が参照する正）
+  FILTER_KEYS = %i[order_number supplier_id warehouse_id status ordered_from ordered_to].freeze
+
   # 発注一覧の絞り込み（いずれも任意、部分一致は ILIKE）
   def self.filtered(order_number: nil, supplier_id: nil, warehouse_id: nil,
                     status: nil, ordered_from: nil, ordered_to: nil)

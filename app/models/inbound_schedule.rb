@@ -61,6 +61,9 @@ class InboundSchedule < ApplicationRecord
     pending.where(scheduled_date: ...today).order(:scheduled_date, :schedule_number)
   end
 
+  # 一覧・CSVエクスポート共通の絞り込みキー（ListFilters が参照する正）
+  FILTER_KEYS = %i[schedule_number supplier_id warehouse_id product_id status scheduled_from scheduled_to].freeze
+
   # 入庫予定一覧の絞り込み（いずれも任意、部分一致は ILIKE）
   def self.filtered(schedule_number: nil, supplier_id: nil, warehouse_id: nil,
                     product_id: nil, status: nil, scheduled_from: nil, scheduled_to: nil)

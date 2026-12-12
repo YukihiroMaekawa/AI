@@ -2,13 +2,13 @@
 
 class SuppliersController < ApplicationController
   def index
-    scope = Supplier.search(code: params[:code], name: params[:name])
+    scope = Supplier.search(**filter_params_for(Supplier))
     suppliers, pagination = paginate(scope)
 
     render inertia: "suppliers/index", props: {
       suppliers: suppliers.map { |supplier| serialize(supplier) },
       pagination: pagination,
-      filters: { code: params[:code] || "", name: params[:name] || "" }
+      filters: filter_params_for(Supplier)
     }
   end
 

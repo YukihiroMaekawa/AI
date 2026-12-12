@@ -105,6 +105,9 @@ class Product < ApplicationRecord
 
   scope :ordered, -> { order(:code) }
 
+  # 一覧共通の絞り込みキー（ListFilters が参照する正）
+  FILTER_KEYS = %i[code name category fragile hazardous].freeze
+
   # 商品マスター一覧の検索（部分一致と取扱フラグ、いずれも任意）
   def self.search(code: nil, name: nil, category: nil, fragile: nil, hazardous: nil)
     scope = ordered

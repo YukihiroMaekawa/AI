@@ -118,6 +118,9 @@ class Stock < ApplicationRecord
     ProductStock.sync_for!(product, shelf.location.warehouse)
   end
 
+  # 一覧・CSVエクスポート共通の絞り込みキー（ListFilters が参照する正）
+  FILTER_KEYS = %i[code name location_id warehouse_id].freeze
+
   # 在庫一覧の検索（商品コード・商品名は部分一致、いずれも任意）
   def self.search(code: nil, name: nil, location_id: nil, warehouse_id: nil)
     scope = includes(product: [], shelf: { location: :warehouse })

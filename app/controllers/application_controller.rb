@@ -5,6 +5,9 @@ class ApplicationController < ActionController::Base
   # 一覧のページネーション共通処理（Pagination concern）
   include Pagination
 
+  # 一覧の絞り込みパラメータ取り出し共通処理（ListFilters concern）
+  include ListFilters
+
   # 全リクエストの監査ログ記録（AuditLogging concern）
   include AuditLogging
 

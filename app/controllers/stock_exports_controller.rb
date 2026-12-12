@@ -10,8 +10,6 @@ class StockExportsController < ApplicationController
   private
 
   def csv_export_scope
-    Stock.search(code: params[:code], name: params[:name],
-                 location_id: params[:location_id],
-                 warehouse_id: params[:warehouse_id])
+    Stock.search(**filter_params_for(Stock))
   end
 end

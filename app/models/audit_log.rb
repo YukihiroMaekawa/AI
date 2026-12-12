@@ -157,6 +157,9 @@ class AuditLog < ApplicationRecord
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
+  # 一覧共通の絞り込みキー（ListFilters が参照する正）
+  FILTER_KEYS = %i[date_from date_to feature channel].freeze
+
   # 監査ログ一覧の検索（日付範囲・機能・経路、いずれも任意）
   def self.filtered(date_from: nil, date_to: nil, feature: nil, channel: nil)
     scope = recent

@@ -2,13 +2,13 @@
 
 class DisposalReasonsController < ApplicationController
   def index
-    scope = DisposalReason.search(code: params[:code], name: params[:name])
+    scope = DisposalReason.search(**filter_params_for(DisposalReason))
     reasons, pagination = paginate(scope)
 
     render inertia: "disposal_reasons/index", props: {
       disposal_reasons: reasons.map { |reason| serialize(reason) },
       pagination: pagination,
-      filters: { code: params[:code] || "", name: params[:name] || "" }
+      filters: filter_params_for(DisposalReason)
     }
   end
 
