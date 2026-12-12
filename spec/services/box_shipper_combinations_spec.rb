@@ -7,11 +7,6 @@ require "rails_helper"
 # 複数明細の箱での検品状態・不足の組み合わせを固定する。
 # 基本の検証は box_shipper_spec / box_shipper_shortage_spec が担う。
 RSpec.describe "BoxShipper combinations" do
-  def build_product(code:, volume_rate: nil)
-    Product.create!(code: code, name: "商品#{code}", category: "テスト", weight_grams: 100,
-                    packing_type: "small", volume_rate: volume_rate)
-  end
-
   # lines は [product, quantity, shelf] の配列。引当→箱割りまで済ませて返す
   def build_packed_order(lines, number:)
     order = Order.new(
@@ -33,7 +28,7 @@ RSpec.describe "BoxShipper combinations" do
   end
 
   it "raises when quantity covers this box but is below the allocated total (disposal cut-in)" do
-    product = build_product(code: "BSC-1", volume_rate: 20) # 10個で2箱（5+5）
+    product = create_product(code: "BSC-1", volume_rate: 20) # 10個で2箱（5+5）
     order = build_packed_order([ [ product, 10, shelves(:a001_001) ] ], number: "ORD-BSC-001")
     order.allocations.update_all(inspected_at: Time.current)
     stock = stock_of(product)
@@ -55,7 +50,7 @@ RSpec.describe "BoxShipper combinations" do
   end
 
   it "raises when quantity is below the item quantity but not below the allocated quantity" do
-    product = build_product(code: "BSC-2")
+    product = create_product(code: "BSC-2")
     order = build_packed_order([ [ product, 3, shelves(:a001_001) ] ], number: "ORD-BSC-002")
     order.allocations.update_all(inspected_at: Time.current)
     stock = stock_of(product)
@@ -72,8 +67,8 @@ RSpec.describe "BoxShipper combinations" do
   end
 
   it "a box with only some items inspected cannot be shipped and changes nothing" do
-    product_a = build_product(code: "BSC-A")
-    product_b = build_product(code: "BSC-B")
+    product_a = create_product(code: "BSC-A")
+    product_b = create_product(code: "BSC-B")
     order = build_packed_order(
       [ [ product_a, 2, shelves(:a001_001) ], [ product_b, 2, shelves(:a001_002) ] ],
       number: "ORD-BSC-003"
@@ -95,8 +90,8 @@ RSpec.describe "BoxShipper combinations" do
   end
 
   it "a shortage on the second item rolls back the first item's decrement" do
-    product_a = build_product(code: "BSC-C")
-    product_b = build_product(code: "BSC-D")
+    product_a = create_product(code: "BSC-C")
+    product_b = create_product(code: "BSC-D")
     order = build_packed_order(
       [ [ product_a, 2, shelves(:a001_001) ], [ product_b, 2, shelves(:a001_002) ] ],
       number: "ORD-BSC-004"

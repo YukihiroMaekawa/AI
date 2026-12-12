@@ -78,4 +78,61 @@ module TestDataHelpers
     order.save!
     order
   end
+
+  # 商品マスターを作るテスト用ヘルパー。追加属性（fragile など）は
+  # キーワードで渡せる。在庫も必要な場合は create_stocked_product を使う。
+  def create_product(code:, volume_rate: nil, mail: false, cool: false, **attrs)
+    Product.create!({
+      code: code, name: "商品#{code}", category: "テスト",
+      weight_grams: 100, packing_type: "small",
+      volume_rate: volume_rate, mail_delivery: mail, cool_delivery: cool
+    }.merge(attrs))
+  end
+
+  # ロット（棚・賞味期限・引当済み数・期限切れ数）を持つ商品を作る
+  # テスト用ヘルパー。lots は
+  # [{ quantity:, expiry_date:, allocated_quantity:, expired_quantity: }]
+  # の配列で、戻り値は [product, stocks]。
+  def create_product_with_lots(lots)
+    location = Location.create!(warehouse: warehouses(:main),
+                                code: "LOT-#{SecureRandom.hex(2).upcase}", name: "ロットテストロケ")
+    product = Product.create!(code: "SKU-LOT-#{SecureRandom.hex(2).upcase}", name: "ロットテスト商品",
+                              category: "テスト", weight_grams: 100, packing_type: "small")
+    stocks = lots.each_with_index.map do |lot, index|
+      shelf = Shelf.create!(location: location, code: format("%03d", index + 1), name: "棚#{index + 1}")
+      stock = Stock.create!(product: product, shelf: shelf, quantity: lot[:quantity],
+                            expiry_date: lot[:expiry_date])
+      stock.update!(allocated_quantity: lot[:allocated_quantity]) if lot[:allocated_quantity]
+      stock.update!(expired_quantity: lot[:expired_quantity]) if lot[:expired_quantity]
+      stock
+    end
+    [ product, stocks ]
+  end
+
+  # 注文（ヘッダー＋複数明細）を作るテスト用ヘルパー。
+  # lines は [[product, quantity], ...]。注文番号は省略すると自動採番する。
+  def create_order_with_lines(lines:, order_number: nil, **attrs)
+    order = Order.new({
+      order_number: order_number || "ORD-#{SecureRandom.hex(3).upcase}",
+      recipient_name: "テスト太郎",
+      recipient_address: "東京都千代田区1-1-1",
+      delivery_date: Date.new(2026, 12, 20),
+      status: "pending"
+    }.merge(attrs))
+    lines.each { |product, quantity| order.order_lines.build(product: product, quantity: quantity) }
+    order.save!
+    order
+  end
+
+  # 複数明細の注文を作って引当まで済ませた状態で返すテスト用ヘルパー。
+  def create_allocated_order_with_lines(order_number:, lines:, warehouse: nil, **attrs)
+    order = create_order_with_lines(order_number: order_number, lines: lines, **attrs)
+    OrderAllocator.new(order, warehouse: warehouse || warehouses(:main)).allocate!
+    order.reload
+  end
+
+  # 入庫予定の明細行を商品で引くテスト用ヘルパー。
+  def line_of(schedule, product)
+    schedule.inbound_schedule_lines.find_by!(product: product)
+  end
 end

@@ -3,7 +3,8 @@
 require "rails_helper"
 
 # 外部連携用の商品マスターAPI（/api/v1/products）のリクエストスペック。
-# 仕様は docs/specs/warehouse-system/api-masters.md を参照。
+# 共通契約は spec/support/master_api_examples.rb、仕様は
+# docs/specs/warehouse-system/api-masters.md を参照。
 RSpec.describe "Api::V1 products" do
   include ApiKeyAuth
 
@@ -20,59 +21,66 @@ RSpec.describe "Api::V1 products" do
     }.merge(overrides)
   end
 
-  # ---- 認証 ----
-
-  it "request without api key is unauthorized" do
-    get api_v1_products_path, as: :json
-    expect(response).to have_http_status(:unauthorized)
-    expect(response_json["errors"]).to eq([ "認証に失敗しました" ])
+  let(:model_class) { Product }
+  let(:collection_path) { api_v1_products_path }
+  let(:collection_key) { "products" }
+  let(:index_codes) { %w[SKU-001 SKU-002] }
+  let(:create_params) { valid_payload }
+  let(:created_code) { "SKU-100" }
+  let(:create_extra) do
+    lambda {
+      expect(response_json["name"]).to eq("連携商品")
+      expect(response_json["mail_delivery"]).to eq(true)
+      expect(response_json["volume_rate"]).to eq(20)
+      expect(response_json["units_per_box"]).to eq(5)
+    }
   end
-
-  # ---- 一覧 ----
-
-  it "index returns products with pagination" do
-    get api_v1_products_path, headers: auth_headers, as: :json
-    expect(response).to have_http_status(:success)
-
-    body = response_json
-    expect(body["products"].map { |p| p["code"] }).to eq(%w[SKU-001 SKU-002])
-    expect(body["pagination"]).to eq({ "page" => 1, "total_pages" => 1, "total_count" => 2 })
+  let(:duplicate_params) { valid_payload(code: "SKU-001") }
+  let(:invalid_create_params) { valid_payload.except(:name) }
+  let(:invalid_create_errors) { [ "name: can't be blank" ] }
+  let(:existing_code) { "SKU-001" }
+  let(:existing_name) { "商品A" }
+  let(:show_path) { api_v1_product_path("SKU-001") }
+  let(:show_extra) do
+    lambda {
+      expect(response_json["weight_grams"]).to eq(500)
+      expect(response_json["volume_rate"]).to be_nil
+      expect(response_json["low_stock_threshold"]).to be_nil
+      expect(response_json["units_per_box"]).to be_nil
+    }
   end
-
-  # ---- 登録 ----
-
-  it "create product returns 201 with derived units_per_box" do
-    expect {
-      post api_v1_products_path, params: valid_payload, headers: auth_headers, as: :json
-    }.to change { Product.count }.by(1)
-    expect(response).to have_http_status(:created)
-
-    body = response_json
-    expect(body["code"]).to eq("SKU-100")
-    expect(body["name"]).to eq("連携商品")
-    expect(body["mail_delivery"]).to eq(true)
-    expect(body["volume_rate"]).to eq(20)
-    expect(body["units_per_box"]).to eq(5)
+  let(:unknown_show_path) { api_v1_product_path("NO-SUCH-CODE") }
+  let(:unknown_show_errors) { [ "商品コード NO-SUCH-CODE の商品が見つかりません" ] }
+  let(:update_path) { api_v1_product_path("SKU-001") }
+  let(:update_params) { { code: "SKU-XXX", name: "変更後の商品A", volume_rate: 25 } }
+  let(:updated_name) { "変更後の商品A" }
+  let(:update_extra) do
+    lambda {
+      expect(response_json["units_per_box"]).to eq(4)
+      product = products(:one).reload
+      expect(product.code).to eq("SKU-001")
+      expect(product.name).to eq("変更後の商品A")
+      expect(product.weight_grams).to eq(500)
+    }
   end
-
-  it "create with duplicate code is unprocessable" do
-    expect {
-      post api_v1_products_path, params: valid_payload(code: "SKU-001"),
-           headers: auth_headers, as: :json
-    }.not_to change { Product.count }
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"]).to eq([ "code: has already been taken" ])
+  let(:unknown_update_path) { api_v1_product_path("NO-SUCH-CODE") }
+  let(:unknown_update_errors) { [ "商品コード NO-SUCH-CODE の商品が見つかりません" ] }
+  let(:deletable_delete_path) do
+    product = Product.create!(code: "SKU-DEL", name: "削除用", category: "雑貨",
+                              weight_grams: 100, packing_type: "small")
+    api_v1_product_path(product.code)
   end
-
-  it "create without required fields is unprocessable" do
-    payload = valid_payload
-    payload.delete(:name)
-    expect {
-      post api_v1_products_path, params: payload, headers: auth_headers, as: :json
-    }.not_to change { Product.count }
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"]).to eq([ "name: can't be blank" ])
+  let(:deleted_code) { "SKU-DEL" }
+  let(:conflict_delete_path) { api_v1_product_path("SKU-001") }
+  let(:conflict_errors) do
+    [ "注文または在庫が存在する商品は削除できません", "入庫予定が存在する商品は削除できません" ]
   end
+  let(:unknown_delete_path) { api_v1_product_path("NO-SUCH-CODE") }
+  let(:unknown_delete_errors) { [ "商品コード NO-SUCH-CODE の商品が見つかりません" ] }
+
+  it_behaves_like "master api", "products"
+
+  # ---- 商品固有の検証 ----
 
   it "create with invalid packing_type is unprocessable" do
     expect {
@@ -81,21 +89,6 @@ RSpec.describe "Api::V1 products" do
     }.not_to change { Product.count }
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response_json["errors"]).to eq([ "packing_type: is not included in the list" ])
-  end
-
-  # ---- 参照 ----
-
-  it "show returns the product" do
-    get api_v1_product_path("SKU-001"), headers: auth_headers, as: :json
-    expect(response).to have_http_status(:success)
-
-    body = response_json
-    expect(body["code"]).to eq("SKU-001")
-    expect(body["name"]).to eq("商品A")
-    expect(body["weight_grams"]).to eq(500)
-    expect(body["volume_rate"]).to be_nil
-    expect(body["low_stock_threshold"]).to be_nil
-    expect(body["units_per_box"]).to be_nil
   end
 
   it "create and update accept low_stock_threshold" do
@@ -120,32 +113,6 @@ RSpec.describe "Api::V1 products" do
     expect(response).to have_http_status(:unprocessable_entity)
   end
 
-  it "show with unknown code is not found" do
-    get api_v1_product_path("NO-SUCH-CODE"), headers: auth_headers, as: :json
-    expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to eq([ "商品コード NO-SUCH-CODE の商品が見つかりません" ])
-  end
-
-  # ---- 更新 ----
-
-  it "update changes only sent fields and ignores code" do
-    product = products(:one)
-    patch api_v1_product_path(product.code),
-          params: { code: "SKU-XXX", name: "変更後の商品A", volume_rate: 25 },
-          headers: auth_headers, as: :json
-    expect(response).to have_http_status(:success)
-
-    body = response_json
-    expect(body["code"]).to eq("SKU-001")
-    expect(body["name"]).to eq("変更後の商品A")
-    expect(body["units_per_box"]).to eq(4)
-
-    product.reload
-    expect(product.code).to eq("SKU-001")
-    expect(product.name).to eq("変更後の商品A")
-    expect(product.weight_grams).to eq(500)
-  end
-
   it "update with invalid value is unprocessable" do
     patch api_v1_product_path("SKU-001"),
           params: { weight_grams: 0 },
@@ -153,41 +120,6 @@ RSpec.describe "Api::V1 products" do
     expect(response).to have_http_status(:unprocessable_entity)
     expect(products(:one).reload.weight_grams).to eq(500)
   end
-
-  it "update unknown product is not found" do
-    patch api_v1_product_path("NO-SUCH-CODE"),
-          params: { name: "誰か" },
-          headers: auth_headers, as: :json
-    expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to eq([ "商品コード NO-SUCH-CODE の商品が見つかりません" ])
-  end
-
-  # ---- 削除 ----
-
-  it "delete unused product removes it" do
-    product = Product.create!(code: "SKU-DEL", name: "削除用", category: "雑貨",
-                              weight_grams: 100, packing_type: "small")
-    expect {
-      delete api_v1_product_path(product.code), headers: auth_headers, as: :json
-    }.to change { Product.count }.by(-1)
-    expect(response).to have_http_status(:success)
-    expect(response_json["code"]).to eq("SKU-DEL")
-  end
-
-  it "delete product used by stocks and order lines is conflict" do
-    expect {
-      delete api_v1_product_path("SKU-001"), headers: auth_headers, as: :json
-    }.not_to change { Product.count }
-    expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"]).to eq([ "注文または在庫が存在する商品は削除できません", "入庫予定が存在する商品は削除できません" ])
-  end
-
-  it "delete unknown product is not found" do
-    delete api_v1_product_path("NO-SUCH-CODE"), headers: auth_headers, as: :json
-    expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to eq([ "商品コード NO-SUCH-CODE の商品が見つかりません" ])
-  end
-  # ---- 取扱フラグ（割れ物・危険物） ----
 
   it "create and update round-trip fragile and hazardous flags" do
     post api_v1_products_path, params: valid_payload(fragile: true, hazardous: true),
@@ -213,8 +145,6 @@ RSpec.describe "Api::V1 products" do
     expect(response_json["fragile"]).to eq(false)
     expect(response_json["hazardous"]).to eq(false)
   end
-
-  # ---- 既定仕入先 ----
 
   it "create and update round-trip default_supplier_code, and null clears it" do
     post api_v1_products_path, params: valid_payload(default_supplier_code: "SUP-001"),

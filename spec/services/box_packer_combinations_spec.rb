@@ -6,12 +6,6 @@ require "rails_helper"
 # × 箱の埋まり具合（ちょうど満杯／溢れ）× 配送種別の組み合わせを固定する。
 # 基本の検証は box_packer_spec が担う。
 RSpec.describe "BoxPacker combinations" do
-  def build_product(code:, volume_rate: nil, mail: false, cool: false)
-    Product.create!(code: code, name: "商品#{code}", category: "テスト", weight_grams: 100,
-                    packing_type: "small", volume_rate: volume_rate,
-                    mail_delivery: mail, cool_delivery: cool)
-  end
-
   # lines は [product, quantity, shelf] の配列。棚を指定して引当の並び順を決める
   def build_order(lines, number:)
     order = Order.new(
@@ -32,8 +26,8 @@ RSpec.describe "BoxPacker combinations" do
   end
 
   it "unrated products ride along in the first box without consuming capacity" do
-    unrated = build_product(code: "BPC-U")
-    rated = build_product(code: "BPC-R", volume_rate: 50)
+    unrated = create_product(code: "BPC-U")
+    rated = create_product(code: "BPC-R", volume_rate: 50)
     order = build_order(
       [ [ unrated, 30, shelves(:a001_001) ], [ rated, 3, shelves(:a001_002) ] ],
       number: "ORD-BPC-001"
@@ -52,9 +46,9 @@ RSpec.describe "BoxPacker combinations" do
   end
 
   it "breaks volume-rate ties by location and shelf order" do
-    later_shelf = build_product(code: "BPC-L60", volume_rate: 60)
-    earlier_shelf = build_product(code: "BPC-E60", volume_rate: 60)
-    filler = build_product(code: "BPC-F40", volume_rate: 40)
+    later_shelf = create_product(code: "BPC-L60", volume_rate: 60)
+    earlier_shelf = create_product(code: "BPC-E60", volume_rate: 60)
+    filler = create_product(code: "BPC-F40", volume_rate: 40)
     order = build_order(
       [ [ later_shelf, 1, shelves(:a001_002) ],
         [ earlier_shelf, 1, shelves(:a001_001) ],
@@ -74,8 +68,8 @@ RSpec.describe "BoxPacker combinations" do
   end
 
   it "slip sequences run across delivery types even when a type overflows" do
-    normal = build_product(code: "BPC-N", volume_rate: 20) # 6個で2箱（5+1）
-    mail = build_product(code: "BPC-M", mail: true)
+    normal = create_product(code: "BPC-N", volume_rate: 20) # 6個で2箱（5+1）
+    mail = create_product(code: "BPC-M", mail: true)
     order = build_order(
       [ [ normal, 6, shelves(:a001_001) ], [ mail, 1, shelves(:a001_001) ] ],
       number: "ORD-BPC-002"
@@ -91,7 +85,7 @@ RSpec.describe "BoxPacker combinations" do
   end
 
   it "a volume rate that does not divide the capacity floors per box" do
-    product = build_product(code: "BPC-30", volume_rate: 30) # 1箱3個（90）まで
+    product = create_product(code: "BPC-30", volume_rate: 30) # 1箱3個（90）まで
     order = build_order([ [ product, 7, shelves(:a001_001) ] ], number: "ORD-BPC-003")
 
     BoxPacker.new(order).pack!
@@ -100,7 +94,7 @@ RSpec.describe "BoxPacker combinations" do
   end
 
   it "a volume rate of 100 puts exactly one item in each box" do
-    product = build_product(code: "BPC-100", volume_rate: 100)
+    product = create_product(code: "BPC-100", volume_rate: 100)
     order = build_order([ [ product, 2, shelves(:a001_001) ] ], number: "ORD-BPC-004")
 
     BoxPacker.new(order).pack!
@@ -109,8 +103,8 @@ RSpec.describe "BoxPacker combinations" do
   end
 
   it "the next allocation tops up the box when it fits exactly to the capacity" do
-    first = build_product(code: "BPC-T1", volume_rate: 30) # 3個で使用量90
-    second = build_product(code: "BPC-T2", volume_rate: 10) # 1個でちょうど100になる
+    first = create_product(code: "BPC-T1", volume_rate: 30) # 3個で使用量90
+    second = create_product(code: "BPC-T2", volume_rate: 10) # 1個でちょうど100になる
     order = build_order(
       [ [ first, 3, shelves(:a001_001) ], [ second, 2, shelves(:a001_002) ] ],
       number: "ORD-BPC-006"
@@ -127,8 +121,8 @@ RSpec.describe "BoxPacker combinations" do
   end
 
   it "the next allocation starts a new box when the previous one filled it exactly" do
-    first = build_product(code: "BPC-A", volume_rate: 50)
-    second = build_product(code: "BPC-B", volume_rate: 50)
+    first = create_product(code: "BPC-A", volume_rate: 50)
+    second = create_product(code: "BPC-B", volume_rate: 50)
     order = build_order(
       [ [ first, 2, shelves(:a001_001) ], [ second, 1, shelves(:a001_002) ] ],
       number: "ORD-BPC-005"

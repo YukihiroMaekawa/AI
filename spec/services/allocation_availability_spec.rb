@@ -15,17 +15,6 @@ RSpec.describe AllocationAvailability do
                                  shelf: shelves(:a001_001), name: "集計商品2")[:product]
   end
 
-  def build_order(lines)
-    order = Order.new(
-      order_number: "ORD-SUM-#{SecureRandom.hex(3).upcase}",
-      recipient_name: "テスト", recipient_address: "東京都",
-      delivery_date: Date.new(2026, 12, 20), status: "pending"
-    )
-    lines.each { |product, qty| order.order_lines.build(product: product, quantity: qty) }
-    order.save!
-    order
-  end
-
   def plans_summary(order)
     plans = OrderAllocator.new(order, warehouse: @warehouse).plans
     { total_available: plans.sum { |p| p[:total_available] },
@@ -34,10 +23,10 @@ RSpec.describe AllocationAvailability do
 
   it "summaries match per-order plans for sufficient and insufficient orders" do
     orders = [
-      build_order([ [ @p1, 11 ] ]),               # ちょうど充足
-      build_order([ [ @p1, 12 ] ]),               # P1不足
-      build_order([ [ @p1, 5 ], [ @p2, 3 ] ]),    # 複数明細で充足
-      build_order([ [ @p1, 5 ], [ @p2, 4 ] ])     # P2不足で全体不足
+      create_order_with_lines(lines: [ [ @p1, 11 ] ]),               # ちょうど充足
+      create_order_with_lines(lines: [ [ @p1, 12 ] ]),               # P1不足
+      create_order_with_lines(lines: [ [ @p1, 5 ], [ @p2, 3 ] ]),    # 複数明細で充足
+      create_order_with_lines(lines: [ [ @p1, 5 ], [ @p2, 4 ] ])     # P2不足で全体不足
     ]
 
     summaries = AllocationAvailability.summaries(orders, warehouse: @warehouse)
@@ -54,7 +43,7 @@ RSpec.describe AllocationAvailability do
   end
 
   it "summaries with no warehouse are all zero and insufficient" do
-    order = build_order([ [ @p1, 1 ] ])
+    order = create_order_with_lines(lines: [ [ @p1, 1 ] ])
     summaries = AllocationAvailability.summaries([ order ], warehouse: nil)
     expect(summaries[order.id]).to eq({ total_available: 0, sufficient: false })
   end

@@ -3,10 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Inbound receivings" do
-  def line_of(schedule, product)
-    schedule.inbound_schedule_lines.find_by!(product: product)
-  end
-
   describe "GET receiving page" do
     it "shows shelf options limited to the schedule's warehouse for a pending schedule" do
       get inbound_schedule_receiving_path(inbound_schedules(:inb_001))

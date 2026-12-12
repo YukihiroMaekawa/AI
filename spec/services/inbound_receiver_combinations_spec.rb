@@ -16,10 +16,6 @@ RSpec.describe "InboundReceiver combinations" do
     schedule
   end
 
-  def line_of(schedule, product)
-    schedule.inbound_schedule_lines.find_by!(product: product)
-  end
-
   def receive(schedule, assignments)
     InboundReceiver.new(schedule).receive!(
       assignments.to_h { |product, shelf| [ line_of(schedule, product).id, shelf.id ] }

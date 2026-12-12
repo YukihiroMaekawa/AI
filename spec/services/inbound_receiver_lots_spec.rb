@@ -15,10 +15,6 @@ RSpec.describe "InboundReceiver lots" do
     schedule
   end
 
-  def line_of(schedule, product)
-    schedule.inbound_schedule_lines.find_by!(product: product)
-  end
-
   it "creates a new lot with a lot number and the expiry date from the line" do
     schedule = build_schedule(number: "INB-LOT-001", lines: [ [ products(:two), 4 ] ])
     line = line_of(schedule, products(:two))

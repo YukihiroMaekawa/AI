@@ -5,12 +5,6 @@ require "rails_helper"
 # 箱割り: 配送種別ごとに分け、容積率の大きい順に
 # 「残り容量に収まる中で一番大きいもの」を詰めていく（best-fit decreasing）
 RSpec.describe BoxPacker do
-  def build_product(code:, volume_rate: nil, mail: false, cool: false)
-    Product.create!(code: code, name: "商品#{code}", category: "テスト", weight_grams: 100,
-                    packing_type: "small", volume_rate: volume_rate,
-                    mail_delivery: mail, cool_delivery: cool)
-  end
-
   def build_order(lines, number:)
     order = Order.new(
       order_number: number, recipient_name: "箱割り太郎", recipient_address: "東京都",
@@ -28,9 +22,9 @@ RSpec.describe BoxPacker do
 
   it "splits boxes by delivery type with sequential slip numbers" do
     travel_to Time.zone.local(2026, 12, 12, 12, 0, 0) do
-      normal = build_product(code: "BP-N")
-      mail = build_product(code: "BP-M", mail: true)
-      cool = build_product(code: "BP-C", cool: true)
+      normal = create_product(code: "BP-N")
+      mail = create_product(code: "BP-M", mail: true)
+      cool = create_product(code: "BP-C", cool: true)
       order = build_order([ [ normal, 2 ], [ mail, 1 ], [ cool, 1 ] ], number: "ORD-BP-001")
 
       BoxPacker.new(order).pack!
@@ -47,14 +41,14 @@ RSpec.describe BoxPacker do
   end
 
   it "allocation alone does not assign slip numbers" do
-    order = build_order([ [ build_product(code: "BP-NO"), 1 ] ], number: "ORD-BP-201")
+    order = build_order([ [ create_product(code: "BP-NO"), 1 ] ], number: "ORD-BP-201")
 
     expect(order.status).to eq("allocated")
     expect(order.shipment_boxes.count).to eq(0)
   end
 
   it "volume overflow starts a new box and can split one allocation" do
-    product = build_product(code: "BP-V", volume_rate: 20) # 1箱5個まで
+    product = create_product(code: "BP-V", volume_rate: 20) # 1箱5個まで
     order = build_order([ [ product, 6 ] ], number: "ORD-BP-002")
 
     BoxPacker.new(order).pack!
@@ -68,10 +62,10 @@ RSpec.describe BoxPacker do
   end
 
   it "packs the largest item that fits the remaining capacity (80, 50, 30, 20)" do
-    p80 = build_product(code: "BP-80", volume_rate: 80)
-    p50 = build_product(code: "BP-50", volume_rate: 50)
-    p30 = build_product(code: "BP-30", volume_rate: 30)
-    p20 = build_product(code: "BP-20", volume_rate: 20)
+    p80 = create_product(code: "BP-80", volume_rate: 80)
+    p50 = create_product(code: "BP-50", volume_rate: 50)
+    p30 = create_product(code: "BP-30", volume_rate: 30)
+    p20 = create_product(code: "BP-20", volume_rate: 20)
     order = build_order([ [ p80, 1 ], [ p50, 1 ], [ p30, 1 ], [ p20, 1 ] ], number: "ORD-BP-301")
 
     BoxPacker.new(order).pack!
@@ -86,8 +80,8 @@ RSpec.describe BoxPacker do
   end
 
   it "packs 60, 60, 40, 40 into two full boxes, splitting allocations" do
-    p60 = build_product(code: "BP-60", volume_rate: 60)
-    p40 = build_product(code: "BP-40", volume_rate: 40)
+    p60 = create_product(code: "BP-60", volume_rate: 60)
+    p40 = create_product(code: "BP-40", volume_rate: 40)
     order = build_order([ [ p60, 2 ], [ p40, 2 ] ], number: "ORD-BP-302")
 
     BoxPacker.new(order).pack!
@@ -102,8 +96,8 @@ RSpec.describe BoxPacker do
   end
 
   it "products without a volume rate ride along in the same box" do
-    rated = build_product(code: "BP-R", volume_rate: 50)
-    unrated = build_product(code: "BP-U")
+    rated = create_product(code: "BP-R", volume_rate: 50)
+    unrated = create_product(code: "BP-U")
     order = build_order([ [ rated, 2 ], [ unrated, 30 ] ], number: "ORD-BP-003")
 
     BoxPacker.new(order).pack!
@@ -113,7 +107,7 @@ RSpec.describe BoxPacker do
   end
 
   it "packing requires an allocated order" do
-    order = build_order([ [ build_product(code: "BP-X"), 1 ] ], number: "ORD-BP-004")
+    order = build_order([ [ create_product(code: "BP-X"), 1 ] ], number: "ORD-BP-004")
     BoxPacker.new(order).pack!
     expect {
       BoxPacker.new(order.reload).pack!
@@ -121,7 +115,7 @@ RSpec.describe BoxPacker do
   end
 
   it "unpack requires a packed order" do
-    order = build_order([ [ build_product(code: "BP-NP"), 1 ] ], number: "ORD-BP-007")
+    order = build_order([ [ create_product(code: "BP-NP"), 1 ] ], number: "ORD-BP-007")
     expect(order.status).to eq("allocated")
 
     expect {
@@ -131,7 +125,7 @@ RSpec.describe BoxPacker do
   end
 
   it "unpack is rejected when any box has already shipped" do
-    product = build_product(code: "BP-AS", volume_rate: 20) # 6個で2箱になる
+    product = create_product(code: "BP-AS", volume_rate: 20) # 6個で2箱になる
     order = build_order([ [ product, 6 ] ], number: "ORD-BP-008")
     BoxPacker.new(order).pack!
     order.allocations.update_all(inspected_at: Time.current)
@@ -146,7 +140,7 @@ RSpec.describe BoxPacker do
   end
 
   it "unpack returns the order to allocated and removes boxes" do
-    order = build_order([ [ build_product(code: "BP-Y"), 1 ] ], number: "ORD-BP-005")
+    order = build_order([ [ create_product(code: "BP-Y"), 1 ] ], number: "ORD-BP-005")
     BoxPacker.new(order).pack!
     BoxPacker.new(order.reload).unpack!
     expect(order.reload.status).to eq("allocated")
@@ -154,8 +148,8 @@ RSpec.describe BoxPacker do
   end
 
   it "individual packing creates one packing run shared by all boxes" do
-    normal = build_product(code: "BP-PN")
-    mail = build_product(code: "BP-PM", mail: true)
+    normal = create_product(code: "BP-PN")
+    mail = create_product(code: "BP-PM", mail: true)
     order = build_order([ [ normal, 2 ], [ mail, 1 ] ], number: "ORD-BP-101")
 
     expect {
@@ -170,7 +164,7 @@ RSpec.describe BoxPacker do
   end
 
   it "unpack deletes the packing run when no boxes remain" do
-    order = build_order([ [ build_product(code: "BP-PR"), 1 ] ], number: "ORD-BP-102")
+    order = build_order([ [ create_product(code: "BP-PR"), 1 ] ], number: "ORD-BP-102")
     BoxPacker.new(order).pack!
     run = order.shipment_boxes.first.packing_run
 
@@ -182,8 +176,8 @@ RSpec.describe BoxPacker do
 
   it "orders packed with the same run keep the run when one order is unpacked" do
     run = PackingRun.create!
-    order_a = build_order([ [ build_product(code: "BP-SA"), 1 ] ], number: "ORD-BP-103")
-    order_b = build_order([ [ build_product(code: "BP-SB"), 1 ] ], number: "ORD-BP-104")
+    order_a = build_order([ [ create_product(code: "BP-SA"), 1 ] ], number: "ORD-BP-103")
+    order_b = build_order([ [ create_product(code: "BP-SB"), 1 ] ], number: "ORD-BP-104")
     BoxPacker.new(order_a).pack!(packing_run: run)
     BoxPacker.new(order_b).pack!(packing_run: run)
     expect(run.reload.orders_count).to eq(2)
@@ -196,7 +190,7 @@ RSpec.describe BoxPacker do
   end
 
   it "unpack is allowed even after the slips were exported" do
-    order = build_order([ [ build_product(code: "BP-EX"), 1 ] ], number: "ORD-BP-105")
+    order = build_order([ [ create_product(code: "BP-EX"), 1 ] ], number: "ORD-BP-105")
     BoxPacker.new(order).pack!
     order.shipment_boxes.first.packing_run.update!(exported_at: Time.current)
 
@@ -205,7 +199,7 @@ RSpec.describe BoxPacker do
   end
 
   it "shipping one box keeps the order packed until every box is shipped" do
-    product = build_product(code: "BP-S", volume_rate: 20)
+    product = create_product(code: "BP-S", volume_rate: 20)
     order = build_order([ [ product, 6 ] ], number: "ORD-BP-006")
     BoxPacker.new(order).pack!
     order.allocations.update_all(inspected_at: Time.current)

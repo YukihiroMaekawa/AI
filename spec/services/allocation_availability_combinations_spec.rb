@@ -10,17 +10,6 @@ RSpec.describe "AllocationAvailability combinations" do
     @warehouse = warehouses(:main)
   end
 
-  def build_order(lines)
-    order = Order.new(
-      order_number: "ORD-AVC-#{SecureRandom.hex(3).upcase}",
-      recipient_name: "テスト", recipient_address: "東京都",
-      delivery_date: Date.new(2026, 12, 20), status: "pending"
-    )
-    lines.each { |product, qty| order.order_lines.build(product: product, quantity: qty) }
-    order.save!
-    order
-  end
-
   def plans_summary(order)
     plans = OrderAllocator.new(order, warehouse: @warehouse).plans
     { total_available: plans.sum { |p| p[:total_available] },
@@ -34,7 +23,7 @@ RSpec.describe "AllocationAvailability combinations" do
     create_stocked_product(code: "AVC-001", quantity: 5, shelf: shelves(:a001_002), product: product)
     # 合計 = (10 - 4) + 5 = 11
 
-    orders = [ build_order([ [ product, 11 ] ]), build_order([ [ product, 12 ] ]) ]
+    orders = [ create_order_with_lines(lines: [ [ product, 11 ] ]), create_order_with_lines(lines: [ [ product, 12 ] ]) ]
     summaries = AllocationAvailability.summaries(orders, warehouse: @warehouse)
 
     orders.each do |order|
@@ -51,7 +40,7 @@ RSpec.describe "AllocationAvailability combinations" do
     create_stocked_product(code: "AVC-002", quantity: 5, shelf: shelves(:a001_002), product: product)
     # 棚001は 5 - 4 - 3 = -2 → 0。合計は 0 + 5 = 5（総和で丸めると 3 になり食い違う）
 
-    orders = [ build_order([ [ product, 5 ] ]), build_order([ [ product, 6 ] ]) ]
+    orders = [ create_order_with_lines(lines: [ [ product, 5 ] ]), create_order_with_lines(lines: [ [ product, 6 ] ]) ]
     summaries = AllocationAvailability.summaries(orders, warehouse: @warehouse)
 
     orders.each do |order|
