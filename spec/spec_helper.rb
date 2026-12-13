@@ -14,7 +14,8 @@ SimpleCov.start do
   # カバレッジ低下ガードは全件実行が前提のため、CIでのみ有効にする
   # （ローカルで再現したい場合は COVERAGE_GUARD=1 を付ける）。
   # ローカルの部分実行で終了コードが非0になり、合否を誤判定するのを防ぐ。
-  if ENV["CI"] || ENV["COVERAGE_GUARD"] == "1"
+  # CIでも部分実行（DB不要ユニット層のみ等）では COVERAGE_GUARD=0 で無効化できる。
+  if ENV["COVERAGE_GUARD"] == "1" || (ENV["CI"] && ENV["COVERAGE_GUARD"] != "0")
     # 全体の下限: 実測（2026-12-12、行 97.58% / 分岐 92.18%）を
     # 下回らない範囲で、従来の行 95% / 分岐 92% を維持する。
     # services / models は業務ロジックの中核なので、ファイル別の下限も置く。
