@@ -139,4 +139,41 @@ RSpec.describe BulkShippingJob do
     logs = AuditLog.where(channel: "batch", subject_type: "ShipmentBox", subject_id: box.id)
     expect(logs.exists?).to be(true)
   end
+
+  # 委譲検証: 出庫自体は BoxShipper のspecで担保し、ジョブは対象選定と
+  # 結果集計、サービスへの委譲だけを検証する
+  it "delegates shipping to BoxShipper with the box" do
+    order = packed_order("ORD-BS-111")
+    box = order.shipment_boxes.first
+    batch = bulk_batch([ box ])
+    shipper = instance_double(BoxShipper)
+    allow(shipper).to receive(:ship!).and_return(true)
+    shipper_class = class_double(BoxShipper)
+    allow(shipper_class).to receive(:new).and_return(shipper)
+    allow(BulkShippingJob).to receive(:shipper_class).and_return(shipper_class)
+
+    BulkShippingJob.perform_now(batch.id)
+
+    expect(shipper_class).to have_received(:new).with(box)
+    expect(shipper).to have_received(:ship!)
+    expect(batch.reload.success_count).to eq(1)
+  end
+
+  it "records the shipper failure reason per box" do
+    order = packed_order("ORD-BS-112")
+    box = order.shipment_boxes.first
+    batch = bulk_batch([ box ])
+    shipper = instance_double(BoxShipper)
+    allow(shipper).to receive(:ship!)
+      .and_raise(BoxShipper::NotInspected, "検品が完了していない明細があります")
+    shipper_class = class_double(BoxShipper)
+    allow(shipper_class).to receive(:new).and_return(shipper)
+    allow(BulkShippingJob).to receive(:shipper_class).and_return(shipper_class)
+
+    BulkShippingJob.perform_now(batch.id)
+
+    batch.reload
+    expect(batch.failure_count).to eq(1)
+    expect(batch.details.first["reason"]).to eq("検品が完了していない明細があります")
+  end
 end

@@ -129,15 +129,17 @@ RSpec.describe StockTransfer do
 
     it "rolls back the source decrement when creating the destination stock fails" do
       source = stocks(:a_001)
-      # 移動元の減算後に移動先の新規作成で失敗させ、減算が巻き戻ることを確認する
-      allow(Stock).to receive(:create!).and_raise(ActiveRecord::RecordInvalid)
+      # 移動先の棚が選択後に削除された状態を再現する。移動元の減算後に
+      # 移動先の新規作成が検証（棚が存在しない）で失敗し、減算が巻き戻ることを確認する
+      # （在庫はC2対象のため、モックではなく実DBの失敗で状態検証する）
+      destination_shelf = build_sub_shelf(code: "099")
+      destination_shelf.destroy!
 
       expect {
-        StockTransfer.new(source).transfer!(destination_shelf: shelves(:a002_001), quantity: 3)
-      }.to raise_error(ActiveRecord::RecordInvalid)
+        StockTransfer.new(source).transfer!(destination_shelf: destination_shelf, quantity: 3)
+      }.to raise_error(ActiveRecord::RecordInvalid, /Shelf must exist/)
 
       expect(source.reload.quantity).to eq(10)
-      expect(Stock.find_by(product: products(:one), shelf: shelves(:a002_001))).to be_nil
     end
   end
 end

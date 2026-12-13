@@ -20,4 +20,18 @@ RSpec.describe ExpiredStockJob do
     expect(entry[:class]).to eq("ExpiredStockJob")
     expect(entry[:cron]).to eq("0 3 * * *")
   end
+
+  # 委譲検証: 再計算自体は ExpiredStockRefresher のspecで担保し、ジョブは
+  # 委譲と監査ログ記録だけを検証する
+  it "delegates refresh to ExpiredStockRefresher and records the audit log" do
+    refresher_class = class_double(ExpiredStockRefresher)
+    allow(refresher_class).to receive(:refresh!)
+    allow(described_class).to receive(:refresher_class).and_return(refresher_class)
+
+    expect { described_class.perform_now }
+      .to change { AuditLog.where(channel: "batch", feature: "stocks", action: "refresh").count }
+      .by(1)
+
+    expect(refresher_class).to have_received(:refresh!)
+  end
 end

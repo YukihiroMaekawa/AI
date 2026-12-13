@@ -6,9 +6,12 @@
 class ExpiredStockJob < ApplicationJob
   queue_as :default
 
+  # 期限切れ数再計算サービスの差し替え口（テストで委譲を検証するため）
+  class_attribute :refresher_class, default: ExpiredStockRefresher
+
   def perform
     AuditContext.set(channel: "batch", feature: "stocks", action: "refresh") do
-      ExpiredStockRefresher.refresh!
+      self.class.refresher_class.refresh!
       AuditLog.record!(
         channel: "batch", feature: "stocks", action: "refresh",
         subject_label: "期限切れ数の再計算",
