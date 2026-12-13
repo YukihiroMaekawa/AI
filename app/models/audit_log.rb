@@ -51,6 +51,7 @@ class AuditLog < ApplicationRecord
     "stock_days_reports" => "在庫日数レポート",
     "stagnant_stock_reports" => "滞留在庫レポート",
     "abc_reports" => "ABC分析",
+    "sales" => "売上管理",
     "batch_runs" => "バッチ",
     "webhooks" => "Webhook",
     "inquiries" => "問い合わせ",
@@ -173,7 +174,15 @@ class AuditLog < ApplicationRecord
     "order_id" => "関連注文",
     "inquiry_id" => "問い合わせ",
     "customer_mail_campaign_id" => "メール通知",
-    "sent_at" => "送信日時"
+    "sent_at" => "送信日時",
+    "sale_date" => "売上日",
+    "product_code" => "商品コード",
+    "product_name" => "商品名",
+    "order_line_id" => "注文明細",
+    "shipment_return_id" => "返品記録",
+    "amount_excluding_tax" => "税抜金額",
+    "tax_amount" => "税額",
+    "amount_including_tax" => "税込金額"
   }.freeze
 
   validates :channel, presence: true, inclusion: { in: CHANNELS.keys }
@@ -250,6 +259,7 @@ class AuditLog < ApplicationRecord
     when AiMessage then "AI発言 ##{record.id}"
     when CustomerMailCampaign then "メール通知 ##{record.id}"
     when CustomerMailDelivery then "メール送信履歴 ##{record.id}"
+    when SalesRecord then "#{record.kind_label} #{record.order_number} #{record.product_code}"
     end
   end
 

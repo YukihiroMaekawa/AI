@@ -131,6 +131,10 @@ RSpec.describe "audit log coverage" do
       ],
       "CustomerMailDelivery" => [
         CustomerMailDelivery.new(id: 1), "メール送信履歴 #1"
+      ],
+      "SalesRecord" => [
+        SalesRecord.new(kind: "sale", order_number: "ORD-1", product_code: "SKU-1"),
+        "売上 ORD-1 SKU-1"
       ]
     }
   end

@@ -20,6 +20,8 @@ class Order < ApplicationRecord
   # 顧客は必須（画面・CSV・APIの全経路で顧客コードを指定する）
   belongs_to :customer
   has_many :point_transactions, dependent: :nullify
+  # 売上データ（出荷完了時に明細単位で計上。注文を削除しても売上は残す）
+  has_many :sales_records, dependent: :nullify
   # 引当時に決まる出荷元倉庫（未引当は nil）。1注文の引当は単一倉庫内のみ
   belongs_to :warehouse, optional: true
   has_many :order_lines, -> { order(:id) }, dependent: :destroy, inverse_of: :order
@@ -152,8 +154,10 @@ class Order < ApplicationRecord
     previous_status = status
     update!(status: new_status) if status != new_status
     # 全箱の出荷が完了した遷移（箱割り済→出荷済/一部返品/全返品）で
-    # ポイントを付与する。返品で付与を取り消すことはしない
+    # 売上を計上し、ポイントを付与する。返品で付与を取り消すことはしない
+    # （売上は返品登録時にマイナス計上する。SalesRecorder 参照）
     if previous_status == "packed" && %w[shipped partially_returned fully_returned].include?(new_status)
+      SalesRecorder.record_sale!(self)
       CustomerPoints.earn!(self)
     end
   end

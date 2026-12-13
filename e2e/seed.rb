@@ -35,6 +35,7 @@ Allocation.delete_all
 CustomerMailDelivery.delete_all
 CustomerMailCampaign.delete_all
 BatchRun.delete_all
+SalesRecord.delete_all
 PointTransaction.delete_all
 OrderLine.delete_all
 Order.delete_all
@@ -125,6 +126,22 @@ BoxPacker.new(packed_order.reload).pack!
 inspection_order = build_order("E2E-ORD-007", [ [ p2, 2 ] ])
 OrderAllocator.new(inspection_order, warehouse: main).allocate!
 BoxPacker.new(inspection_order.reload).pack!
+
+# 売上管理画面テスト用の計上済み売上（当月分。売上1件と返品マイナス1件）。
+# 計上そのものの検証は RSpec（sales_recorder_spec）で担保するため、
+# ここでは画面表示用に直接投入する
+SalesRecord.create!(
+  sale_date: Date.current, kind: "sale", customer: customer,
+  order_number: "E2E-ORD-SALES", product_code: p1.code, product_name: p1.name,
+  quantity: 2, unit_price: 1000, tax_rate: 10,
+  amount_excluding_tax: 2000, tax_amount: 200, amount_including_tax: 2200
+)
+SalesRecord.create!(
+  sale_date: Date.current, kind: "return", customer: customer,
+  order_number: "E2E-ORD-SALES", product_code: p1.code, product_name: p1.name,
+  quantity: -1, unit_price: 1000, tax_rate: 10,
+  amount_excluding_tax: -1000, tax_amount: -100, amount_including_tax: -1100
+)
 
 def box_payloads(order)
   order.shipment_boxes.ordered.map do |box|

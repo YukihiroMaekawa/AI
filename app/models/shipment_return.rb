@@ -11,6 +11,8 @@ class ShipmentReturn < ApplicationRecord
   include AuditLoggable
   belongs_to :shipment_box
   belongs_to :return_reason
+  # 返品のマイナス売上（登録時に計上し、取消で一緒に削除する）
+  has_many :sales_records, dependent: :destroy
 
   validates :shipment_box, uniqueness: true
   # 登録時点の箱ステータスだけを見る（登録後は箱が返品済になるため、
@@ -22,6 +24,8 @@ class ShipmentReturn < ApplicationRecord
 
   # 箱・注文のステータス連動は、登録・取消と同じトランザクションで行う
   after_create :mark_box_returned
+  # 返品分の売上マイナス計上（売上未計上の注文では計上時に拾う）
+  after_create :record_return_sales
   after_destroy :mark_box_shipped
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
@@ -62,6 +66,10 @@ class ShipmentReturn < ApplicationRecord
     shipment_box.update!(status: "returned")
     # まとめ出荷の箱では同梱した全注文に一部返品／全返品を反映する
     shipment_box.member_orders.each(&:refresh_status_from_boxes!)
+  end
+
+  def record_return_sales
+    SalesRecorder.record_return!(self)
   end
 
   # 取消時は箱を出庫済へ戻し、注文ステータスも再計算する。
