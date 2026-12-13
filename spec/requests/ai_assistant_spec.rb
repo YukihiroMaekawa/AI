@@ -17,8 +17,15 @@ RSpec.describe "AI assistant" do
     original_key ? ENV["GEMINI_API_KEY"] = original_key : ENV.delete("GEMINI_API_KEY")
   end
 
+  # GeminiClient の生成を差し替え、インスタンスをダブルにする
+  def stub_gemini_client
+    client = instance_double(GeminiClient, enabled?: true, model: "gemini-test")
+    allow(GeminiClient).to receive(:new).and_return(client)
+    client
+  end
+
   def stub_answer(body: "回答です", tool_names: [ "search_stock" ])
-    allow(GeminiClient).to receive(:generate_content).and_return(
+    allow(stub_gemini_client).to receive(:generate_content).and_return(
       { "candidates" => [ { "content" => { "role" => "model",
                                            "parts" => [ { "text" => body } ] } } ] }
     )
@@ -71,7 +78,7 @@ RSpec.describe "AI assistant" do
 
   it "keeps the question and records the failure reason when Gemini errors" do
     ENV["GEMINI_API_KEY"] = "test-key"
-    allow(GeminiClient).to receive(:generate_content)
+    allow(stub_gemini_client).to receive(:generate_content)
       .and_raise(GeminiClient::Error.new(:rate_limited, "利用上限に達しました"))
 
     post ai_assistant_conversations_path, params: { question: "在庫は？" }

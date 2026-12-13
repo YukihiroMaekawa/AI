@@ -18,7 +18,7 @@ class AiAssistantResponder
     回答は簡潔にし、件数や数量などの根拠となる数字を含めてください。
   TEXT
 
-  def initialize(client: GeminiClient, tools: AiAssistantTools)
+  def initialize(client: GeminiClient.new, tools: AiAssistantTools)
     @client = client
     @tools = tools
   end
