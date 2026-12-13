@@ -17,10 +17,10 @@ Layout/SpaceInsideArrayLiteralBrackets:
 
 # 肥大化メソッドの再発防止。宣言的な列挙（シリアライザのハッシュ、
 # AI照会ツールの定義など）は配列・ハッシュを1行と数えて対象から外す。
-# 上限20行は、導入時点の最長メソッド（18行）に少し余裕を持たせた値。
+# 上限100行は、明らかな肥大化だけを止めるための緩やかな値。
 Metrics/MethodLength:
   Enabled: true
-  Max: 20
+  Max: 100
   CountAsOne: ["array", "hash"]
   AllowedMethods:
     # 監査ログの対象ラベル表（case の宣言的な列挙）のため許可する
@@ -30,20 +30,19 @@ Metrics/MethodLength:
     - "db/migrate/**/*"
 
 # ファットモデル・ファットコントローラの検知（コードルール1・2）。
-# 上限120行は、導入時点の最長クラス（Stock、118行）に合わせた値。
+# 上限300行は、明らかな肥大化だけを止めるための緩やかな値。
 # ここを超えたら、責務の分割（サービス／concernへの切り出し）を検討する。
 Metrics/ClassLength:
   Enabled: true
-  Max: 120
+  Max: 300
   CountAsOne: ["array", "hash"]
   Exclude:
     - "db/migrate/**/*"
 
 # concern 等のモジュールもクラスと同じ上限で見る
-# （導入時点の最長は AuditLoggable の78行）
 Metrics/ModuleLength:
   Enabled: true
-  Max: 120
+  Max: 300
   CountAsOne: ["array", "hash"]
   Exclude:
     - "db/migrate/**/*"

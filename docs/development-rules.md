@@ -59,8 +59,8 @@ spec も `spec/services/<ドメイン>/` に置く。
 
 肥大化とタイムゾーン事故は、点検のたびに目で探すのではなく RuboCop で機械的に止める（設定は `.rubocop.yml`）。
 
-- **メソッド行数制限**（`Metrics/MethodLength`、上限20行）: 肥大化メソッドの再発防止。宣言的な列挙（シリアライザのハッシュ、AI照会ツールの定義など）は配列・ハッシュを1行と数える（`CountAsOne`）ため対象にならない。監査ログの対象ラベル表（`AuditLog.subject_label_for` の case 列挙）だけは `AllowedMethods` で許可する。上限を超えたら、責務ごとにメソッド／クラスを分ける
-- **クラス・モジュール行数制限**（`Metrics/ClassLength`／`Metrics/ModuleLength`、上限120行）: ファットモデル・ファットコントローラの検知（コードルール1・2）。上限を超えたら、業務処理をサービスへ、共通処理を concern へ切り出すことを検討する。配列・ハッシュの宣言的な列挙はメソッド行数と同じく1行と数える
+- **メソッド行数制限**（`Metrics/MethodLength`、上限100行）: 肥大化メソッドの再発防止。宣言的な列挙（シリアライザのハッシュ、AI照会ツールの定義など）は配列・ハッシュを1行と数える（`CountAsOne`）ため対象にならない。監査ログの対象ラベル表（`AuditLog.subject_label_for` の case 列挙）だけは `AllowedMethods` で許可する。上限を超えたら、責務ごとにメソッド／クラスを分ける
+- **クラス・モジュール行数制限**（`Metrics/ClassLength`／`Metrics/ModuleLength`、上限300行）: ファットモデル・ファットコントローラの検知（コードルール1・2）。上限を超えたら、業務処理をサービスへ、共通処理を concern へ切り出すことを検討する。配列・ハッシュの宣言的な列挙はメソッド行数と同じく1行と数える
 - **日時直書き禁止**（`Rails/TimeZone`、strict）: `Date.today`／`Time.now`／`Time.new` 等の直書きを禁止し、`Time.zone.today`／`Time.current`／`Time.zone.local` へ寄せる。日付の境界（期限・遅延・伝票日付など）は `config.time_zone = "Tokyo"` を正とし、サーバーのローカル時刻に依存させない
 - マイグレーション（`db/migrate/`）は履歴であり長さで分割する対象ではないため、行数制限の対象外とする
 
