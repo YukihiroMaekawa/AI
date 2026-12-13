@@ -64,6 +64,9 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
+
+  # 顧客メール通知の送信内容をブラウザで確認する（本番SMTPは未設定）
+  gem "letter_opener", ">= 1.10"
 end
 
 group :test do

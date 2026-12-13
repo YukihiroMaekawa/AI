@@ -54,6 +54,7 @@ class AuditLog < ApplicationRecord
     "batch_runs" => "バッチ",
     "webhooks" => "Webhook",
     "inquiries" => "問い合わせ",
+    "customer_mails" => "メール通知",
     "ai_assistant" => "AIアシスタント"
   }.freeze
 
@@ -169,7 +170,9 @@ class AuditLog < ApplicationRecord
     "error_message" => "エラー",
     "sender_type" => "発言者",
     "order_id" => "関連注文",
-    "inquiry_id" => "問い合わせ"
+    "inquiry_id" => "問い合わせ",
+    "customer_mail_campaign_id" => "メール通知",
+    "sent_at" => "送信日時"
   }.freeze
 
   validates :channel, presence: true, inclusion: { in: CHANNELS.keys }
@@ -244,6 +247,8 @@ class AuditLog < ApplicationRecord
     when InquiryMessage then "問い合わせ発言 ##{record.id}"
     when AiConversation then "AI会話 ##{record.id}"
     when AiMessage then "AI発言 ##{record.id}"
+    when CustomerMailCampaign then "メール通知 ##{record.id}"
+    when CustomerMailDelivery then "メール送信履歴 ##{record.id}"
     end
   end
 

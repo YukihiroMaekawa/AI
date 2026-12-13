@@ -18,6 +18,8 @@ class Customer < ApplicationRecord
   has_many :orders, dependent: :restrict_with_error
   has_many :point_transactions, -> { order(created_at: :desc, id: :desc) },
            dependent: :restrict_with_error, inverse_of: :customer
+  has_many :customer_mail_deliveries, dependent: :restrict_with_error,
+           inverse_of: :customer
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
@@ -54,6 +56,9 @@ class Customer < ApplicationRecord
     errors.add(:base, "注文が存在する顧客は削除できません") if orders.exists?
     if point_transactions.exists?
       errors.add(:base, "ポイント履歴が存在する顧客は削除できません")
+    end
+    if customer_mail_deliveries.exists?
+      errors.add(:base, "メール送信履歴が存在する顧客は削除できません")
     end
     throw(:abort) if errors[:base].any?
   end

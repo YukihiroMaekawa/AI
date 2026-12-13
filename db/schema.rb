@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_123000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,6 +80,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_123000) do
     t.datetime "updated_at", null: false
     t.index ["kind"], name: "index_batch_runs_on_kind"
     t.index ["status"], name: "index_batch_runs_on_status"
+  end
+
+  create_table "customer_mail_campaigns", force: :cascade do |t|
+    t.string "subject", null: false
+    t.text "body", null: false
+    t.jsonb "segment_conditions", default: {}, null: false
+    t.bigint "batch_run_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["batch_run_id"], name: "index_customer_mail_campaigns_on_batch_run_id"
+  end
+
+  create_table "customer_mail_deliveries", force: :cascade do |t|
+    t.bigint "customer_mail_campaign_id", null: false
+    t.bigint "customer_id", null: false
+    t.string "email", null: false
+    t.string "status", default: "queued", null: false
+    t.datetime "sent_at"
+    t.text "error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id"], name: "index_customer_mail_deliveries_on_customer_id"
+    t.index ["customer_mail_campaign_id", "customer_id"], name: "index_customer_mail_deliveries_unique_recipient", unique: true
+    t.index ["customer_mail_campaign_id"], name: "index_customer_mail_deliveries_on_customer_mail_campaign_id"
   end
 
   create_table "customers", force: :cascade do |t|
@@ -288,6 +312,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_123000) do
     t.integer "quantity", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "unit_price"
+    t.integer "tax_rate"
     t.index ["order_id", "product_id"], name: "index_order_lines_on_order_id_and_product_id", unique: true
     t.index ["product_id"], name: "index_order_lines_on_product_id"
   end
@@ -365,6 +391,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_123000) do
     t.boolean "fragile", default: false, null: false
     t.boolean "hazardous", default: false, null: false
     t.bigint "default_supplier_id"
+    t.integer "price"
+    t.integer "tax_rate", default: 10, null: false
     t.index ["code"], name: "index_products_on_code", unique: true
     t.index ["default_supplier_id"], name: "index_products_on_default_supplier_id"
   end
@@ -565,6 +593,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_123000) do
   add_foreign_key "ai_messages", "ai_conversations"
   add_foreign_key "allocations", "order_lines"
   add_foreign_key "allocations", "stocks"
+  add_foreign_key "customer_mail_campaigns", "batch_runs"
+  add_foreign_key "customer_mail_deliveries", "customer_mail_campaigns"
+  add_foreign_key "customer_mail_deliveries", "customers"
   add_foreign_key "inbound_schedule_lines", "inbound_schedules"
   add_foreign_key "inbound_schedule_lines", "products"
   add_foreign_key "inbound_schedule_lines", "shelves"
