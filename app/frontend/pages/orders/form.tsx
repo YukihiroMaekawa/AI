@@ -9,6 +9,7 @@ export type { OrderAmounts, OrderFormData, OrderLineForm } from './formView'
 export default function OrderForm({
   initial,
   products,
+  customers,
   statuses,
   carriers,
   url,
@@ -16,9 +17,11 @@ export default function OrderForm({
   submitLabel,
   numberReadOnly,
   amounts,
+  customerReadOnly,
 }: {
   initial: OrderFormData
   products: LabeledOption[]
+  customers: LabeledOption[]
   statuses: { value: string; label: string }[]
   carriers: { value: string; label: string }[]
   url: string
@@ -26,6 +29,7 @@ export default function OrderForm({
   submitLabel: string
   numberReadOnly?: boolean
   amounts?: OrderAmounts
+  customerReadOnly?: boolean
 }) {
   const { data, setData, post, patch, processing, errors } = useForm<OrderFormData>(initial)
 
@@ -44,11 +48,13 @@ export default function OrderForm({
       errors={errors}
       processing={processing}
       products={products}
+      customers={customers}
       statuses={statuses}
       carriers={carriers}
       submitLabel={submitLabel}
       numberReadOnly={numberReadOnly}
       amounts={amounts}
+      customerReadOnly={customerReadOnly}
       onFieldChange={(field, value) => setData(field as keyof OrderFormData, value as never)}
       onLineChange={onLineChange}
       onAddLine={onAddLine}

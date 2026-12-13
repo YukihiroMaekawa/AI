@@ -71,7 +71,7 @@ module Api
       # 注文番号から注文（明細・商品つき）を解決する。
       # パラメータ名は入口ごとに異なる（:order_number / :order_order_number）ため引数で受ける。
       def set_order_by_number(number_param)
-        @order = Order.includes(order_lines: :product)
+        @order = Order.includes(:customer, order_lines: :product)
                       .find_by(order_number: params[number_param])
         return if @order
 

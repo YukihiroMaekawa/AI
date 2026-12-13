@@ -24,11 +24,13 @@ RSpec.describe "CSV exports" do
       expect(response.headers["Content-Disposition"]).to include(expected_filename("orders"))
 
       table = parsed_csv
-      expect(table.headers).to eq(%w[order_number product_code quantity recipient_name
-                                     recipient_address recipient_phone delivery_date])
+      expect(table.headers).to eq(%w[order_number customer_code used_points product_code quantity
+                                     recipient_name recipient_address recipient_phone delivery_date])
       expect(table.size).to eq(3)
       first = table.first
       expect(first["order_number"]).to eq("ORD-2026-001")
+      expect(first["customer_code"]).to eq("CUS-001")
+      expect(first["used_points"]).to eq("10")
       expect(first["product_code"]).to eq("SKU-001")
       expect(first["quantity"]).to eq("3")
       expect(first["recipient_name"]).to eq("山田太郎")

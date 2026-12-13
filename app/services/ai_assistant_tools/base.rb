@@ -38,6 +38,10 @@ class AiAssistantTools::Base
   def order_summary(order)
     {
       order_number: order.order_number,
+      customer_code: order.customer&.code,
+      customer_name: order.customer&.name,
+      used_points: order.used_points,
+      earned_points: order.earned_points,
       recipient_name: order.recipient_name,
       delivery_date: order.delivery_date&.iso8601,
       status_label: order.status_label,

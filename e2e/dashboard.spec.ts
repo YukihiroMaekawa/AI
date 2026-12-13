@@ -89,6 +89,7 @@ test.describe('ダッシュボード', () => {
     await page.goto('/orders')
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
     await field(page, '注文番号').fill(orderNumber)
+    await selectField(page, '顧客').selectOption({ index: 1 })
     await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
     await field(page, '個数').fill('1')
     await field(page, '出荷先名').fill('E2E遅延テスト')

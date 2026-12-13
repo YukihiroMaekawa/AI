@@ -141,7 +141,8 @@ RSpec.describe "Webhooks" do
     expect {
       post api_v1_orders_path,
            params: {
-             order_number: "WHF-API-001", recipient_name: "連携太郎",
+             order_number: "WHF-API-001", customer_code: "CUS-001", used_points: 0,
+             recipient_name: "連携太郎",
              recipient_address: "東京都千代田区9-9-9", delivery_date: "2026-12-25",
              lines: [ { product_code: "SKU-001", quantity: 2 } ]
            },

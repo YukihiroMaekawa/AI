@@ -1,11 +1,11 @@
 # マスターAPI仕様（外部システム連携）
 
 外部システム（EC・基幹システムなど）から画面を介さずにマスター
-（商品・倉庫・ロケーション・棚・仕入先）を登録・参照・更新・削除する
+（商品・倉庫・ロケーション・棚・仕入先・顧客）を登録・参照・更新・削除する
 ための Public な JSON API。商品マスターを外部で管理している場合に、
 注文API（[api-orders.md](./api-orders.md)）の前提として商品コードを
 同期する用途や、入庫予定API（[api-inbound.md](./api-inbound.md)）の
-前提として仕入先コードを同期する用途を想定する。
+前提として仕入先コードを同期する用途、注文APIの前提として顧客コードを同期する用途を想定する。
 
 - ベースパス: `/api/v1`
 - 識別子は内部IDではなく **各マスターのコード** を使う
@@ -79,6 +79,16 @@
 | 更新 | PATCH /api/v1/suppliers/:code | 200 |
 | 削除 | DELETE /api/v1/suppliers/:code | 200 |
 
+### 顧客
+
+| 操作 | メソッドとパス | 成功時のステータス |
+|---|---|---|
+| 一覧 | GET /api/v1/customers | 200 |
+| 登録 | POST /api/v1/customers | 201 |
+| 参照 | GET /api/v1/customers/:code | 200 |
+| 更新 | PATCH /api/v1/customers/:code | 200 |
+| 削除 | DELETE /api/v1/customers/:code | 200 |
+
 ## リクエスト形式
 
 ボディはフラットな JSON オブジェクト（ラッパーキーなし）。
@@ -132,6 +142,19 @@
 | name | ○ | 仕入先名 |
 | address | | 住所（任意） |
 
+### 顧客
+
+| 項目 | 登録時 | 説明 |
+|---|---|---|
+| code | ○ | 顧客コード（一意）。更新では変更不可（ボディの値は無視する） |
+| name | ○ | 顧客名 |
+| address | | 住所（任意） |
+| phone | | 電話番号（任意） |
+| email | | メールアドレス（任意、形式チェックあり） |
+
+ポイント残高 `point_balance` はレスポンスに含むが、登録・更新では受け付けない
+（注文の利用・付与・返還でのみ増減する。詳細は customers-points.md）。
+
 - 更新（PATCH）は **送られた項目だけ** を更新する（送らない項目は維持する）
 - コードの重複は検証エラーとして `422` を返す（一覧の項目エラーに含まれる）
 
@@ -164,7 +187,7 @@
 
 - 商品の `units_per_box` は容積率から導く値（1箱に入る個数）で、
   計算ルールはサーバー側（BoxCapacity）が持つ。volume_rate 未設定なら null
-- 倉庫は `{ "code", "name" }`、仕入先は `{ "code", "name", "address" }`、
+- 倉庫は `{ "code", "name" }`、仕入先は `{ "code", "name", "address" }`、顧客は `{ "code", "name", "address", "phone", "email", "point_balance" }`、
   ロケーションは親の `warehouse_code` と `priority` を、
   棚は親の `warehouse_code` と `location_code` を含めて返す
 - 削除成功時は、削除したマスターの JSON 表現を `200` で返す
@@ -181,7 +204,7 @@
 }
 ```
 
-配列のキーはリソース名（products / warehouses / locations / shelves / suppliers）。
+配列のキーはリソース名（products / warehouses / locations / shelves / suppliers / customers）。
 
 ## 削除ガード
 
@@ -195,6 +218,7 @@
 | ロケーション | 棚が存在する | 棚が存在するロケーションは削除できません |
 | 棚 | 在庫が存在する | 在庫が存在する棚は削除できません |
 | 仕入先 | 入庫予定が存在する | 入庫予定が存在する仕入先は削除できません |
+| 顧客 | 注文またはポイント履歴が存在する | 注文が存在する顧客は削除できません／ポイント履歴が存在する顧客は削除できません |
 
 ## エラー形式
 

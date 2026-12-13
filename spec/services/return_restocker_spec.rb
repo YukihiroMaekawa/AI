@@ -11,6 +11,7 @@ RSpec.describe ReturnRestocker do
   # 箱が複数になる場合は先頭の箱だけを出庫・返品する
   def ship_and_return(order_number:, lines:)
     order = Order.new(
+      customer: customers(:cus_one),
       order_number: order_number,
       recipient_name: "テスト太郎",
       recipient_address: "東京都千代田区1-1-1",
@@ -70,6 +71,7 @@ RSpec.describe ReturnRestocker do
     data = create_stocked_product(code: "SKU-RST-SPLIT", quantity: 2,
                                   shelf: shelves(:a002_001), volume_rate: 60)
     order = Order.new(
+      customer: customers(:cus_one),
       order_number: "ORD-RST-003",
       recipient_name: "テスト太郎",
       recipient_address: "東京都千代田区1-1-1",

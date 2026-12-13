@@ -16,12 +16,13 @@ test.describe('注文', () => {
     await page.goto('/orders')
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
     await field(page, '注文番号').fill(orderNumber)
+    await selectField(page, '顧客').selectOption({ index: 1 })
     await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
     await field(page, '個数').fill('2')
     // 2行目を追加
     await page.getByRole('button', { name: '明細を追加' }).click()
     const selects = page.locator('select')
-    await selects.nth(1).selectOption({ label: 'E2E-MAIL E2Eメール便商品' })
+    await selects.nth(2).selectOption({ label: 'E2E-MAIL E2Eメール便商品' })
     const secondRow = page
       .locator('xpath=//button[@aria-label="明細を削除"]/ancestor::div[1]')
       .last()
@@ -52,9 +53,9 @@ test.describe('注文', () => {
   test('CSV取り込みはバッチとして開始される', async ({ page }) => {
     const orderNumber = `E2E-CSV-${Date.now()}`
     const csv = [
-      'order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date',
-      `${orderNumber},E2E-001,2,CSV太郎,東京都,090-0000-0000,${dateAfter(15)}`,
-      `${orderNumber},E2E-MAIL,1,CSV太郎,東京都,090-0000-0000,${dateAfter(15)}`,
+      'order_number,customer_code,used_points,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date',
+      `${orderNumber},E2E-CUS,0,E2E-001,2,CSV太郎,東京都,090-0000-0000,${dateAfter(15)}`,
+      `${orderNumber},E2E-CUS,0,E2E-MAIL,1,CSV太郎,東京都,090-0000-0000,${dateAfter(15)}`,
     ].join('\n')
     await page.goto('/orders/import')
     await page.locator('input[type="file"]').setInputFiles({

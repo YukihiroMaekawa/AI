@@ -31,7 +31,8 @@ npm run test:e2e
 | products.spec.ts | 商品マスター（容積率・配送バッジ表示、登録、検索） |
 | warehouses.spec.ts | 倉庫・ロケーション・棚マスターの登録、棚QRラベル |
 | stocks.spec.ts | 在庫一覧（倉庫・商品グループ表示）、登録 |
-| orders.spec.ts | 注文登録（複数明細）、検索、CSV取り込みバッチ |
+| orders.spec.ts | 注文登録（顧客選択・複数明細）、検索、CSV取り込みバッチ |
+| customers.spec.ts | 顧客マスター（登録・詳細・編集）と注文への顧客紐付け |
 | inbound-schedules.spec.ts | 仕入先マスターと入庫予定の登録・編集・削除 |
 | allocations.spec.ts | 在庫引当（個別・一括バッチ・プレビュー） |
 | packings.spec.ts | 箱割り（個別・一括バッチ） |

@@ -1,0 +1,19 @@
+ord_001_redeemed:
+  customer: cus_one
+  order: ord_001
+  order_number: ORD-2026-001
+  kind: redeemed
+  points: 10
+  balance_after: 90
+  created_at: 2026-12-01 10:00:00
+  updated_at: 2026-12-01 10:00:00
+
+ord_002_earned:
+  customer: cus_one
+  order: ord_002
+  order_number: ORD-2026-002
+  kind: earned
+  points: 1
+  balance_after: 91
+  created_at: 2026-12-02 10:00:00
+  updated_at: 2026-12-02 10:00:00

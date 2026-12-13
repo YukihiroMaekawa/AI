@@ -163,6 +163,7 @@ export async function createOrder(
   await page.goto('/orders')
   await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
   await field(page, '注文番号').fill(orderNumber)
+  await selectField(page, '顧客').selectOption({ index: 1 })
   await selectField(page, '商品').selectOption({
     label: options.productLabel ?? 'E2E-001 E2E通常商品',
   })

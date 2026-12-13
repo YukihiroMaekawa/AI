@@ -6,11 +6,13 @@ import type { LabeledOption } from '../../types'
 export default function OrderNew({
   order,
   products,
+  customers,
   statuses,
   carriers,
 }: {
   order: OrderFormData
   products: LabeledOption[]
+  customers: LabeledOption[]
   statuses: { value: string; label: string }[]
   carriers: { value: string; label: string }[]
 }) {
@@ -21,6 +23,7 @@ export default function OrderNew({
       <OrderForm
         initial={order}
         products={products}
+        customers={customers}
         statuses={statuses}
         carriers={carriers}
         url="/orders"
