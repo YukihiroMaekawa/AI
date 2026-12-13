@@ -29,6 +29,8 @@ const badgeColors: Record<string, string> = {
   // 問い合わせステータス（completed は他と共通）
   unhandled: 'red',
   in_progress: 'blue',
+  // メール送信ステータス（queued / failed はバッチと共通）
+  sent: 'teal',
   // 発注ステータス（completed / cancelled は他と共通）
   draft: 'gray',
   ordered: 'blue',

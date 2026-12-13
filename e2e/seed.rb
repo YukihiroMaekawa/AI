@@ -32,6 +32,8 @@ ShipmentBoxItem.delete_all
 ShipmentBox.delete_all
 PackingRun.delete_all
 Allocation.delete_all
+CustomerMailDelivery.delete_all
+CustomerMailCampaign.delete_all
 BatchRun.delete_all
 PointTransaction.delete_all
 OrderLine.delete_all
