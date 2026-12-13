@@ -68,7 +68,7 @@ module Api
       def product_params
         params.permit(:code, :name, :category, :weight_grams, :packing_type,
                       :mail_delivery, :cool_delivery, :fragile, :hazardous, :volume_rate,
-                      :low_stock_threshold, :default_supplier_code)
+                      :low_stock_threshold, :default_supplier_code, :price, :tax_rate)
       end
 
       # 既定仕入先は仕入先コードで解決する（任意項目。未指定なら変更なし、

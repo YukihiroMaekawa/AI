@@ -174,4 +174,24 @@ RSpec.describe "Api::V1 products" do
          headers: auth_headers, as: :json
     expect(response_json["default_supplier_code"]).to be_nil
   end
+
+  it "price and tax_rate can be set and are returned" do
+    post api_v1_products_path, params: valid_payload(price: 1000, tax_rate: 8),
+         headers: auth_headers, as: :json
+    expect(response).to have_http_status(:created)
+    expect(response_json["price"]).to eq(1000)
+    expect(response_json["tax_rate"]).to eq(8)
+
+    patch api_v1_product_path("SKU-100"), params: { price: nil },
+          headers: auth_headers, as: :json
+    expect(response_json["price"]).to be_nil
+    expect(response_json["tax_rate"]).to eq(8)
+  end
+
+  it "price is null and tax_rate defaults to 10 when omitted" do
+    post api_v1_products_path, params: valid_payload,
+         headers: auth_headers, as: :json
+    expect(response_json["price"]).to be_nil
+    expect(response_json["tax_rate"]).to eq(10)
+  end
 end

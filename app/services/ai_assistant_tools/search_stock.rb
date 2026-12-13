@@ -38,7 +38,8 @@ class AiAssistantTools::SearchStock < AiAssistantTools::Base
           allocated_quantity: row ? row[2].to_i : 0,
           expired_quantity: row ? row[3].to_i : 0,
           allocatable_quantity: allocatable[product.id],
-          low_stock_threshold: product.low_stock_threshold
+          low_stock_threshold: product.low_stock_threshold,
+          price: product.price, tax_rate: product.tax_rate
         }
       end
     }

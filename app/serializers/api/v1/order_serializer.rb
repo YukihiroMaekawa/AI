@@ -22,9 +22,16 @@ module Api
           recipient_phone: @order.recipient_phone,
           carrier: @order.effective_carrier,
           delivery_date: @order.delivery_date&.iso8601,
+          # 金額は明細の単価スナップショットから計算する（価格未設定の
+          # 明細を含む注文では subtotal / tax_total / total_amount が null）
+          subtotal: @order.subtotal,
+          tax_breakdown: @order.tax_breakdown,
+          tax_total: @order.tax_total,
+          total_amount: @order.total_amount,
           lines: @order.order_lines.map do |line|
             { product_code: line.product.code, product_name: line.product.name,
-              quantity: line.quantity }
+              quantity: line.quantity, unit_price: line.unit_price,
+              tax_rate: line.tax_rate, amount: line.amount }
           end
         }
       end

@@ -38,6 +38,8 @@ class InquirySerializer
         id: message.id,
         sender_type: message.sender_type,
         sender_label: message.sender_label,
+        # 吹き出しの左右・色分けはサーバー側の判定結果で渡す
+        staff: message.staff?,
         body: message.body,
         created_at: message.created_at&.iso8601
       }

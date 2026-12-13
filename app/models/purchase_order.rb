@@ -5,11 +5,8 @@
 # 紐付けはしない。ステータスは下書き→発注済→完了／キャンセル。
 # 編集・削除は下書きのみ、発注済後は完了かキャンセルだけができる。
 #
-# 金額計算のルール（SSoT）:
-# - 明細金額（税抜）= 数量 × 税抜単価
-# - 税額は税率ごとに課税対象額を合計し、税率を掛けて1円未満を切り捨てる
-#   （税率ごとに1回だけ端数処理する。明細ごとの切り捨てはしない）
-# - 合計 = 税抜小計 + 税額合計
+# 金額計算のルールは TaxCalculator が正（注文と共用）。
+# 明細金額（税抜）= 数量 × 税抜単価、合計 = 税抜小計 + 税額合計。
 class PurchaseOrder < ApplicationRecord
   include LabeledOptions
   include HasLines
@@ -35,8 +32,8 @@ class PurchaseOrder < ApplicationRecord
     "cancelled" => "キャンセル"
   }.freeze
 
-  # 選択できる消費税率（%）。標準税率と軽減税率のみ
-  TAX_RATES = [ 10, 8 ].freeze
+  # 選択できる消費税率（%）。正は TaxCalculator::RATES
+  TAX_RATES = TaxCalculator::RATES
 
   enum :status, { draft: "draft", ordered: "ordered",
                   completed: "completed", cancelled: "cancelled" }, validate: true
@@ -54,7 +51,7 @@ class PurchaseOrder < ApplicationRecord
   end
 
   def self.tax_rate_options
-    TAX_RATES.map { |rate| { value: rate, label: "#{rate}%" } }
+    TaxCalculator.rate_options
   end
 
   # 画面フォームの明細パラメータの正規化。空行（商品未選択）を除外し、
@@ -119,17 +116,12 @@ class PurchaseOrder < ApplicationRecord
   # 税率ごとの内訳（税率の高い順）。
   # [{ tax_rate:, taxable_amount:, tax_amount: }, ...] で、明細のある税率だけ返す
   def tax_breakdown
-    purchase_order_lines.group_by(&:tax_rate)
-                        .sort_by { |rate, _lines| -rate }
-                        .map do |rate, lines|
-      taxable = lines.sum(&:amount)
-      { tax_rate: rate, taxable_amount: taxable, tax_amount: taxable * rate / 100 }
-    end
+    TaxCalculator.breakdown(purchase_order_lines)
   end
 
   # 税額合計（円）
   def tax_total
-    tax_breakdown.sum { |row| row[:tax_amount] }
+    TaxCalculator.tax_total(purchase_order_lines)
   end
 
   # 合計金額（税込、円）

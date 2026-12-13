@@ -16,8 +16,10 @@ class ProductsController < ApplicationController
     render inertia: "products/new", props: {
       product: { code: "", name: "", category: "", weight_grams: "", packing_type: "small",
                  mail_delivery: false, cool_delivery: false, fragile: false, hazardous: false,
-                 volume_rate: "", low_stock_threshold: "", default_supplier_id: "" },
+                 volume_rate: "", low_stock_threshold: "", default_supplier_id: "",
+                 price: "", tax_rate: TaxCalculator::RATES.first },
       packing_types: Product.packing_type_options,
+      tax_rates: Product.tax_rate_options,
       suppliers: Supplier.labeled_options,
       units_per_box: nil
     }
@@ -37,8 +39,10 @@ class ProductsController < ApplicationController
     render inertia: "products/edit", props: {
       product: serialize(product).merge(volume_rate: product.volume_rate || "",
                                         low_stock_threshold: product.low_stock_threshold || "",
-                                        default_supplier_id: product.default_supplier_id || ""),
+                                        default_supplier_id: product.default_supplier_id || "",
+                                        price: product.price || ""),
       packing_types: Product.packing_type_options,
+      tax_rates: Product.tax_rate_options,
       suppliers: Supplier.labeled_options,
       # フォームの補足表示用（保存済みの容積率から導いた値。計算はサーバー側だけが持つ）
       units_per_box: product.units_per_box
@@ -63,7 +67,7 @@ class ProductsController < ApplicationController
   def product_params
     params.require(:product).permit(:code, :name, :category, :weight_grams, :packing_type,
                                     :mail_delivery, :cool_delivery, :fragile, :hazardous, :volume_rate, :low_stock_threshold,
-                                    :default_supplier_id)
+                                    :default_supplier_id, :price, :tax_rate)
   end
 
   def serialize(product)
@@ -84,6 +88,8 @@ class ProductsController < ApplicationController
       default_supplier_label: product.default_supplier&.label,
       volume_rate: product.volume_rate,
       low_stock_threshold: product.low_stock_threshold,
+      price: product.price,
+      tax_rate: product.tax_rate,
       units_per_box: product.units_per_box
     }
   end

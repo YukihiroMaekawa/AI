@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# 顧客マスター画面用の表示整形。ポイント履歴は詳細画面用に分ける。
+# 顧客マスター画面用の表示整形。詳細画面ではポイント履歴に加えて
+# 注文履歴・問い合わせ履歴（いずれも直近分）をまとめて渡す。
 class CustomerSerializer
   def initialize(customer)
     @customer = customer
@@ -19,9 +20,14 @@ class CustomerSerializer
     }
   end
 
-  def with_point_transactions(transactions)
+  # 顧客詳細用。履歴は直近分だけを渡し、全件数は別に添える
+  def detail(point_transactions:, orders:, inquiries:)
     base.merge(
-      point_transactions: transactions.map { |transaction| serialize_transaction(transaction) }
+      point_transactions: point_transactions.map { |tx| serialize_transaction(tx) },
+      orders: orders.map { |order| serialize_order(order) },
+      orders_total_count: @customer.orders.count,
+      inquiries: inquiries.map { |inquiry| InquirySerializer.new(inquiry).with_messages },
+      inquiries_total_count: @customer.inquiries.count
     )
   end
 
@@ -37,5 +43,14 @@ class CustomerSerializer
       order_number: transaction.order_number,
       created_at: transaction.created_at.iso8601
     }
+  end
+
+  # 注文履歴の1行分。金額（税込）・ステータスラベル等の判定は
+  # OrderSerializer（サーバー側）の結果をそのまま使う
+  def serialize_order(order)
+    OrderSerializer.new(order).base.slice(
+      :id, :order_number, :product_label, :quantity, :delivery_date,
+      :status, :status_label, :total_amount, :used_points, :earned_points
+    )
   end
 end
