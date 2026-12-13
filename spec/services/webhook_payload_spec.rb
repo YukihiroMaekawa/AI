@@ -20,6 +20,13 @@ RSpec.describe WebhookPayload do
     expect(WebhookPayload.subject_label(suppliers(:sup_one))).to eq("仕入先 SUP-001")
   end
 
+  it "customer data uses the API customer representation and label" do
+    data = WebhookPayload.data_for("customer.created", customers(:cus_one))
+    expect(data[:code]).to eq("CUS-001")
+    expect(data[:point_balance]).to eq(91)
+    expect(WebhookPayload.subject_label(customers(:cus_one))).to eq("顧客 CUS-001")
+  end
+
   it "inbound schedule data uses the API representation with lines and label" do
     data = WebhookPayload.data_for("inbound_schedule.created", inbound_schedules(:inb_001))
     expect(data[:schedule_number]).to eq("INB-2026-001")

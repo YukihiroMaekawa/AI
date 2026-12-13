@@ -10,10 +10,16 @@ class Order < ApplicationRecord
 
   has_label :status
 
+  # 配送先の個人情報は監査ログの変更前後の値に含めない
+  audit_excluded_attributes %i[recipient_name recipient_address recipient_phone]
+
   # HasLines の差分宣言（明細の関連名と、変更を禁止するステータス・文言）
   self.lines_association = :order_lines
   self.locked_statuses = %w[allocated packed]
   self.locked_message = "引当済みの注文は変更できません。先に引当を取り消してください"
+  # 顧客は必須（画面・CSV・APIの全経路で顧客コードを指定する）
+  belongs_to :customer
+  has_many :point_transactions, dependent: :nullify
   # 引当時に決まる出荷元倉庫（未引当は nil）。1注文の引当は単一倉庫内のみ
   belongs_to :warehouse, optional: true
   has_many :order_lines, -> { order(:id) }, dependent: :destroy, inverse_of: :order
@@ -63,6 +69,18 @@ class Order < ApplicationRecord
   validates :recipient_name, presence: true
   validates :recipient_address, presence: true
   validates :delivery_date, presence: true
+  validates :used_points, :earned_points,
+            numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validate :used_points_within_customer_balance, on: :create
+  validate :customer_and_used_points_immutable, on: :update
+  validate :cancelled_is_terminal, on: :update
+
+  # ポイント利用は注文保存直前に残高から引き、台帳は保存後に残す
+  before_create :redeem_points
+  after_create :record_point_redemption
+  # キャンセルへの遷移で利用ポイントを返す（入口を問わずモデルで担保する）
+  after_update :refund_points_if_cancelled
+  before_destroy :refund_points_before_destroy
 
   # 箱（伝票）がある注文は削除できない。まとめ出荷の共通箱を
   # 1注文の削除で壊さないためで、出荷履歴の保全も兼ねる
@@ -131,7 +149,13 @@ class Order < ApplicationRecord
       else
         "shipped"
       end
+    previous_status = status
     update!(status: new_status) if status != new_status
+    # 全箱の出荷が完了した遷移（箱割り済→出荷済/一部返品/全返品）で
+    # ポイントを付与する。返品で付与を取り消すことはしない
+    if previous_status == "packed" && %w[shipped partially_returned fully_returned].include?(new_status)
+      CustomerPoints.earn!(self)
+    end
   end
 
   # 配送予定日を過ぎても未出荷か（出荷済・一部返品・全返品・キャンセルは
@@ -175,12 +199,14 @@ class Order < ApplicationRecord
   end
 
   # 一覧・CSVエクスポート共通の絞り込みキー（ListFilters が参照する正）
-  FILTER_KEYS = %i[order_number product_id recipient_name status delivery_from delivery_to].freeze
+  FILTER_KEYS = %i[order_number customer_id product_id recipient_name status
+                   delivery_from delivery_to].freeze
 
   # 注文一覧の絞り込み（いずれも任意、部分一致は ILIKE）
-  def self.filtered(order_number: nil, product_id: nil, recipient_name: nil,
-                    status: nil, delivery_from: nil, delivery_to: nil)
-    scope = includes(:warehouse, order_lines: :product)
+  def self.filtered(order_number: nil, customer_id: nil, product_id: nil,
+                    recipient_name: nil, status: nil, delivery_from: nil, delivery_to: nil)
+    scope = includes(:customer, :warehouse, order_lines: :product)
+    scope = scope.where(customer_id: customer_id) if customer_id.present?
     scope = scope.where("orders.order_number ILIKE ?", "%#{order_number}%") if order_number.present?
     if product_id.present?
       scope = scope.joins(:order_lines).where(order_lines: { product_id: product_id }).distinct
@@ -193,6 +219,51 @@ class Order < ApplicationRecord
   end
 
   private
+
+  # 登録時の利用ポイントは顧客残高の範囲内のみ。キャンセル済みで
+  # 登録する注文ではポイントを使えない（返還済み状態との二重管理を避ける）
+  def used_points_within_customer_balance
+    return if used_points.to_i <= 0
+
+    if cancelled?
+      errors.add(:used_points, "はキャンセル済みの注文では使えません")
+    elsif customer && customer.point_balance < used_points
+      errors.add(:used_points, "がポイント残高（#{customer.point_balance}pt）を超えています")
+    end
+  end
+
+  # 顧客と利用ポイントは登録時に精算済みのため、後から変更できない
+  def customer_and_used_points_immutable
+    if customer_id_changed?
+      errors.add(:customer_id, "は注文登録後に変更できません")
+    end
+    errors.add(:used_points, "は注文登録後に変更できません") if used_points_changed?
+  end
+
+  # キャンセルは終端状態（返還済みポイントの再利用を防ぐ）
+  def cancelled_is_terminal
+    return unless status_was == "cancelled" && status != "cancelled"
+
+    errors.add(:status, "はキャンセル後に変更できません")
+  end
+
+  def redeem_points
+    throw(:abort) unless CustomerPoints.redeem_before_create(self)
+  end
+
+  def record_point_redemption
+    CustomerPoints.record_redemption!(self)
+  end
+
+  def refund_points_if_cancelled
+    return unless saved_change_to_status? && cancelled?
+
+    CustomerPoints.refund!(self)
+  end
+
+  def refund_points_before_destroy
+    CustomerPoints.refund!(self)
+  end
 
   def ensure_no_shipment_boxes
     return unless containing_boxes.exists? || ShipmentBox.where(order_id: id).exists?

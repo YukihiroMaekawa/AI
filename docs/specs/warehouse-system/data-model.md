@@ -106,6 +106,11 @@
 | recipient_phone | string | 任意 | 出荷先 電話番号 |
 | delivery_date | date | NOT NULL | 配送予定日（必須） |
 | carrier | string | 任意 | 配送業者（yamato: ヤマト運輸 / sagawa: 佐川急便 / japan_post: 日本郵便 / seino: 西濃運輸）。未指定時の既定は yamato |
+| customer_id | bigint | NOT NULL, FK → customers | 顧客。登録後の変更不可 |
+| used_points | integer | NOT NULL, 既定 0, >= 0 | 使用ポイント。登録時に残高から差し引き、登録後の変更不可 |
+| earned_points | integer | NOT NULL, 既定 0, >= 0 | 出荷完了時に付与したポイント（注文数量×1） |
+| points_earned_at | datetime | 任意 | ポイント付与日時（二重付与防止） |
+| points_refunded_at | datetime | 任意 | 使用ポイント返還日時（二重返還防止） |
 | warehouse_id | bigint | FK → warehouses, 任意 | 引当した倉庫。引当時に記録し、引当取消でクリアする |
 | status | string (enum) | NOT NULL, default: pending | 下表参照 |
 | created_at / updated_at | datetime | NOT NULL | |
@@ -123,6 +128,15 @@
 | partially_returned | 一部返品（全箱出庫完了後、一部の箱が返品済） |
 | fully_returned | 全返品（全ての箱が返品済） |
 | cancelled | キャンセル |
+
+## 顧客・ポイントまわり
+
+| テーブル | 主なカラム | 説明 |
+|---|---|---|
+| customers | code（UNIQUE）, name, address, phone, email, point_balance（>= 0） | 顧客マスター。ポイント残高は注文処理でのみ増減する |
+| point_transactions | customer_id, order_id（任意）, order_number, kind（earned / redeemed / refunded）, points（> 0）, balance_after | ポイント台帳。注文削除後も注文番号を残す |
+
+詳細は customers-points.md を参照。
 
 ## order_lines（注文明細）
 

@@ -23,6 +23,9 @@ class WebhookEventCatalog
     Event.new(name: "supplier.created", category: "仕入先マスター", label: "仕入先を作成"),
     Event.new(name: "supplier.updated", category: "仕入先マスター", label: "仕入先を更新"),
     Event.new(name: "supplier.deleted", category: "仕入先マスター", label: "仕入先を削除"),
+    Event.new(name: "customer.created", category: "顧客マスター", label: "顧客を作成"),
+    Event.new(name: "customer.updated", category: "顧客マスター", label: "顧客を更新"),
+    Event.new(name: "customer.deleted", category: "顧客マスター", label: "顧客を削除"),
     # 注文・在庫の CRUD（注文の削除は物理削除とキャンセルを区別する）
     Event.new(name: "order.created", category: "注文", label: "注文を登録"),
     Event.new(name: "order.updated", category: "注文", label: "注文を更新"),

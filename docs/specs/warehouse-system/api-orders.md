@@ -43,6 +43,7 @@ curl -X POST http://localhost:3000/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{"order_number":"EXT-2026-001","recipient_name":"山田太郎",
        "recipient_address":"東京都千代田区1-1-1","delivery_date":"2026-12-20",
+       "customer_code":"CUS-001","used_points":10,
        "lines":[{"product_code":"SKU-001","quantity":2}]}'
 ```
 
@@ -69,6 +70,8 @@ curl -X POST http://localhost:3000/api/v1/orders \
 | recipient_phone | | お届け先 電話番号 |
 | carrier | | 配送業者（yamato / sagawa / japan_post / seino）。空または未指定なら yamato（ヤマト運輸） |
 | delivery_date | ○ | 配送予定日（YYYY-MM-DD）。注文モデル共通の規則として必須（画面・CSVと同一） |
+| customer_code | 登録時 ○ | 顧客コード（顧客マスターに存在すること）。登録後は変更不可 |
+| used_points | | 使用ポイント（0以上の整数、未指定は0）。登録時に顧客残高から差し引き、残高不足は422。登録後は変更不可 |
 | lines | ○ | 明細の配列。1件以上必要 |
 | lines[].product_code | ○ | 商品コード（商品マスターに存在すること） |
 | lines[].quantity | ○ | 個数（1以上の整数） |
@@ -93,6 +96,10 @@ curl -X POST http://localhost:3000/api/v1/orders \
   "recipient_phone": "090-0000-0000",
   "carrier": "yamato",
   "delivery_date": "2026-12-20",
+  "customer_code": "CUS-001",
+  "customer_name": "顧客A",
+  "used_points": 10,
+  "earned_points": 0,
   "lines": [
     { "product_code": "SKU-001", "product_name": "商品A", "quantity": 2 }
   ]
@@ -102,7 +109,8 @@ curl -X POST http://localhost:3000/api/v1/orders \
 - `status` は pending / allocated / packed / shipped / partially_returned（一部返品）/ fully_returned（全返品）/ cancelled のいずれか
 - `carrier` は実効値（未指定で保存された場合も yamato）を返す
 - 伝票番号は注文の表現には含まれない（伝票番号は箱割り時に箱ごとに採番される）
-- 削除（キャンセル）成功時は、cancelled になった注文の表現を返す
+- 削除（キャンセル）成功時は、cancelled になった注文の表現を返す。使用ポイントは顧客残高へ返還される
+- 出荷完了時に注文数量×1ポイントが顧客へ付与され、`earned_points` に反映される。返品では付与ポイントを取り消さない
 
 ## エラー形式
 
@@ -170,6 +178,10 @@ curl -X POST http://localhost:3000/api/v1/orders/EXT-2026-001/allocations \
   "recipient_phone": "090-0000-0000",
   "carrier": "yamato",
   "delivery_date": "2026-12-20",
+  "customer_code": "CUS-001",
+  "customer_name": "顧客A",
+  "used_points": 0,
+  "earned_points": 0,
   "warehouse_code": "MAIN",
   "lines": [
     { "product_code": "SKU-001", "product_name": "商品A", "quantity": 15 }

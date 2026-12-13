@@ -15,12 +15,17 @@
 | 列 | ヘッダー | 必須 | 説明 |
 |---|---|---|---|
 | 1 | order_number | ○ | 注文番号（一意） |
-| 2 | product_code | ○ | 商品コード（商品マスターに存在すること） |
-| 3 | quantity | ○ | 個数（1以上の整数） |
-| 4 | recipient_name | ○ | 出荷先 氏名 |
-| 5 | recipient_address | ○ | 出荷先 住所 |
-| 6 | recipient_phone | | 出荷先 電話番号 |
-| 7 | delivery_date | ○ | 配送予定日（YYYY-MM-DD） |
+| 2 | customer_code | ○ | 顧客コード（顧客マスターに存在すること） |
+| 3 | used_points | ○ | 使用ポイント（0以上の整数。空欄は0。登録時に顧客残高から差し引く） |
+| 4 | product_code | ○ | 商品コード（商品マスターに存在すること） |
+| 5 | quantity | ○ | 個数（1以上の整数） |
+| 6 | recipient_name | ○ | 出荷先 氏名 |
+| 7 | recipient_address | ○ | 出荷先 住所 |
+| 8 | recipient_phone | | 出荷先 電話番号 |
+| 9 | delivery_date | ○ | 配送予定日（YYYY-MM-DD） |
+
+同じ注文番号の行では、顧客コード・使用ポイント・出荷先・配送予定日は
+先頭行の値を使う。顧客コード列のない旧形式はフォーマットエラー。
 
 ステータスはCSVで指定できない。取り込んだ注文は全件 pending
 （未出荷）で登録される。
@@ -28,15 +33,15 @@
 ## サンプル
 
 ```csv
-order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date
-ORD-2026-0001,SKU-001,3,山田太郎,東京都足立区千住3-1-1,090-0000-0000,2026-12-05
-ORD-2026-0002,SKU-002,1,佐藤花子,東京都荒川区南千住1-2-3,,2026-12-06
+order_number,customer_code,used_points,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date
+ORD-2026-0001,CUS-001,10,SKU-001,3,山田太郎,東京都足立区千住3-1-1,090-0000-0000,2026-12-05
+ORD-2026-0002,CUS-002,0,SKU-002,1,佐藤花子,東京都荒川区南千住1-2-3,,2026-12-06
 ```
 
 ## エラー処理
 
 - 行単位で検証し、エラー行はスキップして成功分のみ取り込む
-- 主なエラー: 必須項目の不足、存在しない商品コード、個数が不正、
+- 主なエラー: 必須項目の不足、存在しない顧客コード・商品コード、個数・使用ポイントが不正、ポイント残高不足、
   日付形式が不正、注文番号の重複（ファイル内および既存データ）
 - 取り込み結果画面に、成功件数と「行番号 + エラー理由」の一覧を表示する
 - ファイル全体が読み込めない場合（文字コード不正、ヘッダー不一致）は

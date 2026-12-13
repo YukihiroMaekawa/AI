@@ -26,7 +26,8 @@ class AiAssistantTools
     StockDisposals,
     Inquiries,
     RecentShipments,
-    WebhookDeliveries
+    WebhookDeliveries,
+    Customers
   ].freeze
 
   # Gemini へ渡す functionDeclarations。引数はすべて任意で、

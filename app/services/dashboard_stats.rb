@@ -160,7 +160,7 @@ class DashboardStats
 
   # 直近の注文5件（表示項目は OrderSerializer の共通形から抜き出す）
   def recent_orders
-    Order.includes(order_lines: :product).order(created_at: :desc).limit(5).map do |order|
+    Order.includes(:customer, order_lines: :product).order(created_at: :desc).limit(5).map do |order|
       OrderSerializer.new(order).base.slice(
         :id, :order_number, :product_label, :quantity, :recipient_name,
         :delivery_date, :status, :status_label

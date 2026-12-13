@@ -11,7 +11,7 @@ RSpec.describe WebhookEventCatalog do
     expect(WebhookEventCatalog.label_for("unknown.event")).to eq("unknown.event")
   end
 
-  # 仕様書（docs/specs/warehouse-system/webhooks.md）に定めた34イベントが
+  # 仕様書（docs/specs/warehouse-system/webhooks.md）に定めた37イベントが
   # 欠けても増えてもいけないことを、具体的な一覧で固定する。
   # カタログ自身から期待値を組み立てると、イベントを削除しても両辺が一緒に
   # 縮んで検出できないため、期待値はリテラルで持つ。
@@ -22,6 +22,7 @@ RSpec.describe WebhookEventCatalog do
       location.created location.updated location.deleted
       shelf.created shelf.updated shelf.deleted
       supplier.created supplier.updated supplier.deleted
+      customer.created customer.updated customer.deleted
       order.created order.updated order.deleted order.cancelled
       stock.created stock.updated stock.deleted
       inbound_schedule.created inbound_schedule.updated inbound_schedule.deleted

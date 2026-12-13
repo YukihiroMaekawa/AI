@@ -33,8 +33,10 @@ ShipmentBox.delete_all
 PackingRun.delete_all
 Allocation.delete_all
 BatchRun.delete_all
+PointTransaction.delete_all
 OrderLine.delete_all
 Order.delete_all
+Customer.delete_all
 InboundScheduleLine.delete_all
 InboundSchedule.delete_all
 PurchaseOrderLine.delete_all
@@ -59,6 +61,9 @@ ReturnReason.find_or_create_by!(code: "wrong_delivery") { |reason| reason.name =
 ReturnReason.find_or_create_by!(code: "transit_damage") { |reason| reason.name = "配送破損" }
 ReturnReason.find_or_create_by!(code: "customer") { |reason| reason.name = "顧客都合" }
 
+customer = Customer.create!(code: "E2E-CUS", name: "E2E顧客",
+                            address: "東京都千代田区1-1-1", phone: "090-0000-0000",
+                            email: "e2e-customer@example.com", point_balance: 100)
 main = Warehouse.create!(code: "E2EWH", name: "E2Eメイン倉庫")
 sub = Warehouse.create!(code: "E2ESUB", name: "E2Eサブ倉庫")
 
@@ -90,6 +95,7 @@ Stock.create!(product: p1, shelf: sub_shelf, quantity: 7)
 
 def build_order(number, lines)
   order = Order.new(
+    customer: Customer.find_by!(code: "E2E-CUS"),
     order_number: number, recipient_name: "E2E太郎",
     recipient_address: "東京都千代田区1-1-1", recipient_phone: "090-0000-0000",
     delivery_date: Date.current + 13, status: "pending", carrier: "yamato"

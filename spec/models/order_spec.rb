@@ -5,6 +5,7 @@ require "rails_helper"
 RSpec.describe Order do
   def build_order(number: "ORD-MDL-100")
     order = Order.new(
+      customer: customers(:cus_one),
       order_number: number, recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )

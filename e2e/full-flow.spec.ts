@@ -27,6 +27,7 @@ test.describe('業務フロー通し（ブラウザ経由）', () => {
     await page.goto('/orders')
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
     await field(page, '注文番号').fill(orderNumber)
+    await selectField(page, '顧客').selectOption({ index: 1 })
     await selectField(page, '商品').selectOption({ label: 'E2E-002 E2Eサブ商品' })
     await field(page, '個数').fill('2')
     await field(page, '出荷先名').fill('フロー太郎')

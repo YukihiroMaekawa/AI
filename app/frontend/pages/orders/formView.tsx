@@ -1,15 +1,18 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, Stack, Textarea, TextInput } from '@mantine/core'
+import { Button, Group, NativeSelect, NumberInput, Stack, Textarea, TextInput } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import FormPaper from '../../components/FormPaper'
 import LineItemsEditor from '../../components/LineItemsEditor'
 import { errText } from '../../lib/format'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type OrderLineForm = { product_id: number | string; quantity: number }
 
 export type OrderFormData = {
   order_number: string
+  customer_id: number | string
+  used_points: number
   recipient_name: string
   recipient_address: string
   recipient_phone: string
@@ -25,10 +28,12 @@ export default function OrderFormView({
   errors,
   processing,
   products,
+  customers,
   statuses,
   carriers,
   submitLabel,
   numberReadOnly,
+  customerReadOnly,
   onFieldChange,
   onLineChange,
   onAddLine,
@@ -39,10 +44,12 @@ export default function OrderFormView({
   errors: Partial<Record<string, string | string[]>>
   processing: boolean
   products: LabeledOption[]
+  customers: LabeledOption[]
   statuses: { value: string; label: string }[]
   carriers: { value: string; label: string }[]
   submitLabel: string
   numberReadOnly?: boolean
+  customerReadOnly?: boolean
   onFieldChange: (field: string, value: string | number) => void
   onLineChange: (index: number, field: keyof OrderLineForm, value: string | number) => void
   onAddLine: () => void
@@ -58,6 +65,28 @@ export default function OrderFormView({
           readOnly={numberReadOnly}
           onChange={(e) => onFieldChange('order_number', e.target.value)}
           error={errText(errors.order_number)}
+        />
+
+        <NativeSelect
+          label="顧客"
+          description={
+            customerReadOnly ? '顧客と使用ポイントは注文登録後に変更できません' : undefined
+          }
+          value={String(data.customer_id ?? '')}
+          disabled={customerReadOnly}
+          onChange={(e) => onFieldChange('customer_id', e.target.value)}
+          data={selectOptions(customers, '選択してください')}
+          error={errText(errors.customer_id ?? errors.customer)}
+        />
+        <NumberInput
+          label="使用ポイント"
+          description="注文登録時に顧客のポイント残高から引きます"
+          value={data.used_points}
+          min={0}
+          allowDecimal={false}
+          disabled={customerReadOnly}
+          onChange={(value) => onFieldChange('used_points', typeof value === 'number' ? value : 0)}
+          error={errText(errors.used_points)}
         />
 
         <LineItemsEditor

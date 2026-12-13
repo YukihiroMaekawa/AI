@@ -17,6 +17,8 @@ RSpec.describe "Api::V1 orders" do
   def valid_payload(overrides = {})
     {
       order_number: NEW_ORDER_NUMBER,
+      customer_code: "CUS-001",
+      used_points: 0,
       recipient_name: "連携太郎",
       recipient_address: "東京都千代田区9-9-9",
       recipient_phone: "03-0000-0000",
@@ -66,6 +68,9 @@ RSpec.describe "Api::V1 orders" do
     expect(body["order_number"]).to eq(NEW_ORDER_NUMBER)
     expect(body["status"]).to eq("pending")
     expect(body["carrier"]).to eq("yamato")
+    expect(body["customer_code"]).to eq("CUS-001")
+    expect(body["used_points"]).to eq(0)
+    expect(body["earned_points"]).to eq(0)
     expect(body["delivery_date"]).to eq("2026-12-25")
     expect(body.key?("slip_number")).to be_falsey
     expect(body["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 2 } ])
@@ -139,6 +144,47 @@ RSpec.describe "Api::V1 orders" do
     }.not_to change { Order.count }
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response_json["errors"]).to eq([ "lines[0].quantity: は1以上の整数で入力してください" ])
+  end
+
+  it "create without customer_code is unprocessable" do
+    payload = valid_payload
+    payload.delete(:customer_code)
+    expect {
+      post api_v1_orders_path, params: payload, headers: auth_headers, as: :json
+    }.not_to change { Order.count }
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response_json["errors"]).to eq([ "customer_code: 顧客コードを指定してください" ])
+  end
+
+  it "create with unknown customer_code is unprocessable" do
+    expect {
+      post api_v1_orders_path, params: valid_payload(customer_code: "NO-SUCH"),
+           headers: auth_headers, as: :json
+    }.not_to change { Order.count }
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response_json["errors"])
+      .to eq([ "customer_code: 顧客コード「NO-SUCH」が存在しません" ])
+  end
+
+  it "create with used_points redeems from the customer balance" do
+    post api_v1_orders_path, params: valid_payload(used_points: 11),
+         headers: auth_headers, as: :json
+    expect(response).to have_http_status(:created)
+    expect(response_json["used_points"]).to eq(11)
+    expect(customers(:cus_one).reload.point_balance).to eq(80)
+    tx = PointTransaction.find_by!(order_number: NEW_ORDER_NUMBER)
+    expect(tx.kind).to eq("redeemed")
+    expect(tx.balance_after).to eq(80)
+  end
+
+  it "create with used_points over the balance is unprocessable" do
+    expect {
+      post api_v1_orders_path, params: valid_payload(used_points: 92),
+           headers: auth_headers, as: :json
+    }.not_to change { Order.count }
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response_json["errors"].sole).to include("used_points:")
+    expect(customers(:cus_one).reload.point_balance).to eq(91)
   end
 
   # ---- 参照 ----
@@ -287,6 +333,21 @@ RSpec.describe "Api::V1 orders" do
     expect(response_json["errors"]).to eq([ "注文番号 ORD-9999-999 の注文が見つかりません" ])
   end
 
+  it "update cannot change the customer or used points" do
+    order = orders(:ord_001)
+    patch api_v1_order_path(order.order_number),
+          params: { customer_code: "CUS-002" },
+          headers: auth_headers, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(order.reload.customer).to eq(customers(:cus_one))
+
+    patch api_v1_order_path(order.order_number),
+          params: { used_points: 1 },
+          headers: auth_headers, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(order.reload.used_points).to eq(10)
+  end
+
   # ---- 削除（論理削除） ----
 
   it "delete pending order cancels it and returns the cancelled order" do
@@ -295,6 +356,8 @@ RSpec.describe "Api::V1 orders" do
     expect(response).to have_http_status(:success)
     expect(response_json["status"]).to eq("cancelled")
     expect(order.reload.cancelled?).to be_truthy
+    # 利用済み10ptが顧客へ返還される
+    expect(customers(:cus_one).reload.point_balance).to eq(101)
   end
 
   it "delete allocated order is conflict" do

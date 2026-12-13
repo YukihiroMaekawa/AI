@@ -14,7 +14,8 @@ class OrderCsvExporter < BaseCsvExporter
     # 出力順を安定させるため、明細は商品コード順に並べる
     order.order_lines.sort_by { |line| line.product.code }.map do |line|
       [
-        order.order_number, line.product.code, line.quantity,
+        order.order_number, order.customer.code, order.used_points,
+        line.product.code, line.quantity,
         order.recipient_name, order.recipient_address, order.recipient_phone,
         order.delivery_date.to_s
       ]

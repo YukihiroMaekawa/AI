@@ -46,6 +46,7 @@ RSpec.describe "Orders list" do
       overrides = overrides.dup
       with_line = overrides.key?(:with_line) ? overrides.delete(:with_line) : true
       order = Order.new({
+        customer: customers(:cus_one),
         order_number: "ORD-X-1",
         recipient_name: "誰か", recipient_address: "どこか", delivery_date: Date.new(2026, 12, 1)
       }.merge(overrides))

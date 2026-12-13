@@ -11,7 +11,7 @@ class AllocationListController < ApplicationController
     # 引当済み行の明細（引当→在庫→商品・棚→ロケーション）と倉庫ラベルまで
     # 一括で読み込み、注文ごとのクエリ（N+1）を発生させない
     records = Order.where(status: %w[pending allocated])
-              .includes(:warehouse, order_lines: :product,
+              .includes(:customer, :warehouse, order_lines: :product,
                         allocations: { stock: [ :product, { shelf: :location } ] })
               .in_delivery_order.to_a
     # 未出荷分の引当可能数・充足可否は在庫をまとめて読む一覧用集計で出す

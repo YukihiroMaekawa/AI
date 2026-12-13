@@ -10,6 +10,7 @@ RSpec.describe "BoxShipper combinations" do
   # lines は [product, quantity, shelf] の配列。引当→箱割りまで済ませて返す
   def build_packed_order(lines, number:)
     order = Order.new(
+      customer: customers(:cus_one),
       order_number: number, recipient_name: "出庫太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )

@@ -4,8 +4,9 @@ class OrdersController < ApplicationController
   # wrap_parameters の include はモデル属性の代替になるため、フォームが送る
   # 全項目を列挙する。lines は Order のカラムではないので、含めないと
   # params[:order] から明細が落ちてしまう
-  wrap_parameters :order, include: [ :order_number, :recipient_name, :recipient_address,
-                                     :recipient_phone, :delivery_date, :status, :carrier, :lines ]
+  wrap_parameters :order, include: [ :order_number, :customer_id, :used_points,
+                                     :recipient_name, :recipient_address, :recipient_phone,
+                                     :delivery_date, :status, :carrier, :lines ]
 
   def index
     page_orders, pagination = paginate(filtered_orders.order(:delivery_date, :order_number))
@@ -14,6 +15,7 @@ class OrdersController < ApplicationController
       orders: page_orders.map { |order| serialize(order) },
       pagination: pagination,
       products: Product.labeled_options,
+      customers: Customer.labeled_options,
       statuses: Order.status_options,
       filters: filter_params_for(Order)
     }
@@ -22,12 +24,13 @@ class OrdersController < ApplicationController
   def new
     render inertia: "orders/new", props: {
       order: {
-        order_number: "", recipient_name: "",
+        order_number: "", customer_id: "", used_points: 0, recipient_name: "",
         recipient_address: "", recipient_phone: "", delivery_date: "", status: "pending",
         carrier: Order::DEFAULT_CARRIER,
         lines: [ { product_id: "", quantity: 1 } ]
       },
       products: Product.labeled_options,
+      customers: Customer.labeled_options,
       statuses: Order.status_options,
       carriers: Order.carrier_options
     }
@@ -51,6 +54,7 @@ class OrdersController < ApplicationController
         lines: order.order_lines.map { |line| { product_id: line.product_id, quantity: line.quantity } }
       ),
       products: Product.labeled_options,
+      customers: Customer.labeled_options,
       statuses: Order.status_options,
       carriers: Order.carrier_options
     }
@@ -71,7 +75,7 @@ class OrdersController < ApplicationController
   private
 
   def header_params
-    params.require(:order).permit(:order_number, :recipient_name,
+    params.require(:order).permit(:order_number, :customer_id, :used_points, :recipient_name,
                                   :recipient_address, :recipient_phone, :delivery_date, :status, :carrier)
   end
 

@@ -18,7 +18,7 @@ class AiAssistantTools::OrderDetail < AiAssistantTools::Base
 
   def call
     order_number = args["order_number"]
-    order = Order.includes(order_lines: :product, warehouse: []).find_by(order_number: order_number)
+    order = Order.includes(:customer, order_lines: :product, warehouse: []).find_by(order_number: order_number)
     return { error: "注文が見つかりません: #{order_number}" } unless order
 
     order_summary(order).merge(

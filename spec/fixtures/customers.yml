@@ -1,0 +1,15 @@
+cus_one:
+  code: CUS-001
+  name: 顧客A
+  address: 東京都千代田区1-1-1
+  phone: "090-0000-1001"
+  email: customer-a@example.com
+  point_balance: 91
+
+cus_two:
+  code: CUS-002
+  name: 顧客B
+  address: 大阪府大阪市2-2-2
+  phone: "090-0000-1002"
+  email: customer-b@example.com
+  point_balance: 50

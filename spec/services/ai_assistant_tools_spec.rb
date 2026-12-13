@@ -212,4 +212,19 @@ RSpec.describe AiAssistantTools do
                              last_response_code: 500)
     expect(entry).not_to have_key(:url)
   end
+  it "customers summarizes balances and recent point transactions without contact fields" do
+    result = described_class.execute("customers", { "keyword" => "CUS-001" })
+
+    expect(result[:customer_count]).to eq(Customer.count)
+    expect(result[:total_point_balance]).to eq(Customer.sum(:point_balance))
+    entry = result[:customers].sole
+    expect(entry).to include(code: "CUS-001", name: "顧客A", point_balance: 91,
+                             orders_count: 2)
+    expect(entry).not_to have_key(:email)
+    expect(entry).not_to have_key(:phone)
+    expect(entry).not_to have_key(:address)
+    tx = result[:recent_point_transactions].find { |row| row[:order_number] == "ORD-2026-002" }
+    expect(tx).to include(customer_code: "CUS-001", kind_label: "付与", points: 1,
+                          balance_after: 91)
+  end
 end

@@ -39,6 +39,7 @@ import {
   Sparkles,
   Trash2,
   Undo2,
+  Users,
   Search,
   Sun,
   TriangleAlert,
@@ -57,6 +58,7 @@ const NAV_GROUPS = [
     items: [
       { href: '/warehouses', label: '倉庫マスター', title: '倉庫マスター', icon: Warehouse },
       { href: '/suppliers', label: '仕入先マスター', title: '仕入先マスター', icon: Factory },
+      { href: '/customers', label: '顧客マスター', title: '顧客マスター', icon: Users },
       { href: '/products', label: '商品マスター', title: '商品マスター', icon: Package },
       { href: '/locations', label: 'ロケーション', title: 'ロケーションマスター', icon: MapPin },
       { href: '/shelves', label: '棚', title: '棚マスター', icon: Layers },

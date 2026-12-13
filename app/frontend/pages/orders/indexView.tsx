@@ -15,6 +15,12 @@ export type Order = {
   product_label: string
   lines: { product_label: string; quantity: number }[]
   quantity: number
+  customer_id: number
+  customer_code: string
+  customer_name: string
+  customer_label: string
+  used_points: number
+  earned_points: number
   recipient_name: string
   recipient_address: string
   recipient_phone: string
@@ -31,6 +37,7 @@ export type Order = {
 
 export type OrderFilters = {
   order_number: string
+  customer_id: string
   product_id: string
   recipient_name: string
   status: string
@@ -45,6 +52,7 @@ export default function OrdersIndexView({
   orders,
   pagination,
   products,
+  customers,
   statuses,
   form,
   exportHref,
@@ -56,6 +64,7 @@ export default function OrdersIndexView({
   orders: Order[]
   pagination: Pagination
   products: LabeledOption[]
+  customers: LabeledOption[]
   statuses: { value: string; label: string }[]
   form: OrderFilters
   exportHref: string
@@ -104,6 +113,12 @@ export default function OrdersIndexView({
           onChange={(e) => onFormChange({ ...form, order_number: e.target.value })}
         />
         <NativeSelect
+          label="顧客"
+          value={form.customer_id}
+          onChange={(e) => onFormChange({ ...form, customer_id: e.target.value })}
+          data={selectOptions(customers, 'すべて')}
+        />
+        <NativeSelect
           label="商品"
           value={form.product_id}
           onChange={(e) => onFormChange({ ...form, product_id: e.target.value })}
@@ -142,8 +157,10 @@ export default function OrdersIndexView({
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>注文番号</Table.Th>
+                <Table.Th>顧客</Table.Th>
                 <Table.Th>商品</Table.Th>
                 <Table.Th>個数</Table.Th>
+                <Table.Th>ポイント</Table.Th>
                 <Table.Th>出荷先</Table.Th>
                 <Table.Th>配送予定日</Table.Th>
                 <Table.Th>ステータス</Table.Th>
@@ -154,7 +171,14 @@ export default function OrdersIndexView({
               {orders.map((order) => (
                 <Table.Tr key={order.id}>
                   <Table.Td>{order.order_number}</Table.Td>
+                  <Table.Td>{order.customer_label}</Table.Td>
                   <LineSummaryCells lines={order.lines} />
+                  <Table.Td>
+                    使用 {order.used_points}pt
+                    <Text size="xs" c="dimmed">
+                      付与 {order.earned_points}pt
+                    </Text>
+                  </Table.Td>
                   <Table.Td>
                     {order.recipient_name}
                     <Text size="xs" c="dimmed">

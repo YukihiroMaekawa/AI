@@ -24,12 +24,14 @@
 | 列 | ヘッダー | 内容 |
 |---|---|---|
 | 1 | order_number | 注文番号 |
-| 2 | product_code | 商品コード |
-| 3 | quantity | 個数 |
-| 4 | recipient_name | 出荷先 氏名 |
-| 5 | recipient_address | 出荷先 住所 |
-| 6 | recipient_phone | 出荷先 電話番号 |
-| 7 | delivery_date | 配送予定日（YYYY-MM-DD） |
+| 2 | customer_code | 顧客コード |
+| 3 | used_points | 使用ポイント |
+| 4 | product_code | 商品コード |
+| 5 | quantity | 個数 |
+| 6 | recipient_name | 出荷先 氏名 |
+| 7 | recipient_address | 出荷先 住所 |
+| 8 | recipient_phone | 出荷先 電話番号 |
+| 9 | delivery_date | 配送予定日（YYYY-MM-DD） |
 
 ## 入庫予定（/inbound_schedules/export）
 

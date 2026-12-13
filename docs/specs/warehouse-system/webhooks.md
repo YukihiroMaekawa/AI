@@ -28,6 +28,7 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
 | location.created / location.updated / location.deleted | ロケーションマスターの作成・更新・削除 |
 | shelf.created / shelf.updated / shelf.deleted | 棚マスターの作成・更新・削除 |
 | supplier.created / supplier.updated / supplier.deleted | 仕入先マスターの作成・更新・削除 |
+| customer.created / customer.updated / customer.deleted | 顧客マスターの作成・更新・削除（ポイント残高の増減でも updated） |
 | order.created | 注文の登録（画面・API・CSV取込・バッチ） |
 | order.updated | 注文の内容変更（ヘッダーまたは明細の変更） |
 | order.deleted | 注文の物理削除（画面からの削除） |
@@ -73,6 +74,10 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
     "recipient_phone": null,
     "carrier": "yamato",
     "delivery_date": "2026-12-20",
+    "customer_code": "CUS-001",
+    "customer_name": "顧客A",
+    "used_points": 10,
+    "earned_points": 0,
     "lines": [
       { "product_code": "SKU-001", "product_name": "商品A", "quantity": 2 }
     ]
