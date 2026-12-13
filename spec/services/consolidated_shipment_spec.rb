@@ -221,7 +221,8 @@ RSpec.describe "consolidated shipment" do
     # 1箱目: A2個+B1個、2箱目: B1個
     inspect_and_ship(first)
     expect(order_a.reload.status).to eq("shipped")
-    expect(order_b.reload.status).to eq("packed")
+    # B は未出庫の箱が残るので一部出荷済み
+    expect(order_b.reload.status).to eq("partially_shipped")
     inspect_and_ship(second)
     expect(order_b.reload.status).to eq("shipped")
 
@@ -259,7 +260,7 @@ RSpec.describe "consolidated shipment" do
       BoxPacker.new(order_b.reload).unpack!
     }.to raise_error(BoxPacker::AlreadyShipped)
     expect(order_a.reload.status).to eq("shipped")
-    expect(order_b.reload.status).to eq("packed")
+    expect(order_b.reload.status).to eq("partially_shipped")
     expect(ShipmentBox.count).to eq(2)
   end
 

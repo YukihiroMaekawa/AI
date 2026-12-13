@@ -126,7 +126,7 @@ RSpec.describe SalesRecorder do
     expect(order.shipment_boxes.size).to eq(2)
 
     ship(first)
-    expect(order.reload.status).to eq("packed")
+    expect(order.reload.status).to eq("partially_shipped")
     expect(sale_records(order)).to be_empty
 
     ship(second)
@@ -211,7 +211,7 @@ RSpec.describe SalesRecorder do
 
       ship(first)
       register_return(first)
-      expect(order.reload.status).to eq("packed")
+      expect(order.reload.status).to eq("partially_shipped")
       expect(SalesRecord.where(order_number: order.order_number)).to be_empty
 
       travel_to Time.zone.local(2026, 12, 15, 10, 0, 0) do

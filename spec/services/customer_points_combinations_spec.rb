@@ -213,7 +213,8 @@ RSpec.describe "CustomerPoints combinations" do
       expect(boxes.size).to eq(2)
 
       BoxShipper.new(boxes.first).ship!
-      expect(order.reload.status).to eq("packed")
+      # 一部出荷済みの間はポイントを付与しない
+      expect(order.reload.status).to eq("partially_shipped")
       expect(customer.reload.point_balance).to eq(0)
       expect(transactions_for(order)).to be_empty
 
@@ -258,7 +259,7 @@ RSpec.describe "CustomerPoints combinations" do
       BoxShipper.new(boxes.first).ship!
       ShipmentReturn.create!(shipment_box: boxes.first,
                              return_reason: return_reasons(:defective))
-      expect(order.reload.status).to eq("packed")
+      expect(order.reload.status).to eq("partially_shipped")
       expect(customer.reload.point_balance).to eq(0)
 
       BoxShipper.new(boxes.last).ship!

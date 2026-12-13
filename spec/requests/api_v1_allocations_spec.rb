@@ -166,6 +166,22 @@ RSpec.describe "Api::V1 allocations" do
     end
   end
 
+  it "allocate and release a partially_shipped order are conflict" do
+    order = create_order_with_line(order_number: "API-2026-212",
+                                   product: products(:one), quantity: 1)
+    order.update!(status: "partially_shipped")
+
+    allocate_via_api(order.order_number)
+    expect(response).to have_http_status(:conflict)
+    expect(response_json["errors"]).to eq([ "箱割り済みの注文は引当できません" ])
+
+    delete api_v1_order_allocations_path(order.order_number),
+           headers: auth_headers, as: :json
+    expect(response).to have_http_status(:conflict)
+    expect(response_json["errors"]).to eq([ "一部出荷済みの注文の引当は取り消せません" ])
+    expect(order.reload.status).to eq("partially_shipped")
+  end
+
   it "allocate unknown order is not found" do
     allocate_via_api("ORD-9999-999")
     expect(response).to have_http_status(:not_found)
