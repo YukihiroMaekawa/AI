@@ -9,7 +9,7 @@ RSpec.describe CustomerMailJob do
       campaign.customer_mail_deliveries.build(customer: customer, email: customer.email)
     end
     campaign.save!
-    batch = BatchStarter.start!(
+    batch = BatchStarter.call(
       kind: "customer_mail", job: described_class,
       total_count: customers.size,
       input: { customer_mail_campaign_id: campaign.id }

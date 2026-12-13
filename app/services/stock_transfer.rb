@@ -23,7 +23,7 @@ class StockTransfer
 
   # 移動を実行し、移動先の在庫を返す。
   # destination_shelf: 移動先の棚、quantity: 移動数量（整数または整数文字列）
-  def transfer!(destination_shelf:, quantity:)
+  def call(destination_shelf:, quantity:)
     raise DestinationNotFound, "移動先の棚が指定されていません" if destination_shelf.nil?
     if destination_shelf.id == @source_stock.shelf_id
       raise SameShelf, "移動元と移動先が同じ棚です（#{@source_stock.shelf.full_label}）"

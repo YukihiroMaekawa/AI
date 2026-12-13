@@ -14,7 +14,7 @@ module CsvExport
   end
 
   def export
-    send_data self.class.csv_exporter_class.export(csv_export_scope),
+    send_data self.class.csv_exporter_class.call(csv_export_scope),
               filename: "#{self.class.csv_export_filename_prefix}_#{Time.zone.today.strftime('%Y%m%d')}.csv",
               type: "text/csv"
   end

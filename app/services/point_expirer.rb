@@ -6,8 +6,8 @@
 # 他の顧客の失効は進む。何度実行しても二重失効しない（冪等）。
 # PointExpiryJob から1日1回起動する。
 class PointExpirer
-  def self.expire_all!(today: Date.current)
-    new(today: today).expire_all!
+  def self.call(today: Date.current)
+    new(today: today).call
   end
 
   def initialize(today: Date.current)
@@ -15,7 +15,7 @@ class PointExpirer
   end
 
   # 失効した顧客数とポイント数の合計を返す（監査ログの詳細用）
-  def expire_all!
+  def call
     expired_customers = 0
     expired_points = 0
 

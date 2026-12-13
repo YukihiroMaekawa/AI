@@ -29,7 +29,7 @@ RSpec.describe WebhookDispatcher do
 
     expect {
       expect {
-        WebhookDispatcher.dispatch(event: "product.created", data: { "code" => "SKU-1" },
+        WebhookDispatcher.call(event: "product.created", data: { "code" => "SKU-1" },
                                    subject_label: "商品 SKU-1")
       }.to have_enqueued_job(WebhookDeliveryJob).exactly(2).times
     }.to change { WebhookDelivery.count }.by(2)
@@ -49,14 +49,14 @@ RSpec.describe WebhookDispatcher do
 
     expect {
       expect {
-        WebhookDispatcher.dispatch(event: "product.created", data: {})
+        WebhookDispatcher.call(event: "product.created", data: {})
       }.not_to have_enqueued_job(WebhookDeliveryJob)
     }.not_to change { WebhookDelivery.count }
   end
 
   it "does nothing when no webhook exists" do
     expect {
-      WebhookDispatcher.dispatch(event: "product.created", data: {})
+      WebhookDispatcher.call(event: "product.created", data: {})
     }.not_to change { WebhookDelivery.count }
   end
 

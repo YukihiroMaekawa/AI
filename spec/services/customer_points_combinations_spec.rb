@@ -175,7 +175,7 @@ RSpec.describe "CustomerPoints combinations" do
 
     def pack_order(order)
       OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-      BoxPacker.new(order.reload).pack!
+      BoxPacker.new(order.reload).call
       order.allocations.update_all(inspected_at: Time.current)
       order.reload
     end
@@ -188,7 +188,7 @@ RSpec.describe "CustomerPoints combinations" do
       pack_order(order)
       expect(customer.reload.point_balance).to eq(7)
 
-      BoxShipper.new(order.shipment_boxes.sole).ship!
+      BoxShipper.new(order.shipment_boxes.sole).call
 
       expect(order.reload.status).to eq("shipped")
       expect(order.earned_points).to eq(4)
@@ -212,13 +212,13 @@ RSpec.describe "CustomerPoints combinations" do
       boxes = order.shipment_boxes.ordered
       expect(boxes.size).to eq(2)
 
-      BoxShipper.new(boxes.first).ship!
+      BoxShipper.new(boxes.first).call
       # 一部出荷済みの間はポイントを付与しない
       expect(order.reload.status).to eq("partially_shipped")
       expect(customer.reload.point_balance).to eq(0)
       expect(transactions_for(order)).to be_empty
 
-      BoxShipper.new(boxes.last).ship!
+      BoxShipper.new(boxes.last).call
       expect(order.reload.status).to eq("shipped")
       expect(customer.reload.point_balance).to eq(2)
       expect(transactions_for(order).map(&:kind)).to eq(%w[earned])
@@ -240,7 +240,7 @@ RSpec.describe "CustomerPoints combinations" do
       box = ShipmentBox.sole
       box.allocations.update_all(inspected_at: Time.current)
 
-      BoxShipper.new(box).ship!
+      BoxShipper.new(box).call
 
       expect(customer_a.reload.point_balance).to eq(2)
       expect(customer_b.reload.point_balance).to eq(3)
@@ -256,13 +256,13 @@ RSpec.describe "CustomerPoints combinations" do
       pack_order(order)
       boxes = order.shipment_boxes.ordered
 
-      BoxShipper.new(boxes.first).ship!
+      BoxShipper.new(boxes.first).call
       ShipmentReturn.create!(shipment_box: boxes.first,
                              return_reason: return_reasons(:defective))
       expect(order.reload.status).to eq("partially_shipped")
       expect(customer.reload.point_balance).to eq(0)
 
-      BoxShipper.new(boxes.last).ship!
+      BoxShipper.new(boxes.last).call
       expect(order.reload.status).to eq("partially_returned")
       expect(customer.reload.point_balance).to eq(2)
 
@@ -281,13 +281,13 @@ RSpec.describe "CustomerPoints combinations" do
       order.save!
       pack_order(order)
 
-      BoxPacker.new(order.reload).unpack!
+      BoxUnpacker.new(order.reload).call
       expect(order.reload.status).to eq("allocated")
       expect(customer.reload.point_balance).to eq(0)
 
-      BoxPacker.new(order).pack!
+      BoxPacker.new(order).call
       order.allocations.update_all(inspected_at: Time.current)
-      BoxShipper.new(order.shipment_boxes.sole).ship!
+      BoxShipper.new(order.shipment_boxes.sole).call
       expect(customer.reload.point_balance).to eq(3)
     end
 
@@ -300,7 +300,7 @@ RSpec.describe "CustomerPoints combinations" do
       order.save!
       pack_order(order)
 
-      BoxShipper.new(order.shipment_boxes.sole).ship!
+      BoxShipper.new(order.shipment_boxes.sole).call
 
       expect(order.reload.earned_points).to eq(7)
       expect(customer.reload.point_balance).to eq(7)

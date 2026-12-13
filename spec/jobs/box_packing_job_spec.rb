@@ -57,7 +57,7 @@ RSpec.describe BoxPackingJob do
     # 想定外の例外（rescue 対象でないエラー）で箱割りが落ちる状況を再現する。
     # 箱割り自体は BoxPacker のspecで担保済みなので、注入したダブルで失敗させる
     packer = instance_double(BoxPacker)
-    allow(packer).to receive(:pack!).and_raise(RuntimeError, "想定外のエラー")
+    allow(packer).to receive(:call).and_raise(RuntimeError, "想定外のエラー")
     packer_class = class_double(BoxPacker)
     allow(packer_class).to receive(:new).and_return(packer)
     allow(BoxPackingJob).to receive(:packer_class).and_return(packer_class)
@@ -157,7 +157,7 @@ RSpec.describe BoxPackingJob do
     allow(packer_class).to receive(:new) do |group|
       if (group.map(&:order_number) & failing_numbers).any?
         failing_packer = instance_double(BoxPacker)
-        allow(failing_packer).to receive(:pack!)
+        allow(failing_packer).to receive(:call)
           .and_raise(BoxPacker::InvalidStatus, "引当済みの注文のみ箱割りできます")
         failing_packer
       else
@@ -200,7 +200,7 @@ RSpec.describe BoxPackingJob do
       kind: "box_packing", total_count: 1, input: { order_ids: [ order.id ] }
     )
     packer = instance_double(BoxPacker)
-    allow(packer).to receive(:pack!).and_return(true)
+    allow(packer).to receive(:call).and_return(true)
     packer_class = class_double(BoxPacker)
     allow(packer_class).to receive(:new).and_return(packer)
     allow(BoxPackingJob).to receive(:packer_class).and_return(packer_class)
@@ -208,7 +208,7 @@ RSpec.describe BoxPackingJob do
     BoxPackingJob.perform_now(batch.id)
 
     expect(packer_class).to have_received(:new).with([ order ])
-    expect(packer).to have_received(:pack!).with(packing_run: an_instance_of(PackingRun))
+    expect(packer).to have_received(:call).with(packing_run: an_instance_of(PackingRun))
     expect(batch.reload.status).to eq("completed")
     expect(batch.success_count).to eq(1)
   end

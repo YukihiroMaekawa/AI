@@ -23,7 +23,7 @@ class SlipExporter
   end
 
   # 生成した伝票数（箱数）を返す。失敗時は例外を投げ、exported_at はセットしない。
-  def export!
+  def call
     boxes = @run.shipment_boxes.includes(:order, items: { allocation: [ { stock: [ :product, { shelf: :location } ] },
                                                                           { order_line: :order } ] })
             .sort_by { |box| [ box.order_id, box.sequence ] }

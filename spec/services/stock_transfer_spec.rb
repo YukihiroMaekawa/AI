@@ -13,12 +13,12 @@ RSpec.describe StockTransfer do
     Shelf.create!(location: location, code: code, name: "サブ棚")
   end
 
-  describe "#transfer!" do
+  describe "#call" do
     it "moves part of the quantity to an existing destination stock" do
       source = stocks(:a_001) # 商品A × 棚a001_001、在庫10
       destination = stocks(:a_002) # 商品A × 棚a001_002、在庫20
 
-      result = StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_002), quantity: 4)
+      result = StockTransfer.new(source).call(destination_shelf: shelves(:a001_002), quantity: 4)
 
       expect(result).to eq(destination)
       expect(source.reload.quantity).to eq(6)
@@ -29,7 +29,7 @@ RSpec.describe StockTransfer do
       source = stocks(:a_001)
       source.update!(allocated_quantity: 3)
 
-      StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_002), quantity: 7)
+      StockTransfer.new(source).call(destination_shelf: shelves(:a001_002), quantity: 7)
 
       expect(source.reload.quantity).to eq(3)
       expect(stocks(:a_002).reload.quantity).to eq(27)
@@ -40,7 +40,7 @@ RSpec.describe StockTransfer do
       source.update!(allocated_quantity: 3) # 移動可能は 10 - 3 = 7
 
       expect {
-        StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_002), quantity: 8)
+        StockTransfer.new(source).call(destination_shelf: shelves(:a001_002), quantity: 8)
       }.to raise_error(StockTransfer::ExceedsTransferable, /移動可能数は7個まで/)
 
       expect(source.reload.quantity).to eq(10)
@@ -52,7 +52,7 @@ RSpec.describe StockTransfer do
       source.update!(allocated_quantity: 10)
 
       expect {
-        StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_002), quantity: 1)
+        StockTransfer.new(source).call(destination_shelf: shelves(:a001_002), quantity: 1)
       }.to raise_error(StockTransfer::ExceedsTransferable, /移動可能数は0個まで/)
 
       expect(source.reload.quantity).to eq(10)
@@ -63,7 +63,7 @@ RSpec.describe StockTransfer do
       source = stocks(:a_001)
       expect(Stock.find_by(product: products(:one), shelf: shelves(:a002_001))).to be_nil
 
-      StockTransfer.new(source).transfer!(destination_shelf: shelves(:a002_001), quantity: 3)
+      StockTransfer.new(source).call(destination_shelf: shelves(:a002_001), quantity: 3)
 
       destination = Stock.find_by!(product: products(:one), shelf: shelves(:a002_001))
       expect(destination.quantity).to eq(3)
@@ -73,7 +73,7 @@ RSpec.describe StockTransfer do
     it "keeps the source record when its quantity reaches zero" do
       source = stocks(:b_001) # 商品B × 棚a002_001、在庫5
 
-      StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_001), quantity: 5)
+      StockTransfer.new(source).call(destination_shelf: shelves(:a001_001), quantity: 5)
 
       expect(source.reload.quantity).to eq(0)
       expect(Stock.find_by(product: products(:two), shelf: shelves(:a001_001)).quantity).to eq(5)
@@ -83,7 +83,7 @@ RSpec.describe StockTransfer do
       source = stocks(:a_001) # メイン倉庫、在庫10
       sub_shelf = build_sub_shelf
 
-      StockTransfer.new(source).transfer!(destination_shelf: sub_shelf, quantity: 4)
+      StockTransfer.new(source).call(destination_shelf: sub_shelf, quantity: 4)
 
       main_aggregate = ProductStock.find_by!(product: products(:one), warehouse: warehouses(:main))
       sub_aggregate = ProductStock.find_by!(product: products(:one), warehouse: warehouses(:sub))
@@ -96,7 +96,7 @@ RSpec.describe StockTransfer do
       source = stocks(:a_001)
 
       expect {
-        StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_001), quantity: 1)
+        StockTransfer.new(source).call(destination_shelf: shelves(:a001_001), quantity: 1)
       }.to raise_error(StockTransfer::SameShelf, /同じ棚/)
 
       expect(source.reload.quantity).to eq(10)
@@ -104,7 +104,7 @@ RSpec.describe StockTransfer do
 
     it "rejects a missing destination shelf" do
       expect {
-        StockTransfer.new(stocks(:a_001)).transfer!(destination_shelf: nil, quantity: 1)
+        StockTransfer.new(stocks(:a_001)).call(destination_shelf: nil, quantity: 1)
       }.to raise_error(StockTransfer::DestinationNotFound)
     end
 
@@ -113,7 +113,7 @@ RSpec.describe StockTransfer do
 
       [ 0, -1, "abc", nil ].each do |quantity|
         expect {
-          StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_002), quantity: quantity)
+          StockTransfer.new(source).call(destination_shelf: shelves(:a001_002), quantity: quantity)
         }.to raise_error(StockTransfer::InvalidQuantity)
       end
       expect(source.reload.quantity).to eq(10)
@@ -122,7 +122,7 @@ RSpec.describe StockTransfer do
     it "accepts a numeric string quantity" do
       source = stocks(:a_001)
 
-      StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_002), quantity: "2")
+      StockTransfer.new(source).call(destination_shelf: shelves(:a001_002), quantity: "2")
 
       expect(source.reload.quantity).to eq(8)
     end
@@ -136,7 +136,7 @@ RSpec.describe StockTransfer do
       destination_shelf.destroy!
 
       expect {
-        StockTransfer.new(source).transfer!(destination_shelf: destination_shelf, quantity: 3)
+        StockTransfer.new(source).call(destination_shelf: destination_shelf, quantity: 3)
       }.to raise_error(ActiveRecord::RecordInvalid, /Shelf must exist/)
 
       expect(source.reload.quantity).to eq(10)

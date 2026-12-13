@@ -21,7 +21,7 @@ class SlipExportJob < ApplicationJob
       raise ItemFailure, "対象が見つかりません" if run.nil?
       raise ItemFailure, "出力済みのためスキップしました" if run.exported?
 
-      count = self.class.exporter_class.new(run).export!
+      count = self.class.exporter_class.new(run).call
       "#{count}枚の伝票を出力しました"
     end
     batch.finish!(success_count: success, failure_count: failure, details: details)

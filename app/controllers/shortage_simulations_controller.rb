@@ -19,7 +19,7 @@ class ShortageSimulationsController < ApplicationController
 
   # 手動実行（バッチ化: バッチ履歴を作ってワーカに渡す）
   def create
-    BatchStarter.start!(
+    BatchStarter.call(
       kind: "shortage_simulation",
       job: ShortageSimulationJob,
       total_count: Order.pending.count,

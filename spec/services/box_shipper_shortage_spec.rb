@@ -12,13 +12,13 @@ RSpec.describe "BoxShipper shortage after disposal" do
     stock = data[:stock]
     expect(stock.reload.allocated_quantity).to eq(10)
 
-    StockDisposer.new(stock).dispose!(reason: disposal_reasons(:damaged), quantity: 4)
+    StockDisposer.new(stock).call(reason: disposal_reasons(:damaged), quantity: 4)
     expect(stock.reload.quantity).to eq(6)
     expect(stock.allocated_quantity).to eq(10)
 
     box = order.shipment_boxes.first
     expect {
-      BoxShipper.new(box).ship!
+      BoxShipper.new(box).call
     }.to raise_error(BoxShipper::InsufficientStock, /在庫数6、引当済み数10、出庫数10/)
 
     expect(box.reload.status).to eq("packed")
@@ -33,11 +33,11 @@ RSpec.describe "BoxShipper shortage after disposal" do
                                 quantity: 6, warehouse: data[:warehouse], inspect: true)
     stock = data[:stock]
 
-    StockDisposer.new(stock).dispose!(reason: disposal_reasons(:damaged), quantity: 4)
+    StockDisposer.new(stock).call(reason: disposal_reasons(:damaged), quantity: 4)
     expect(stock.reload.quantity).to eq(6)
 
     box = order.shipment_boxes.first
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
 
     expect(box.reload.status).to eq("shipped")
     expect(stock.reload.quantity).to eq(0)

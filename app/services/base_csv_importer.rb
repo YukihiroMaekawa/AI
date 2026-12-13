@@ -38,7 +38,7 @@ class BaseCsvImporter
     end
   end
 
-  def import(content)
+  def call(content)
     result = Result.new(imported: 0, skipped: 0, errors: [])
     table = parse_table(content)
     headers = (table.headers || []).compact

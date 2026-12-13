@@ -156,7 +156,7 @@ RSpec.describe ShortageSimulator do
     expect(result[:shortages].map { |s| s["product_code"] }).to eq([ "SIM-LINE-SHORT" ])
   end
 
-  it "persists the run and results with summary counts on execute!" do
+  it "persists the run and results with summary counts on call" do
     data = create_stocked_product(code: "SIM-PERSIST", quantity: 5)
     ok = create_order_with_line(order_number: "ORD-SIM-PERSIST-OK", product: data[:product],
                                 quantity: 5, delivery_date: Date.new(2026, 12, 20))
@@ -165,7 +165,7 @@ RSpec.describe ShortageSimulator do
     batch = BatchRun.create!(kind: "shortage_simulation", total_count: 2)
 
     run = described_class.new(orders: Order.where(id: [ ok.id, short.id ]))
-                         .execute!(batch_run: batch, trigger: "manual")
+                         .call(batch_run: batch, trigger: "manual")
 
     expect(run.orders_count).to eq(2)
     expect(run.allocatable_count).to eq(1)

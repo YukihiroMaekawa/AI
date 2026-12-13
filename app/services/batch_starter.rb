@@ -5,7 +5,7 @@
 # 呼び出し側は作成されたバッチへのリダイレクトだけを行う。
 class BatchStarter
   # broadcaster はテストでダブルに差し替えられるよう注入可能にする
-  def self.start!(kind:, job:, total_count:, input: {}, payload: nil,
+  def self.call(kind:, job:, total_count:, input: {}, payload: nil,
                   broadcaster: BatchRunBroadcaster.new)
     batch = nil
     # レコード作成とジョブ投入を1トランザクションにし、投入だけ失敗して
@@ -20,7 +20,7 @@ class BatchStarter
       job.perform_later(batch.id)
     end
     # 受付（待機中）をバッチ管理画面へリアルタイム配信する
-    broadcaster.broadcast(batch)
+    broadcaster.call(batch)
     batch
   end
 end

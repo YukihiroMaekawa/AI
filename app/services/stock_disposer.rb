@@ -26,7 +26,7 @@ class StockDisposer
 
   # 廃棄を実行し、作られた廃棄履歴を返す。
   # reason: 廃棄理由（DisposalReason）、quantity: 廃棄数量（整数または整数文字列）
-  def dispose!(reason:, quantity:)
+  def call(reason:, quantity:)
     raise ReasonRequired, "廃棄理由を選択してください" if reason.nil?
 
     qty = normalize_quantity!(quantity)

@@ -99,7 +99,7 @@ class ShipmentReturn < ApplicationRecord
   end
 
   def dispatch_webhook_cancelled
-    WebhookDispatcher.dispatch(
+    WebhookDispatcher.call(
       event: "return.cancelled",
       data: @webhook_cancelled_data,
       subject_label: @webhook_cancelled_label

@@ -15,7 +15,7 @@ class ShortageSimulationJob < ApplicationJob
 
   def run_batch(batch)
     trigger = batch.input["trigger"] == "auto" ? "auto" : "manual"
-    run = self.class.simulator_class.new.execute!(batch_run: batch, trigger: trigger)
+    run = self.class.simulator_class.new.call(batch_run: batch, trigger: trigger)
     summary = "対象#{run.orders_count}件: 引当可能#{run.allocatable_count}件 / " \
               "入庫予定で賄える#{run.inbound_covered_count}件 / 欠品#{run.shortage_count}件"
     batch.finish!(

@@ -25,13 +25,13 @@ RSpec.describe ExpiredStockJob do
   # 委譲と監査ログ記録だけを検証する
   it "delegates refresh to ExpiredStockRefresher and records the audit log" do
     refresher_class = class_double(ExpiredStockRefresher)
-    allow(refresher_class).to receive(:refresh!)
+    allow(refresher_class).to receive(:call)
     allow(described_class).to receive(:refresher_class).and_return(refresher_class)
 
     expect { described_class.perform_now }
       .to change { AuditLog.where(channel: "batch", feature: "stocks", action: "refresh").count }
       .by(1)
 
-    expect(refresher_class).to have_received(:refresh!)
+    expect(refresher_class).to have_received(:call)
   end
 end

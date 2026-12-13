@@ -34,7 +34,7 @@ RSpec.describe "product handling flags" do
     order = create_allocated_order_with_lines(order_number: "ORD-HF-001",
                         lines: [ [ normal, 1 ], [ haz_a, 1 ], [ haz_b, 2 ] ])
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(2)
@@ -51,7 +51,7 @@ RSpec.describe "product handling flags" do
     fragile = build_product(code: "HF-F1", fragile: true)
     order = create_allocated_order_with_lines(order_number: "ORD-HF-002", lines: [ [ normal, 1 ], [ fragile, 1 ] ])
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(1)
@@ -69,7 +69,7 @@ RSpec.describe "product handling flags" do
                         lines: [ [ normal, 1 ], [ normal_haz, 1 ], [ mail, 1 ],
                                  [ mail_haz, 1 ], [ cool_haz, 1 ] ])
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     boxes = order.shipment_boxes.ordered
     # 枝番順: 通常→通常(危険物)→メール便→メール便(危険物)→クール便(危険物)
@@ -84,7 +84,7 @@ RSpec.describe "product handling flags" do
     normal = build_product(code: "HF-N4", volume_rate: 10)
     order = create_allocated_order_with_lines(order_number: "ORD-HF-004", lines: [ [ haz, 2 ], [ normal, 1 ] ])
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(3)

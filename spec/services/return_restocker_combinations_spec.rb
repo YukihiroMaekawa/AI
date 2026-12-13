@@ -19,10 +19,10 @@ RSpec.describe "ReturnRestocker combinations" do
     lines.each { |product, quantity| order.order_lines.build(product: product, quantity: quantity) }
     order.save!
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
     order.allocations.update_all(inspected_at: Time.current)
     box = order.shipment_boxes.first
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
     ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
   end
 
@@ -46,7 +46,7 @@ RSpec.describe "ReturnRestocker combinations" do
         lines: [ past, today, future, no_expiry ].map { |data| [ data[:product], 3 ] }
       )
 
-      ReturnRestocker.new(record).restock!
+      ReturnRestocker.new(record).call
 
       # 期限切れロットは残数＋戻し分全量が期限切れ数になり、引当対象から外れる
       expect(past[:stock].reload.quantity).to eq(5)
@@ -60,7 +60,7 @@ RSpec.describe "ReturnRestocker combinations" do
       end
 
       # 日次ワーカーの再計算でも同じ結果になる（冪等）
-      ExpiredStockRefresher.refresh!
+      ExpiredStockRefresher.call
       expect(past[:stock].reload.expired_quantity).to eq(5)
     end
   end
@@ -79,7 +79,7 @@ RSpec.describe "ReturnRestocker combinations" do
       # 元のロット行が無い状態を再現する（賞味期限が変わり、元の期限の行が消えた）
       all.each { |data| data[:stock].update!(expiry_date: Date.new(2027, 3, 31)) }
 
-      ReturnRestocker.new(record).restock!
+      ReturnRestocker.new(record).call
 
       expectations = [
         [ past, Date.new(2026, 12, 9), 3 ],
@@ -119,7 +119,7 @@ RSpec.describe "ReturnRestocker combinations" do
       below[:stock].allow_quantity_below_allocated = true
       below[:stock].update!(quantity: 2, allocated_quantity: 7)
 
-      ReturnRestocker.new(record).restock!
+      ReturnRestocker.new(record).call
 
       # 在庫数0のロットへ全量戻る
       expect(zero[:stock].reload.quantity).to eq(3)

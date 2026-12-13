@@ -11,7 +11,7 @@ RSpec.describe StockDaysReport do
                                 quantity: shipped_quantity, warehouse: data[:warehouse],
                                 inspect: true)
     box = order.shipment_boxes.first
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
     box.update!(shipped_at: shipped_at)
     data[:stock].update!(quantity: quantity, allocated_quantity: allocated_quantity,
                          expired_quantity: expired_quantity)
@@ -57,7 +57,7 @@ RSpec.describe StockDaysReport do
     order = create_packed_order(order_number: "ORD-SD-003B", product: data[:product],
                                 quantity: 30, warehouse: data[:warehouse], inspect: true)
     returned_box = order.shipment_boxes.first
-    BoxShipper.new(returned_box).ship!
+    BoxShipper.new(returned_box).call
     ShipmentReturn.create!(shipment_box: returned_box,
                            return_reason: return_reasons(:defective))
     data[:stock].reload.update!(quantity: 30, allocated_quantity: 0, expired_quantity: 0)

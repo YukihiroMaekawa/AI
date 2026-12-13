@@ -7,7 +7,7 @@ RSpec.describe "Shipment returns" do
     order = create_packed_order(order_number: order_number, product: products(:one),
                                 quantity: 25, inspect: true)
     box = order.shipment_boxes.first
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
     box
   end
 
@@ -144,7 +144,7 @@ RSpec.describe "Shipment returns" do
     row = inertia_props.fetch("shipment_returns").find { |entry| entry["id"] == record.id }
     expect(row).to include("restocked_at" => nil, "restockable" => true, "cancellable" => true)
 
-    ReturnRestocker.new(record).restock!
+    ReturnRestocker.new(record).call
     get shipment_returns_path
     row = inertia_props.fetch("shipment_returns").find { |entry| entry["id"] == record.id }
     expect(row.fetch("restocked_at")).to be_present
@@ -154,7 +154,7 @@ RSpec.describe "Shipment returns" do
   it "rejects a second restock without changing stocks" do
     box = shipped_box(order_number: "ORD-RET-212")
     record = ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
-    ReturnRestocker.new(record).restock!
+    ReturnRestocker.new(record).call
 
     post restock_shipment_return_path(record)
 
@@ -166,7 +166,7 @@ RSpec.describe "Shipment returns" do
   it "rejects cancelling a restocked return" do
     box = shipped_box(order_number: "ORD-RET-213")
     record = ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
-    ReturnRestocker.new(record).restock!
+    ReturnRestocker.new(record).call
 
     expect {
       delete shipment_return_path(record)

@@ -117,9 +117,9 @@ RSpec.describe SalesReport do
     order = create_order_with_lines(order_number: "ORD-SR-REPORT",
                                     lines: [ [ product, 1 ] ])
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
-    BoxShipper.new(order.shipment_boxes.sole).ship!
+    BoxShipper.new(order.shipment_boxes.sole).call
 
     expect(described_class.new.unpriced_line_count).to eq(before_count + 1)
   end
