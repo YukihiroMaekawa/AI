@@ -56,12 +56,16 @@ class BoxPacker
   # 渡さなければ新規に採番する（個別箱割り用）。
   # 戻り値は箱割りした注文の配列（注文ID順）
   def call(packing_run: nil)
-    unless @orders.all?(&:allocated?)
-      raise InvalidStatus, "引当済みの注文のみ箱割りできます"
-    end
-
     run = nil
     Order.transaction do
+      # 状態確認は注文行をロックしてから行う。ロック前の確認だけだと、
+      # 同じ注文への同時箱割りが両方ともチェックを通って箱が二重にできる。
+      # ロック順は注文ID順にそろえ、デッドロックを避ける
+      @orders.each(&:lock!)
+      unless @orders.all?(&:allocated?)
+        raise InvalidStatus, "引当済みの注文のみ箱割りできます"
+      end
+
       run = packing_run || PackingRun.create!
       pack_boxes(run, packed_on: Time.zone.today)
       @orders.each { |order| order.update!(status: "packed") }

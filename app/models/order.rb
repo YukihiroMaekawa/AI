@@ -105,9 +105,17 @@ class Order < ApplicationRecord
     allocated?
   end
 
-  # 注文をキャンセルする（状態遷移）。可否の判定は呼び出し側が行う
+  # 注文をキャンセルする（未出荷のみ）。注文行をロックしてから状態を
+  # 確認し直すため、引当との同時実行でも両方は通らない。
+  # キャンセルできたら true、未出荷でなければ false を返す
   def cancel!
-    update!(status: :cancelled)
+    transaction do
+      lock!
+      return false unless pending?
+
+      update!(status: :cancelled)
+      true
+    end
   end
 
   # 金額計算（OrderAmount へ委譲。金額未確定の扱いもそちらが正）

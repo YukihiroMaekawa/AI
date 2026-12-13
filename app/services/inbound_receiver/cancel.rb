@@ -14,10 +14,13 @@ class InboundReceiver
     # 全明細の取消条件を先に確認し、1つでも満たさなければ
     # 何も差し引かずに CancellationBlocked を raise する
     def call
-      raise InvalidStatus, "入庫済みの入庫予定のみ取り消せます" unless @schedule.received?
-
       InboundSchedule.transaction do
-        lines = @schedule.inbound_schedule_lines.to_a
+        # 状態確認は入庫予定行をロックしてから行う（同時取消の二重実行防止）。
+        # 明細もロック後に読み直し、最新の記録で判定する
+        @schedule.lock!
+        raise InvalidStatus, "入庫済みの入庫予定のみ取り消せます" unless @schedule.received?
+
+        lines = @schedule.inbound_schedule_lines.reload.to_a
         stocks = received_stocks(lines)
         ensure_cancellable!(lines, stocks)
         lines.each do |line|

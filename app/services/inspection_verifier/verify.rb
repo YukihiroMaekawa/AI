@@ -31,9 +31,14 @@ class InspectionVerifier
     private
 
     def record_inspection!(allocation)
-      return if allocation.inspected?
+      # 同時検品で Webhook が二重発火しないよう、引当行をロックしてから
+      # 検品済みかどうかを確認し直す
+      Allocation.transaction do
+        allocation.lock!
+        return if allocation.inspected?
 
-      allocation.update!(inspected_at: Time.current)
+        allocation.update!(inspected_at: Time.current)
+      end
       WebhookDispatcher.dispatch_event("inspection.completed", allocation)
     end
   end
