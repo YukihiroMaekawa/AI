@@ -167,8 +167,9 @@ RSpec.describe "CustomerPoints combinations" do
   end
 
   describe "earn on shipment completion" do
+    # 税抜91円・税率10%で1個税込100円。ランク1の還元率1%で1個1ptになる
     def stocked_product(code:, quantity: 100, volume_rate: nil)
-      create_stocked_product(code: code, quantity: quantity,
+      create_stocked_product(code: code, quantity: quantity, price: 91, tax_rate: 10,
                              shelf: shelves(:a001_001), volume_rate: volume_rate)[:product]
     end
 
@@ -179,7 +180,7 @@ RSpec.describe "CustomerPoints combinations" do
       order.reload
     end
 
-    it "earns one point per item when the only box ships, exactly once" do
+    it "earns tax-included total times rank rate when the only box ships, exactly once" do
       customer = build_customer(balance: 10)
       product = stocked_product(code: "PT-EARN-1")
       order = build_order(customer: customer, used_points: 3, quantity: 4, product: product)

@@ -11,7 +11,10 @@ module Api
       # GET /api/v1/customers
       def index
         customers, pagination = paginate(Customer.ordered)
-        render json: { customers: customers.map { |customer| CustomerSerializer.new(customer).as_json },
+        rank_infos = CustomerRank.infos_for(customers)
+        render json: { customers: customers.map { |customer|
+                         CustomerSerializer.new(customer, rank_info: rank_infos[customer.id]).as_json
+                       },
                        pagination: pagination }
       end
 

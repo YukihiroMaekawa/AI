@@ -23,6 +23,8 @@ export type Candidate = {
   name: string
   email: string
   point_balance: number
+  rank: number
+  rank_label: string
   orders_count: number
   last_ordered_at: string | null
   mailable: boolean
@@ -31,6 +33,7 @@ export type Candidate = {
 export type SegmentConditions = {
   min_point_balance: string
   min_orders_count: string
+  min_rank: string
   last_order_before_days: string
   include_never_ordered: string
 }
@@ -111,6 +114,14 @@ export default function CustomerMailsIndexView({
               onChange={(e) => onFormChange({ ...form, min_orders_count: e.target.value })}
             />
             <TextInput
+              label="ランク（以上）"
+              type="number"
+              min={1}
+              max={5}
+              value={form.min_rank}
+              onChange={(e) => onFormChange({ ...form, min_rank: e.target.value })}
+            />
+            <TextInput
               label="最終注文から（日以上）"
               type="number"
               min={0}
@@ -157,6 +168,7 @@ export default function CustomerMailsIndexView({
                   <Table.Th>名称</Table.Th>
                   <Table.Th>メール</Table.Th>
                   <Table.Th>ポイント残高</Table.Th>
+                  <Table.Th>ランク</Table.Th>
                   <Table.Th>注文件数</Table.Th>
                   <Table.Th>最終注文日</Table.Th>
                 </Table.Tr>
@@ -184,6 +196,7 @@ export default function CustomerMailsIndexView({
                       )}
                     </Table.Td>
                     <Table.Td>{formatNumber(candidate.point_balance)}pt</Table.Td>
+                    <Table.Td>{candidate.rank_label}</Table.Td>
                     <Table.Td>{formatNumber(candidate.orders_count)}</Table.Td>
                     <Table.Td>
                       {candidate.last_ordered_at

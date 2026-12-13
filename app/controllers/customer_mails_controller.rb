@@ -10,8 +10,12 @@ class CustomerMailsController < ApplicationController
                                     .includes(:customer_mail_deliveries)
                                     .limit(20)
 
+    candidates = segment.candidates.to_a
+    rank_infos = CustomerRank.infos_for(candidates)
     render inertia: "customer_mails/index", props: {
-      candidates: segment.candidates.map { |customer| CustomerMailSerializer.candidate(customer) },
+      candidates: candidates.map { |customer|
+        CustomerMailSerializer.candidate(customer, rank_info: rank_infos[customer.id])
+      },
       conditions: segment.conditions,
       campaigns: campaigns.map { |campaign| CustomerMailSerializer.new(campaign).summary }
     }

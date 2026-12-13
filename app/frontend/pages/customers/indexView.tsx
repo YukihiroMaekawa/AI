@@ -16,6 +16,10 @@ export type Customer = {
   email: string
   point_balance: number
   orders_count: number
+  rank: number
+  rank_label: string
+  point_rate_percent: number
+  cumulative_purchase_amount: number
 }
 
 export type CustomerFilters = { code: string; name: string }
@@ -74,6 +78,8 @@ export default function CustomersIndexView({
                 <Table.Th>電話</Table.Th>
                 <Table.Th>メール</Table.Th>
                 <Table.Th>ポイント残高</Table.Th>
+                <Table.Th>ランク</Table.Th>
+                <Table.Th>累計購入金額</Table.Th>
                 <Table.Th>注文件数</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
@@ -87,6 +93,10 @@ export default function CustomersIndexView({
                   <Table.Td>{customer.phone}</Table.Td>
                   <Table.Td>{customer.email}</Table.Td>
                   <Table.Td>{formatNumber(customer.point_balance)}pt</Table.Td>
+                  <Table.Td>
+                    {customer.rank_label}（還元率{customer.point_rate_percent}%）
+                  </Table.Td>
+                  <Table.Td>{formatNumber(customer.cumulative_purchase_amount)}円</Table.Td>
                   <Table.Td>{formatNumber(customer.orders_count)}</Table.Td>
                   <Table.Td>
                     <Group gap={2} wrap="nowrap">

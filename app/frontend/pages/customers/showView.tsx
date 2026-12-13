@@ -193,6 +193,10 @@ export default function CustomerShowView({
           <Text size="sm">電話: {customer.phone || '-'}</Text>
           <Text size="sm">メール: {customer.email || '-'}</Text>
           <Text size="sm">注文件数: {formatNumber(customer.orders_count)}</Text>
+          <Text size="sm">
+            ランク: {customer.rank_label}（ポイント還元率{customer.point_rate_percent}%）
+          </Text>
+          <Text size="sm">累計購入金額: {formatNumber(customer.cumulative_purchase_amount)}円</Text>
           <Text size="lg" fw={700}>
             ポイント残高: {formatNumber(customer.point_balance)}pt
           </Text>

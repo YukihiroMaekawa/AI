@@ -43,6 +43,19 @@ class Customer < ApplicationRecord
     "#{label}（ポイント残高 #{point_balance}pt）"
   end
 
+  # ランク情報（判定は CustomerRank が正）。累計購入金額・ランク・還元率
+  def rank_info
+    CustomerRank.info_for(self)
+  end
+
+  def rank
+    rank_info[:rank]
+  end
+
+  def cumulative_purchase_amount
+    rank_info[:cumulative_purchase_amount]
+  end
+
   # 顧客詳細の注文履歴（新しい順、直近分のみ）
   def recent_orders
     orders.includes(order_lines: :product)
