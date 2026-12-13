@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Badge, Button, Group, Paper, Table, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Badge, Button, Group, Paper, Table, Text } from '@mantine/core'
 import { Plus } from 'lucide-react'
 
 export type WebhookSummary = {
@@ -21,7 +22,7 @@ export default function WebhooksIndexView({
   return (
     <div>
       <Group justify="space-between" mb="lg">
-        <Title order={2}>Webhook管理</Title>
+        <PageTitle>Webhook管理</PageTitle>
         <Button component={Link} href="/webhooks/new" leftSection={<Plus size={16} />}>
           新規登録
         </Button>

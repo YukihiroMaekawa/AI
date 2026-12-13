@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Alert, Button, Group, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Alert, Button, Group, NativeSelect, Paper, Stack, Table, Text } from '@mantine/core'
 import { AlertCircle } from 'lucide-react'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
@@ -89,9 +90,7 @@ export default function AllocationView({
 }) {
   return (
     <div>
-      <Title order={2} mb="lg">
-        在庫引当
-      </Title>
+      <PageTitle mb="lg">在庫引当</PageTitle>
 
       <Paper withBorder radius="md" p="md" mb="lg">
         <Text mb={4}>

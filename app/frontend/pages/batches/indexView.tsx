@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Paper, Table, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Paper, Table, Text } from '@mantine/core'
 import { StatusBadge } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
 
@@ -25,9 +26,7 @@ export type BatchRun = {
 export default function BatchesIndexView({ batches }: { batches: BatchRun[] }) {
   return (
     <div>
-      <Title order={2} mb="lg">
-        バッチ管理
-      </Title>
+      <PageTitle mb="lg">バッチ管理</PageTitle>
       {batches.length === 0 ? (
         <Text c="dimmed">バッチ処理の履歴はまだありません</Text>
       ) : (

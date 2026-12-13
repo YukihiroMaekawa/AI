@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import { Button, Group, Paper, Stack, Text, Title } from '@mantine/core'
 import { ClipboardCheck, Download } from 'lucide-react'
 import HandlingBadges from '../../components/HandlingBadges'
@@ -34,7 +35,7 @@ export default function DeliverySlipView({ slip }: { slip: Slip }) {
   return (
     <div>
       <Group justify="space-between" mb="lg">
-        <Title order={2}>配送伝票</Title>
+        <PageTitle>配送伝票</PageTitle>
         <Group gap="sm">
           <Button
             component={Link}

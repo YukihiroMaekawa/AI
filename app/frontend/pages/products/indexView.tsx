@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Badge, Button, Checkbox, Group, Paper, Table, Text, TextInput, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Badge, Button, Checkbox, Group, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import HandlingBadges from '../../components/HandlingBadges'
 import Pager, { Pagination } from '../../components/Pager'
@@ -55,7 +56,7 @@ export default function ProductsIndexView({
   return (
     <div>
       <Group justify="space-between" mb="lg">
-        <Title order={2}>商品マスター</Title>
+        <PageTitle>商品マスター</PageTitle>
         <Button component={Link} href="/products/new" leftSection={<Plus size={16} />}>
           新規登録
         </Button>

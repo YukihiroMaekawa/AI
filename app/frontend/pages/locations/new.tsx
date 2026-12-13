@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import LocationForm, { LocationFormData } from './form'
 import type { LabeledOption } from '../../types'
 
@@ -12,7 +13,7 @@ export default function LocationNew({
   return (
     <div>
       <Head title="ロケーション登録" />
-      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">ロケーション登録</h1>
+      <PageTitle mb="lg">ロケーション登録</PageTitle>
       <LocationForm
         initial={location}
         warehouses={warehouses}

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import {
   Badge,
   Button,
@@ -226,7 +227,7 @@ export default function StocksIndexView({
   return (
     <div>
       <Group justify="space-between" mb="lg">
-        <Title order={2}>在庫管理</Title>
+        <PageTitle>在庫管理</PageTitle>
         <Group gap="sm">
           <Button
             component="a"

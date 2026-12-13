@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import ProductForm, { PackingTypeOption, ProductFormData } from './form'
 import type { LabeledOption } from '../../types'
 
@@ -16,7 +17,7 @@ export default function ProductNew({
   return (
     <div>
       <Head title="商品登録" />
-      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">商品登録</h1>
+      <PageTitle mb="lg">商品登録</PageTitle>
       <ProductForm
         initial={product}
         packingTypes={packing_types}

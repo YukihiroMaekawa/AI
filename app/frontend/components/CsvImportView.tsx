@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Anchor, Button, FileInput, Group, Text, Title } from '@mantine/core'
+import PageTitle from './PageTitle'
+import { Anchor, Button, FileInput, Group, Text } from '@mantine/core'
 import { Upload } from 'lucide-react'
 import FormPaper from './FormPaper'
 
@@ -31,9 +32,7 @@ export default function CsvImportView({
 }) {
   return (
     <div>
-      <Title order={2} mb="lg">
-        {title}
-      </Title>
+      <PageTitle mb="lg">{title}</PageTitle>
 
       <Text size="sm" c="dimmed" mb="sm">
         {columnsText}

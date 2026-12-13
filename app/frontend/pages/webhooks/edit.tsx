@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import WebhookForm, { EventGroup, WebhookFormData } from './form'
 
 export default function WebhookEdit({
@@ -11,7 +12,7 @@ export default function WebhookEdit({
   return (
     <div>
       <Head title="Webhook編集" />
-      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">Webhook編集</h1>
+      <PageTitle mb="lg">Webhook編集</PageTitle>
       <WebhookForm
         initial={webhook}
         url={`/webhooks/${webhook.id}`}

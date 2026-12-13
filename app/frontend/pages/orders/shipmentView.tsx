@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Alert, Button, Group, Paper, Table, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Alert, Button, Group, Paper, Table, Text } from '@mantine/core'
 import { AlertCircle, Truck } from 'lucide-react'
 
 type ShipmentLine = {
@@ -40,9 +41,7 @@ export default function ShipmentView({
 }) {
   return (
     <div>
-      <Title order={2} mb="xs">
-        出庫登録
-      </Title>
+      <PageTitle mb="xs">出庫登録</PageTitle>
       <Text c="dimmed" mb="lg">
         注文番号: {shipment.order_numbers_label} / 伝票番号: {shipment.slip_number} / 出荷先:{' '}
         {shipment.recipient_name} / 配送予定日: {shipment.delivery_date}

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import {
   Alert,
   Button,
@@ -70,9 +71,7 @@ export default function StockTransferNewView({
 }) {
   return (
     <div>
-      <Title order={2} mb="lg">
-        在庫移動
-      </Title>
+      <PageTitle mb="lg">在庫移動</PageTitle>
 
       {baseError && (
         <Alert color="red" icon={<AlertCircle size={16} />} mb="lg">

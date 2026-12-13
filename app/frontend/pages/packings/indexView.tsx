@@ -1,16 +1,6 @@
 import { Link } from '@inertiajs/react'
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Checkbox,
-  Group,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Table, Text } from '@mantine/core'
 import { CheckCheck, Package, Undo2 } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 
@@ -122,9 +112,7 @@ export default function PackingListView({
 }) {
   return (
     <div>
-      <Title order={2} mb="xs">
-        箱割り
-      </Title>
+      <PageTitle mb="xs">箱割り</PageTitle>
       <Text c="dimmed" size="sm" mb="lg">
         引当済みの注文を配送種別（通常／メール便／クール便）と容積率で箱に分けます。箱が1枚の伝票になり、検品・出庫は箱単位で行います
       </Text>

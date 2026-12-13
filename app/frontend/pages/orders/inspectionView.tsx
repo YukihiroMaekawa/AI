@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import { RefObject } from 'react'
-import { Alert, Badge, Button, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Paper, Stack, Text, TextInput } from '@mantine/core'
 import { Camera, CheckCircle2, ScanLine, XCircle } from 'lucide-react'
 
 export type InspectionLine = {
@@ -60,9 +61,7 @@ export default function InspectionView({
 }) {
   return (
     <div>
-      <Title order={2} mb="xs">
-        検品
-      </Title>
+      <PageTitle mb="xs">検品</PageTitle>
       <Text c="dimmed" mb="lg">
         注文番号: {data.order_numbers_label} / 伝票番号: {data.slip_number} / 配送種別:{' '}
         {data.delivery_type_label}

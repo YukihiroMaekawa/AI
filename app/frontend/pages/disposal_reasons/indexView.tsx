@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, Paper, Table, Text, TextInput, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Group, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
@@ -34,7 +35,7 @@ export default function DisposalReasonsIndexView({
   return (
     <div>
       <Group justify="space-between" mb="lg">
-        <Title order={2}>廃棄理由マスター</Title>
+        <PageTitle>廃棄理由マスター</PageTitle>
         <Button component={Link} href="/disposal_reasons/new" leftSection={<Plus size={16} />}>
           新規登録
         </Button>

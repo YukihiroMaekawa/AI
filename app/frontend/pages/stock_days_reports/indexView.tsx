@@ -1,4 +1,5 @@
-import { Badge, Button, Card, Group, SegmentedControl, Table, Text, Title } from '@mantine/core'
+import { Badge, Button, Card, Group, SegmentedControl, Table, Text } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
 import { Download } from 'lucide-react'
 
 export type StockDaysRow = {
@@ -40,7 +41,7 @@ export default function StockDaysReportsIndexView({
   return (
     <div>
       <Group justify="space-between" mb="xs">
-        <Title order={2}>在庫日数レポート</Title>
+        <PageTitle>在庫日数レポート</PageTitle>
         <Button
           component="a"
           href={exportHref}

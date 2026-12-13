@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, Paper, Table, Text, TextInput, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Group, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
@@ -35,7 +36,7 @@ export default function SuppliersIndexView({
   return (
     <div>
       <Group justify="space-between" mb="lg">
-        <Title order={2}>仕入先マスター</Title>
+        <PageTitle>仕入先マスター</PageTitle>
         <Button component={Link} href="/suppliers/new" leftSection={<Plus size={16} />}>
           新規登録
         </Button>

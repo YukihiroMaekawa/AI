@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, NumberInput, Stack, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Group, NativeSelect, NumberInput, Stack } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
@@ -34,9 +35,7 @@ export default function StockNewView({
 }) {
   return (
     <div>
-      <Title order={2} mb="lg">
-        在庫登録
-      </Title>
+      <PageTitle mb="lg">在庫登録</PageTitle>
       <FormPaper onSubmit={onSubmit} maw={600}>
         <Stack>
           <NativeSelect

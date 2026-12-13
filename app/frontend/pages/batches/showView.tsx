@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Alert, Button, Group, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Alert, Button, Group, Paper, Stack, Table, Text } from '@mantine/core'
 import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react'
 import { BatchRun } from './indexView'
 import { StatusBadge } from '../../components/ui'
@@ -16,9 +17,7 @@ export default function BatchShowView({
   const details = batch.details ?? []
   return (
     <div>
-      <Title order={2} mb="lg">
-        バッチ詳細 #{batch.id}
-      </Title>
+      <PageTitle mb="lg">バッチ詳細 #{batch.id}</PageTitle>
 
       <Paper withBorder radius="md" p="md" mb="lg">
         <Stack gap={4}>

@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import ShelfForm, { LocationOption, ShelfFormData } from './form'
 
 export default function ShelfNew({
@@ -11,7 +12,7 @@ export default function ShelfNew({
   return (
     <div>
       <Head title="棚登録" />
-      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">棚登録</h1>
+      <PageTitle mb="lg">棚登録</PageTitle>
       <ShelfForm
         initial={shelf}
         locations={locations}

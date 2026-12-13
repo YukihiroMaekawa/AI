@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import PurchaseOrderForm, {
   PurchaseOrderFormData,
   PurchaseOrderProductOption,
@@ -22,7 +23,7 @@ export default function PurchaseOrderNew({
   return (
     <div>
       <Head title="発注登録" />
-      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">発注登録</h1>
+      <PageTitle mb="lg">発注登録</PageTitle>
       <PurchaseOrderForm
         initial={purchase_order}
         suppliers={suppliers}

@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, NumberInput, Stack, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Group, NativeSelect, NumberInput, Stack, Text } from '@mantine/core'
 import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
@@ -48,9 +49,7 @@ export default function StockDisposalNewView({
   const selectedReason = disposalReasons.find((r) => String(r.id) === data.disposal_reason_id)
   return (
     <div>
-      <Title order={2} mb="lg">
-        在庫廃棄
-      </Title>
+      <PageTitle mb="lg">在庫廃棄</PageTitle>
       <FormPaper onSubmit={onSubmit} maw={600}>
         <Stack>
           <Text>{stock.product_label}</Text>

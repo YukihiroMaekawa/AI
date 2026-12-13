@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, Paper, Table, Text, TextInput, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Group, NativeSelect, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import LineSummaryCells from '../../components/LineSummaryCells'
 import { StatusBadge } from '../../components/ui'
@@ -67,7 +68,7 @@ export default function PurchaseOrdersIndexView({
   return (
     <div>
       <Group justify="space-between" mb="lg">
-        <Title order={2}>発注一覧</Title>
+        <PageTitle>発注一覧</PageTitle>
         <Button component={Link} href="/purchase_orders/new" leftSection={<Plus size={16} />}>
           新規登録
         </Button>

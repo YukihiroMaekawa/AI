@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Group, NativeSelect, Paper, Stack, Table, Text } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import { StatusBadge } from '../../components/ui'
 import { selectOptions } from '../../lib/selectOptions'
@@ -53,9 +54,7 @@ export default function ReceivingView({
 }) {
   return (
     <div>
-      <Title order={2} mb="lg">
-        {mode === 'pending' ? '入庫確定' : '入庫取消'}
-      </Title>
+      <PageTitle mb="lg">{mode === 'pending' ? '入庫確定' : '入庫取消'}</PageTitle>
 
       <Paper withBorder radius="md" p="md" mb="lg">
         <Text mb={4}>

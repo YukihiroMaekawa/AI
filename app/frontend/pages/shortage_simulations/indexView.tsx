@@ -1,4 +1,5 @@
-import { Badge, Button, Card, Group, Select, Table, Text, Title } from '@mantine/core'
+import { Badge, Button, Card, Group, Select, Table, Text } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
 import { Play } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
@@ -51,7 +52,7 @@ export default function ShortageSimulationsIndexView({
   return (
     <div>
       <Group justify="space-between" mb="xs">
-        <Title order={2}>欠品シミュレーション</Title>
+        <PageTitle>欠品シミュレーション</PageTitle>
         <Button leftSection={<Play size={16} />} onClick={onExecute} disabled={running}>
           {running ? '実行中…' : '今すぐ実行'}
         </Button>

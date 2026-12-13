@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import WarehouseForm, { WarehouseFormData } from './form'
 
 export default function WarehouseEdit({
@@ -9,7 +10,7 @@ export default function WarehouseEdit({
   return (
     <div>
       <Head title="倉庫編集" />
-      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">倉庫編集</h1>
+      <PageTitle mb="lg">倉庫編集</PageTitle>
       <WarehouseForm
         initial={warehouse}
         url={`/warehouses/${warehouse.id}`}

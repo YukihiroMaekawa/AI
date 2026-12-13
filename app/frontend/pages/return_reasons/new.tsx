@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import ReturnReasonForm, { ReturnReasonFormData } from './form'
 
 export default function ReturnReasonNew({
@@ -9,7 +10,7 @@ export default function ReturnReasonNew({
   return (
     <div>
       <Head title="返品理由登録" />
-      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">返品理由登録</h1>
+      <PageTitle mb="lg">返品理由登録</PageTitle>
       <ReturnReasonForm
         initial={return_reason}
         url="/return_reasons"

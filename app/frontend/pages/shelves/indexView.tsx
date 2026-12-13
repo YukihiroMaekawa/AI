@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, Paper, Table, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Group, NativeSelect, Paper, Table, Text } from '@mantine/core'
 import { Plus, QrCode } from 'lucide-react'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
@@ -30,7 +31,7 @@ export default function ShelvesIndexView({
   return (
     <div>
       <Group justify="space-between" mb="lg">
-        <Title order={2}>棚マスター</Title>
+        <PageTitle>棚マスター</PageTitle>
         <Group gap="xs">
           <Button
             component={Link}
