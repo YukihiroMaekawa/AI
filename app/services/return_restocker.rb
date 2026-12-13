@@ -44,6 +44,7 @@ class ReturnRestocker
       end
       @shipment_return.update!(restocked_at: Time.current)
     end
+    WebhookDispatcher.dispatch_event("return.restocked", @shipment_return)
     @shipment_return
   end
 

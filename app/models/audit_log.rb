@@ -100,7 +100,8 @@ class AuditLog < ApplicationRecord
     "execute" => "バッチ実行",
     "refresh" => "期限切れ再計算",
     "expire_points" => "ポイント失効",
-    "deliver" => "Webhook送信"
+    "deliver" => "Webhook送信",
+    "resend" => "再送"
   }.freeze
 
   RESULTS = {

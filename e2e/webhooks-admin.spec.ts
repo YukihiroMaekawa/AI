@@ -112,4 +112,25 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
     await expect(page.getByText('入庫確定（inbound_schedule.received）')).toBeVisible()
     await expect(page.getByText('入庫取消（inbound_schedule.receiving_cancelled）')).toBeVisible()
   })
+
+  test('返品・売上計上・ポイント失効のイベントも購読対象に選べる', async ({ page }) => {
+    const name = `E2E返品イベント${uniqueSuffix()}`
+    await page.goto('/webhooks')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/webhooks/new')
+    await field(page, '名前').fill(name)
+    await field(page, 'URL').fill('https://example.com/e2e-return-hook')
+    await page.getByLabel(/返品登録/).check()
+    await page.getByLabel(/返品取消/).check()
+    await page.getByLabel(/返品の在庫戻し/).check()
+    await page.getByLabel(/売上計上/).check()
+    await page.getByLabel(/ポイント失効/).check()
+    await page.getByRole('button', { name: '登録する' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Webhook詳細' })).toBeVisible()
+    await expect(page.getByText('返品登録（return.created）')).toBeVisible()
+    await expect(page.getByText('返品取消（return.cancelled）')).toBeVisible()
+    await expect(page.getByText('返品の在庫戻し（return.restocked）')).toBeVisible()
+    await expect(page.getByText('売上計上（sale.recorded）')).toBeVisible()
+    await expect(page.getByText('ポイント失効（point.expired）')).toBeVisible()
+  })
 })

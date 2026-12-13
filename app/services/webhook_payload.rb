@@ -22,6 +22,7 @@ class WebhookPayload
     when Stock then "在庫 #{subject.product.code}（#{subject.shelf.location.code} 棚#{subject.shelf.code}）"
     when PackingRun then "箱割り番号 #{subject.id}"
     when ShipmentBox then "伝票 #{subject.slip_number}"
+    when ShipmentReturn then "返品 #{subject.shipment_box.slip_number}"
     when Allocation then "注文 #{subject.order.order_number}"
     end
   end
@@ -45,6 +46,7 @@ class WebhookPayload
     when Order then order_data
     when PackingRun then slip_export_data
     when ShipmentBox then Api::V1::ShipmentBoxSerializer.new(@subject).as_json
+    when ShipmentReturn then Api::V1::ShipmentReturnSerializer.new(@subject).as_json
     when Allocation then inspection_data
     end
   end
