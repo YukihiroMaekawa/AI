@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "rails_helper"
+require_relative "unit_helper"
 
 # 消費税計算の共通ルール（発注・注文で共用する SSoT）のスペック。
 RSpec.describe TaxCalculator do

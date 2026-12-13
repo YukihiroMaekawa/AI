@@ -92,7 +92,7 @@
   - 入力から出力が決まる純粋ロジック（計算・整形・定数定義）は、DB不要ユニット層 `spec/unit` に置く。`rails_helper` を読み込まず、入力は最小のダブル（`Data.define` 等）で与え、`bundle exec rspec spec/unit` でDBなしに高速に回せる形を保つ。
   - **例外（古典派の状態検証を残す）**: 在庫・お金を扱うC2対象（引当・出庫・廃棄・入庫・ポイント・金額計算の条件の全組み合わせ）は、実DBの状態で検証する。状態遷移そのものが仕様であり、モックすると検証したいもの自体が消えるため。コールバック連動の挙動（期限切れ数の即時反映、`ProductStock` の同期、監査ログ・Webhookの発火配線）も実オブジェクトで検証し、発火の契約は少数の統合テストで担保する。
 - **理由**: 委譲の検証を実DB・実オブジェクトで行うと遅く、失敗したときに原因のクラスを特定しにくい。逆に在庫数や金額は、相互作用だけでは数量の正しさを保証できない。
-- **具体例**: `AiAssistantResponder` は `client:` / `tools:` を注入し、ダブルで相互作用を検証する。`BoxCapacity`・`SlipNumber`・`LotNumber`・`CarrierTracking`・`QrCodeSvg`・`WebhookEventCatalog` は `spec/unit` で検証する。引当の組み合わせ（`order_allocator_combinations_spec`）やポイントの組み合わせは実DBの状態検証を維持する。
+- **具体例**: `AiAssistantResponder` は `client:` / `tools:` を注入し、ダブルで相互作用を検証する。`BoxCapacity`・`SlipNumber`・`LotNumber`・`CarrierTracking`・`QrCodeSvg`・`TaxCalculator`・`WebhookEventCatalog` は `spec/unit` で検証する。引当の組み合わせ（`order_allocator_combinations_spec`）やポイントの組み合わせは実DBの状態検証を維持する。
 
 ## 業務ルール（仕様の要点）
 

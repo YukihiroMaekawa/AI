@@ -27,6 +27,7 @@ unless defined?(Rails)
     lot_number
     carrier_tracking
     qr_code_svg
+    tax_calculator
     webhook_event_catalog
   ].each do |name|
     require File.expand_path("../../app/services/#{name}.rb", __dir__)
