@@ -28,6 +28,7 @@ unless defined?(Rails)
     carrier_tracking
     qr_code_svg
     tax_calculator
+    order_amount
     webhook_event_catalog
     webhook_url_guard
   ].each do |name|
