@@ -4,6 +4,7 @@ import { Button, Group, Paper, Stack, Table, Text } from '@mantine/core'
 import { Download } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { errText, formatNumber } from '../../lib/format'
+import type { StatusInfo } from '../../types'
 
 export type PurchaseOrderDetailLine = {
   id: number
@@ -22,8 +23,6 @@ export type PurchaseOrderDetail = {
   warehouse_label: string
   order_date: string
   desired_delivery_date: string
-  status: string
-  status_label: string
   subtotal: number
   tax_total: number
   total_amount: number
@@ -34,7 +33,7 @@ export type PurchaseOrderDetail = {
   completable: boolean
   cancellable: boolean
   lines: PurchaseOrderDetailLine[]
-}
+} & StatusInfo
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない。
 // 金額・税額と操作可否はサーバー側の判定結果を表示するだけ

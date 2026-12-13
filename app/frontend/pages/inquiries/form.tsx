@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react'
 import InquiryFormView, { InquiryFormData } from './formView'
+import type { ValueOption } from '../../types'
 
 export type { InquiryFormData } from './formView'
 
@@ -14,7 +15,7 @@ export default function InquiryForm({
   backHref,
 }: {
   initial: InquiryFormData
-  categories: { value: string; label: string }[]
+  categories: ValueOption[]
   showBody: boolean
   url: string
   method: 'post' | 'patch'

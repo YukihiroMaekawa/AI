@@ -2,7 +2,8 @@ import { Alert, Badge, Button, Group, Paper, Stack, Table, Text } from '@mantine
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { AlertCircle } from 'lucide-react'
-import Pager, { Pagination } from '../../components/Pager'
+import Pager from '../../components/Pager'
+import type { Pagination } from '../../types'
 
 export type ShipmentReturn = {
   id: number
@@ -17,8 +18,6 @@ export type ShipmentReturn = {
   restockable: boolean
   cancellable: boolean
 }
-
-export type { Pagination }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 // （在庫戻し・取消の可否判定はサーバー側が持ち、ここはフラグどおりに表示するだけ）

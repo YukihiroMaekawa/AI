@@ -3,15 +3,13 @@ import PurchaseOrderFormView, {
   PurchaseOrderFormData,
   PurchaseOrderLineForm,
   PurchaseOrderProductOption,
-  TaxRateOption,
 } from './formView'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, ValueOption } from '../../types'
 
 export type {
   PurchaseOrderFormData,
   PurchaseOrderLineForm,
   PurchaseOrderProductOption,
-  TaxRateOption,
 } from './formView'
 
 // コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
@@ -29,7 +27,7 @@ export default function PurchaseOrderForm({
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
   products: PurchaseOrderProductOption[]
-  taxRates: TaxRateOption[]
+  taxRates: ValueOption<number>[]
   url: string
   method: 'post' | 'patch'
   submitLabel: string

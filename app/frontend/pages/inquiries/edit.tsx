@@ -2,13 +2,14 @@ import { Head } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import InquiryForm, { InquiryFormData } from './form'
 import type { Inquiry } from './indexView'
+import type { ValueOption } from '../../types'
 
 export default function InquiryEdit({
   inquiry,
   categories,
 }: {
   inquiry: Inquiry
-  categories: { value: string; label: string }[]
+  categories: ValueOption[]
 }) {
   const initial: InquiryFormData = {
     subject: inquiry.subject,

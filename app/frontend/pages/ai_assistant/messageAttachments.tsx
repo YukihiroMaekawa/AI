@@ -1,6 +1,7 @@
 import { Alert, Button, Card, Group, Table, Text } from '@mantine/core'
 import { BarChart } from '@mantine/charts'
 import { ScrollableTable } from '../../components/ui'
+import type { StatusInfo } from '../../types'
 
 export type AiChartEntry = {
   type: string
@@ -20,11 +21,9 @@ export type AiProposalEntry = {
   id: number
   kind_label: string
   summary: string
-  status: string
-  status_label: string
   pending: boolean
   result_message: string | null
-}
+} & StatusInfo
 
 // 回答に添付されたグラフの表示（データの組み立てはサーバー側）
 export function ChartAttachment({ chart }: { chart: AiChartEntry }) {

@@ -4,11 +4,11 @@ import { Button, Group, NativeSelect, Paper, Table, Text, TextInput } from '@man
 import { Plus } from 'lucide-react'
 import LineSummaryCells from '../../components/LineSummaryCells'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
-import Pager, { Pagination } from '../../components/Pager'
+import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { formatNumber } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, Pagination, ValueOption, StatusInfo } from '../../types'
 
 export type PurchaseOrder = {
   id: number
@@ -21,14 +21,12 @@ export type PurchaseOrder = {
   warehouse_label: string
   order_date: string
   desired_delivery_date: string
-  status: string
-  status_label: string
   subtotal: number
   tax_total: number
   total_amount: number
   editable: boolean
   deletable: boolean
-}
+} & StatusInfo
 
 export type PurchaseOrderFilters = {
   order_number: string
@@ -38,8 +36,6 @@ export type PurchaseOrderFilters = {
   ordered_from: string
   ordered_to: string
 }
-
-export type { Pagination }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function PurchaseOrdersIndexView({
@@ -58,7 +54,7 @@ export default function PurchaseOrdersIndexView({
   pagination: Pagination
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
-  statuses: { value: string; label: string }[]
+  statuses: ValueOption[]
   form: PurchaseOrderFilters
   onFormChange: (form: PurchaseOrderFilters) => void
   onSearch: () => void

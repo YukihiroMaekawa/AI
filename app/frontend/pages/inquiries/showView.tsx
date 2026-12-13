@@ -16,6 +16,7 @@ import { StatusBadge } from '../../components/ui'
 import InquiryChat, { InquiryMessageEntry } from '../../components/InquiryChat'
 import { formatDateTime } from '../../lib/format'
 import type { Inquiry } from './indexView'
+import type { ValueOption } from '../../types'
 
 export type { InquiryMessageEntry }
 
@@ -39,7 +40,7 @@ export default function InquiryShowView({
   onReopen,
 }: {
   inquiry: InquiryDetail
-  senderTypes: { value: string; label: string }[]
+  senderTypes: ValueOption[]
   senderType: string
   body: string
   error: string | undefined

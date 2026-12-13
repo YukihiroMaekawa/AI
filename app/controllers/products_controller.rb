@@ -1,15 +1,19 @@
 # frozen_string_literal: true
 
 class ProductsController < ApplicationController
+  include MasterCrud
+
+  master_crud Product,
+              permitted: %i[code name category weight_grams packing_type
+                            mail_delivery cool_delivery fragile hazardous volume_rate
+                            low_stock_threshold default_supplier_id price tax_rate],
+              immutable: %i[code]
+
   def index
     scope = Product.includes(:default_supplier).search(**filter_params_for(Product))
-    products, pagination = paginate(scope)
-
-    render inertia: "products/index", props: {
-      products: products.map { |product| ProductSerializer.new(product).base },
-      pagination: pagination,
-      filters: filter_params_for(Product)
-    }
+    render_paginated_master_index("products/index", :products, scope) do |products|
+      products.map { |product| ProductSerializer.new(product).base }
+    end
   end
 
   def new
@@ -25,15 +29,6 @@ class ProductsController < ApplicationController
     }
   end
 
-  def create
-    product = Product.new(product_params)
-    if product.save
-      redirect_to products_path
-    else
-      redirect_with_errors(new_product_path, product)
-    end
-  end
-
   def edit
     product = Product.find(params[:id])
     render inertia: "products/edit", props: {
@@ -44,26 +39,5 @@ class ProductsController < ApplicationController
       # フォームの補足表示用（保存済みの容積率から導いた値。計算はサーバー側だけが持つ）
       units_per_box: product.units_per_box
     }
-  end
-
-  def update
-    product = Product.find(params[:id])
-    if product.update(product_params.except(:code))
-      redirect_to products_path
-    else
-      redirect_with_errors(edit_product_path(product), product)
-    end
-  end
-
-  def destroy
-    destroy_and_redirect(Product.find(params[:id]), products_path)
-  end
-
-  private
-
-  def product_params
-    params.require(:product).permit(:code, :name, :category, :weight_grams, :packing_type,
-                                    :mail_delivery, :cool_delivery, :fragile, :hazardous, :volume_rate, :low_stock_threshold,
-                                    :default_supplier_id, :price, :tax_rate)
   end
 end

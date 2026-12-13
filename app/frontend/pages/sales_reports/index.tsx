@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react'
 import { useState } from 'react'
-import SalesReportsIndexView, { SalesRow, ValueOption } from './indexView'
+import SalesReportsIndexView, { SalesRow } from './indexView'
+import type { ValueOption } from '../../types'
 
 // コンテナコンポーネント: 集計条件の変更を担当し、描画は View に委ねる。
 // 集計と条件の正規化はサーバー側（Sales::SalesReport）が行う

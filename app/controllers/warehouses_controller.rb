@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 class WarehousesController < ApplicationController
+  include MasterCrud
+
+  master_crud Warehouse, permitted: %i[code name], immutable: %i[code]
+
   def index
     warehouses = Warehouse.ordered.with_locations_count
     render inertia: "warehouses/index", props: {
@@ -14,36 +18,8 @@ class WarehousesController < ApplicationController
     render inertia: "warehouses/new", props: { warehouse: { code: "", name: "" } }
   end
 
-  def create
-    warehouse = Warehouse.new(warehouse_params)
-    if warehouse.save
-      redirect_to warehouses_path
-    else
-      redirect_with_errors(new_warehouse_path, warehouse)
-    end
-  end
-
   def edit
     warehouse = Warehouse.find(params[:id])
     render inertia: "warehouses/edit", props: { warehouse: { id: warehouse.id, code: warehouse.code, name: warehouse.name } }
-  end
-
-  def update
-    warehouse = Warehouse.find(params[:id])
-    if warehouse.update(warehouse_params.except(:code))
-      redirect_to warehouses_path
-    else
-      redirect_with_errors(edit_warehouse_path(warehouse), warehouse)
-    end
-  end
-
-  def destroy
-    destroy_and_redirect(Warehouse.find(params[:id]), warehouses_path)
-  end
-
-  private
-
-  def warehouse_params
-    params.require(:warehouse).permit(:code, :name)
   end
 end

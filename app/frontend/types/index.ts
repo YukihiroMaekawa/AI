@@ -10,3 +10,23 @@ export type LabeledOption = {
   id: number
   label: string
 }
+
+// サーバーの value/label 形式の選択肢（ステータス・区分・集計方法など）の共通型
+export type ValueOption<Value = string> = {
+  value: Value
+  label: string
+}
+
+// 一覧のページング情報（サーバーの Pagination concern が返す形）の共通型
+export type Pagination = {
+  page: number
+  total_pages: number
+  total_count: number
+}
+
+// サーバーが判定したステータスと表示ラベルの組。
+// フロントは status の値で業務判定をせず、ラベルと色の表示だけに使う
+export type StatusInfo = {
+  status: string
+  status_label: string
+}

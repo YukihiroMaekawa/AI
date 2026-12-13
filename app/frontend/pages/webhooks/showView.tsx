@@ -3,6 +3,7 @@ import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Link } from '@inertiajs/react'
 import { Badge, Button, Code, Group, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import type { StatusInfo } from '../../types'
 
 export type WebhookDetail = {
   id: number
@@ -27,8 +28,6 @@ export type WebhookDelivery = {
   event: string
   event_label: string
   subject_label: string | null
-  status: string
-  status_label: string
   resendable: boolean
   attempts_count: number
   last_response_code: number | null
@@ -36,7 +35,7 @@ export type WebhookDelivery = {
   last_attempted_at: string | null
   created_at: string | null
   attempts: DeliveryAttempt[]
-}
+} & StatusInfo
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'yellow',

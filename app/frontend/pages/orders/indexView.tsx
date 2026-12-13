@@ -4,11 +4,11 @@ import { Badge, Button, Group, NativeSelect, Paper, Table, Text, TextInput } fro
 import { Download, Plus, Upload } from 'lucide-react'
 import LineSummaryCells from '../../components/LineSummaryCells'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
-import Pager, { Pagination } from '../../components/Pager'
+import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { selectOptions } from '../../lib/selectOptions'
 import { formatNumber } from '../../lib/format'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, Pagination, ValueOption, StatusInfo } from '../../types'
 
 export type Order = {
   id: number
@@ -28,15 +28,13 @@ export type Order = {
   recipient_address: string
   recipient_phone: string
   delivery_date: string
-  status: string
-  status_label: string
   // 操作可否はサーバー側の判定結果（フロントは表示に徹する）
   awaiting_allocation: boolean
   packable: boolean
   boxed: boolean
   overdue: boolean
   days_overdue: number | null
-}
+} & StatusInfo
 
 export type OrderFilters = {
   order_number: string
@@ -47,8 +45,6 @@ export type OrderFilters = {
   delivery_from: string
   delivery_to: string
 }
-
-export type { Pagination }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない。
 // 画面はヘッダー・検索・一覧テーブルの3セクションに分ける。
@@ -69,7 +65,7 @@ export default function OrdersIndexView({
   pagination: Pagination
   products: LabeledOption[]
   customers: LabeledOption[]
-  statuses: { value: string; label: string }[]
+  statuses: ValueOption[]
   form: OrderFilters
   exportHref: string
   onFormChange: (form: OrderFilters) => void
@@ -135,7 +131,7 @@ function OrderSearchSection({
 }: {
   products: LabeledOption[]
   customers: LabeledOption[]
-  statuses: { value: string; label: string }[]
+  statuses: ValueOption[]
   form: OrderFilters
   onFormChange: (form: OrderFilters) => void
   onSearch: () => void

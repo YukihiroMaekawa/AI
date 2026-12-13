@@ -2,6 +2,7 @@ import { NativeSelect, Stack, TextInput, Textarea } from '@mantine/core'
 import FormActions from '../../components/FormActions'
 import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
+import type { ValueOption } from '../../types'
 
 export type InquiryFormData = {
   subject: string
@@ -28,7 +29,7 @@ export default function InquiryFormView({
   data: InquiryFormData
   errors: Record<string, string | string[]>
   processing: boolean
-  categories: { value: string; label: string }[]
+  categories: ValueOption[]
   showBody: boolean
   submitLabel: string
   backHref: string
