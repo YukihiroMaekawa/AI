@@ -99,6 +99,8 @@
 | volume_rate | | 容積率（1〜100の整数、未指定なら null） |
 | low_stock_threshold | | 在庫下限数（0以上の整数、未指定なら null）。全倉庫合計の未引当数（在庫数 − 引当済み数。期限切れ分を含む）がこの数を下回ると在庫アラートになる。未設定ならアラート対象外 |
 | default_supplier_code | | 既定仕入先の仕入先コード（任意。発注時の自動補完用）。存在しないコードは 422。null や空文字で未設定に戻せる |
+| price | | 販売価格（税抜、0以上の整数、円。未指定なら null）。null で未設定に戻せる |
+| tax_rate | | 消費税率（10 / 8。未指定なら 10） |
 
 ### 倉庫
 
@@ -154,6 +156,8 @@
   "volume_rate": 20,
   "low_stock_threshold": 10,
   "default_supplier_code": "SUP-001",
+  "price": 1000,
+  "tax_rate": 10,
   "units_per_box": 5
 }
 ```

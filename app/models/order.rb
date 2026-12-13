@@ -134,6 +134,65 @@ class Order < ApplicationRecord
     update!(status: new_status) if status != new_status
   end
 
+  # 金額が確定しているか（全明細に単価のスナップショットがあるか）。
+  # 商品価格が未設定の明細を含む注文は金額未確定として扱い、
+  # 金額は nil（画面では「未設定」）になる。0円とは区別する
+  def priced?
+    order_lines.any? && order_lines.all?(&:priced?)
+  end
+
+  # 税抜小計（明細金額の合計、円）。金額未確定なら nil
+  def subtotal
+    return nil unless priced?
+
+    order_lines.sum(&:amount)
+  end
+
+  # 税率ごとの内訳（税率の高い順、計算ルールは TaxCalculator が正）。
+  # 金額未確定なら空配列
+  def tax_breakdown
+    return [] unless priced?
+
+    TaxCalculator.breakdown(order_lines)
+  end
+
+  # 税額合計（円）。金額未確定なら nil
+  def tax_total
+    return nil unless priced?
+
+    TaxCalculator.tax_total(order_lines)
+  end
+
+  # 合計金額（税込、円）。金額未確定なら nil
+  def total_amount
+    return nil unless priced?
+
+    subtotal + tax_total
+  end
+
+  # 明細の組み立て（HasLines のオーバーライド）。編集で明細を作り直すとき、
+  # 既存明細にある商品は単価・税率のスナップショットを引き継ぎ、
+  # 価格改定で既存注文の金額が変わらないようにする。
+  # 新しく追加された商品は OrderLine 側で現在価格が写される
+  def build_lines(lines)
+    snapshots = @line_price_snapshots || {}
+    super(lines.map do |line|
+      snapshot = snapshots[line[:product_id].to_i]
+      snapshot ? line.merge(snapshot) : line
+    end)
+  end
+
+  # 明細差し替え更新（HasLines のオーバーライド）。作り直しで消える前に
+  # 既存明細の単価・税率を控えておく
+  def update_with_lines(attributes, lines)
+    @line_price_snapshots = order_lines.to_h do |line|
+      [ line.product_id, { unit_price: line.unit_price, tax_rate: line.tax_rate } ]
+    end
+    super
+  ensure
+    @line_price_snapshots = nil
+  end
+
   # 配送予定日を過ぎても未出荷か（出荷済・一部返品・全返品・キャンセルは
   # 遅延に含めない。配送予定日当日はまだ遅延ではない）
   def overdue?(today = Time.zone.today)

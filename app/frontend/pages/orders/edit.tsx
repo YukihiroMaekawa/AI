@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
-import OrderForm, { OrderFormData } from './form'
+import OrderForm, { OrderAmounts, OrderFormData } from './form'
 import type { LabeledOption } from '../../types'
 
 export default function OrderEdit({
@@ -8,8 +8,10 @@ export default function OrderEdit({
   products,
   statuses,
   carriers,
+  amounts,
 }: {
   order: OrderFormData & { id: number }
+  amounts: OrderAmounts
   products: LabeledOption[]
   statuses: { value: string; label: string }[]
   carriers: { value: string; label: string }[]
@@ -27,6 +29,7 @@ export default function OrderEdit({
         method="patch"
         submitLabel="更新する"
         numberReadOnly
+        amounts={amounts}
       />
     </div>
   )

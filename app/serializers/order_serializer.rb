@@ -33,8 +33,22 @@ class OrderSerializer
       overdue: overdue,
       days_overdue: overdue ? @order.days_overdue : nil,
       warehouse_id: @order.warehouse_id,
-      warehouse_label: @order.warehouse&.label
+      warehouse_label: @order.warehouse&.label,
+      # 金額は明細の単価スナップショットからサーバー側で計算する。
+      # 価格未設定の明細を含む注文では nil（画面では「未設定」表示）
+      subtotal: @order.subtotal,
+      tax_breakdown: @order.tax_breakdown,
+      tax_total: @order.tax_total,
+      total_amount: @order.total_amount
     }
+  end
+
+  # 明細（商品ラベルと個数に、単価スナップショットと明細金額を加えた形）
+  def lines
+    line_records.map do |line|
+      { product_label: line.product.label, quantity: line.quantity,
+        unit_price: line.unit_price, tax_rate: line.tax_rate, amount: line.amount }
+    end
   end
 
   private

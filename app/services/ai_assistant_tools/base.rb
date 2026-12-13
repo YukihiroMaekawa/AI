@@ -41,6 +41,8 @@ class AiAssistantTools::Base
       recipient_name: order.recipient_name,
       delivery_date: order.delivery_date&.iso8601,
       status_label: order.status_label,
+      # 合計金額（税込、円）。価格未設定の明細を含む注文では nil
+      total_amount: order.total_amount,
       lines: order.order_lines.map do |line|
         { product_code: line.product.code, quantity: line.quantity }
       end

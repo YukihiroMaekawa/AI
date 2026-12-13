@@ -1,12 +1,37 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NativeSelect, Stack, Textarea, TextInput } from '@mantine/core'
+import {
+  Button,
+  Group,
+  NativeSelect,
+  Paper,
+  Stack,
+  Table,
+  Text,
+  Textarea,
+  TextInput,
+} from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import FormPaper from '../../components/FormPaper'
 import LineItemsEditor from '../../components/LineItemsEditor'
-import { errText } from '../../lib/format'
+import { errText, formatNumber } from '../../lib/format'
 import type { LabeledOption } from '../../types'
 
 export type OrderLineForm = { product_id: number | string; quantity: number }
+
+// 金額表示用（サーバー側で計算済み。編集画面でのみ渡される）
+export type OrderAmounts = {
+  lines: {
+    product_label: string
+    quantity: number
+    unit_price: number | null
+    tax_rate: number | null
+    amount: number | null
+  }[]
+  subtotal: number | null
+  tax_breakdown: { tax_rate: number; taxable_amount: number; tax_amount: number }[]
+  tax_total: number | null
+  total_amount: number | null
+}
 
 export type OrderFormData = {
   order_number: string
@@ -29,6 +54,7 @@ export default function OrderFormView({
   carriers,
   submitLabel,
   numberReadOnly,
+  amounts,
   onFieldChange,
   onLineChange,
   onAddLine,
@@ -43,6 +69,7 @@ export default function OrderFormView({
   carriers: { value: string; label: string }[]
   submitLabel: string
   numberReadOnly?: boolean
+  amounts?: OrderAmounts
   onFieldChange: (field: string, value: string | number) => void
   onLineChange: (index: number, field: keyof OrderLineForm, value: string | number) => void
   onAddLine: () => void
@@ -59,6 +86,8 @@ export default function OrderFormView({
           onChange={(e) => onFieldChange('order_number', e.target.value)}
           error={errText(errors.order_number)}
         />
+
+        {amounts && <OrderAmountsSummary amounts={amounts} />}
 
         <LineItemsEditor
           title="注文明細（商品×個数）"
@@ -120,5 +149,65 @@ export default function OrderFormView({
         </Group>
       </Stack>
     </FormPaper>
+  )
+}
+
+// 金額の内訳表示（単価は注文時点のスナップショット。計算はサーバー側で済んでいる）
+function OrderAmountsSummary({ amounts }: { amounts: OrderAmounts }) {
+  if (amounts.total_amount === null) {
+    return (
+      <Paper withBorder radius="md" p="sm">
+        <Text size="sm" c="dimmed">
+          金額: 未設定（価格が未設定の商品を含むため、金額を計算できません）
+        </Text>
+      </Paper>
+    )
+  }
+  return (
+    <Paper withBorder radius="md" p="sm">
+      <Text fw={700} mb="xs">
+        金額
+      </Text>
+      <Table verticalSpacing="xs">
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>商品</Table.Th>
+            <Table.Th>個数</Table.Th>
+            <Table.Th>単価（税抜）</Table.Th>
+            <Table.Th>税率</Table.Th>
+            <Table.Th>金額（税抜）</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {amounts.lines.map((line, index) => (
+            <Table.Tr key={index}>
+              <Table.Td>{line.product_label}</Table.Td>
+              <Table.Td>{line.quantity}</Table.Td>
+              <Table.Td>{formatNumber(line.unit_price)}円</Table.Td>
+              <Table.Td>{line.tax_rate}%</Table.Td>
+              <Table.Td>{formatNumber(line.amount)}円</Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+      <Stack gap={2} mt="sm">
+        <Group justify="space-between">
+          <Text size="sm">小計（税抜）</Text>
+          <Text size="sm">{formatNumber(amounts.subtotal)}円</Text>
+        </Group>
+        {amounts.tax_breakdown.map((row) => (
+          <Group justify="space-between" key={row.tax_rate}>
+            <Text size="sm">
+              消費税（{row.tax_rate}%対象 {formatNumber(row.taxable_amount)}円）
+            </Text>
+            <Text size="sm">{formatNumber(row.tax_amount)}円</Text>
+          </Group>
+        ))}
+        <Group justify="space-between">
+          <Text fw={700}>合計（税込）</Text>
+          <Text fw={700}>{formatNumber(amounts.total_amount)}円</Text>
+        </Group>
+      </Stack>
+    </Paper>
   )
 }

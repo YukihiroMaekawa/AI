@@ -31,6 +31,8 @@
 | hazardous | boolean | NOT NULL, 既定 false | 危険物フラグ（箱割りで通常品と同梱せず、危険物同士だけで箱を作る） |
 | volume_rate | integer | 任意（NULL 可）, 1〜100 | 容積率。箱の容量100に対する1個の割合。未設定なら容積を消費しない |
 | low_stock_threshold | integer | 任意（NULL 可）, >= 0 | 在庫下限数。全倉庫合計の未引当数（在庫数 − 引当済み数。期限切れ分を含む）がこの数を下回ると在庫アラート。未設定ならアラート対象外 |
+| price | integer | 任意（NULL 可）, >= 0 | 販売価格（税抜、円）。未設定の商品を含む注文は金額未確定 |
+| tax_rate | integer | NOT NULL, 既定 10, 10 / 8 | 消費税率（%） |
 | created_at / updated_at | datetime | NOT NULL | |
 
 ### packing_type（梱包区分）
@@ -132,10 +134,14 @@
 | order_id | bigint | NOT NULL, FK → orders | |
 | product_id | bigint | NOT NULL, FK → products | 商品 |
 | quantity | integer | NOT NULL, > 0 | 個数 |
+| unit_price | integer | 任意（NULL 可）, >= 0 | 単価（税抜、円）。注文時点の商品価格のスナップショット。商品価格が未設定なら NULL |
+| tax_rate | integer | 任意（NULL 可）, 10 / 8 | 消費税率（%）。単価と一緒にスナップショットする |
 | created_at / updated_at | datetime | NOT NULL | |
 
 - UNIQUE (order_id, product_id): 同じ商品は1明細のみ（入力で重複したら合算する）
 - 注文には明細が1件以上必要
+- 金額計算は発注と共用の TaxCalculator が正（税率ごとに課税対象額を合計し、1円未満切り捨て）。
+  単価未設定の明細を含む注文は金額未確定として小計・税額・合計を null とする（0円と区別する）
 
 ## allocations（引当明細）
 

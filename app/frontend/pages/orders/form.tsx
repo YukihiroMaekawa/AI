@@ -1,9 +1,9 @@
 import { useForm } from '@inertiajs/react'
-import OrderFormView, { OrderFormData } from './formView'
+import OrderFormView, { OrderAmounts, OrderFormData } from './formView'
 import { useLineItems } from '../../lib/useLineItems'
 import type { LabeledOption } from '../../types'
 
-export type { OrderFormData, OrderLineForm } from './formView'
+export type { OrderAmounts, OrderFormData, OrderLineForm } from './formView'
 
 // コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
 export default function OrderForm({
@@ -15,6 +15,7 @@ export default function OrderForm({
   method,
   submitLabel,
   numberReadOnly,
+  amounts,
 }: {
   initial: OrderFormData
   products: LabeledOption[]
@@ -24,6 +25,7 @@ export default function OrderForm({
   method: 'post' | 'patch'
   submitLabel: string
   numberReadOnly?: boolean
+  amounts?: OrderAmounts
 }) {
   const { data, setData, post, patch, processing, errors } = useForm<OrderFormData>(initial)
 
@@ -46,6 +48,7 @@ export default function OrderForm({
       carriers={carriers}
       submitLabel={submitLabel}
       numberReadOnly={numberReadOnly}
+      amounts={amounts}
       onFieldChange={(field, value) => setData(field as keyof OrderFormData, value as never)}
       onLineChange={onLineChange}
       onAddLine={onAddLine}

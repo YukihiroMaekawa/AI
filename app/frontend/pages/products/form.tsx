@@ -8,6 +8,7 @@ export type { ProductFormData, PackingTypeOption } from './formView'
 export default function ProductForm({
   initial,
   packingTypes,
+  taxRates,
   suppliers,
   unitsPerBox,
   url,
@@ -17,6 +18,7 @@ export default function ProductForm({
 }: {
   initial: ProductFormData
   packingTypes: PackingTypeOption[]
+  taxRates: { value: number; label: string }[]
   suppliers: LabeledOption[]
   unitsPerBox: number | null
   url: string
@@ -32,6 +34,7 @@ export default function ProductForm({
       errors={errors}
       processing={processing}
       packingTypes={packingTypes}
+      taxRates={taxRates}
       suppliers={suppliers}
       unitsPerBox={unitsPerBox}
       submitLabel={submitLabel}
