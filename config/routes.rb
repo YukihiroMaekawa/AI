@@ -64,6 +64,10 @@ Rails.application.routes.draw do
   post "ai_assistant/conversations", to: "ai_assistant#create", as: :ai_assistant_conversations
   post "ai_assistant/conversations/:id/ask", to: "ai_assistant#ask", as: :ask_ai_assistant_conversation
   delete "ai_assistant/conversations/:id", to: "ai_assistant#destroy", as: :ai_assistant_conversation
+  post "ai_assistant/operation_proposals/:id/execute", to: "ai_assistant#execute_operation",
+       as: :execute_ai_operation_proposal
+  post "ai_assistant/operation_proposals/:id/reject", to: "ai_assistant#reject_operation",
+       as: :reject_ai_operation_proposal
   resources :webhooks, only: %i[index show new create edit update destroy] do
     member do
       post :regenerate_secret

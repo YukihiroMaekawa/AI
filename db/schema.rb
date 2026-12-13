@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -28,7 +28,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_170000) do
     t.jsonb "tool_names", default: [], null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "attachments", default: {}, null: false
     t.index ["ai_conversation_id"], name: "index_ai_messages_on_ai_conversation_id"
+  end
+
+  create_table "ai_operation_proposals", force: :cascade do |t|
+    t.bigint "ai_message_id", null: false
+    t.string "kind", null: false
+    t.string "order_number", null: false
+    t.string "warehouse_code"
+    t.string "summary", null: false
+    t.string "status", default: "pending", null: false
+    t.string "result_message"
+    t.datetime "executed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ai_message_id"], name: "index_ai_operation_proposals_on_ai_message_id"
+    t.index ["status"], name: "index_ai_operation_proposals_on_status"
   end
 
   create_table "allocations", force: :cascade do |t|
@@ -643,6 +659,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_170000) do
   end
 
   add_foreign_key "ai_messages", "ai_conversations"
+  add_foreign_key "ai_operation_proposals", "ai_messages"
   add_foreign_key "allocations", "order_lines"
   add_foreign_key "allocations", "stocks"
   add_foreign_key "customer_mail_campaigns", "batch_runs"
