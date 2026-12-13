@@ -34,7 +34,7 @@ RSpec.describe "screen serializers" do
         recipient_name: "テスト", recipient_address: "東京都",
         delivery_date: Date.new(2026, 12, 20), status: "pending"
       )
-      Orders::OrderAllocator.new(@order, warehouse: warehouses(:main)).allocate!
+      Orders::OrderAllocator::Allocate.new(@order, warehouse: warehouses(:main)).call
       Shipping::BoxPacker.new(@order.reload).call
       @box = @order.shipment_boxes.ordered.first
     end
