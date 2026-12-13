@@ -7,10 +7,10 @@ import {
   gotoSlip,
   inspectBox,
   row,
-  selectField,
   dateAfter,
   createOrder,
   gotoList,
+  selectAllocationWarehouse,
 } from './helpers'
 
 // バッチが「完了」まで進むことを確認する spec。
@@ -197,7 +197,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     })
 
     await page.goto('/allocations')
-    await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    await selectAllocationWarehouse(page)
     await page.getByRole('checkbox', { name: `${orderNumber} を選択` }).check()
     await page.getByRole('button', { name: /選択した1件を一括引当/ }).click()
 
@@ -219,7 +219,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     })
 
     await page.goto('/allocations')
-    await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    await selectAllocationWarehouse(page)
     await row(page, orderNumber).getByRole('button', { name: '引当する' }).click()
     await expect(row(page, orderNumber).getByText('引当済')).toBeVisible()
 
@@ -266,7 +266,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
     })
 
     await page.goto('/allocations')
-    await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    await selectAllocationWarehouse(page)
     await row(page, orderNumber).getByRole('button', { name: '引当する' }).click()
     await expect(row(page, orderNumber).getByText('引当済')).toBeVisible()
 
@@ -304,7 +304,7 @@ test.describe('バッチの完了（ワーカー連動）', () => {
 
     // 同じ倉庫から引当されるよう、2件まとめて一括引当する
     await page.goto('/allocations')
-    await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    await selectAllocationWarehouse(page)
     for (const orderNumber of orderNumbers) {
       await page.getByRole('checkbox', { name: `${orderNumber} を選択` }).check()
     }
