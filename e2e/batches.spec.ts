@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { clickLink, selectField, createOrder } from './helpers'
+import { clickLink, createOrder, selectAllocationWarehouse } from './helpers'
 
 test.describe('バッチ管理', () => {
   // 他specが開始したバッチに依存せず、このテスト専用の注文を一括引当して
@@ -14,7 +14,7 @@ test.describe('バッチ管理', () => {
 
     // 一括引当でバッチを開始する（開始後はバッチ詳細へ遷移する）
     await page.goto('/allocations')
-    await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    await selectAllocationWarehouse(page)
     await page.getByRole('checkbox', { name: `${orderNumber} を選択` }).check()
     await page.getByRole('button', { name: /選択した1件を一括引当/ }).click()
     await expect(page.getByText('一括引当', { exact: true })).toBeVisible()

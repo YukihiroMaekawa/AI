@@ -39,16 +39,28 @@ test.describe('在庫移動', () => {
     await clickLink(sourceRow.getByRole('link', { name: '移動' }), /\/stock_transfers\/new/)
     await expect(page.getByText('移動可能 10')).toBeVisible()
 
-    // 移動先にサブ倉庫の棚001を選び、4個を移動する
-    await selectField(page, '移動先の倉庫').selectOption({ label: 'E2ESUB E2Eサブ倉庫' })
-    await expect(selectField(page, '移動先のロケーション')).toContainText('E2EL2')
-    await selectField(page, '移動先のロケーション').selectOption({
-      label: 'E2EL2 E2Eサブロケーション',
-    })
-    await expect(selectField(page, '移動先の棚')).toContainText('棚001')
-    await selectField(page, '移動先の棚').selectOption({
-      label: 'E2EL2 E2Eサブロケーション / 棚001',
-    })
+    // 移動先にサブ倉庫の棚001を選び、4個を移動する。
+    // 選択のたびにサーバーへ再取得し、選択状態は props で受け取る。
+    // 選択肢の表示（E2EL2・棚001）は再取得前から満たされうるため、
+    // 表示待ちでは完了を待てない。完了前に次の選択をすると古い props を
+    // 基に再取得して上位の選択が巻き戻ったり、移動先未選択のまま
+    // 送信されたりする。URLに選択IDが付くまで待つ
+    await Promise.all([
+      page.waitForURL(/[?&]destination_warehouse_id=\d+/),
+      selectField(page, '移動先の倉庫').selectOption({ label: 'E2ESUB E2Eサブ倉庫' }),
+    ])
+    await Promise.all([
+      page.waitForURL(/[?&]destination_location_id=\d+/),
+      selectField(page, '移動先のロケーション').selectOption({
+        label: 'E2EL2 E2Eサブロケーション',
+      }),
+    ])
+    await Promise.all([
+      page.waitForURL(/[?&]destination_shelf_id=\d+/),
+      selectField(page, '移動先の棚').selectOption({
+        label: 'E2EL2 E2Eサブロケーション / 棚001',
+      }),
+    ])
     await field(page, '移動数量').fill('4')
     await page.getByRole('button', { name: '移動する' }).click()
     // 送信（Inertia の非同期POST）が完了して在庫一覧へ戻るまで待つ。

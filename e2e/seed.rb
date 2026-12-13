@@ -22,8 +22,11 @@ WebhookDeliveryAttempt.delete_all
 WebhookDelivery.delete_all
 Webhook.delete_all
 AuditLog.delete_all
+AiOperationProposal.delete_all
 AiMessage.delete_all
 AiConversation.delete_all
+InquiryMessage.delete_all
+Inquiry.delete_all
 ShortageSimulationResult.delete_all
 ShortageSimulationRun.delete_all
 ShipmentReturn.delete_all
@@ -36,6 +39,7 @@ CustomerMailDelivery.delete_all
 CustomerMailCampaign.delete_all
 BatchRun.delete_all
 SalesRecord.delete_all
+PointLot.delete_all
 PointTransaction.delete_all
 OrderLine.delete_all
 Order.delete_all
