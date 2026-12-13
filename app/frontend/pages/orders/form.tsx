@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react'
 import OrderFormView, { OrderAmounts, OrderFormData } from './formView'
 import { useLineItems } from '../../lib/useLineItems'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, ValueOption } from '../../types'
 
 export type { OrderAmounts, OrderFormData, OrderLineForm } from './formView'
 
@@ -22,8 +22,8 @@ export default function OrderForm({
   initial: OrderFormData
   products: LabeledOption[]
   customers: LabeledOption[]
-  statuses: { value: string; label: string }[]
-  carriers: { value: string; label: string }[]
+  statuses: ValueOption[]
+  carriers: ValueOption[]
   url: string
   method: 'post' | 'patch'
   submitLabel: string

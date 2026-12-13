@@ -1,13 +1,14 @@
 import { Head } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import InquiryForm, { InquiryFormData } from './form'
+import type { ValueOption } from '../../types'
 
 export default function InquiryNew({
   inquiry,
   categories,
 }: {
   inquiry: InquiryFormData
-  categories: { value: string; label: string }[]
+  categories: ValueOption[]
 }) {
   return (
     <div>

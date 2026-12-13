@@ -1,12 +1,8 @@
 import { Head, router } from '@inertiajs/react'
-import PurchaseOrdersIndexView, {
-  PurchaseOrder,
-  PurchaseOrderFilters,
-  Pagination,
-} from './indexView'
+import PurchaseOrdersIndexView, { PurchaseOrder, PurchaseOrderFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useListSearch } from '../../lib/useListSearch'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, Pagination, ValueOption } from '../../types'
 
 // コンテナコンポーネント: 状態と通信（検索・削除・ページ移動）を担当し、描画は View に委ねる
 export default function PurchaseOrdersIndex({
@@ -21,7 +17,7 @@ export default function PurchaseOrdersIndex({
   pagination: Pagination
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
-  statuses: { value: string; label: string }[]
+  statuses: ValueOption[]
   filters: PurchaseOrderFilters
 }) {
   const { form, setForm, search, movePage } = useListSearch('/purchase_orders', filters)

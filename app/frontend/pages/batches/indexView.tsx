@@ -3,13 +3,12 @@ import PageTitle from '../../components/PageTitle'
 import { Paper, Table, Text } from '@mantine/core'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
+import type { StatusInfo } from '../../types'
 
 export type BatchRun = {
   id: number
   kind: string
   kind_label: string
-  status: string
-  status_label: string
   running: boolean
   total_count: number
   success_count: number
@@ -20,7 +19,7 @@ export type BatchRun = {
   finished_at: string | null
   duration_seconds: number | null
   details?: { label: string; ok: boolean; reason: string | null }[]
-}
+} & StatusInfo
 
 // プレゼンテーションコンポーネント: props だけで描画する
 export default function BatchesIndexView({ batches }: { batches: BatchRun[] }) {

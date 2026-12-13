@@ -3,7 +3,7 @@ import FormActions from '../../components/FormActions'
 import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, ValueOption } from '../../types'
 
 export type ProductFormData = {
   code: string
@@ -21,8 +21,6 @@ export type ProductFormData = {
   price: number | string
   tax_rate: number
 }
-
-export type PackingTypeOption = { value: string; label: string }
 
 type FormErrors = Partial<Record<keyof ProductFormData, string | string[]>>
 
@@ -45,8 +43,8 @@ export default function ProductFormView({
   data: ProductFormData
   errors: FormErrors
   processing: boolean
-  packingTypes: PackingTypeOption[]
-  taxRates: { value: number; label: string }[]
+  packingTypes: ValueOption[]
+  taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
   unitsPerBox: number | null
   submitLabel: string

@@ -4,7 +4,7 @@ import PageTitle from '../../components/PageTitle'
 import { Alert, Button, Group, NativeSelect, Paper, Stack, Table, Text } from '@mantine/core'
 import { AlertCircle } from 'lucide-react'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, StatusInfo } from '../../types'
 
 export type AllocationOrderInfo = {
   id: number
@@ -14,9 +14,7 @@ export type AllocationOrderInfo = {
   quantity: number
   recipient_name: string
   delivery_date: string
-  status: string
-  status_label: string
-}
+} & StatusInfo
 
 export type AllocationRow = {
   product_label?: string

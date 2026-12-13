@@ -3,6 +3,7 @@ import { useState } from 'react'
 import InquiryShowView, { InquiryDetail } from './showView'
 import { confirmAction } from '../../lib/confirm'
 import { errText } from '../../lib/format'
+import type { ValueOption } from '../../types'
 
 // コンテナコンポーネント: メッセージ送信と状態遷移の通信を担当し、描画は View に委ねる
 export default function InquiryShow({
@@ -10,7 +11,7 @@ export default function InquiryShow({
   sender_types,
 }: {
   inquiry: InquiryDetail
-  sender_types: { value: string; label: string }[]
+  sender_types: ValueOption[]
 }) {
   const { errors } = usePage().props as unknown as { errors?: Record<string, string | string[]> }
   const [senderType, setSenderType] = useState('staff')

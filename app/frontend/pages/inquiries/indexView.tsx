@@ -3,9 +3,10 @@ import PageTitle from '../../components/PageTitle'
 import { Badge, Button, Group, NativeSelect, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
-import Pager, { Pagination } from '../../components/Pager'
+import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { formatDateTime } from '../../lib/format'
+import type { Pagination, ValueOption, StatusInfo } from '../../types'
 
 export type Inquiry = {
   id: number
@@ -14,8 +15,6 @@ export type Inquiry = {
   customer_contact: string | null
   category: string
   category_label: string
-  status: string
-  status_label: string
   order_id: number | null
   order_number: string | null
   related_order_number: string
@@ -25,15 +24,13 @@ export type Inquiry = {
   completable: boolean
   returnable_to_unhandled: boolean
   reopenable: boolean
-}
+} & StatusInfo
 
 export type InquiryFilters = {
   keyword: string
   status: string
   category: string
 }
-
-export type { Pagination }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない。
 // 並び順・未対応件数などの判定はサーバー側の結果をそのまま表示する
@@ -50,8 +47,8 @@ export default function InquiriesIndexView({
 }: {
   inquiries: Inquiry[]
   pagination: Pagination
-  statuses: { value: string; label: string }[]
-  categories: { value: string; label: string }[]
+  statuses: ValueOption[]
+  categories: ValueOption[]
   unhandledCount: number
   form: InquiryFilters
   onFormChange: (form: InquiryFilters) => void

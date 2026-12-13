@@ -1,13 +1,9 @@
 import { Head, router } from '@inertiajs/react'
-import InboundSchedulesIndexView, {
-  InboundSchedule,
-  InboundScheduleFilters,
-  Pagination,
-} from './indexView'
+import InboundSchedulesIndexView, { InboundSchedule, InboundScheduleFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { csvExportHref } from '../../lib/csvExportHref'
 import { useListSearch } from '../../lib/useListSearch'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, Pagination, ValueOption } from '../../types'
 
 // コンテナコンポーネント: 状態と通信（検索・削除・ページ移動）を担当し、描画は View に委ねる
 export default function InboundSchedulesIndex({
@@ -24,7 +20,7 @@ export default function InboundSchedulesIndex({
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
   products: LabeledOption[]
-  statuses: { value: string; label: string }[]
+  statuses: ValueOption[]
   filters: InboundScheduleFilters
 }) {
   const { form, setForm, search, movePage } = useListSearch('/inbound_schedules', filters)

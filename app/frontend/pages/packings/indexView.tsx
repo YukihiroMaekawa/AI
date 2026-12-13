@@ -3,6 +3,7 @@ import PageTitle from '../../components/PageTitle'
 import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Table, Text } from '@mantine/core'
 import { CheckCheck, Package, Undo2 } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
+import type { StatusInfo } from '../../types'
 
 type PackingBox = {
   id: number
@@ -24,15 +25,13 @@ export type PackingOrderRow = {
   quantity: number
   recipient_name: string
   delivery_date: string | null
-  status: string
-  status_label: string
   // 操作可否はサーバー側の判定結果（フロントは表示に徹する）
   packable: boolean
   unpackable: boolean
   boxed: boolean
   slip_number: string | null
   boxes: PackingBox[]
-}
+} & StatusInfo
 
 export type PackingResult = {
   packed: string[]

@@ -3,6 +3,7 @@ import PageTitle from '../../components/PageTitle'
 import { Play } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
+import type { StatusInfo } from '../../types'
 
 export type SimulationRun = {
   id: number
@@ -20,8 +21,6 @@ export type SimulationResult = {
   id: number
   order_number: string
   delivery_date: string
-  status: string
-  status_label: string
   available_date: string | null
   in_time: boolean | null
   shortages: {
@@ -30,7 +29,7 @@ export type SimulationResult = {
     required_quantity: number
     shortage_quantity: number
   }[]
-}
+} & StatusInfo
 
 // プレゼンテーションコンポーネント: props だけで描画し、判定や集計はしない
 // （判定はサーバー側の Orders::ShortageSimulator が決める）

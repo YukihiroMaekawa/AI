@@ -4,10 +4,10 @@ import { Badge, Button, Group, NativeSelect, Paper, Table, Text, TextInput } fro
 import { Download, Plus, Upload } from 'lucide-react'
 import LineSummaryCells from '../../components/LineSummaryCells'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
-import Pager, { Pagination } from '../../components/Pager'
+import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, Pagination, ValueOption, StatusInfo } from '../../types'
 
 export type InboundSchedule = {
   id: number
@@ -19,13 +19,11 @@ export type InboundSchedule = {
   supplier_name: string
   warehouse_label: string
   scheduled_date: string
-  status: string
-  status_label: string
   editable: boolean
   overdue: boolean
   days_overdue: number | null
   receiving_label: string
-}
+} & StatusInfo
 
 export type InboundScheduleFilters = {
   schedule_number: string
@@ -36,8 +34,6 @@ export type InboundScheduleFilters = {
   scheduled_from: string
   scheduled_to: string
 }
-
-export type { Pagination }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function InboundSchedulesIndexView({
@@ -59,7 +55,7 @@ export default function InboundSchedulesIndexView({
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
   products: LabeledOption[]
-  statuses: { value: string; label: string }[]
+  statuses: ValueOption[]
   form: InboundScheduleFilters
   exportHref: string
   onFormChange: (form: InboundScheduleFilters) => void

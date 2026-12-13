@@ -4,7 +4,7 @@ import { Button, Group, NativeSelect, Paper, Stack, Table, Text } from '@mantine
 import { DateInput } from '@mantine/dates'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, StatusInfo } from '../../types'
 
 export type ReceivingScheduleInfo = {
   id: number
@@ -12,9 +12,7 @@ export type ReceivingScheduleInfo = {
   supplier_label: string
   warehouse_label: string
   scheduled_date: string
-  status: string
-  status_label: string
-}
+} & StatusInfo
 
 export type ReceivingLine = {
   id: number

@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
-import ProductForm, { PackingTypeOption, ProductFormData } from './form'
-import type { LabeledOption } from '../../types'
+import ProductForm, { ProductFormData } from './form'
+import type { LabeledOption, ValueOption } from '../../types'
 
 export default function ProductEdit({
   product,
@@ -11,8 +11,8 @@ export default function ProductEdit({
   units_per_box,
 }: {
   product: ProductFormData & { id: number }
-  packing_types: PackingTypeOption[]
-  tax_rates: { value: number; label: string }[]
+  packing_types: ValueOption[]
+  tax_rates: ValueOption<number>[]
   suppliers: LabeledOption[]
   units_per_box: number | null
 }) {

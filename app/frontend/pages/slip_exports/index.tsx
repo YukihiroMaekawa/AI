@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react'
 import SlipExportListView, { SlipExportRun } from './indexView'
-import type { Pagination } from '../../components/Pager'
 import { useBulkSelection } from '../../lib/useBulkSelection'
+import type { Pagination } from '../../types'
 
 // コンテナコンポーネント: 選択状態と出力の実行を担当し、描画は View に委ねる
 export default function SlipExportList({

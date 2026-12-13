@@ -4,9 +4,10 @@ import PageTitle from '../../components/PageTitle'
 import { Badge, Button, Checkbox, Group, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import HandlingBadges from '../../components/HandlingBadges'
-import Pager, { Pagination } from '../../components/Pager'
+import Pager from '../../components/Pager'
 import { formatNumber } from '../../lib/format'
 import SearchPanel from '../../components/SearchPanel'
+import type { Pagination } from '../../types'
 
 export type Product = {
   id: number
@@ -35,7 +36,6 @@ export type ProductFilters = {
   fragile: string
   hazardous: string
 }
-export type { Pagination }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function ProductsIndexView({

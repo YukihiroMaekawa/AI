@@ -2,8 +2,9 @@ import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Badge, NativeSelect, Paper, Table, Text, TextInput } from '@mantine/core'
-import Pager, { Pagination } from '../../components/Pager'
+import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
+import type { Pagination, ValueOption } from '../../types'
 
 export type AuditLogChange = {
   field: string
@@ -37,8 +38,6 @@ export type AuditLogFilters = {
   feature: string
   channel: string
 }
-
-type ValueOption = { value: string; label: string }
 
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) return '-'
