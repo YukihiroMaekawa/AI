@@ -12,3 +12,45 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 Layout/SpaceInsideArrayLiteralBrackets:
   Exclude:
     - "db/migrate/20261129114023_create_good_jobs.rb"
+
+# --- ハウスルール（意図は docs/development-rules.md「機械的な担保」を参照） ---
+
+# 肥大化メソッドの再発防止。宣言的な列挙（シリアライザのハッシュ、
+# AI照会ツールの定義など）は配列・ハッシュを1行と数えて対象から外す。
+# 上限20行は、導入時点の最長メソッド（18行）に少し余裕を持たせた値。
+Metrics/MethodLength:
+  Enabled: true
+  Max: 20
+  CountAsOne: ["array", "hash"]
+  AllowedMethods:
+    # 監査ログの対象ラベル表（case の宣言的な列挙）のため許可する
+    - subject_label_for
+  Exclude:
+    # マイグレーションは履歴であり、長さで分割する対象ではない
+    - "db/migrate/**/*"
+
+# ファットモデル・ファットコントローラの検知（コードルール1・2）。
+# 上限120行は、導入時点の最長クラス（Stock、118行）に合わせた値。
+# ここを超えたら、責務の分割（サービス／concernへの切り出し）を検討する。
+Metrics/ClassLength:
+  Enabled: true
+  Max: 120
+  CountAsOne: ["array", "hash"]
+  Exclude:
+    - "db/migrate/**/*"
+
+# concern 等のモジュールもクラスと同じ上限で見る
+# （導入時点の最長は AuditLoggable の78行）
+Metrics/ModuleLength:
+  Enabled: true
+  Max: 120
+  CountAsOne: ["array", "hash"]
+  Exclude:
+    - "db/migrate/**/*"
+
+# タイムゾーン事故の防止。Date.today / Time.now / Time.new 等の直書きを禁止し、
+# Time.zone.today / Time.current / Time.zone.local へ寄せる
+# （config.time_zone = "Tokyo" が正）。
+Rails/TimeZone:
+  Enabled: true
+  EnforcedStyle: strict

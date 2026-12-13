@@ -31,6 +31,15 @@
 - **`.call` にしない**: 値オブジェクト・純粋な計算（`OrderAmount`、`TaxCalculator`、`BoxCapacity`、`SlipNumber`、`LotNumber`、`CustomerRank`）、集計・レポート・検索のような読み取り（`DashboardStats`、各種レポートの `rows`、`AllocationAvailability`、`CustomerSegment#candidates`、`PickingListBuilder#rows`、`BoxFiller#boxes`、`StockGroupPaginator`、`WebhookPayload#data`）、外部境界のクライアント（`GeminiClient#generate_content`、`WebhookHttpClient#post`、`ApiRateLimiter#check`、`WebhookUrlGuard`）、描画（PDF系の `draw` / `render`）。これらは「実行」ではなく、意味のあるメソッド名の方が呼び出し側で読めるため（5条の線引き）
 - **複数の操作を持つサービス**: 操作ごとに配下の実行クラスへ分け、各クラスを `.call` にする（`OrderAllocator::Allocate`／`Release`、`InboundReceiver::Receive`／`Cancel`、`InspectionVerifier::Lookup`／`Verify`、`CustomerPoints::Redeem`／`RecordRedemption`／`Refund`／`Earn`／`ExpireOverdue`／`Adjust`、`SalesRecorder::RecordSale`／`RecordReturn`）。元のクラスは呼び出し側向けの入口と、操作で共用する処理だけを持つ
 
+### 機械的な担保（RuboCop ハウスルール）
+
+肥大化とタイムゾーン事故は、点検のたびに目で探すのではなく RuboCop で機械的に止める（設定は `.rubocop.yml`）。
+
+- **メソッド行数制限**（`Metrics/MethodLength`、上限20行）: 肥大化メソッドの再発防止。宣言的な列挙（シリアライザのハッシュ、AI照会ツールの定義など）は配列・ハッシュを1行と数える（`CountAsOne`）ため対象にならない。監査ログの対象ラベル表（`AuditLog.subject_label_for` の case 列挙）だけは `AllowedMethods` で許可する。上限を超えたら、責務ごとにメソッド／クラスを分ける
+- **クラス・モジュール行数制限**（`Metrics/ClassLength`／`Metrics/ModuleLength`、上限120行）: ファットモデル・ファットコントローラの検知（コードルール1・2）。上限を超えたら、業務処理をサービスへ、共通処理を concern へ切り出すことを検討する。配列・ハッシュの宣言的な列挙はメソッド行数と同じく1行と数える
+- **日時直書き禁止**（`Rails/TimeZone`、strict）: `Date.today`／`Time.now`／`Time.new` 等の直書きを禁止し、`Time.zone.today`／`Time.current`／`Time.zone.local` へ寄せる。日付の境界（期限・遅延・伝票日付など）は `config.time_zone = "Tokyo"` を正とし、サーバーのローカル時刻に依存させない
+- マイグレーション（`db/migrate/`）は履歴であり長さで分割する対象ではないため、行数制限の対象外とする
+
 ## 設計
 
 ### 1. 業務ルールはモデル／サービスに置く
