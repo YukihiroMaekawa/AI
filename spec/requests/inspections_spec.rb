@@ -41,7 +41,7 @@ RSpec.describe "Inspections" do
       recipient_name: "他人", recipient_address: "大阪府",
       delivery_date: Date.new(2026, 12, 21), status: "pending"
     )
-    Orders::OrderAllocator.new(other, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(other, warehouse: warehouses(:main)).call
     foreign_alloc = other.allocations.first
 
     post inspection_check_shipment_box_path(box), params: check_params(foreign_alloc), as: :json
@@ -114,7 +114,7 @@ RSpec.describe "Inspections" do
       recipient_name: "他人", recipient_address: "大阪府",
       delivery_date: Date.new(2026, 12, 21), status: "pending"
     )
-    Orders::OrderAllocator.new(other, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(other, warehouse: warehouses(:main)).call
 
     post inspection_lookup_shipment_box_path(box),
          params: { slip_code: other.allocations.first.qr_payload }, as: :json

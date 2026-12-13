@@ -16,7 +16,7 @@ class AllocationsController < ApplicationController
   end
 
   def create
-    Orders::OrderAllocator.new(@order, warehouse: selected_warehouse(order: @order)).allocate!
+    Orders::OrderAllocator::Allocate.new(@order, warehouse: selected_warehouse(order: @order)).call
     redirect_to orders_path
   rescue Orders::OrderAllocator::InsufficientStock, Orders::OrderAllocator::InvalidStatus,
          Orders::OrderAllocator::WarehouseRequired => e
@@ -24,7 +24,7 @@ class AllocationsController < ApplicationController
   end
 
   def destroy
-    Orders::OrderAllocator.new(@order).release!
+    Orders::OrderAllocator::Release.new(@order).call
     redirect_to orders_path
   rescue Orders::OrderAllocator::InvalidStatus => e
     redirect_to order_allocation_path(@order), inertia: { errors: { base: e.message } }

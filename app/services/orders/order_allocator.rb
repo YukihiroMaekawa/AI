@@ -5,8 +5,8 @@
 # 期限なしは最後尾）に、引当可能数（在庫数 − 引当済み数 − 期限切れ数）から按分する。
 # 全明細が引当可能なときだけ引当する（部分引当はしない）。
 # 引当では在庫数を減らさず、引当明細（allocations）を作る。在庫の減算は出庫処理で行う。
-# ここはプラン計算（読み取り）と入口を持ち、実行は配下の
-# Allocate（引当）／Release（取消）の .call に分ける。
+# ここはプラン計算（読み取り）とエラー定義だけを持ち、実行は配下の
+# Allocate（引当）／Release（取消）の .call を呼び出し側が直接呼ぶ。
 class Orders::OrderAllocator
   class InsufficientStock < StandardError
     attr_reader :required, :available
@@ -56,15 +56,6 @@ class Orders::OrderAllocator
     plans.all? { |plan| plan[:sufficient] }
   end
 
-  # 引当実行。実装は Allocate
-  def allocate!
-    Allocate.new(self, @order).call
-  end
-
-  # 引当取消。実装は Release
-  def release!
-    Release.new(@order).call
-  end
 
   private
 

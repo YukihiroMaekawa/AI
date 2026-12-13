@@ -174,7 +174,7 @@ RSpec.describe "Customers::CustomerPoints combinations" do
     end
 
     def pack_order(order)
-      Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+      Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
       Shipping::BoxPacker.new(order.reload).call
       order.allocations.update_all(inspected_at: Time.current)
       order.reload
@@ -198,7 +198,7 @@ RSpec.describe "Customers::CustomerPoints combinations" do
 
       # 状態再計算を繰り返しても二重付与しない
       order.refresh_status_from_boxes!
-      Customers::CustomerPoints.earn!(order)
+      Customers::CustomerPoints::Earn.call(order)
       expect(customer.reload.point_balance).to eq(11)
       expect(transactions_for(order).count).to eq(2)
     end
@@ -232,7 +232,7 @@ RSpec.describe "Customers::CustomerPoints combinations" do
       order_b = build_order(customer: customer_b, quantity: 3, product: product)
       [ order_a, order_b ].each do |order|
         order.save!
-        Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+        Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
       end
       batch = BatchRun.create!(kind: "box_packing", total_count: 2,
                                input: { order_ids: [ order_a.id, order_b.id ] })

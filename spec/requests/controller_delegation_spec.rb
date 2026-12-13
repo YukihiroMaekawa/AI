@@ -15,22 +15,23 @@ RSpec.describe "Controller delegation" do
     service
   end
 
-  it "allocation delegates to Orders::OrderAllocator with the order and selected warehouse" do
+  it "allocation delegates to Orders::OrderAllocator::Allocate with the order and selected warehouse" do
     order = create_order_with_line(order_number: "ORD-DEL-001", product: products(:one), quantity: 1)
-    allocator = stub_service(Orders::OrderAllocator, allocate!: true)
+    allocator = stub_service(Orders::OrderAllocator::Allocate, call: true)
 
     post order_allocation_path(order), params: { warehouse_id: warehouses(:main).id }
 
-    expect(Orders::OrderAllocator).to have_received(:new).with(order, warehouse: warehouses(:main))
-    expect(allocator).to have_received(:allocate!)
+    expect(Orders::OrderAllocator::Allocate).to have_received(:new)
+      .with(order, warehouse: warehouses(:main))
+    expect(allocator).to have_received(:call)
     expect(response).to redirect_to(orders_path)
   end
 
   it "allocation converts allocator errors into an inertia error redirect" do
     order = create_order_with_line(order_number: "ORD-DEL-002", product: products(:one), quantity: 1)
-    allocator = instance_double(Orders::OrderAllocator)
-    allow(Orders::OrderAllocator).to receive(:new).and_return(allocator)
-    allow(allocator).to receive(:allocate!)
+    allocator = instance_double(Orders::OrderAllocator::Allocate)
+    allow(Orders::OrderAllocator::Allocate).to receive(:new).and_return(allocator)
+    allow(allocator).to receive(:call)
       .and_raise(Orders::OrderAllocator::InsufficientStock.new(required: 5, available: 1))
 
     post order_allocation_path(order)
@@ -62,11 +63,11 @@ RSpec.describe "Controller delegation" do
     expect(response).to redirect_to(shipments_path)
   end
 
-  it "inbound receiving delegates shelf and expiry assignments per line to Inbound::InboundReceiver" do
+  it "inbound receiving delegates shelf and expiry assignments per line to Inbound::InboundReceiver::Receive" do
     schedule = inbound_schedules(:inb_001)
     line_one = schedule.inbound_schedule_lines.find_by!(product: products(:one))
     line_two = schedule.inbound_schedule_lines.find_by!(product: products(:two))
-    receiver = stub_service(Inbound::InboundReceiver, receive!: true)
+    receiver = stub_service(Inbound::InboundReceiver::Receive, call: true)
 
     post inbound_schedule_receiving_path(schedule), params: {
       lines: [
@@ -75,8 +76,8 @@ RSpec.describe "Controller delegation" do
       ]
     }
 
-    expect(Inbound::InboundReceiver).to have_received(:new).with(schedule)
-    expect(receiver).to have_received(:receive!).with(
+    expect(Inbound::InboundReceiver::Receive).to have_received(:new).with(schedule)
+    expect(receiver).to have_received(:call).with(
       { line_one.id => shelves(:a001_001).id, line_two.id => shelves(:a002_001).id },
       { line_one.id => Date.new(2027, 3, 31), line_two.id => nil }
     )

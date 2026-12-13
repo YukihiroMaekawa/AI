@@ -12,7 +12,7 @@ RSpec.describe "Customers::CustomerPoints manual adjustment" do
   end
 
   def adjust(customer, direction:, points:, reason: nil)
-    Customers::CustomerPoints.adjust!(customer, direction: direction, points: points, reason: reason)
+    Customers::CustomerPoints::Adjust.call(customer, direction: direction, points: points, reason: reason)
   end
 
   describe "balance x direction x points combinations" do

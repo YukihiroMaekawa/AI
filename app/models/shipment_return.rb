@@ -90,7 +90,7 @@ class ShipmentReturn < ApplicationRecord
   end
 
   def record_return_sales
-    Sales::SalesRecorder.record_return!(self)
+    Sales::SalesRecorder::RecordReturn.call(self)
   end
 
   # 取消時は箱を出庫済へ戻し、注文ステータスも再計算する。

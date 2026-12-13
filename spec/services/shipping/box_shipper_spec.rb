@@ -13,7 +13,7 @@ RSpec.describe Shipping::BoxShipper do
     stocked = create_stocked_product(code: product.code, quantity: 100,
                                      shelf: shelves(:a001_001), product: product)
     order = create_order_with_line(order_number: number, product: product, quantity: quantity)
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
     [ order.reload, stocked[:stock] ]
   end

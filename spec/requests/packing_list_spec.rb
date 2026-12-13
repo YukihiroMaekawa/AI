@@ -72,7 +72,7 @@ RSpec.describe "Packing list" do
     product = create_stocked_product(code: "PK-PS", quantity: 100, volume_rate: 20,
                                      shelf: shelves(:a001_001))[:product]
     order = create_order_with_line(order_number: "ORD-PK-006", product: product, quantity: 6)
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
     Shipping::BoxShipper.new(order.shipment_boxes.ordered.first).call

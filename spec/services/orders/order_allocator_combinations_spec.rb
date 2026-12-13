@@ -20,7 +20,7 @@ RSpec.describe "Orders::OrderAllocator combinations" do
                      .map { |row| [ row[:stock], row[:take] ] }
     expect(takes).to eq([ [ stocks[0], 3 ], [ stocks[1], 3 ] ])
 
-    allocator.allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     expect(stocks[0].reload.allocated_quantity).to eq(6) # 既存3 + 今回3
     expect(stocks[1].reload.allocated_quantity).to eq(3)
   end
@@ -38,7 +38,7 @@ RSpec.describe "Orders::OrderAllocator combinations" do
     expect(plan[:total_available]).to eq(5)
     expect(plan[:sufficient]).to be(true)
 
-    allocator.allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     expect(order.allocations.map { |a| [ a.stock, a.quantity ] }).to eq([ [ stocks[1], 5 ] ])
     expect(stocks[0].reload.allocated_quantity).to eq(4)
   end
@@ -50,7 +50,7 @@ RSpec.describe "Orders::OrderAllocator combinations" do
 
     error = nil
     begin
-      Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+      Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     rescue Orders::OrderAllocator::InsufficientStock => e
       error = e
     end
@@ -71,7 +71,7 @@ RSpec.describe "Orders::OrderAllocator combinations" do
 
     error = nil
     begin
-      Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+      Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     rescue Orders::OrderAllocator::InsufficientStock => e
       error = e
     end

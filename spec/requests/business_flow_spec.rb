@@ -115,18 +115,18 @@ RSpec.describe "Business flow" do
     )
 
     # 引当すると集計の引当済み数だけが増える
-    Orders::OrderAllocator.new(order_a, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order_a, warehouse: warehouses(:main)).call
     expect(summary.reload.quantity).to eq(30)
     expect(summary.allocated_quantity).to eq(10)
 
     # 取消すると集計も元に戻る
-    Orders::OrderAllocator.new(order_a.reload).release!
+    Orders::OrderAllocator::Release.new(order_a.reload).call
     expect(summary.reload.quantity).to eq(30)
     expect(summary.allocated_quantity).to eq(0)
     expect(stocks(:a_001).reload.allocated_quantity).to eq(0)
 
     # 別の注文を引当→箱割り→検品→出庫すると、在庫数・引当済み数・集計が揃って減る
-    Orders::OrderAllocator.new(order_b, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order_b, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order_b.reload).call
     box = order_b.shipment_boxes.sole
     box.allocations.update_all(inspected_at: Time.current)

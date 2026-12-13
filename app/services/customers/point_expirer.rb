@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # ポイント失効バッチの本体。有効期限を過ぎたロットを持つ顧客ごとに、
-# 顧客行をロックして失効させる（Customers::CustomerPoints.expire_overdue!）。
+# 顧客行をロックして失効させる（Customers::CustomerPoints::ExpireOverdue.call）。
 # 顧客単位でトランザクションを分けるため、1顧客で失敗しても
 # 他の顧客の失効は進む。何度実行しても二重失効しない（冪等）。
 # PointExpiryJob から1日1回起動する。
@@ -42,7 +42,7 @@ class Customers::PointExpirer
     points = 0
     Customer.transaction do
       customer = Customer.lock.find(customer_id)
-      points = Customers::CustomerPoints.expire_overdue!(customer, today: @today)
+      points = Customers::CustomerPoints::ExpireOverdue.call(customer, today: @today)
     end
     points
   end

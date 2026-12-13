@@ -30,7 +30,7 @@ RSpec.describe "Allocation list" do
       recipient_name: "引当花子", recipient_address: "大阪府",
       delivery_date: Date.new(2026, 12, 23), status: "pending"
     )
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     get allocations_path
     expect(response.body).to include('"order_number":"ORD-LIST-901"')
     expect(response.body).not_to match(/"slip_number"/)
@@ -78,7 +78,7 @@ RSpec.describe "Allocation list" do
       recipient_name: "取消太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 25), status: "pending"
     )
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     expect(order.reload.status).to eq("allocated")
 
     post release_allocation_path(order)

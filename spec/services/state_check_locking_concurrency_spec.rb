@@ -84,7 +84,7 @@ RSpec.describe "state check locking under concurrency" do
 
     results = run_concurrently(
       prepare: -> { Order.find(order.id) },
-      operation: ->(loaded) { Orders::OrderAllocator.new(loaded, warehouse: warehouses(:main)).allocate! }
+      operation: ->(loaded) { Orders::OrderAllocator::Allocate.new(loaded, warehouse: warehouses(:main)).call }
     )
 
     expect(results.count([ :ok ])).to eq(1)
@@ -97,7 +97,7 @@ RSpec.describe "state check locking under concurrency" do
   it "packing the same order concurrently succeeds only once" do
     product, _stock = build_product
     order = build_order(product)
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
 
     results = run_concurrently(
       prepare: -> { Order.find(order.id) },
@@ -113,7 +113,7 @@ RSpec.describe "state check locking under concurrency" do
   it "shipping the same box concurrently decrements stock only once" do
     product, stock = build_product
     order = build_order(product)
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
     box = ShipmentBox.find_by!(order_id: order.id)
@@ -134,7 +134,7 @@ RSpec.describe "state check locking under concurrency" do
   it "registering a return for the same box concurrently succeeds only once" do
     product, _stock = build_product
     order = build_order(product)
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
     box = ShipmentBox.find_by!(order_id: order.id)
@@ -167,7 +167,7 @@ RSpec.describe "state check locking under concurrency" do
     results = run_concurrently(
       prepare: -> { InboundSchedule.find(schedule.id) },
       operation: lambda { |loaded|
-        Inbound::InboundReceiver.new(loaded).receive!(line_id => shelves(:a001_001).id)
+        Inbound::InboundReceiver::Receive.new(loaded).call(line_id => shelves(:a001_001).id)
       }
     )
 
@@ -186,12 +186,12 @@ RSpec.describe "state check locking under concurrency" do
     schedule.inbound_schedule_lines.build(product: product, quantity: 5)
     schedule.save!
     line_id = schedule.inbound_schedule_lines.first.id
-    Inbound::InboundReceiver.new(schedule).receive!(line_id => shelves(:a001_001).id)
+    Inbound::InboundReceiver::Receive.new(schedule).call(line_id => shelves(:a001_001).id)
     expect(stock.reload.quantity).to eq(15)
 
     results = run_concurrently(
       prepare: -> { InboundSchedule.find(schedule.id) },
-      operation: ->(loaded) { Inbound::InboundReceiver.new(loaded).cancel! }
+      operation: ->(loaded) { Inbound::InboundReceiver::Cancel.new(loaded).call }
     )
 
     expect(results.count([ :ok ])).to eq(1)

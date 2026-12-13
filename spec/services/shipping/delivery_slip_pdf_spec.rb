@@ -18,7 +18,7 @@ RSpec.describe Shipping::DeliverySlipPdf do
       recipient_name: "伝票花子", recipient_address: "大阪府大阪市2-2-2",
       recipient_phone: "06-0000-0000"
     )
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
     order.reload
   end
@@ -84,7 +84,7 @@ RSpec.describe Shipping::DeliverySlipPdf do
     order.order_lines.build(product: haz, quantity: 1)
     order.order_lines.build(product: fra, quantity: 1)
     order.save!
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
 
     boxes = order.reload.shipment_boxes.ordered

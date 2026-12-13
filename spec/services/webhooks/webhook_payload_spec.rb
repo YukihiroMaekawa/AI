@@ -43,7 +43,7 @@ RSpec.describe Webhooks::Payload do
       recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
 
     data = Webhooks::Payload.data_for("packing.completed", order.reload)
@@ -66,7 +66,7 @@ RSpec.describe Webhooks::Payload do
       recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     allocation = order.allocations.first
 
     data = Webhooks::Payload.data_for("inspection.completed", allocation)

@@ -111,7 +111,7 @@ RSpec.describe Customers::CustomerRank do
       customer = build_customer
       order = build_order(customer: customer, unit_price: 181) # 税込199円
 
-      Customers::CustomerPoints.earn!(order)
+      Customers::CustomerPoints::Earn.call(order)
 
       expect(order.reload.earned_points).to eq(1)
       expect(customer.reload.point_balance).to eq(1)
@@ -121,7 +121,7 @@ RSpec.describe Customers::CustomerRank do
       customer = build_customer
       order = build_order(customer: customer, unit_price: 90) # 税込99円
 
-      Customers::CustomerPoints.earn!(order)
+      Customers::CustomerPoints::Earn.call(order)
 
       expect(order.reload.earned_points).to eq(0)
       expect(order.points_earned_at).to be_nil
@@ -133,7 +133,7 @@ RSpec.describe Customers::CustomerRank do
       customer = build_customer
       order = build_order(customer: customer, unit_price: nil, quantity: 100)
 
-      Customers::CustomerPoints.earn!(order)
+      Customers::CustomerPoints::Earn.call(order)
 
       expect(customer.reload.point_balance).to eq(0)
       expect(PointTransaction.where(order_id: order.id)).to be_empty
@@ -144,7 +144,7 @@ RSpec.describe Customers::CustomerRank do
       build_order(customer: customer, unit_price: 90_000) # 累計99,000円
       order = build_order(customer: customer, unit_price: 2_000) # 税込2,200円で累計101,200円
 
-      Customers::CustomerPoints.earn!(order)
+      Customers::CustomerPoints::Earn.call(order)
 
       # 当該注文を含む累計でランク2（2%）として付与する
       expect(order.reload.earned_points).to eq(44)
@@ -157,7 +157,7 @@ RSpec.describe Customers::CustomerRank do
       build_order(customer: customer, unit_price: 1_000_000) # 累計1,100,000円
       order = build_order(customer: customer, unit_price: 10_000) # 税込11,000円
 
-      Customers::CustomerPoints.earn!(order)
+      Customers::CustomerPoints::Earn.call(order)
 
       expect(order.reload.earned_points).to eq(550)
       expect(customer.reload.point_balance).to eq(550)
@@ -169,7 +169,7 @@ RSpec.describe Customers::CustomerRank do
                           unit_price: 10_000, used_points: 30)
       expect(customer.reload.point_balance).to eq(70)
       order.update!(status: "shipped")
-      Customers::CustomerPoints.earn!(order) # 税込11,000円 × 1% = 110pt
+      Customers::CustomerPoints::Earn.call(order) # 税込11,000円 × 1% = 110pt
       expect(customer.reload.point_balance).to eq(180)
 
       # キャンセルは未出荷のみのため、出荷済みからの遷移は直接更新で再現し、
