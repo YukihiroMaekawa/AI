@@ -20,6 +20,8 @@ export default function Home({
   recent_orders,
   low_stock_alerts,
   expiry_alerts,
+  expiry_alerts_total,
+  expiry_alerts_hidden_count,
   overdue_orders,
   overdue_inbound_schedules,
 }: {
@@ -30,6 +32,8 @@ export default function Home({
   recent_orders: RecentOrder[]
   low_stock_alerts: LowStockAlert[]
   expiry_alerts: ExpiryAlert[]
+  expiry_alerts_total: number
+  expiry_alerts_hidden_count: number
   overdue_orders: OverdueOrder[]
   overdue_inbound_schedules: OverdueInboundSchedule[]
 }) {
@@ -44,6 +48,8 @@ export default function Home({
         recentOrders={recent_orders}
         lowStockAlerts={low_stock_alerts}
         expiryAlerts={expiry_alerts}
+        expiryAlertsTotal={expiry_alerts_total}
+        expiryAlertsHiddenCount={expiry_alerts_hidden_count}
         overdueOrders={overdue_orders}
         overdueInboundSchedules={overdue_inbound_schedules}
       />

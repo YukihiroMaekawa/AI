@@ -4,9 +4,19 @@
 # 統計値・日別/月別の注文件数・ステータス内訳・直近の注文をまとめて返す。
 class Reports::DashboardStats
   # キャッシュキーの算出元テーブル。いずれかの作成・更新・削除で
-  # 件数か最大 updated_at が動くため、キーが変わって再計算される
-  CACHE_SOURCE_MODELS = [ Order, OrderLine, Product, ProductStock, Stock, InboundSchedule ].freeze
+  # 件数か最大 updated_at が動くため、キーが変わって再計算される。
+  # 集計値そのものだけでなく、表示ラベルの出どころも含める
+  # （期限接近アラートの倉庫・ロケーション・棚、直近の注文の顧客）。
+  # 含めないと改名してもキーが変わらず、古い名前が残り続ける
+  CACHE_SOURCE_MODELS = [
+    Order, OrderLine, Product, ProductStock, Stock, InboundSchedule,
+    Warehouse, Location, Shelf, Customer
+  ].freeze
   CACHE_KEY_PREFIX = "dashboard_stats/v1"
+
+  # 期限接近アラートの表示上限（期限の早い順）。対象が大量にあっても
+  # props と画面が際限なく大きくならないよう、総件数と併せて返す
+  EXPIRY_ALERT_LIMIT = 20
 
   # ダッシュボード画面の props 一式（HomeController がそのまま渡す形）
   def snapshot
@@ -18,6 +28,8 @@ class Reports::DashboardStats
       recent_orders: recent_orders,
       low_stock_alerts: low_stock_alerts,
       expiry_alerts: expiry_alerts,
+      expiry_alerts_total: expiry_alerts_total,
+      expiry_alerts_hidden_count: expiry_alerts_hidden_count,
       overdue_orders: overdue_orders,
       overdue_inbound_schedules: overdue_inbound_schedules
     }
@@ -110,9 +122,11 @@ class Reports::DashboardStats
   # 期限接近アラート対象のロット（賞味期限が Stock::EXPIRY_ALERT_DAYS 日以内、
   # 期限切れ済みも含む）。判定は Stock.expiry_alerts が持ち、
   # ここでは表示用の形に整えるだけ。数量は在庫数そのもので、
-  # 引当済み数・期限切れ数は内訳として併せて渡す
+  # 引当済み数・期限切れ数は内訳として併せて渡す。
+  # 表示は期限の早い順に EXPIRY_ALERT_LIMIT 件までで、超過分は
+  # expiry_alerts_total / expiry_alerts_hidden_count で知らせる
   def expiry_alerts
-    Stock.expiry_alerts.map do |stock|
+    Stock.expiry_alerts.limit(EXPIRY_ALERT_LIMIT).map do |stock|
       warehouse = stock.shelf.location.warehouse
       {
         id: stock.id,
@@ -128,6 +142,17 @@ class Reports::DashboardStats
         expired_quantity: stock.expired_quantity
       }
     end
+  end
+
+  # 期限接近アラートの対象総件数（表示上限で切り捨てる前の件数）。
+  # 件数バッジはこちらを表示し、上限で隠れた分を過少に見せない
+  def expiry_alerts_total
+    @expiry_alerts_total ||= Stock.expiry_alerts.count
+  end
+
+  # 表示上限を超えて隠れている期限接近アラートの件数（0 なら全件表示）
+  def expiry_alerts_hidden_count
+    [ expiry_alerts_total - EXPIRY_ALERT_LIMIT, 0 ].max
   end
 
   # 遅延アラート対象の注文（配送予定日を過ぎても未出荷のもの）。
