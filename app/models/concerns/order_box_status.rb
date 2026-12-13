@@ -45,17 +45,24 @@ module OrderBoxStatus
   # 「全箱の状態」はDBへ問い合わせて判定する。メモリ上の関連は、
   # 関連ロード済みの order から別オブジェクトの箱を操作した場合に古くなるため。
   def refresh_status_from_boxes!
-    return unless Order::BOX_DERIVED_STATUSES.include?(status)
+    # 注文行をロックしてから判定・遷移する。出庫・返品が同時に進んでも
+    # 遷移は直列化され、売上計上・ポイント付与（record_sale_and_points）が
+    # 二重に走らない。呼び出し側で既にロック済みでも同じトランザクション
+    # 内の再ロックは問題ない
+    transaction do
+      lock!
+      return unless Order::BOX_DERIVED_STATUSES.include?(status)
 
-    # 関連がロード済みだと pluck がメモリ上の古い状態を返すため、DBへ直接問い合わせる。
-    # まとめ出荷では「自分の商品が入った箱」の状態で判定する
-    box_statuses = containing_boxes.pluck(:status).uniq
-    return if box_statuses.empty?
+      # 関連がロード済みだと pluck がメモリ上の古い状態を返すため、DBへ直接問い合わせる。
+      # まとめ出荷では「自分の商品が入った箱」の状態で判定する
+      box_statuses = containing_boxes.pluck(:status).uniq
+      return if box_statuses.empty?
 
-    previous_status = status
-    new_status = derived_status(box_statuses)
-    update!(status: new_status) if status != new_status
-    record_sale_and_points(previous_status, new_status)
+      previous_status = status
+      new_status = derived_status(box_statuses)
+      update!(status: new_status) if status != new_status
+      record_sale_and_points(previous_status, new_status)
+    end
   end
 
   private

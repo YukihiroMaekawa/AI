@@ -65,8 +65,9 @@ module Api
           return render_conflict_errors([ "注文 #{@order.order_number} は既にキャンセル済みです" ])
         end
         return render_conflict(@order, "キャンセル") unless @order.pending?
+        # ロック後の再確認で弾かれた場合（同時引当など）も競合として返す
+        return render_conflict(@order, "キャンセル") unless @order.cancel!
 
-        @order.cancel!
         render json: OrderSerializer.new(@order).as_json
       end
 

@@ -14,9 +14,9 @@ class Shipping::BoxUnpacker
 
   # 戻り値は引当済みに戻した注文の配列（注文ID順）
   def call
-    ensure_unpackable_status!
     orders, boxes = consolidated_orders_and_boxes
-    ensure_no_shipped_boxes!(boxes)
+    # 箱が無い注文（箱割り前）は閉包が空になるため、代表注文で状態判定する
+    orders = [ @order ] if orders.empty?
     destroy_boxes!(orders, boxes)
     orders.each do |order|
       Webhooks::Dispatcher.dispatch_event("packing.released", order)
@@ -26,12 +26,13 @@ class Shipping::BoxUnpacker
 
   private
 
-  # 一部出荷済みは出庫済みの箱がある状態なので、取消不可の理由を明示する
-  def ensure_unpackable_status!
-    if @order.partially_shipped?
+  # 一部出荷済みは出庫済みの箱がある状態なので、取消不可の理由を明示する。
+  # 判定はロック後に読み直した代表注文で行う
+  def ensure_unpackable_status!(order)
+    if order.partially_shipped?
       raise Shipping::BoxPacker::AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません"
     end
-    raise Shipping::BoxPacker::InvalidStatus, "箱割り済みの注文のみ取り消せます" unless @order.packed?
+    raise Shipping::BoxPacker::InvalidStatus, "箱割り済みの注文のみ取り消せます" unless order.packed?
   end
 
   def ensure_no_shipped_boxes!(boxes)
@@ -40,11 +41,22 @@ class Shipping::BoxUnpacker
     raise Shipping::BoxPacker::AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません"
   end
 
-  # 箱を消して注文を引当済みに戻し、空になった箱割り番号を削除する
+  # 箱を消して注文を引当済みに戻し、空になった箱割り番号を削除する。
+  # 状態確認は注文・箱の行をロックしてから行う。ロック前の確認だけだと、
+  # 同時取消や出庫との重なりで、両方ともチェックを通ってしまう。
+  # ロック順は注文（ID順）→箱（ID順）で、出庫・返品登録と統一する
   def destroy_boxes!(orders, boxes)
     Order.transaction do
-      run_ids = boxes.map(&:packing_run_id).uniq
-      boxes.each(&:destroy!)
+      orders.each(&:lock!)
+      locked_boxes = ShipmentBox.where(id: boxes.map(&:id)).order(:id).lock.to_a
+      if locked_boxes.size != boxes.size
+        raise Shipping::BoxPacker::InvalidStatus, "箱割り済みの注文のみ取り消せます"
+      end
+
+      ensure_unpackable_status!(orders.find { |order| order.id == @order.id } || orders.first)
+      ensure_no_shipped_boxes!(locked_boxes)
+      run_ids = locked_boxes.map(&:packing_run_id).uniq
+      locked_boxes.each(&:destroy!)
       orders.each { |order| order.update!(status: "allocated") }
       PackingRun.where(id: run_ids).find_each do |run|
         run.destroy! if run.shipment_boxes.empty?
