@@ -66,7 +66,7 @@ RSpec.describe DeliverySlipPdf do
       create_stocked_product(code: product.code, quantity: 100,
                              shelf: shelves(:a001_001), product: product)
     end
-    order = Order.new(order_number: "ORD-SLIP-003", recipient_name: "伝票花子",
+    order = Order.new(order_number: "ORD-SLIP-003", customer: customers(:cus_one), recipient_name: "伝票花子",
                       recipient_address: "大阪府大阪市2-2-2",
                       delivery_date: Date.new(2026, 12, 20), status: "pending")
     order.order_lines.build(product: haz, quantity: 1)

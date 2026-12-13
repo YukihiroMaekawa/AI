@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-# マスター系7種（倉庫・仕入先・商品・ロケーション・棚・廃棄理由・返品理由）の
+# マスター系8種（倉庫・仕入先・顧客・商品・ロケーション・棚・廃棄理由・返品理由）の
 # index / new / edit GET を一括検証する。各コントローラの render inertia の
 # コンポーネント名と props の形（<resource>/index 等、一覧は複数形キー、
 # フォームは単数形キーにレコードのハッシュ）を固定する。
@@ -79,6 +79,22 @@ RSpec.describe "Master form pages" do
                     expected_props: lambda { |_rec|
                       { "code" => "SUP-001", "name" => "仕入先A",
                         "address" => "東京都千代田区1-1-1" }
+                    }
+  end
+
+  describe "customers" do
+    it_behaves_like "master form pages",
+                    resource: "customers",
+                    index_path: :customers_path,
+                    new_path: :new_customer_path,
+                    edit_path: :edit_customer_path,
+                    list_prop: "customers",
+                    record_prop: "customer",
+                    record: -> { customers(:cus_one) },
+                    expected_code: "CUS-001",
+                    expected_props: lambda { |_rec|
+                      { "code" => "CUS-001", "name" => "顧客A",
+                        "address" => "東京都千代田区1-1-1", "point_balance" => 91 }
                     }
   end
 

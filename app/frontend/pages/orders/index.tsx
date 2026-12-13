@@ -10,12 +10,14 @@ export default function OrdersIndex({
   orders,
   pagination,
   products,
+  customers,
   statuses,
   filters,
 }: {
   orders: Order[]
   pagination: Pagination
   products: LabeledOption[]
+  customers: LabeledOption[]
   statuses: { value: string; label: string }[]
   filters: OrderFilters
 }) {
@@ -36,6 +38,7 @@ export default function OrdersIndex({
         orders={orders}
         pagination={pagination}
         products={products}
+        customers={customers}
         statuses={statuses}
         form={form}
         exportHref={exportHref}

@@ -33,7 +33,7 @@ RSpec.describe "Business flow" do
     expect {
       expect {
         post orders_path, params: { order: {
-          order_number: "ORD-FLOW-001",
+          order_number: "ORD-FLOW-001", customer_id: customers(:cus_one).id, used_points: 0,
           lines: [ { product_id: products(:one).id, quantity: 25 } ],
           recipient_name: "流れ太郎", recipient_address: "東京都千代田区1-1-1",
           recipient_phone: "", delivery_date: "2026-12-20", status: "pending"

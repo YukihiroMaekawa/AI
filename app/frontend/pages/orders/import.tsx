@@ -10,7 +10,7 @@ export default function OrderImport() {
       <Head title="注文CSV取り込み" />
       <CsvImportView
         title="注文CSV取り込み"
-        columnsText="CSVの列: order_number, product_code, quantity, recipient_name, recipient_address, recipient_phone, delivery_date（ステータスは指定できず、取り込んだ注文はすべて未出荷で登録されます）"
+        columnsText="CSVの列: order_number, customer_code, used_points, product_code, quantity, recipient_name, recipient_address, recipient_phone, delivery_date（顧客コードは必須、使用ポイントは登録時に残高から引きます。ステータスは指定できず、取り込んだ注文はすべて未出荷で登録されます）"
         templateUrl="/orders/template"
         backUrl="/orders"
         backLabel="注文一覧に戻る"

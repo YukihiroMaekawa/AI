@@ -6,6 +6,7 @@ Rails.application.routes.draw do
   root "home#index"
   resources :warehouses, only: %i[index new create edit update destroy]
   resources :suppliers, only: %i[index new create edit update destroy]
+  resources :customers, only: %i[index show new create edit update destroy]
   resources :products, only: %i[index new create edit update destroy]
   resources :locations, only: %i[index new create edit update destroy]
   get "shelves/qr_labels", to: "shelf_qr_labels#show", as: :shelf_qr_labels
@@ -125,6 +126,7 @@ Rails.application.routes.draw do
       end
       resources :products, only: %i[index show create update destroy], param: :code
       resources :suppliers, only: %i[index show create update destroy], param: :code
+      resources :customers, only: %i[index show create update destroy], param: :code
       resources :warehouses, only: %i[index show create update destroy], param: :code do
         resources :locations, only: %i[index show create update destroy], param: :code do
           resources :shelves, only: %i[index show create update destroy], param: :code

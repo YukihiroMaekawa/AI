@@ -68,6 +68,7 @@ module TestDataHelpers
   # 明細が複数必要な場合は order.order_lines.build で追加してから使うこと。
   def create_order_with_line(order_number:, product:, quantity:, **attrs)
     order = Order.new({
+      customer: customers(:cus_one),
       order_number: order_number,
       recipient_name: "テスト太郎",
       recipient_address: "東京都千代田区1-1-1",
@@ -113,6 +114,7 @@ module TestDataHelpers
   # lines は [[product, quantity], ...]。注文番号は省略すると自動採番する。
   def create_order_with_lines(lines:, order_number: nil, **attrs)
     order = Order.new({
+      customer: customers(:cus_one),
       order_number: order_number || "ORD-#{SecureRandom.hex(3).upcase}",
       recipient_name: "テスト太郎",
       recipient_address: "東京都千代田区1-1-1",

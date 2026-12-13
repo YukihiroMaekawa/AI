@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe "Orders CRUD" do
   def valid_params
     { order: {
-      order_number: "ORD-2026-100",
+      order_number: "ORD-2026-100", customer_id: customers(:cus_one).id, used_points: 0,
       lines: [ { product_id: products(:one).id, quantity: 2 } ],
       recipient_name: "新規太郎", recipient_address: "東京都新宿区1-1",
       recipient_phone: "", delivery_date: "2026-12-20", status: "pending"
@@ -27,7 +27,7 @@ RSpec.describe "Orders CRUD" do
     expect {
       expect {
         post orders_path, params: {
-          order_number: "ORD-2026-101",
+          order_number: "ORD-2026-101", customer_id: customers(:cus_one).id, used_points: 0,
           lines: [ { product_id: products(:one).id, quantity: 2 } ],
           recipient_name: "JSON太郎", recipient_address: "東京都新宿区1-1",
           recipient_phone: "", delivery_date: "2026-12-20", status: "pending", carrier: "yamato"
@@ -95,6 +95,35 @@ RSpec.describe "Orders CRUD" do
     expect {
       delete product_path(products(:one))
     }.not_to change { Product.count }
+  end
+
+  it "create with used points redeems from the customer balance" do
+    params = valid_params
+    params[:order][:used_points] = 21
+    post orders_path, params: params
+    expect(response).to redirect_to(orders_path)
+    expect(customers(:cus_one).reload.point_balance).to eq(70)
+    order = Order.find_by!(order_number: "ORD-2026-100")
+    expect(order.customer).to eq(customers(:cus_one))
+    expect(order.used_points).to eq(21)
+  end
+
+  it "create without a customer is rejected" do
+    params = valid_params
+    params[:order].delete(:customer_id)
+    expect {
+      post orders_path, params: params
+    }.not_to change { Order.count }
+    expect(response).to redirect_to(new_order_path)
+  end
+
+  it "create with used points over the balance is rejected" do
+    params = valid_params
+    params[:order][:used_points] = 92
+    expect {
+      post orders_path, params: params
+    }.not_to change { Order.count }
+    expect(customers(:cus_one).reload.point_balance).to eq(91)
   end
 
   it "destroy removes the order" do

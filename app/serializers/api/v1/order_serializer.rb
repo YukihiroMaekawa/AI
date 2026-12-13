@@ -13,6 +13,10 @@ module Api
         {
           order_number: @order.order_number,
           status: @order.status,
+          customer_code: @order.customer&.code,
+          customer_name: @order.customer&.name,
+          used_points: @order.used_points,
+          earned_points: @order.earned_points,
           recipient_name: @order.recipient_name,
           recipient_address: @order.recipient_address,
           recipient_phone: @order.recipient_phone,

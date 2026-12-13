@@ -1,4 +1,6 @@
 ord_001:
+  customer: cus_one
+  used_points: 10
   order_number: ORD-2026-001
   recipient_name: 山田太郎
   recipient_address: 東京都千代田区1-1-1
@@ -7,6 +9,9 @@ ord_001:
   status: pending
 
 ord_002:
+  customer: cus_one
+  earned_points: 1
+  points_earned_at: 2026-12-02 10:00:00
   order_number: ORD-2026-002
   recipient_name: 佐藤花子
   recipient_address: 大阪府大阪市2-2-2
@@ -15,6 +20,7 @@ ord_002:
   status: shipped
 
 ord_003:
+  customer: cus_two
   order_number: ORD-2026-003
   recipient_name: 山田次郎
   recipient_address: 福岡県福岡市3-3-3

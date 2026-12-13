@@ -13,7 +13,7 @@
 | [csv-import.md](./csv-import.md) | CSV一括取り込み仕様 |
 | [csv-export.md](./csv-export.md) | CSVエクスポート仕様（注文・在庫・入庫予定） |
 | [api-orders.md](./api-orders.md) | 注文API仕様（外部システム連携） |
-| [api-masters.md](./api-masters.md) | マスターAPI仕様（商品・倉庫・ロケーション・棚・仕入先、外部システム連携） |
+| [api-masters.md](./api-masters.md) | マスターAPI仕様（商品・倉庫・ロケーション・棚・仕入先・顧客、外部システム連携） |
 | [api-inbound.md](./api-inbound.md) | 入庫予定API仕様（外部システム連携） |
 | [webhooks.md](./webhooks.md) | Webhook仕様（業務イベントの通知、外部システム連携） |
 | [audit-logs.md](./audit-logs.md) | 監査ログ仕様（全操作の記録と検索） |
@@ -23,6 +23,7 @@
 | [lots.md](./lots.md) | ロット・賞味期限管理仕様（ロット自動採番、FEFO引当、期限切れワーカー、廃棄） |
 | [returns.md](./returns.md) | 返品仕様（出荷済みの箱単位、理由はマスター管理、ステータス連動） |
 | [inquiries.md](./inquiries.md) | 問い合わせ管理仕様（画面登録のみ、チャット形式のやり取り、固定分類、注文紐付け） |
+| [customers-points.md](./customers-points.md) | 顧客管理・ポイント仕様（顧客マスター、注文必須紐付け、利用・付与・返還と台帳） |
 | [ai-assistant.md](./ai-assistant.md) | AIアシスタント照会チャット仕様（Gemini function calling、読み取り専用、会話履歴保存） |
 | [user-stories.md](./user-stories.md) | ユーザーストーリーと受け入れ条件、PR分割 |
 | [stories/](./stories/) | 機能ごとの詳細ストーリー（商品・注文・引当・箱割り・伝票出力・検品・出庫・バッチなど） |

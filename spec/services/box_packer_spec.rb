@@ -7,6 +7,7 @@ require "rails_helper"
 RSpec.describe BoxPacker do
   def build_order(lines, number:)
     order = Order.new(
+      customer: customers(:cus_one),
       order_number: number, recipient_name: "箱割り太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )

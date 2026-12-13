@@ -11,9 +11,11 @@ module Api
       # POST /api/v1/orders
       def create
         lines, errors = OrderLinesResolver.call(lines_param_required)
+        customer, customer_errors = resolve_customer(order_params[:customer_code])
+        errors += customer_errors
         return render_unprocessable(errors) if errors.any?
 
-        order = Order.new(create_attributes)
+        order = Order.new(create_attributes(customer))
         order.build_lines(lines)
         if order.save
           render json: OrderSerializer.new(order).as_json, status: :created
@@ -32,6 +34,13 @@ module Api
       # 注文番号は変更不可（URLの注文番号が正で、ボディの値は無視する）。
       def update
         return render_conflict(@order, "変更") unless @order.pending?
+
+        if order_params.key?(:customer_code)
+          customer, customer_errors = resolve_customer(order_params[:customer_code])
+          return render_unprocessable(customer_errors) if customer_errors.any?
+
+          @resolved_customer = customer
+        end
 
         if order_params.key?(:lines)
           lines, errors = OrderLinesResolver.call(order_params[:lines])
@@ -64,21 +73,34 @@ module Api
       private
 
       def order_params
-        params.permit(:order_number, :recipient_name, :recipient_address,
-                      :recipient_phone, :carrier, :delivery_date,
+        params.permit(:order_number, :customer_code, :used_points, :recipient_name,
+                      :recipient_address, :recipient_phone, :carrier, :delivery_date,
                       lines: [ :product_code, :quantity ])
       end
 
-      def create_attributes
-        attrs = order_params.except(:lines).to_h.symbolize_keys
+      def create_attributes(customer)
+        attrs = order_params.except(:lines, :customer_code).to_h.symbolize_keys
+        attrs[:customer] = customer
+        attrs[:used_points] = 0 if attrs[:used_points].nil?
         attrs[:carrier] = Order::DEFAULT_CARRIER if attrs[:carrier].blank?
         attrs
       end
 
       def update_attributes
-        attrs = order_params.except(:order_number, :lines).to_h.symbolize_keys
+        attrs = order_params.except(:order_number, :customer_code, :lines).to_h.symbolize_keys
+        attrs[:customer] = @resolved_customer if @resolved_customer
         attrs[:carrier] = Order::DEFAULT_CARRIER if attrs.key?(:carrier) && attrs[:carrier].blank?
         attrs
+      end
+
+      # 顧客コードは必須。存在しないコードは注文を作らずエラーにする
+      def resolve_customer(code)
+        return [ nil, [ "customer_code: 顧客コードを指定してください" ] ] if code.blank?
+
+        customer = Customer.find_by(code: code.to_s.strip)
+        return [ nil, [ "customer_code: 顧客コード「#{code}」が存在しません" ] ] unless customer
+
+        [ customer, [] ]
       end
 
       def lines_param_required

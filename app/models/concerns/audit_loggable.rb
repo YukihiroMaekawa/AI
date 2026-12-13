@@ -17,6 +17,8 @@ module AuditLoggable
     "Shelf" => "shelves",
     "Product" => "products",
     "Supplier" => "suppliers",
+    "Customer" => "customers",
+    "PointTransaction" => "customers",
     "DisposalReason" => "disposal_reasons",
     "ReturnReason" => "return_reasons",
     "ShipmentReturn" => "returns",

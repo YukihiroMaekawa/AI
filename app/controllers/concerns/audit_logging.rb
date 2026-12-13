@@ -15,6 +15,7 @@ module AuditLogging
     "home" => "home",
     "warehouses" => "warehouses",
     "suppliers" => "suppliers",
+    "customers" => "customers",
     "products" => "products",
     "locations" => "locations",
     "shelves" => "shelves",

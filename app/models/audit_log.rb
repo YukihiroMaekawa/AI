@@ -28,6 +28,7 @@ class AuditLog < ApplicationRecord
     "home" => "ダッシュボード",
     "warehouses" => "倉庫",
     "suppliers" => "仕入先",
+    "customers" => "顧客",
     "products" => "商品",
     "locations" => "ロケーション",
     "shelves" => "棚",
@@ -144,6 +145,16 @@ class AuditLog < ApplicationRecord
     "shelf_id" => "棚",
     "warehouse_id" => "倉庫",
     "supplier_id" => "仕入先",
+    "customer_id" => "顧客",
+    "phone" => "電話番号",
+    "email" => "メールアドレス",
+    "point_balance" => "ポイント残高",
+    "used_points" => "使用ポイント",
+    "earned_points" => "付与ポイント",
+    "points_earned_at" => "ポイント付与日時",
+    "points_refunded_at" => "ポイント返還日時",
+    "points" => "ポイント",
+    "balance_after" => "処理後残高",
     "location_id" => "ロケーション",
     "disposal_reason_id" => "廃棄理由",
     "return_reason_id" => "返品理由",
@@ -225,6 +236,7 @@ class AuditLog < ApplicationRecord
     when InboundScheduleLine
       "入庫予定明細 #{record.inbound_schedule.schedule_number} #{record.product.code}"
     when PurchaseOrder then "発注 #{record.order_number}"
+    when PointTransaction then "ポイント履歴 #{record.order_number}"
     when PurchaseOrderLine
       "発注明細 #{record.purchase_order.order_number} #{record.product.code}"
     when ShortageSimulationRun then "欠品シミュレーション ##{record.id}"
