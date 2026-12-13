@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import { Badge, Button, Group, NativeSelect, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { formatDateTime } from '../../lib/format'
@@ -97,7 +97,7 @@ export default function InquiriesIndexView({
         <Text c="dimmed">該当する問い合わせがありません</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover verticalSpacing="sm">
+          <ScrollableTable striped highlightOnHover verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>件名</Table.Th>
@@ -138,7 +138,7 @@ export default function InquiriesIndexView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
 
