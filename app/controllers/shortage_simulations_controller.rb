@@ -10,9 +10,9 @@ class ShortageSimulationsController < ApplicationController
     history = ShortageSimulationRun.recent.limit(HISTORY_LIMIT).to_a
     run = selected_run(history)
     render inertia: "shortage_simulations/index", props: {
-      run: run && serialize_run(run),
-      results: run ? run.results.in_delivery_order.map { |result| serialize_result(result) } : [],
-      history: history.map { |entry| serialize_history(entry) },
+      run: run && ShortageSimulationSerializer.run(run),
+      results: run ? run.results.in_delivery_order.map { |result| ShortageSimulationSerializer.result(result) } : [],
+      history: history.map { |entry| ShortageSimulationSerializer.run(entry) },
       running: BatchRun.where(kind: "shortage_simulation", status: %w[queued processing]).exists?
     }
   end
@@ -35,34 +35,5 @@ class ShortageSimulationsController < ApplicationController
 
     history.find { |entry| entry.id == params[:run_id].to_i } ||
       ShortageSimulationRun.find_by(id: params[:run_id])
-  end
-
-  def serialize_run(run)
-    {
-      id: run.id,
-      trigger_label: run.trigger_label,
-      executed_at: run.executed_at.iso8601,
-      orders_count: run.orders_count,
-      allocatable_count: run.allocatable_count,
-      inbound_covered_count: run.inbound_covered_count,
-      shortage_count: run.shortage_count
-    }
-  end
-
-  def serialize_history(run)
-    serialize_run(run)
-  end
-
-  def serialize_result(result)
-    {
-      id: result.id,
-      order_number: result.order_number,
-      delivery_date: result.delivery_date.iso8601,
-      status: result.status,
-      status_label: result.status_label,
-      available_date: result.available_date&.iso8601,
-      in_time: result.in_time,
-      shortages: result.shortages
-    }
   end
 end

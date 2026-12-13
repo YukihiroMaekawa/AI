@@ -10,7 +10,7 @@ class PickingListsController < ApplicationController
   def show
     builder = Shipping::PickingListBuilder.new(@packing_run)
     render inertia: "picking_lists/show", props: {
-      packing_run: serialize_run(builder),
+      packing_run: PackingRunSerializer.new(@packing_run).picking(builder.total_quantity),
       rows: builder.rows.map { |row| serialize_row(row) }
     }
   end
@@ -30,16 +30,6 @@ class PickingListsController < ApplicationController
     @packing_run = PackingRun.includes(
       shipment_boxes: [ :order, { items: { allocation: { order_line: :order } } } ]
     ).find(params[:id])
-  end
-
-  def serialize_run(builder)
-    {
-      id: @packing_run.id,
-      boxes_count: @packing_run.boxes_count,
-      orders_count: @packing_run.orders_count,
-      total_quantity: builder.total_quantity,
-      packed_at: @packing_run.created_at&.iso8601
-    }
   end
 
   def serialize_row(row)

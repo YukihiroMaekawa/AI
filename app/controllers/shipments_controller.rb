@@ -9,13 +9,13 @@ class ShipmentsController < ApplicationController
                         items: { allocation: [ { stock: :product }, { order_line: :order } ] },
                         order: [ :warehouse, { order_lines: :product } ])
               .order("orders.delivery_date", :id)
-              .joins(:order).map { |box| summary(box) }
+              .joins(:order).map { |box| ShipmentBoxSerializer.new(box).summary }
     # 出庫済みに加えて返品済みの箱も同じ一覧に出す（返品バッジで区別する）
     shipped = ShipmentBox.where(status: %w[shipped returned])
               .includes(:shipment_return, :allocations,
                         items: { allocation: [ { stock: :product }, { order_line: :order } ] },
                         order: [ :warehouse, { order_lines: :product } ])
-              .order(shipped_at: :desc).limit(20).map { |box| summary(box) }
+              .order(shipped_at: :desc).limit(20).map { |box| ShipmentBoxSerializer.new(box).summary }
     render inertia: "shipments/index", props: { waiting: waiting, shipped: shipped }
   end
 
@@ -25,7 +25,7 @@ class ShipmentsController < ApplicationController
       return redirect_to shipments_path, inertia: { errors: { base: "この箱は出庫済みです" } }
     end
 
-    render inertia: "orders/shipment", props: { shipment: detail(box) }
+    render inertia: "orders/shipment", props: { shipment: ShipmentBoxSerializer.new(box).detail }
   end
 
   def create
@@ -45,45 +45,5 @@ class ShipmentsController < ApplicationController
       input: { box_ids: ids }
     )
     redirect_to batch_run_path(batch), notice: "一括出庫をバッチで開始しました"
-  end
-
-  private
-
-  def summary(box)
-    order = box.order
-    order_fields = OrderSerializer.new(order).base.slice(
-      :order_number, :recipient_name, :delivery_date, :carrier_label
-    )
-    {
-      id: box.id,
-      order_id: order.id,
-      # まとめ出荷の箱では同梱注文の注文番号をすべて併記する
-      order_numbers_label: box.order_numbers.join("、"),
-      slip_number: box.slip_number,
-      delivery_type_label: box.delivery_type_label,
-      # 危険物・割れ物を含む箱はバッジで分かるようにする
-      handling_labels: box.handling_labels,
-      **order_fields,
-      total_quantity: box.total_quantity,
-      inspected_count: box.inspected_allocations_count,
-      total_count: box.allocations.size,
-      ready: box.ready_to_ship?,
-      # 返品済みの箱はバッジを出し、登録導線を隠す
-      returned: box.returned?,
-      # 追跡リンクは出庫済み・返品済みの箱だけに出す（伝票番号で業者の問い合わせページを検索する）
-      tracking_url: box.status == "packed" ? nil : Shipping::CarrierTracking.url_for(order.effective_carrier, box.slip_number)
-    }
-  end
-
-  def detail(box)
-    lines = BoxLinesSerializer.new(box).lines { |item, alloc, serializer|
-      {
-        product_label: serializer.product_label,
-        stock_before: alloc.stock.quantity,
-        stock_after: alloc.stock.quantity - item.quantity,
-        inspected: serializer.inspected
-      }
-    }
-    summary(box).merge(lines: lines)
   end
 end

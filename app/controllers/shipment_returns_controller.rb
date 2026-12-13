@@ -16,7 +16,7 @@ class ShipmentReturnsController < ApplicationController
     returns, pagination = paginate(scope)
 
     render inertia: "shipment_returns/index", props: {
-      shipment_returns: returns.map { |record| serialize(record) },
+      shipment_returns: returns.map { |record| ShipmentReturnSerializer.new(record).base },
       pagination: pagination
     }
   end
@@ -25,7 +25,7 @@ class ShipmentReturnsController < ApplicationController
     return redirect_unavailable_box if @box.shipment_return.present?
 
     render inertia: "shipment_returns/new", props: {
-      box: box_info,
+      box: ShipmentBoxSerializer.new(@box).return_box,
       return_reasons: ReturnReason.labeled_options
     }
   end
@@ -79,39 +79,5 @@ class ShipmentReturnsController < ApplicationController
 
   def return_params
     params.require(:shipment_return).permit(:return_reason_id)
-  end
-
-  # 登録フォームの表示用情報（箱の中身は BoxLinesSerializer で画面共通の形に整える）
-  def box_info
-    {
-      id: @box.id,
-      slip_number: @box.slip_number,
-      order_number: @box.order.order_number,
-      order_numbers_label: @box.order_numbers.join("、"),
-      delivery_type_label: @box.delivery_type_label,
-      recipient_name: @box.order.recipient_name,
-      total_quantity: @box.total_quantity,
-      lines: BoxLinesSerializer.new(@box).lines { |_item, _alloc, serializer|
-        { product_label: serializer.product_label }
-      }
-    }
-  end
-
-  def serialize(record)
-    box = record.shipment_box
-    {
-      id: record.id,
-      slip_number: box.slip_number,
-      order_number: box.order.order_number,
-      order_numbers_label: box.order_numbers.join("、"),
-      delivery_type_label: box.delivery_type_label,
-      total_quantity: box.total_quantity,
-      reason_label: record.return_reason.label,
-      returned_at: record.created_at.iso8601,
-      restocked_at: record.restocked_at&.iso8601,
-      # 操作可否の判定はサーバー側が持ち、フロントは表示に徹する
-      restockable: record.restockable?,
-      cancellable: record.cancellable?
-    }
   end
 end

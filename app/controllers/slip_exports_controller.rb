@@ -10,7 +10,7 @@ class SlipExportsController < ApplicationController
                                              { items: { allocation: { order_line: :order } } } ]).recent
     )
     render inertia: "slip_exports/index",
-           props: { runs: runs.map { |run| serialize(run) }, pagination: pagination }
+           props: { runs: runs.map { |run| PackingRunSerializer.new(run).summary }, pagination: pagination }
   end
 
   # 個別出力（箱割り番号1つをバッチで出力する）
@@ -44,19 +44,5 @@ class SlipExportsController < ApplicationController
       input: { packing_run_ids: runs.ids }
     )
     redirect_to batch_run_path(batch), notice: "伝票の一括出力をバッチで開始しました"
-  end
-
-  private
-
-  def serialize(run)
-    {
-      id: run.id,
-      boxes_count: run.boxes_count,
-      orders_count: run.orders_count,
-      packed_at: run.created_at&.iso8601,
-      exported: run.exported?,
-      exportable: !run.exported?,
-      exported_at: run.exported_at&.iso8601
-    }
   end
 end
