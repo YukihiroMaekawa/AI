@@ -1,0 +1,82 @@
+# frozen_string_literal: true
+
+# 注文ステータスのうち、箱（伝票）の状態から導出される部分の責務。
+# 箱割り済以降のステータス再計算（出庫・返品登録・返品取消の後に呼ぶ）と、
+# 箱にまつわる判定・削除ガードを持つ。ステータス導出の正はここ1か所で、
+# 出庫・返品の入口はすべて refresh_status_from_boxes! を通す。
+module OrderBoxStatus
+  extend ActiveSupport::Concern
+
+  included do
+    # 箱（伝票）がある注文は削除できない。まとめ出荷の共通箱を
+    # 1注文の削除で壊さないためで、出荷履歴の保全も兼ねる
+    before_destroy :ensure_no_shipment_boxes, prepend: true
+  end
+
+  # 箱（伝票）が存在する状態か（箱割り済以降）
+  def boxed?
+    Order::BOX_DERIVED_STATUSES.include?(status)
+  end
+
+  # 出庫済みまたは返品済みの箱が1つでもあるか（箱割り取消の可否判定に使う。
+  # 返品済みの箱は出庫を経ているため、出庫済みと同様に取消を止める）
+  def any_box_shipped_or_returned?
+    # 関連がロード済みだとメモリ上の古い状態を見るため、DBへ直接問い合わせる
+    containing_boxes.where(status: %w[shipped returned]).exists?
+  end
+
+  # 自分の商品が入っている箱のスコープ（まとめ出荷の共通箱を含む）。
+  # 集合の定義は shipment_boxes 関連が正（SSoT）で、ここはそのIDを
+  # サブクエリにしたDB直接問い合わせ。関連がロード済みでもメモリ上の
+  # 古い状態を見ず、常に最新状態で判定するために使う。
+  # reorder(nil): 関連の並び順（sequence）は判定に不要で、DISTINCT と
+  # 組み合わさるとサブクエリとして不正になるため外す。
+  def containing_boxes
+    ShipmentBox.where(id: shipment_boxes.reorder(nil).select(:id))
+  end
+
+  # 箱の状態から注文ステータスを再計算する（出庫・返品登録・返品取消の後に呼ぶ）。
+  # - 未出庫（箱割り済）の箱が残っていれば箱割り済のまま
+  # - 全箱が出庫完了（出庫済または返品済）したら、返品済の箱の割合で
+  #   出荷済 / 一部返品 / 全返品 に分かれる
+  # 箱割り前（未出荷・引当済）とキャンセルの注文には触らない。
+  # 「全箱の状態」はDBへ問い合わせて判定する。メモリ上の関連は、
+  # 関連ロード済みの order から別オブジェクトの箱を操作した場合に古くなるため。
+  def refresh_status_from_boxes!
+    return unless Order::BOX_DERIVED_STATUSES.include?(status)
+
+    # 関連がロード済みだと pluck がメモリ上の古い状態を返すため、DBへ直接問い合わせる。
+    # まとめ出荷では「自分の商品が入った箱」の状態で判定する
+    box_statuses = containing_boxes.pluck(:status).uniq
+    return if box_statuses.empty?
+
+    new_status =
+      if box_statuses.include?("packed")
+        "packed"
+      elsif box_statuses.all? { |box_status| box_status == "returned" }
+        "fully_returned"
+      elsif box_statuses.include?("returned")
+        "partially_returned"
+      else
+        "shipped"
+      end
+    previous_status = status
+    update!(status: new_status) if status != new_status
+    # 全箱の出荷が完了した遷移（箱割り済→出荷済/一部返品/全返品）で
+    # 売上を計上し、ポイントを付与する。返品で付与を取り消すことはしない
+    # （売上は返品登録時にマイナス計上する。SalesRecorder 参照）
+    if previous_status == "packed" && %w[shipped partially_returned fully_returned].include?(new_status)
+      SalesRecorder.record_sale!(self)
+      CustomerPoints.earn!(self)
+    end
+  end
+
+  private
+
+  def ensure_no_shipment_boxes
+    return unless containing_boxes.exists? || ShipmentBox.where(order_id: id).exists?
+
+    errors.add(:base, "箱割り済みの注文は削除できません。先に箱割りを取り消してください")
+    throw(:abort)
+  end
+end
