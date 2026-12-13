@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Link } from '@inertiajs/react'
 import { Badge, Button, Code, Group, Paper, Stack, Table, Text, Title } from '@mantine/core'
@@ -123,7 +124,7 @@ function DeliveryHistory({ deliveries }: { deliveries: WebhookDelivery[] }) {
         <Text c="dimmed">送信履歴はまだありません</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover>
+          <ScrollableTable striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>発生日時</Table.Th>
@@ -174,7 +175,7 @@ function DeliveryHistory({ deliveries }: { deliveries: WebhookDelivery[] }) {
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
     </>

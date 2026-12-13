@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Button, Group, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
@@ -58,7 +59,7 @@ export default function DisposalReasonsIndexView({
         <Text c="dimmed">該当する廃棄理由がありません</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover verticalSpacing="sm">
+          <ScrollableTable striped highlightOnHover verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>理由コード</Table.Th>
@@ -94,7 +95,7 @@ export default function DisposalReasonsIndexView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
 

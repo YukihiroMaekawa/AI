@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Badge, Button, Card, Grid, Group, Table, Text } from '@mantine/core'
 import { ArrowRight } from 'lucide-react'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 
 export type OverdueOrder = {
   id: number
@@ -52,7 +52,7 @@ export function OverdueAlerts({
               遅延している注文はありません
             </Text>
           ) : (
-            <Table highlightOnHover>
+            <ScrollableTable highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>注文番号</Table.Th>
@@ -77,7 +77,7 @@ export function OverdueAlerts({
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </ScrollableTable>
           )}
         </Card>
       </Grid.Col>
@@ -109,7 +109,7 @@ export function OverdueAlerts({
               遅延している入庫予定はありません
             </Text>
           ) : (
-            <Table highlightOnHover>
+            <ScrollableTable highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>入庫予定番号</Table.Th>
@@ -130,7 +130,7 @@ export function OverdueAlerts({
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </ScrollableTable>
           )}
         </Card>
       </Grid.Col>

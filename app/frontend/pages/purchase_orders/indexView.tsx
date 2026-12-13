@@ -3,7 +3,7 @@ import PageTitle from '../../components/PageTitle'
 import { Button, Group, NativeSelect, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import LineSummaryCells from '../../components/LineSummaryCells'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { formatNumber } from '../../lib/format'
@@ -116,7 +116,7 @@ export default function PurchaseOrdersIndexView({
         <Text c="dimmed">該当する発注がありません</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover verticalSpacing="sm">
+          <ScrollableTable striped highlightOnHover verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>発注番号</Table.Th>
@@ -182,7 +182,7 @@ export default function PurchaseOrdersIndexView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
 

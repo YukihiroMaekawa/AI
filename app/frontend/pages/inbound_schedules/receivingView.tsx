@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import { Button, Group, NativeSelect, Paper, Stack, Table, Text } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
@@ -72,7 +72,7 @@ export default function ReceivingView({
       </Paper>
 
       <Paper withBorder radius="md" mb="lg" style={{ overflow: 'hidden' }}>
-        <Table striped highlightOnHover verticalSpacing="sm">
+        <ScrollableTable striped highlightOnHover verticalSpacing="sm">
           <Table.Thead>
             <Table.Tr>
               <Table.Th>商品</Table.Th>
@@ -116,7 +116,7 @@ export default function ReceivingView({
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </ScrollableTable>
       </Paper>
 
       <Group>

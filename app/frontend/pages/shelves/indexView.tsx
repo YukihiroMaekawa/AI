@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Button, Group, NativeSelect, Paper, Table, Text } from '@mantine/core'
 import { Plus, QrCode } from 'lucide-react'
@@ -58,7 +59,7 @@ export default function ShelvesIndexView({
         <Text c="dimmed">棚が登録されていません</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover>
+          <ScrollableTable striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>ロケーション</Table.Th>
@@ -96,7 +97,7 @@ export default function ShelvesIndexView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
     </div>

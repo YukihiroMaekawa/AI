@@ -3,7 +3,7 @@ import PageTitle from '../../components/PageTitle'
 import { Button, Card, Checkbox, Group, Table, Text } from '@mantine/core'
 import { CheckCheck, ClipboardList, Printer } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
 
 export type { Pagination }
@@ -67,7 +67,7 @@ export default function SlipExportListView({
             箱割り番号はまだありません
           </Text>
         ) : (
-          <Table highlightOnHover>
+          <ScrollableTable highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th w={36}>
@@ -137,7 +137,7 @@ export default function SlipExportListView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         )}
       </Card>
 

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Button, Card, Group, Table, Text } from '@mantine/core'
 import { Download } from 'lucide-react'
@@ -57,7 +58,7 @@ export default function PickingListView({
             集める商品はありません
           </Text>
         ) : (
-          <Table highlightOnHover>
+          <ScrollableTable highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>棚</Table.Th>
@@ -84,7 +85,7 @@ export default function PickingListView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         )}
       </Card>
 

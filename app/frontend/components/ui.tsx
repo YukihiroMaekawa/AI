@@ -1,4 +1,5 @@
-import { Badge } from '@mantine/core'
+import type { ComponentProps } from 'react'
+import { Badge, Table } from '@mantine/core'
 
 // 共通UIコンポーネント
 
@@ -39,6 +40,14 @@ export const statusChartColors: Record<string, string> = {
   partially_returned: 'orange.6',
   fully_returned: 'red.6',
   cancelled: 'gray.5',
+}
+
+export function ScrollableTable(props: ComponentProps<typeof Table>) {
+  return (
+    <Table.ScrollContainer minWidth={640}>
+      <Table {...props} />
+    </Table.ScrollContainer>
+  )
 }
 
 export function StatusBadge({ status, label }: { status: string; label: string }) {

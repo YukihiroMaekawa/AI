@@ -13,7 +13,7 @@ import {
   Text,
 } from '@mantine/core'
 import { ArrowRight, CheckCheck, CircleCheck, TriangleAlert } from 'lucide-react'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
@@ -165,7 +165,7 @@ export default function AllocationListView({
             対象の注文はありません
           </Text>
         ) : (
-          <Table highlightOnHover>
+          <ScrollableTable highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th w={36}>
@@ -254,7 +254,7 @@ export default function AllocationListView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         )}
       </Card>
     </div>

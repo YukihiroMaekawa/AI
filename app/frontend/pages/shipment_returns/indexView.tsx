@@ -1,4 +1,5 @@
 import { Alert, Badge, Button, Group, Paper, Stack, Table, Text } from '@mantine/core'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { AlertCircle } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
@@ -50,7 +51,7 @@ export default function ShipmentReturnsIndexView({
         <Text c="dimmed">返品の履歴はまだありません。</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover verticalSpacing="sm">
+          <ScrollableTable striped highlightOnHover verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>登録日時</Table.Th>
@@ -111,7 +112,7 @@ export default function ShipmentReturnsIndexView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
 
