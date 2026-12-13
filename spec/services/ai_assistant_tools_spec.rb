@@ -16,6 +16,15 @@ RSpec.describe AiAssistantTools do
       .to eq(error: "未知のツールです: delete_everything")
   end
 
+  it "returns an error for an invalid status instead of ignoring it" do
+    %w[search_orders inbound_schedules purchase_orders batch_runs].each do |tool|
+      result = described_class.execute(tool, { "status" => "bogus" })
+      expect(result[:error]).to include("不正なステータスです: bogus"), tool
+    end
+    expect(described_class.execute("search_orders", { "status" => "bogus" })[:error])
+      .to include("pending")
+  end
+
   it "search_stock returns quantities including allocatable" do
     create_stocked_product(code: "AI-001", quantity: 10, allocated_quantity: 3)
 

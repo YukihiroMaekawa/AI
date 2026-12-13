@@ -43,12 +43,14 @@ class Stock < ApplicationRecord
     (expiry_date - today).to_i
   end
 
-  # 期限接近アラート対象のロット（賞味期限が EXPIRY_ALERT_DAYS 日以内、
+  # 期限接近アラート対象のロット（賞味期限が within_days 日以内、
   # 期限切れ済みも含む。残数が残っているものだけ。引当済み分や
   # 期限切れ分も残数に含まれるため、対象判定は在庫数そのもので行う）。
-  # 期限の早い順（同期限はロット番号順）
-  def self.expiry_alerts(today = Date.current)
-    where(expiry_date: ..(today + EXPIRY_ALERT_DAYS))
+  # 期限の早い順（同期限はロット番号順）。
+  # ダッシュボードは既定の EXPIRY_ALERT_DAYS、AIアシスタントは
+  # 質問に応じて within_days を変えて同じ判定を使う
+  def self.expiry_alerts(today = Date.current, within_days: EXPIRY_ALERT_DAYS)
+    where(expiry_date: ..(today + within_days))
       .where(quantity: 1..)
       .includes(:product, shelf: { location: :warehouse })
       .order(:expiry_date, :lot_number, :id)
