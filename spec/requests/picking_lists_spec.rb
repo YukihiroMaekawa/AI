@@ -9,8 +9,8 @@ RSpec.describe "Picking lists" do
       recipient_name: "ピック太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).call
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Shipping::BoxPacker.new(order.reload).call
     order.reload
   end
 
@@ -50,7 +50,7 @@ RSpec.describe "Picking lists" do
   it "a cancelled packing run cannot be opened" do
     order = packed_order
     run = order.shipment_boxes.first.packing_run
-    BoxUnpacker.new(order).call
+    Shipping::BoxUnpacker.new(order).call
 
     # 取消で箱が残らなくなった番号は削除されるため、一覧にも出ず開けない
     expect(PackingRun.exists?(run.id)).to be(false)

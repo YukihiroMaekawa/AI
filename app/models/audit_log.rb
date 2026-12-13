@@ -241,10 +241,10 @@ class AuditLog < ApplicationRecord
     )
   end
 
-  # 対象レコードの表示名。Webhook の対象ラベル（WebhookPayload）を正とし、
+  # 対象レコードの表示名。Webhook の対象ラベル（Webhooks::Payload）を正とし、
   # Webhook の対象にならないモデルはここで補う。
   def self.subject_label_for(record)
-    label = WebhookPayload.subject_label(record)
+    label = Webhooks::Payload.subject_label(record)
     return label if label
 
     case record

@@ -13,7 +13,7 @@ class CustomerSerializer
   end
 
   def base
-    rank_info = @rank_info || CustomerRank.info_for(@customer)
+    rank_info = @rank_info || Customers::CustomerRank.info_for(@customer)
     {
       id: @customer.id,
       code: @customer.code,

@@ -24,12 +24,12 @@ Google Gemini API の function calling で、読み取り専用ツールだけ�
 
 ## 照会ツール（読み取り専用）
 
-LLM に自由に SQL を書かせず、`AiAssistantTools` に定義した照会だけを
+LLM に自由に SQL を書かせず、`AiAssistant::Tools` に定義した照会だけを
 呼ばせる。結果は最大20件。集計・判定は既存モデル・サービスを再利用する。
 
 | ツール | 内容 |
 | --- | --- |
-| `dashboard_summary` | 倉庫全体の概況（DashboardStats） |
+| `dashboard_summary` | 倉庫全体の概況（Reports::DashboardStats） |
 | `search_stock` | 商品コード・名の部分一致で在庫数・引当済み・引当可能・期限切れ数 |
 | `search_orders` | ステータス・注文番号・配送先氏名で注文照会（配送予定日順） |
 | `order_detail` | 注文番号で明細と金額（単価・明細金額・税込合計）まで照会 |
@@ -39,9 +39,9 @@ LLM に自由に SQL を書かせず、`AiAssistantTools` に定義した照会�
 | `shortage_summary` | 最新の欠品シミュレーション結果 |
 | `inbound_schedules` | 入庫予定一覧 |
 | `purchase_orders` | 発注一覧 |
-| `stock_days_report` | 在庫日数の少ない商品（StockDaysReport） |
-| `stagnant_stock` | 滞留在庫（StagnantStockReport、しきい値30/60/90日） |
-| `abc_analysis` | ABC分析の分類別件数・上位商品・移動提案（AbcAnalysis、期間30/90/180日） |
+| `stock_days_report` | 在庫日数の少ない商品（Reports::StockDaysReport） |
+| `stagnant_stock` | 滞留在庫（Reports::StagnantStockReport、しきい値30/60/90日） |
+| `abc_analysis` | ABC分析の分類別件数・上位商品・移動提案（Reports::AbcAnalysis、期間30/90/180日） |
 | `recent_returns` | 返品履歴の要約（理由別件数と直近の返品、在庫戻し状況） |
 | `batch_runs` | 一括処理（バッチ）の実行状況（待機中・処理中・失敗と直近の結果） |
 | `stock_disposals` | 在庫廃棄の履歴（理由別の数量と直近の廃棄） |
@@ -55,7 +55,7 @@ LLM に自由に SQL を書かせず、`AiAssistantTools` に定義した照会�
 
 ## Gemini API 連携
 
-- 呼び出しはサーバー側のみ（`GeminiClient`、generateContent）
+- 呼び出しはサーバー側のみ（`AiAssistant::GeminiClient`、generateContent）
 - APIキーは環境変数 `GEMINI_API_KEY`。未設定の環境では画面に無効と表示し、
   送信も受け付けない（fail-closed）
 - モデルは環境変数 `GEMINI_MODEL` で上書き可能。既定は無料枠で使える

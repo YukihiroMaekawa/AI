@@ -97,7 +97,7 @@ RSpec.describe "Stock expired quantity sync" do
       stock = create_lot(code: "SKU-SYNC-DISPOSE", quantity: 10,
                          expiry_date: Date.new(2026, 12, 9), expired_quantity: 8)
 
-      # 廃棄（StockDisposer）の調整パターン: 数量と期限切れ数を同時に指定する
+      # 廃棄（Inventory::StockDisposer）の調整パターン: 数量と期限切れ数を同時に指定する
       stock.update!(quantity: 9, expired_quantity: 8)
       expect(stock.expired_quantity).to eq(8)
     end

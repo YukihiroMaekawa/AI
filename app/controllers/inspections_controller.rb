@@ -10,13 +10,13 @@ class InspectionsController < ApplicationController
 
   # 伝票QRと棚QR（または手入力コード）を照合する。JSONで結果を返す。
   def check
-    result = InspectionVerifier.new(@box).verify(params[:slip_code], params[:shelf_code])
+    result = Shipping::InspectionVerifier.new(@box).verify(params[:slip_code], params[:shelf_code])
     render json: result.merge(inspection: inspection_data)
   end
 
   # 伝票QRの読み取り値から対象明細を返す（ステップ1の対象表示用）。JSONで結果を返す。
   def lookup
-    result = InspectionVerifier.new(@box).lookup(params[:slip_code])
+    result = Shipping::InspectionVerifier.new(@box).lookup(params[:slip_code])
     line = nil
     if result[:result] == "ok"
       line = inspection_data[:lines].find { |l| l[:allocation_id] == result[:allocation_id] }

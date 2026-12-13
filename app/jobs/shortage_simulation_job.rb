@@ -9,7 +9,7 @@ class ShortageSimulationJob < ApplicationJob
   queue_as :default
 
   # 欠品シミュレーションサービスの差し替え口（テストで委譲を検証するため）
-  class_attribute :simulator_class, default: ShortageSimulator
+  class_attribute :simulator_class, default: Orders::ShortageSimulator
 
   private
 

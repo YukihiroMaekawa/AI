@@ -6,7 +6,7 @@ class SlipExportJob < ApplicationJob
   queue_as :default
 
   # 伝票出力サービスの差し替え口（テストで委譲を検証するため）
-  class_attribute :exporter_class, default: SlipExporter
+  class_attribute :exporter_class, default: Shipping::SlipExporter
 
   private
 

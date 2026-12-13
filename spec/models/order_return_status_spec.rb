@@ -13,14 +13,14 @@ RSpec.describe "Order return statuses" do
     create_stocked_product(code: product.code, quantity: 100,
                            shelf: shelves(:a001_001), product: product)
     order = create_order_with_line(order_number: number, product: product, quantity: quantity)
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).call
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Shipping::BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
     order.reload
   end
 
   def ship(box)
-    BoxShipper.new(ShipmentBox.find(box.id)).call
+    Shipping::BoxShipper.new(ShipmentBox.find(box.id)).call
   end
 
   def register_return(box)
@@ -95,7 +95,7 @@ RSpec.describe "Order return statuses" do
     ship(box)
     register_return(box)
 
-    expect { ship(box) }.to raise_error(BoxShipper::NotPacked)
+    expect { ship(box) }.to raise_error(Shipping::BoxShipper::NotPacked)
   end
 
   it "unpack is rejected when a returned box exists" do
@@ -105,7 +105,7 @@ RSpec.describe "Order return statuses" do
     register_return(first)
     expect(order.reload.status).to eq("partially_shipped")
 
-    expect { BoxUnpacker.new(order).call }.to raise_error(BoxPacker::AlreadyShipped)
+    expect { Shipping::BoxUnpacker.new(order).call }.to raise_error(Shipping::BoxPacker::AlreadyShipped)
     expect(order.shipment_boxes.count).to eq(2)
   end
 

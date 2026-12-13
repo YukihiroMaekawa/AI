@@ -3,7 +3,7 @@
 # 在庫移動の画面と実行。移動元（倉庫→ロケーション→棚→在庫）と移動先
 # （倉庫→ロケーション→棚）の選択肢はサーバー側で絞り込み、移動可能量も
 # サーバー側で算出して渡す（画面は表示と選択だけを行う）。
-# 業務処理は StockTransfer に委ね、ここはパラメータ解釈と応答だけを行う。
+# 業務処理は Inventory::StockTransfer に委ね、ここはパラメータ解釈と応答だけを行う。
 class StockTransfersController < ApplicationController
   def new
     render inertia: "stock_transfers/new", props: {
@@ -20,13 +20,13 @@ class StockTransfersController < ApplicationController
                          inertia: { errors: { base: "移動元の在庫が選択されていません" } }
     end
 
-    StockTransfer.new(source).call(
+    Inventory::StockTransfer.new(source).call(
       destination_shelf: Shelf.find_by(id: transfer_params[:destination_shelf_id]),
       quantity: transfer_params[:quantity]
     )
     redirect_to stocks_path
-  rescue StockTransfer::SameShelf, StockTransfer::InvalidQuantity,
-         StockTransfer::ExceedsTransferable, StockTransfer::DestinationNotFound => e
+  rescue Inventory::StockTransfer::SameShelf, Inventory::StockTransfer::InvalidQuantity,
+         Inventory::StockTransfer::ExceedsTransferable, Inventory::StockTransfer::DestinationNotFound => e
     redirect_to new_stock_transfer_path(stock_id: source.id,
                                         destination_shelf_id: transfer_params[:destination_shelf_id]),
                 inertia: { errors: { base: e.message } }

@@ -77,9 +77,9 @@ RSpec.describe "Allocations" do
   end
 
   it "second allocation uses remaining available quantity" do
-    OrderAllocator.new(make_order(25), warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator.new(make_order(25), warehouse: warehouses(:main)).allocate!
     order2 = make_order(5, number: "ORD-ALLOC-002")
-    OrderAllocator.new(order2, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator.new(order2, warehouse: warehouses(:main)).allocate!
     expect(order2.allocations.count).to eq(1)
     expect(order2.allocations.first.quantity).to eq(5)
     expect(order2.allocations.first.stock.shelf).to eq(shelves(:a001_002))
@@ -89,8 +89,8 @@ RSpec.describe "Allocations" do
     order = make_order(31)
     expect {
       expect {
-        OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-      }.to raise_error(OrderAllocator::InsufficientStock)
+        Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+      }.to raise_error(Orders::OrderAllocator::InsufficientStock)
     }.not_to change { Allocation.count }
     expect(order.reload.status).to eq("pending")
 
@@ -100,7 +100,7 @@ RSpec.describe "Allocations" do
 
   it "release restores the order to pending and frees the stock" do
     order = make_order(10)
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     delete order_allocation_path(order)
     expect(response).to redirect_to(orders_path)
     expect(order.reload.status).to eq("pending")
@@ -110,7 +110,7 @@ RSpec.describe "Allocations" do
 
   it "allocated order cannot be edited until released" do
     order = make_order(3)
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     patch order_path(order), params: { order: {
       lines: [ { product_id: products(:one).id, quantity: 5 } ], recipient_name: "変更",
       recipient_address: "変更", recipient_phone: "", delivery_date: "2026-12-21", status: "allocated"
@@ -126,7 +126,7 @@ RSpec.describe "Allocations" do
     expect(response.body).to include('"take":10')
     expect(response.body).to include('"take":2')
 
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     get order_allocation_path(order)
     expect(response.body).to include('"mode":"allocated"')
   end
@@ -134,7 +134,7 @@ RSpec.describe "Allocations" do
   it "allocating a non-pending order is rejected" do
     order = orders(:ord_002) # shipped
     expect {
-      OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    }.to raise_error(OrderAllocator::InvalidStatus)
+      Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    }.to raise_error(Orders::OrderAllocator::InvalidStatus)
   end
 end

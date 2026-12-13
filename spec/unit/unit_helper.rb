@@ -11,26 +11,33 @@
 # Zeitwerk のオートロードに任せて、対象ファイルの二重読み込みを避ける。
 unless defined?(Rails)
   # 対象サービスが使う ActiveSupport の最小限だけを読み込む。
-  # - Object#blank?（BoxCapacity / CarrierTracking）
-  # - Time.zone（SlipNumber の既定日付。config.time_zone と同じ Tokyo）
-  # - ERB::Util.url_encode（CarrierTracking）
+  # - Object#blank?（Shipping::BoxCapacity / Shipping::CarrierTracking）
+  # - Time.zone（Shipping::SlipNumber の既定日付。config.time_zone と同じ Tokyo）
+  # - ERB::Util.url_encode（Shipping::CarrierTracking）
   require "active_support"
   require "active_support/core_ext/object/blank"
   require "active_support/time"
   require "erb"
   Time.zone = "Tokyo"
 
+  # ドメイン名前空間は Zeitwerk が自動定義するが、単体読み込みでは
+  # 先に定義しておかないと compact style のクラス定義が失敗する。
+  module Shipping; end
+  module Inventory; end
+  module Orders; end
+  module Webhooks; end
+
   # ユニット層で検証する純粋ロジック。追加したらここにも足す。
   %w[
-    box_capacity
-    slip_number
-    lot_number
-    carrier_tracking
+    shipping/box_capacity
+    shipping/slip_number
+    inventory/lot_number
+    shipping/carrier_tracking
     qr_code_svg
     tax_calculator
-    order_amount
-    webhook_event_catalog
-    webhook_url_guard
+    orders/order_amount
+    webhooks/event_catalog
+    webhooks/url_guard
   ].each do |name|
     require File.expand_path("../../app/services/#{name}.rb", __dir__)
   end

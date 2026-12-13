@@ -15,8 +15,8 @@ RSpec.describe BoxLinesSerializer do
       recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).call
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Shipping::BoxPacker.new(order.reload).call
     @box = order.shipment_boxes.ordered.first # 6個の引当が 5 + 1 の2箱に分かれる
   end
 

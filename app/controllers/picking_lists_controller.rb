@@ -8,7 +8,7 @@ class PickingListsController < ApplicationController
   before_action :set_packing_run
 
   def show
-    builder = PickingListBuilder.new(@packing_run)
+    builder = Shipping::PickingListBuilder.new(@packing_run)
     render inertia: "picking_lists/show", props: {
       packing_run: serialize_run(builder),
       rows: builder.rows.map { |row| serialize_row(row) }
@@ -16,8 +16,8 @@ class PickingListsController < ApplicationController
   end
 
   def pdf
-    rows = PickingListBuilder.new(@packing_run).rows
-    send_data PickingListPdf.new(@packing_run, rows).render,
+    rows = Shipping::PickingListBuilder.new(@packing_run).rows
+    send_data Shipping::PickingListPdf.new(@packing_run, rows).render,
               filename: "picking_list_#{@packing_run.id}.pdf",
               type: "application/pdf",
               disposition: "attachment"

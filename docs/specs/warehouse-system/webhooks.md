@@ -18,7 +18,7 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
 ## 対象イベント
 
 イベント名は「対象.操作」のドット形式。イベントの一覧は
-`WebhookEventCatalog`（app/services/webhook_event_catalog.rb）が単一の情報源で、
+`Webhooks::EventCatalog`（app/services/webhooks/event_catalog.rb）が単一の情報源で、
 管理画面のチェックボックスと発火側はすべてこれを参照する。
 
 | イベント | 発火タイミング |
@@ -56,8 +56,8 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
 
 - 発火経路は画面・API・バッチ・CSV のすべて。マスターと注文・在庫・入庫予定の CRUD は
   モデルコールバック（after_commit）で、業務処理は各業務サービス
-  （OrderAllocator / BoxPacker / SlipExporter / InspectionVerifier / BoxShipper /
-  InboundReceiver）から共通窓口の WebhookDispatcher 経由で発火する。
+  （Orders::OrderAllocator / Shipping::BoxPacker / Shipping::SlipExporter / Shipping::InspectionVerifier / Shipping::BoxShipper /
+  Inbound::InboundReceiver）から共通窓口の Webhooks::Dispatcher 経由で発火する。
 - 注文のステータス遷移だけの更新では order.updated は発火しない
   （遷移は allocation.created などの業務イベントで通知される）。
   入庫予定も同様に、ステータス遷移だけの更新では inbound_schedule.updated は

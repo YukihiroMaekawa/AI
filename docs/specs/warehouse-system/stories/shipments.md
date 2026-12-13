@@ -28,7 +28,7 @@
 
 - 受け入れ条件
   - 出庫登録一覧の「出荷済み」に、伝票（箱）ごとに配送業者名と追跡リンク「配送状況を確認」が表示される
-  - 追跡リンクは伝票番号を追跡番号として、各社の公式の問い合わせURLに渡す（生成ルールは `CarrierTracking` が一元管理する）
+  - 追跡リンクは伝票番号を追跡番号として、各社の公式の問い合わせURLに渡す（生成ルールは `Shipping::CarrierTracking` が一元管理する）
     - ヤマト運輸: `https://jizen.kuronekoyamato.co.jp/jizen/servlet/crjz.b.NQ0010?id=<伝票番号>`（荷物お問い合わせはPOST専用のため、GETで番号を渡せる公式ページを使う）
     - 佐川急便: `https://k2k.sagawa-exp.co.jp/p/web/okurijosearch.do?okurijoNo=<伝票番号>`
     - 日本郵便: `https://trackings.post.japanpost.jp/services/srv/search/direct?reqCodeNo1=<伝票番号>`

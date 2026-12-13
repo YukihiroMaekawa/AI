@@ -28,7 +28,7 @@ RSpec.describe WebhookSerializer do
 
     detail = WebhookSerializer.new(webhook).detail
     expect(detail[:events_with_labels]).to eq(
-      [ { name: "product.created", label: WebhookEventCatalog.label_for("product.created") } ]
+      [ { name: "product.created", label: Webhooks::EventCatalog.label_for("product.created") } ]
     )
   end
 

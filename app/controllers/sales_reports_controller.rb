@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # 売上管理画面。計上済み売上データを期間別（日別／月別）・商品別・顧客別に
-# 集計して表示する。集計と条件の正規化は SalesReport が担い、画面は表示に徹する。
+# 集計して表示する。集計と条件の正規化は Sales::SalesReport が担い、画面は表示に徹する。
 class SalesReportsController < ApplicationController
   def index
     report = build_report
@@ -9,11 +9,11 @@ class SalesReportsController < ApplicationController
       from: report.from.iso8601,
       to: report.to.iso8601,
       group_by: report.group_by,
-      group_label: SalesReport::GROUPINGS.fetch(report.group_by),
+      group_label: Sales::SalesReport::GROUPINGS.fetch(report.group_by),
       granularity: report.granularity,
       show_granularity: report.group_by == "period",
-      grouping_options: SalesReport.grouping_options,
-      granularity_options: SalesReport.granularity_options,
+      grouping_options: Sales::SalesReport.grouping_options,
+      granularity_options: Sales::SalesReport.granularity_options,
       rows: report.rows.map { |row| serialize(row) },
       total: serialize(report.total),
       unpriced_line_count: report.unpriced_line_count
@@ -22,7 +22,7 @@ class SalesReportsController < ApplicationController
 
   def export
     report = build_report
-    send_data SalesCsvExporter.new(report).call,
+    send_data Sales::SalesCsvExporter.new(report).call,
               filename: "sales_#{report.from.strftime('%Y%m%d')}_#{report.to.strftime('%Y%m%d')}.csv",
               type: "text/csv"
   end
@@ -30,7 +30,7 @@ class SalesReportsController < ApplicationController
   private
 
   def build_report
-    SalesReport.new(from: params[:from], to: params[:to],
+    Sales::SalesReport.new(from: params[:from], to: params[:to],
                     group_by: params[:group_by], granularity: params[:granularity])
   end
 

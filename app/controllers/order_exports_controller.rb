@@ -4,7 +4,7 @@
 class OrderExportsController < ApplicationController
   include CsvExport
 
-  self.csv_exporter_class = OrderCsvExporter
+  self.csv_exporter_class = Orders::OrderCsvExporter
   self.csv_export_filename_prefix = "orders"
 
   private

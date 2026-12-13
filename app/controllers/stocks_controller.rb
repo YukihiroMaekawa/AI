@@ -3,8 +3,8 @@
 class StocksController < ApplicationController
   def index
     filtered = Stock.search(**filter_params_for(Stock))
-    # ページネーションは行ではなく「倉庫×商品」グループ単位（StockGroupPaginator）
-    paginator = StockGroupPaginator.new(filtered, page: params[:page])
+    # ページネーションは行ではなく「倉庫×商品」グループ単位（Inventory::StockGroupPaginator）
+    paginator = Inventory::StockGroupPaginator.new(filtered, page: params[:page])
     # 在庫アラートの判定は商品単位（全倉庫合計）なので、グループへフラグとして渡す
     alerts = Product.low_stock_alerts.index_by { |alert| alert[:product].id }
     groups = paginator.groups.map do |group|

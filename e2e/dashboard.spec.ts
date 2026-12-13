@@ -23,7 +23,7 @@ test.describe('ダッシュボード', () => {
     await expect(page.locator('main table tbody tr').first()).toBeVisible()
   })
 
-  // 集計値そのものの正しさは RSpec（spec/services/dashboard_stats_spec.rb）が
+  // 集計値そのものの正しさは RSpec（spec/services/reports/dashboard_stats_spec.rb）が
   // フィクスチャの具体値で担保する。E2Eは共有DBの状態（他specが作った
   // 注文・商品・在庫）に依存しないよう、数値が表示されることだけを見る
   test('統計カードの数値とステータス内訳が表示される', async ({ page }) => {

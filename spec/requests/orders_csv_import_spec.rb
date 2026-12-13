@@ -74,7 +74,7 @@ RSpec.describe "Orders CSV import" do
 
     result = nil
     expect {
-      result = OrderCsvImporter.new.call(malformed)
+      result = Orders::OrderCsvImporter.new.call(malformed)
     }.not_to change { Order.count }
     expect(result.imported).to eq(0)
     expect(result.errors.size).to eq(1)
@@ -99,7 +99,7 @@ RSpec.describe "Orders CSV import" do
 
     result = nil
     expect {
-      result = OrderCsvImporter.new.call(content)
+      result = Orders::OrderCsvImporter.new.call(content)
     }.not_to change { Order.count }
     expect(result.imported).to eq(0)
     expect(result.errors.size).to eq(1)
@@ -115,7 +115,7 @@ RSpec.describe "Orders CSV import" do
 
     result = nil
     expect {
-      result = OrderCsvImporter.new.call(content)
+      result = Orders::OrderCsvImporter.new.call(content)
     }.not_to change { Order.count }
     expect(result.imported).to eq(0)
     expect(result.skipped).to eq(1)
@@ -129,7 +129,7 @@ RSpec.describe "Orders CSV import" do
       order_number,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date
       ORD-CSV-920,SKU-001,2,旧形式太郎,東京都千代田区1-1-1,,2026-12-20
     CSV
-    result = OrderCsvImporter.new.call(content)
+    result = Orders::OrderCsvImporter.new.call(content)
     expect(result.imported).to eq(0)
     expect(result.errors.first[:reason]).to include("customer_code")
   end
@@ -141,7 +141,7 @@ RSpec.describe "Orders CSV import" do
     CSV
     result = nil
     expect {
-      result = OrderCsvImporter.new.call(content)
+      result = Orders::OrderCsvImporter.new.call(content)
     }.not_to change { Order.count }
     expect(result.errors.first[:reason]).to include("顧客コードが存在しません: NO-SUCH")
   end
@@ -151,7 +151,7 @@ RSpec.describe "Orders CSV import" do
       order_number,customer_code,used_points,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date
       ORD-CSV-922,CUS-002,20,SKU-001,2,CSV太郎,東京都千代田区1-1-1,,2026-12-20
     CSV
-    result = OrderCsvImporter.new.call(content)
+    result = Orders::OrderCsvImporter.new.call(content)
     expect(result.imported).to eq(1)
     expect(customers(:cus_two).reload.point_balance).to eq(30)
     expect(Order.find_by!(order_number: "ORD-CSV-922").used_points).to eq(20)
@@ -162,7 +162,7 @@ RSpec.describe "Orders CSV import" do
       order_number,customer_code,used_points,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date
       ORD-CSV-923,CUS-002,51,SKU-001,2,CSV太郎,東京都千代田区1-1-1,,2026-12-20
     CSV
-    result = OrderCsvImporter.new.call(over)
+    result = Orders::OrderCsvImporter.new.call(over)
     expect(result.imported).to eq(0)
     expect(customers(:cus_two).reload.point_balance).to eq(50)
 
@@ -170,14 +170,14 @@ RSpec.describe "Orders CSV import" do
       order_number,customer_code,used_points,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date
       ORD-CSV-924,CUS-002,abc,SKU-001,2,CSV太郎,東京都千代田区1-1-1,,2026-12-20
     CSV
-    result = OrderCsvImporter.new.call(malformed)
+    result = Orders::OrderCsvImporter.new.call(malformed)
     expect(result.imported).to eq(0)
     expect(result.errors.first[:reason]).to include("使用ポイントが不正です: abc")
   end
 
   it "importer handles BOM and duplicate rows inside the file" do
     content = "\uFEFF" + File.read(Rails.root.join("spec/fixtures/files/orders.csv"))
-    result = OrderCsvImporter.new.call(content)
+    result = Orders::OrderCsvImporter.new.call(content)
     expect(result.imported).to eq(2)
     expect(result.skipped).to eq(3)
   end

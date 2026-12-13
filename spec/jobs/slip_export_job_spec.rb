@@ -34,8 +34,8 @@ RSpec.describe SlipExportJob do
       recipient_name: "出力太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.new(2026, 12, 24), status: "pending"
     )
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).call
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Shipping::BoxPacker.new(order.reload).call
     order.reload.shipment_boxes.first.packing_run
   end
 
@@ -98,14 +98,14 @@ RSpec.describe SlipExportJob do
     expect(run.reload.exported_at.to_i).to eq(exported_at.to_i)
   end
 
-  # 委譲検証: PDF出力自体は SlipExporter のspecで担保し、ジョブは対象選定と
+  # 委譲検証: PDF出力自体は Shipping::SlipExporter のspecで担保し、ジョブは対象選定と
   # 結果集計、サービスへの委譲だけを検証する
-  it "delegates export to SlipExporter and records the slip count" do
+  it "delegates export to Shipping::SlipExporter and records the slip count" do
     run = PackingRun.create!
     batch = export_batch([ run.id ])
-    exporter = instance_double(SlipExporter)
+    exporter = instance_double(Shipping::SlipExporter)
     allow(exporter).to receive(:call).and_return(3)
-    exporter_class = class_double(SlipExporter)
+    exporter_class = class_double(Shipping::SlipExporter)
     allow(exporter_class).to receive(:new).and_return(exporter)
     allow(SlipExportJob).to receive(:exporter_class).and_return(exporter_class)
 

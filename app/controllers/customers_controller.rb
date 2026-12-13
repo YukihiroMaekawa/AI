@@ -5,7 +5,7 @@ class CustomersController < ApplicationController
     scope = Customer.search(**filter_params_for(Customer)).includes(:orders)
     customers, pagination = paginate(scope)
 
-    rank_infos = CustomerRank.infos_for(customers)
+    rank_infos = Customers::CustomerRank.infos_for(customers)
     render inertia: "customers/index", props: {
       customers: customers.map { |customer|
         CustomerSerializer.new(customer, rank_info: rank_infos[customer.id]).base

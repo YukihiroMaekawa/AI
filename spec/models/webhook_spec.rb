@@ -75,7 +75,7 @@ RSpec.describe Webhook do
   end
 
   it "all catalog events are accepted" do
-    expect(Webhook.new(valid_attributes.merge(events: WebhookEventCatalog.names)).valid?).to be_truthy
+    expect(Webhook.new(valid_attributes.merge(events: Webhooks::EventCatalog.names)).valid?).to be_truthy
   end
 
   it "subscribed_to? and scopes filter by event and enabled" do

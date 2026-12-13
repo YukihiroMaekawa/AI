@@ -1,1 +1,1 @@
-# 箱割り結果はテスト内で BoxPacker が作るため、fixture は空にしておく
+# 箱割り結果はテスト内で Shipping::BoxPacker が作るため、fixture は空にしておく

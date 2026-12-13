@@ -4,7 +4,7 @@
 class StockExportsController < ApplicationController
   include CsvExport
 
-  self.csv_exporter_class = StockCsvExporter
+  self.csv_exporter_class = Inventory::StockCsvExporter
   self.csv_export_filename_prefix = "stocks"
 
   private

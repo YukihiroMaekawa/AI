@@ -9,7 +9,7 @@ class BoxPackingJob < ApplicationJob
   queue_as :default
 
   # 箱割りサービスの差し替え口（テストで委譲を検証するため。CsvImportJob の importer_class と同じ作法）
-  class_attribute :packer_class, default: BoxPacker
+  class_attribute :packer_class, default: Shipping::BoxPacker
 
   private
 
@@ -34,7 +34,7 @@ class BoxPackingJob < ApplicationJob
     details = []
     success = 0
     failure = 0
-    BoxPacker.consolidation_groups(targets).each do |group|
+    Shipping::BoxPacker.consolidation_groups(targets).each do |group|
       begin
         self.class.packer_class.new(group).call(packing_run: run)
         group.each do |order|
@@ -42,7 +42,7 @@ class BoxPackingJob < ApplicationJob
                        "reason" => success_reason(order, group) }
         end
         success += group.size
-      rescue BoxPacker::InvalidStatus => e
+      rescue Shipping::BoxPacker::InvalidStatus => e
         group.each do |order|
           details << { "label" => order.order_number, "ok" => false, "reason" => e.message }
         end

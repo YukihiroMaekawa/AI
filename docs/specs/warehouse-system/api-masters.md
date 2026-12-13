@@ -186,7 +186,7 @@
 ```
 
 - 商品の `units_per_box` は容積率から導く値（1箱に入る個数）で、
-  計算ルールはサーバー側（BoxCapacity）が持つ。volume_rate 未設定なら null
+  計算ルールはサーバー側（Shipping::BoxCapacity）が持つ。volume_rate 未設定なら null
 - 倉庫は `{ "code", "name" }`、仕入先は `{ "code", "name", "address" }`、顧客は `{ "code", "name", "address", "phone", "email", "point_balance", "rank", "point_rate_percent", "cumulative_purchase_amount" }`、
   ロケーションは親の `warehouse_code` と `priority` を、
   棚は親の `warehouse_code` と `location_code` を含めて返す

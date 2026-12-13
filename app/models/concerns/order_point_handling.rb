@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # 注文に紐付くポイントの責務。残高の増減と台帳記録そのものは
-# CustomerPoints が担い、ここは注文のライフサイクル（登録・キャンセル・
+# Customers::CustomerPoints が担い、ここは注文のライフサイクル（登録・キャンセル・
 # 削除）への配線と、ポイントにまつわる検証だけを持つ。
 # 入口（画面・CSV・API）を問わずモデルで担保するため、コールバックで配線する。
 module OrderPointHandling
@@ -52,20 +52,20 @@ module OrderPointHandling
   end
 
   def redeem_points
-    throw(:abort) unless CustomerPoints.redeem_before_create(self)
+    throw(:abort) unless Customers::CustomerPoints.redeem_before_create(self)
   end
 
   def record_point_redemption
-    CustomerPoints.record_redemption!(self)
+    Customers::CustomerPoints.record_redemption!(self)
   end
 
   def refund_points_if_cancelled
     return unless saved_change_to_status? && cancelled?
 
-    CustomerPoints.refund!(self)
+    Customers::CustomerPoints.refund!(self)
   end
 
   def refund_points_before_destroy
-    CustomerPoints.refund!(self)
+    Customers::CustomerPoints.refund!(self)
   end
 end

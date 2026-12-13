@@ -12,7 +12,7 @@ module Api
       end
 
       def as_json
-        rank_info = @rank_info || CustomerRank.info_for(@customer)
+        rank_info = @rank_info || Customers::CustomerRank.info_for(@customer)
         {
           code: @customer.code,
           name: @customer.name,

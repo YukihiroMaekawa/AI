@@ -3,7 +3,7 @@
 require_relative "unit_helper"
 
 # SSRF 対策の判定そのものを、名前解決をスタブして検証する（実 DNS は引かない）。
-RSpec.describe WebhookUrlGuard do
+RSpec.describe Webhooks::UrlGuard do
   # ホスト名 → 解決結果の一覧。載っていないホストは解決できないものとする。
   def guard_with(resolutions: {}, allow_private: false)
     resolver = ->(host) { resolutions.fetch(host, []) }
@@ -97,22 +97,22 @@ RSpec.describe WebhookUrlGuard do
     it "raises for a hostname that now resolves to a private address (DNS rebinding)" do
       guard = guard_with(resolutions: { "example.com" => %w[127.0.0.1] })
       expect { guard.delivery_ip!("https://example.com/hook") }
-        .to raise_error(WebhookUrlGuard::BlockedError, /内部アドレス/)
+        .to raise_error(Webhooks::UrlGuard::BlockedError, /内部アドレス/)
     end
 
     it "raises for private IP literals and localhost" do
       guard = guard_with
       expect { guard.delivery_ip!("http://169.254.169.254/latest/meta-data") }
-        .to raise_error(WebhookUrlGuard::BlockedError)
+        .to raise_error(Webhooks::UrlGuard::BlockedError)
       expect { guard.delivery_ip!("http://localhost:3000/hook") }
-        .to raise_error(WebhookUrlGuard::BlockedError)
+        .to raise_error(Webhooks::UrlGuard::BlockedError)
       expect { guard.delivery_ip!("http://2130706433/hook") }
-        .to raise_error(WebhookUrlGuard::BlockedError)
+        .to raise_error(Webhooks::UrlGuard::BlockedError)
     end
 
     it "raises when the hostname does not resolve" do
       expect { guard_with.delivery_ip!("https://gone.example.com/hook") }
-        .to raise_error(WebhookUrlGuard::BlockedError, /名前解決/)
+        .to raise_error(Webhooks::UrlGuard::BlockedError, /名前解決/)
     end
 
     it "returns the private IP when allow_private is on" do

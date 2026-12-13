@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Webhook の購読先。業務イベントが発生したら、購読している有効な Webhook へ
-# WebhookDispatcher が配送（WebhookDelivery）を作り、非同期に POST する。
+# Webhooks::Dispatcher が配送（WebhookDelivery）を作り、非同期に POST する。
 class Webhook < ApplicationRecord
   include AuditLoggable
   has_many :webhook_deliveries, dependent: :destroy
@@ -42,12 +42,12 @@ class Webhook < ApplicationRecord
   end
 
   def url_must_not_point_to_private_address
-    reason = WebhookUrlGuard.new.registration_block_reason(url)
+    reason = Webhooks::UrlGuard.new.registration_block_reason(url)
     errors.add(:url, reason) if reason
   end
 
   def events_must_be_known
-    unknown = Array(events) - WebhookEventCatalog.names
+    unknown = Array(events) - Webhooks::EventCatalog.names
     return if unknown.empty?
 
     errors.add(:events, "に不明なイベントが含まれています: #{unknown.join(', ')}")

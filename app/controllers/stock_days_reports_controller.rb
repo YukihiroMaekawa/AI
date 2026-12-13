@@ -2,20 +2,20 @@
 
 # 在庫日数レポート画面。商品ごとに在庫日数（引当可能数 ÷ 1日あたり
 # 出荷量）を表示する。算出期間は30／90／180日から切り替えられる。
-# 集計と警告区分の判定は StockDaysReport が担い、画面は表示に徹する。
+# 集計と警告区分の判定は Reports::StockDaysReport が担い、画面は表示に徹する。
 class StockDaysReportsController < ApplicationController
   def index
     report = build_report
     render inertia: "stock_days_reports/index", props: {
       period_days: report.period_days,
-      period_options: StockDaysReport::PERIOD_DAYS_OPTIONS,
+      period_options: Reports::StockDaysReport::PERIOD_DAYS_OPTIONS,
       rows: report.rows.map { |row| serialize(row) }
     }
   end
 
   def export
     report = build_report
-    send_data StockDaysCsvExporter.new(report.rows, period_days: report.period_days).call,
+    send_data Reports::StockDaysCsvExporter.new(report.rows, period_days: report.period_days).call,
               filename: "stock_days_#{Time.zone.today.strftime('%Y%m%d')}.csv",
               type: "text/csv"
   end
@@ -23,7 +23,7 @@ class StockDaysReportsController < ApplicationController
   private
 
   def build_report
-    StockDaysReport.new(period_days: params[:period_days])
+    Reports::StockDaysReport.new(period_days: params[:period_days])
   end
 
   def serialize(row)

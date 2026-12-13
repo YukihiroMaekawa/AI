@@ -28,7 +28,7 @@ export type StockDisposalFormData = {
 }
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
-// （廃棄可否の判定はサーバー側の StockDisposer が持ち、ここは現在の数を表示するだけ）
+// （廃棄可否の判定はサーバー側の Inventory::StockDisposer が持ち、ここは現在の数を表示するだけ）
 export default function StockDisposalNewView({
   stock,
   disposalReasons,
