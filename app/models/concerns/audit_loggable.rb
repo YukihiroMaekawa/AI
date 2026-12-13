@@ -41,6 +41,7 @@ module AuditLoggable
     "InquiryMessage" => "inquiries",
     "AiConversation" => "ai_assistant",
     "AiMessage" => "ai_assistant",
+    "AiOperationProposal" => "ai_assistant",
     "CustomerMailCampaign" => "customer_mails",
     "CustomerMailDelivery" => "customer_mails",
     "SalesRecord" => "sales"

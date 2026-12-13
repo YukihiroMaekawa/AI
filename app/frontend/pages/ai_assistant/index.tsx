@@ -1,6 +1,10 @@
 import { Head, router, usePage } from '@inertiajs/react'
 import { useState } from 'react'
-import AiAssistantIndexView, { AiConversationEntry, AiMessageEntry } from './indexView'
+import AiAssistantIndexView, {
+  AiAlertEntry,
+  AiConversationEntry,
+  AiMessageEntry,
+} from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { errText } from '../../lib/format'
 
@@ -12,12 +16,16 @@ export default function AiAssistantIndex({
   conversations,
   conversation,
   messages,
+  alerts,
+  suggestions,
 }: {
   enabled: boolean
   model: string
   conversations: AiConversationEntry[]
   conversation: AiConversationEntry | null
   messages: AiMessageEntry[]
+  alerts: AiAlertEntry[]
+  suggestions: string[]
 }) {
   const { errors } = usePage().props as { errors?: Record<string, string | string[]> }
   const [question, setQuestion] = useState('')
@@ -25,15 +33,15 @@ export default function AiAssistantIndex({
   // 「新しい会話」を押したら、次回送信は新規会話として扱う
   const [forceNew, setForceNew] = useState(false)
 
-  const submit = () => {
-    if (question.trim() === '' || sending) return
+  const submitQuestion = (text: string) => {
+    if (text.trim() === '' || sending) return
     const url =
       conversation && !forceNew
         ? `/ai_assistant/conversations/${conversation.id}/ask`
         : '/ai_assistant/conversations'
     router.post(
       url,
-      { question },
+      { question: text },
       {
         onStart: () => setSending(true),
         onFinish: () => setSending(false),
@@ -43,6 +51,24 @@ export default function AiAssistantIndex({
         },
       },
     )
+  }
+
+  const submit = () => submitQuestion(question)
+
+  const askSuggestion = (text: string) => {
+    setQuestion(text)
+    submitQuestion(text)
+  }
+
+  // AIの提案は確認ダイアログで承認したときだけ実行する
+  const executeProposal = (id: number, summary: string) => {
+    confirmAction(`${summary}を実行しますか？`, () => {
+      router.post(`/ai_assistant/operation_proposals/${id}/execute`)
+    })
+  }
+
+  const rejectProposal = (id: number) => {
+    router.post(`/ai_assistant/operation_proposals/${id}/reject`)
   }
 
   const selectConversation = (id: number) => {
@@ -73,6 +99,11 @@ export default function AiAssistantIndex({
         onNewConversation={() => setForceNew(true)}
         onSelectConversation={selectConversation}
         onDeleteConversation={deleteConversation}
+        alerts={alerts}
+        suggestions={suggestions}
+        onAskSuggestion={askSuggestion}
+        onExecuteProposal={executeProposal}
+        onRejectProposal={rejectProposal}
       />
     </>
   )

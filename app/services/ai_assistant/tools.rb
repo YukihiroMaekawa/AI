@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# AIアシスタント照会チャットの読み取り専用ツール群のレジストリ。
+# AIアシスタント照会チャットのツール群のレジストリ。
 # LLM に自由に SQL を書かせず、ここに登録した照会だけを
-# Gemini の function calling で呼ばせる。業務操作（書き込み）は一切しない。
+# Gemini の function calling で呼ばせる。業務操作は ProposeOperation の
+# 「提案」だけで、実行はユーザーの確認後に OperationExecutor が行う。
 # 各ツールの定義・照会・整形は AiAssistant::Tools 配下のクラスが持ち、
 # 集計・判定は既存モデル・サービス（Reports::DashboardStats、Reports::StockDaysReport 等）を
 # 再利用する。ツールを増やすときはクラスを追加して TOOLS に登録する。
@@ -28,7 +29,11 @@ class AiAssistant::Tools
     RecentShipments,
     WebhookDeliveries,
     Customers,
-    SalesSummary
+    CustomerRanks,
+    CustomerMails,
+    SalesSummary,
+    ManualSearch,
+    ProposeOperation
   ].freeze
 
   # Gemini へ渡す functionDeclarations。引数はすべて任意で、

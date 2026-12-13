@@ -101,7 +101,9 @@ class AuditLog < ApplicationRecord
     "refresh" => "期限切れ再計算",
     "expire_points" => "ポイント失効",
     "deliver" => "Webhook送信",
-    "resend" => "再送"
+    "resend" => "再送",
+    "execute_operation" => "AI提案操作の実行",
+    "reject_operation" => "AI提案操作の却下"
   }.freeze
 
   RESULTS = {
@@ -268,6 +270,7 @@ class AuditLog < ApplicationRecord
     when InquiryMessage then "問い合わせ発言 ##{record.id}"
     when AiConversation then "AI会話 ##{record.id}"
     when AiMessage then "AI発言 ##{record.id}"
+    when AiOperationProposal then "AI操作提案 ##{record.id}（#{record.kind_label} #{record.order_number}）"
     when CustomerMailCampaign then "メール通知 ##{record.id}"
     when CustomerMailDelivery then "メール送信履歴 ##{record.id}"
     when SalesRecord then "#{record.kind_label} #{record.order_number} #{record.product_code}"

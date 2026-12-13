@@ -166,4 +166,65 @@ RSpec.describe "AI assistant" do
     expect(logs.map(&:action)).to include("index", "created")
     expect(logs.map { |log| log.field_changes.to_s }).not_to include("秘密の質問文")
   end
+  it "index includes proactive alerts and question suggestions" do
+    ENV.delete("GEMINI_API_KEY")
+    product = create_stocked_product(code: "AI-REQ1", quantity: 0,
+                                     low_stock_threshold: 3)[:product]
+    create_order_with_line(order_number: "ORD-AI-REQ1", product: product, quantity: 1,
+                           delivery_date: Time.zone.today - 1)
+
+    get ai_assistant_path
+
+    expect(inertia_props.fetch("suggestions")).to include("返品の手順を教えて")
+    titles = inertia_props.fetch("alerts").map { |alert| alert.fetch("title") }.join
+    expect(titles).to include("配送予定日を過ぎた注文")
+  end
+
+  it "execute_operation runs a confirmed proposal and records an audit log" do
+    stocked = create_stocked_product(code: "AI-REQ2", quantity: 5)
+    create_order_with_line(order_number: "ORD-AI-REQ2", product: stocked[:product], quantity: 1)
+    message = AiConversation.create!(title: "t").ai_messages
+                            .create!(role: "assistant", body: "提案します")
+    proposal = message.ai_operation_proposals.create!(
+      kind: "allocate_order", order_number: "ORD-AI-REQ2",
+      warehouse_code: stocked[:warehouse].code, summary: "引当"
+    )
+
+    post execute_ai_operation_proposal_path(proposal)
+
+    expect(response).to redirect_to(
+      ai_assistant_path(conversation_id: message.ai_conversation_id)
+    )
+    expect(proposal.reload.status).to eq("executed")
+    expect(Order.find_by(order_number: "ORD-AI-REQ2").status).to eq("allocated")
+    expect(AuditLog.where(feature: "ai_assistant", action: "execute_operation")).to exist
+  end
+
+  it "reject_operation marks the proposal rejected without executing" do
+    message = AiConversation.create!(title: "t").ai_messages
+                            .create!(role: "assistant", body: "提案します")
+    proposal = message.ai_operation_proposals.create!(
+      kind: "pack_order", order_number: "ORD-NONE", summary: "箱割り"
+    )
+
+    post reject_ai_operation_proposal_path(proposal)
+
+    expect(proposal.reload.status).to eq("rejected")
+
+    # 処理済みの提案を却下しても状態は変わらない
+    post reject_ai_operation_proposal_path(proposal)
+    expect(proposal.reload.status).to eq("rejected")
+  end
+
+  it "execute_operation reports failure when the state changed" do
+    message = AiConversation.create!(title: "t").ai_messages
+                            .create!(role: "assistant", body: "提案します")
+    proposal = message.ai_operation_proposals.create!(
+      kind: "pack_order", order_number: "ORD-MISSING", summary: "箱割り"
+    )
+
+    post execute_ai_operation_proposal_path(proposal)
+
+    expect(proposal.reload.status).to eq("failed")
+  end
 end

@@ -6,11 +6,12 @@
 class AiMessage < ApplicationRecord
   include AuditLoggable
 
-  audit_excluded_attributes %i[body error_message tool_names]
+  audit_excluded_attributes %i[body error_message tool_names attachments]
 
   ROLES = %w[user assistant].freeze
 
   belongs_to :ai_conversation
+  has_many :ai_operation_proposals, dependent: :destroy, inverse_of: :ai_message
 
   validates :role, presence: true, inclusion: { in: ROLES }
   validates :body, presence: true
