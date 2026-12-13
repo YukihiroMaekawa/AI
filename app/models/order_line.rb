@@ -8,6 +8,8 @@ class OrderLine < ApplicationRecord
   include AuditLoggable
   belongs_to :order
   belongs_to :product
+  # 確定したクーポン（本体が削除されても番号等のスナップショットは残る）
+  belongs_to :coupon, optional: true
   has_many :allocations, dependent: :destroy
   # 売上データ（明細を作り直しても計上済み売上はスナップショットで残す）
   has_many :sales_records, dependent: :nullify
@@ -20,6 +22,8 @@ class OrderLine < ApplicationRecord
             allow_nil: true
   validates :tax_rate, inclusion: { in: ->(_) { TaxCalculator::RATES } },
             allow_nil: true
+  validates :coupon_discount_amount,
+            numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
   before_validation :snapshot_price, on: :create
 

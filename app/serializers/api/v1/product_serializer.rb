@@ -25,6 +25,7 @@ module Api
           price: @product.price,
           tax_rate: @product.tax_rate,
           default_supplier_code: @product.default_supplier&.code,
+          coupon: @product.coupon,
           units_per_box: @product.units_per_box
         }
       end

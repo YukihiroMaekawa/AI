@@ -27,11 +27,14 @@ module Api
           subtotal: @order.subtotal,
           tax_breakdown: @order.tax_breakdown,
           tax_total: @order.tax_total,
+          discount_total: @order.discount_total,
           total_amount: @order.total_amount,
           lines: @order.order_lines.map do |line|
             { product_code: line.product.code, product_name: line.product.name,
               quantity: line.quantity, unit_price: line.unit_price,
-              tax_rate: line.tax_rate, amount: line.amount }
+              tax_rate: line.tax_rate, amount: line.amount,
+              coupon_code: line.coupon_code,
+              coupon_discount_amount: line.coupon_discount_amount }
           end
         }
       end

@@ -18,6 +18,7 @@ class Webhooks::Payload
     when Order then "注文 #{subject.order_number}"
     when Supplier then "仕入先 #{subject.code}"
     when Customer then "顧客 #{subject.code}"
+    when Coupon then "クーポン #{subject.code}"
     when InboundSchedule then "入庫予定 #{subject.schedule_number}"
     when Stock then "在庫 #{subject.product.code}（#{subject.shelf.location.code} 棚#{subject.shelf.code}）"
     when PackingRun then "箱割り番号 #{subject.id}"
@@ -42,6 +43,7 @@ class Webhooks::Payload
     when Stock then Api::V1::StockSerializer.new(@subject).as_json
     when Supplier then Api::V1::SupplierSerializer.new(@subject).as_json
     when Customer then Api::V1::CustomerSerializer.new(@subject).as_json
+    when Coupon then Api::V1::CouponSerializer.new(@subject).as_json
     when InboundSchedule then Api::V1::InboundScheduleSerializer.new(@subject).as_json
     when Order then order_data
     when PackingRun then slip_export_data

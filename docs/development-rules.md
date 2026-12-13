@@ -48,6 +48,7 @@ spec も `spec/services/<ドメイン>/` に置く。
 - `inbound/`（`Inbound::`）— 入庫・発注: 入庫確定・入庫CSV・発注書PDF
 - `customers/`（`Customers::`）— 顧客・ポイント: ポイント台帳・ランク・セグメント・失効
 - `sales/`（`Sales::`）— 売上: 計上・集計・CSV
+- `coupons/`（`Coupons::`）— クーポン: 注文への適用・割引計算
 - `reports/`（`Reports::`）— レポート: ABC分析・在庫日数・滞留在庫・ダッシュボード集計
 - `ai_assistant/`（`AiAssistant::`）— AIアシスタント: 応答・照会ツール・Geminiクライアント
 - `webhooks/`（`Webhooks::`）— Webhook: 発火・送信・署名まわり・SSRFガード

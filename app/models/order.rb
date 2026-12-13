@@ -19,6 +19,7 @@ class Order < ApplicationRecord
   include HasLabels
   include OrderBoxStatus
   include OrderPointHandling
+  include OrderCouponHandling
   include OrderSearch
 
   has_label :status
@@ -123,7 +124,8 @@ class Order < ApplicationRecord
     Orders::OrderAmount.new(order_lines)
   end
 
-  delegate :priced?, :subtotal, :tax_breakdown, :tax_total, :total_amount,
+  delegate :priced?, :subtotal, :tax_breakdown, :tax_total, :discount_total,
+           :total_amount,
            to: :amount_calculation
 
   # 明細の組み立て（HasLines のオーバーライド）。編集で明細を作り直すとき、
@@ -131,7 +133,7 @@ class Order < ApplicationRecord
   # 価格改定で既存注文の金額が変わらないようにする。
   # 新しく追加された商品は OrderLine 側で現在価格が写される
   def build_lines(lines)
-    snapshots = @line_price_snapshots || {}
+    snapshots = @line_snapshots || {}
     super(lines.map do |line|
       snapshot = snapshots[line[:product_id].to_i]
       snapshot ? line.merge(snapshot) : line
@@ -139,14 +141,20 @@ class Order < ApplicationRecord
   end
 
   # 明細差し替え更新（HasLines のオーバーライド）。作り直しで消える前に
-  # 既存明細の単価・税率を控えておく
+  # 既存明細の単価・税率と、確定済みクーポンのスナップショットを控えておく
+  # （同じ商品の明細は確定済みクーポンを引き継ぎ、割引額だけ再計算する）
   def update_with_lines(attributes, lines)
-    @line_price_snapshots = order_lines.to_h do |line|
-      [ line.product_id, { unit_price: line.unit_price, tax_rate: line.tax_rate } ]
+    @line_snapshots = order_lines.to_h do |line|
+      [ line.product_id,
+        { unit_price: line.unit_price, tax_rate: line.tax_rate,
+          coupon_id: line.coupon_id, coupon_code: line.coupon_code,
+          coupon_discount_type: line.coupon_discount_type,
+          coupon_discount_value: line.coupon_discount_value,
+          coupon_discount_amount: line.coupon_discount_amount } ]
     end
     super
   ensure
-    @line_price_snapshots = nil
+    @line_snapshots = nil
   end
 
   # 実効の配送業者（未指定なら既定値）

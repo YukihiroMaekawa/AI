@@ -20,6 +20,7 @@ export type ProductFormData = {
   default_supplier_id: number | string
   price: number | string
   tax_rate: number
+  coupon: boolean
 }
 
 type FormErrors = Partial<Record<keyof ProductFormData, string | string[]>>
@@ -137,6 +138,12 @@ export default function ProductFormView({
           onChange={(e) => onFieldChange('default_supplier_id', e.target.value)}
           data={selectOptions(suppliers, '未設定')}
           error={errText(errors.default_supplier_id)}
+        />
+        <Checkbox
+          label="クーポン商品"
+          description="クーポン情報を紐付けできる商品です。注文登録時に指定すると、有効なクーポンが確定して割引が適用されます"
+          checked={data.coupon}
+          onChange={(e) => onFieldChange('coupon', e.currentTarget.checked)}
         />
         <Checkbox
           label="メール便対応"
