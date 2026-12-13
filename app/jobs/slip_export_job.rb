@@ -5,6 +5,9 @@
 class SlipExportJob < ApplicationJob
   queue_as :default
 
+  # 伝票出力サービスの差し替え口（テストで委譲を検証するため）
+  class_attribute :exporter_class, default: SlipExporter
+
   private
 
   def run_batch(batch)
@@ -18,7 +21,7 @@ class SlipExportJob < ApplicationJob
       raise ItemFailure, "対象が見つかりません" if run.nil?
       raise ItemFailure, "出力済みのためスキップしました" if run.exported?
 
-      count = SlipExporter.new(run).export!
+      count = self.class.exporter_class.new(run).export!
       "#{count}枚の伝票を出力しました"
     end
     batch.finish!(success_count: success, failure_count: failure, details: details)

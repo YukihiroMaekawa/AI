@@ -28,12 +28,41 @@ RSpec.describe ShortageSimulationJob do
 
     expect(ShortageSimulationRun.find_by!(batch_run: batch).trigger).to eq("auto")
   end
+
+  # 委譲検証: 判定自体は ShortageSimulator のspecで担保し、ジョブは
+  # trigger の受け渡しとサマリー集計だけを検証する
+  it "delegates simulation to ShortageSimulator and summarizes the run" do
+    batch = BatchRun.create!(kind: "shortage_simulation", total_count: 4,
+                             input: { "trigger" => "manual" })
+    run = instance_double(ShortageSimulationRun, orders_count: 4, allocatable_count: 2,
+                          inbound_covered_count: 1, shortage_count: 1)
+    simulator = instance_double(ShortageSimulator)
+    allow(simulator).to receive(:execute!).and_return(run)
+    simulator_class = class_double(ShortageSimulator)
+    allow(simulator_class).to receive(:new).and_return(simulator)
+    allow(described_class).to receive(:simulator_class).and_return(simulator_class)
+
+    described_class.perform_now(batch.id)
+
+    expect(simulator).to have_received(:execute!).with(batch_run: batch, trigger: "manual")
+    batch.reload
+    expect(batch.success_count).to eq(4)
+    expect(batch.details.first["reason"])
+      .to eq("対象4件: 引当可能2件 / 入庫予定で賄える1件 / 欠品1件")
+  end
 end
 
 RSpec.describe ShortageSimulationScheduleJob do
   it "starts a shortage simulation batch with the auto trigger" do
-    expect { described_class.perform_now }
-      .to change { BatchRun.where(kind: "shortage_simulation").count }.by(1)
+    original_adapter = ActiveJob::Base.queue_adapter
+    ActiveJob::Base.queue_adapter = :test
+    begin
+      expect { described_class.perform_now }
+        .to change { BatchRun.where(kind: "shortage_simulation").count }.by(1)
+        .and have_enqueued_job(ShortageSimulationJob)
+    ensure
+      ActiveJob::Base.queue_adapter = original_adapter
+    end
 
     batch = BatchRun.where(kind: "shortage_simulation").last
     expect(batch.input["trigger"]).to eq("auto")

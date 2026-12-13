@@ -6,6 +6,9 @@
 class BulkShippingJob < ApplicationJob
   queue_as :default
 
+  # 出庫サービスの差し替え口（テストで委譲を検証するため）
+  class_attribute :shipper_class, default: BoxShipper
+
   private
 
   def run_batch(batch)
@@ -17,7 +20,7 @@ class BulkShippingJob < ApplicationJob
       rescue_classes: [ BoxShipper::Error ],
       label: ->(box) { box.slip_number }
     ) do |box|
-      BoxShipper.new(box).ship!
+      self.class.shipper_class.new(box).ship!
       nil
     end
     # 対象から外れた（実行前に個別出庫などで出庫済みになった）箱も失敗として記録する

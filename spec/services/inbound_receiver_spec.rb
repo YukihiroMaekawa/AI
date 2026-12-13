@@ -102,8 +102,11 @@ RSpec.describe InboundReceiver do
       schedule = build_schedule(number: "INB-R-007", lines: [ [ products(:one), 5 ], [ products(:two), 3 ] ])
       stock_one = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
       stock_two = Stock.find_by!(product: products(:two), shelf: shelves(:a002_001))
-      # 最後のステータス更新で失敗させ、全明細の加算が巻き戻ることを確認する
-      allow(schedule).to receive(:update!).and_raise(ActiveRecord::RecordInvalid)
+      # 最後のステータス更新で失敗させ、全明細の加算が巻き戻ることを確認する。
+      # 入庫予定番号を既存と重複させ、検証で実失敗させる
+      # （在庫はC2対象のため、モックではなく実検証で状態検証する）
+      other = build_schedule(number: "INB-R-008", lines: [ [ products(:one), 1 ] ])
+      schedule.schedule_number = other.schedule_number
 
       expect {
         InboundReceiver.new(schedule).receive!(

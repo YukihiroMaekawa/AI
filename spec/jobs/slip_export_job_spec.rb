@@ -97,4 +97,24 @@ RSpec.describe SlipExportJob do
     expect(batch.failure_count).to eq(1)
     expect(run.reload.exported_at.to_i).to eq(exported_at.to_i)
   end
+
+  # 委譲検証: PDF出力自体は SlipExporter のspecで担保し、ジョブは対象選定と
+  # 結果集計、サービスへの委譲だけを検証する
+  it "delegates export to SlipExporter and records the slip count" do
+    run = PackingRun.create!
+    batch = export_batch([ run.id ])
+    exporter = instance_double(SlipExporter)
+    allow(exporter).to receive(:export!).and_return(3)
+    exporter_class = class_double(SlipExporter)
+    allow(exporter_class).to receive(:new).and_return(exporter)
+    allow(SlipExportJob).to receive(:exporter_class).and_return(exporter_class)
+
+    SlipExportJob.perform_now(batch.id)
+
+    expect(exporter_class).to have_received(:new).with(run)
+    expect(exporter).to have_received(:export!)
+    batch.reload
+    expect(batch.success_count).to eq(1)
+    expect(batch.details.first["reason"]).to eq("3枚の伝票を出力しました")
+  end
 end
