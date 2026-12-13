@@ -37,8 +37,9 @@ RSpec.describe "Order partially_shipped status" do
 
     expect(order.reload.status).to eq("partially_shipped")
     expect(order.status_label).to eq("一部出荷済み")
-    # ポイント付与と累計購入金額は出荷完了時のみ（一部出荷済みでは数えない）
+    # ポイント付与・売上計上・累計購入金額は出荷完了時のみ（一部出荷済みでは数えない）
     expect(order.earned_points).to eq(0)
+    expect(SalesRecord.where(order_number: order.order_number)).to be_empty
     expect(CustomerRank.cumulative_amount(order.customer)).to eq(0)
 
     ship(second)
@@ -46,6 +47,10 @@ RSpec.describe "Order partially_shipped status" do
     expect(order.reload.status).to eq("shipped")
     # 税込600円 × ランク1の1% = 6pt を完了時に1回だけ付与する
     expect(order.earned_points).to eq(6)
+    # 売上も完了時に明細単位で1件だけ計上する
+    sales = SalesRecord.where(order_number: order.order_number, kind: "sale")
+    expect(sales.count).to eq(1)
+    expect(sales.sole.amount_including_tax).to eq(600)
     expect(CustomerRank.cumulative_amount(order.customer)).to eq(600)
   end
 

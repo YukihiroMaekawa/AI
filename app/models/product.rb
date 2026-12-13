@@ -15,6 +15,8 @@ class Product < ApplicationRecord
   has_many :inbound_schedule_lines, dependent: :restrict_with_error
   has_many :purchase_order_lines, dependent: :restrict_with_error
   has_many :product_stocks, dependent: :destroy
+  # 売上データ（商品を削除しても計上済み売上はスナップショットで残す）
+  has_many :sales_records, dependent: :nullify
 
   PACKING_TYPES = {
     "small" => "小箱",

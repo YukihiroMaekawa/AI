@@ -9,6 +9,8 @@ class OrderLine < ApplicationRecord
   belongs_to :order
   belongs_to :product
   has_many :allocations, dependent: :destroy
+  # 売上データ（明細を作り直しても計上済み売上はスナップショットで残す）
+  has_many :sales_records, dependent: :nullify
 
   validates :quantity, presence: true,
             numericality: { only_integer: true, greater_than: 0 }

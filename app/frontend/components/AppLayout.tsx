@@ -24,6 +24,7 @@ import {
   History,
   Home,
   Hourglass,
+  JapaneseYen,
   Layers,
   Link2,
   Mail,
@@ -99,6 +100,12 @@ const NAV_GROUPS = [
         label: 'ABC分析',
         title: 'ABC分析',
         icon: BarChart3,
+      },
+      {
+        href: '/sales_report',
+        label: '売上管理',
+        title: '売上管理',
+        icon: JapaneseYen,
       },
       {
         href: '/shortage_simulations',
