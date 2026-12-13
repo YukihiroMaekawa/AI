@@ -49,22 +49,36 @@ class OrderCsvImporter < BaseCsvImporter
   # ヘッダー項目はグループの先頭行から、明細は集計済みの数量から組み立てる。
   # 顧客コードが存在しない・使用ポイントが不正なグループはスキップする
   def build_record(first_row, quantities, result, first_line)
-    customer_code = first_row["customer_code"].to_s.strip
-    customer = Customer.find_by(code: customer_code)
-    if customer.nil?
-      result.skipped += quantities.size
-      result.errors << { line: first_line, reason: "顧客コードが存在しません: #{customer_code}" }
-      return nil
-    end
+    customer = resolve_customer(first_row, quantities, result, first_line)
+    return nil if customer.nil?
 
     used_points = parse_used_points(first_row["used_points"])
     if used_points.nil?
-      result.skipped += quantities.size
-      result.errors << { line: first_line,
-                         reason: "使用ポイントが不正です: #{first_row['used_points']}" }
+      skip_group(result, quantities, first_line,
+                 "使用ポイントが不正です: #{first_row['used_points']}")
       return nil
     end
 
+    build_order(first_row, quantities, customer, used_points)
+  end
+
+  # 顧客コードから顧客を解決する（存在しなければスキップとして記録し nil）
+  def resolve_customer(first_row, quantities, result, first_line)
+    customer_code = first_row["customer_code"].to_s.strip
+    customer = Customer.find_by(code: customer_code)
+    return customer if customer
+
+    skip_group(result, quantities, first_line,
+               "顧客コードが存在しません: #{customer_code}")
+    nil
+  end
+
+  def skip_group(result, quantities, first_line, reason)
+    result.skipped += quantities.size
+    result.errors << { line: first_line, reason: reason }
+  end
+
+  def build_order(first_row, quantities, customer, used_points)
     order = Order.new(
       customer: customer,
       used_points: used_points,

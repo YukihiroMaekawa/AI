@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
-# 検品の照合と検品記録を行う。検品は箱（伝票）単位で、2つのQRを続けて読み取る:
+# 検品の照合と検品記録の入口。検品は箱（伝票）単位で、
+# 2つのQRを続けて読み取る:
 #   1. 伝票QR: Allocation#qr_payload と対になる
 #        CHK1:注文番号:商品コード:ロケーションコード:棚コード:引当ID
 #   2. 棚QR: Shelf#qr_payload と対になる
 #        SHELF1:倉庫コード:ロケーションコード:棚コード
-# 伝票QRの引当が置かれている棚と、読み取った棚QRの棚が一致したら検品済みにする。
+# 実装は配下の実行クラス（.call）に分け、QRの検証・解決は
+# CodeResolver が担う:
+# - 対象特定（照会）: Lookup、照合と検品記録: Verify
 #
 # 戻り値は { result: "ok" | "ng", message: String } のハッシュで、
 # 成功時のみ allocation_id を含む。
@@ -18,83 +21,13 @@ class InspectionVerifier
     @box = box
   end
 
-  # 伝票QRの読み取り値から対象の引当を特定する（検品ステップ1の対象表示用）。
-  # ペイロード形式の知識はここ（バックエンド）だけが持ち、フロントは生の値を送る。
-  # 検品記録はしない。成功時は { result: "ok", allocation_id: }、
-  # 失敗時は verify と同じエラーハッシュを返す。
+  # 伝票QRから対象の引当を特定する。実装は Lookup
   def lookup(slip_code)
-    allocation = find_allocation(slip_code)
-    { result: "ok", allocation_id: allocation.id }
-  rescue VerificationError => e
-    { result: "ng", message: e.message }
+    Lookup.new(@box).call(slip_code)
   end
 
+  # 伝票QRと棚QRを照合し、一致したら検品済みにする。実装は Verify
   def verify(slip_code, shelf_code)
-    allocation = find_allocation(slip_code)
-    shelf = find_shelf(shelf_code)
-
-    if shelf.id != allocation.stock.shelf_id
-      return { result: "ng", message: "棚が一致しません" }
-    end
-
-    unless allocation.inspected?
-      allocation.update!(inspected_at: Time.current)
-      WebhookDispatcher.dispatch_event("inspection.completed", allocation)
-    end
-    stock = allocation.stock
-    { result: "ok",
-      message: "検品OK: #{stock.product.code} / #{stock.shelf.location.code} 棚#{stock.shelf.code}",
-      allocation_id: allocation.id }
-  rescue VerificationError => e
-    { result: "ng", message: e.message }
-  end
-
-  private
-
-  # 伝票QRを検証し、対象の引当を返す。失敗時は VerificationError を raise する。
-  def find_allocation(code)
-    parts = code.to_s.strip.split(":")
-    unless parts.size == 6 && parts[0] == Allocation::QR_PREFIX
-      raise VerificationError, "伝票QRコードの形式が正しくありません"
-    end
-
-    _tag, order_number, product_code, location_code, shelf_code, allocation_id = parts
-
-    # まとめ出荷の箱では同梱注文すべての伝票QRを受け付ける
-    unless @box.order_numbers.include?(order_number)
-      raise VerificationError, "別の注文のQRコードです"
-    end
-
-    allocation = @box.allocations.find_by(id: allocation_id)
-    if allocation.nil?
-      raise VerificationError, "この伝票の引当明細にないQRコードです"
-    end
-
-    stock = allocation.stock
-    if allocation.order.order_number != order_number ||
-       stock.product.code != product_code ||
-       stock.shelf.location.code != location_code ||
-       stock.shelf.code != shelf_code
-      raise VerificationError, "ロケーション・棚または商品が一致しません"
-    end
-
-    allocation
-  end
-
-  # 棚QRを検証し、対象の棚を返す。失敗時は VerificationError を raise する。
-  def find_shelf(code)
-    parts = code.to_s.strip.split(":")
-    unless parts.size == 4 && parts[0] == Shelf::QR_PREFIX
-      raise VerificationError, "棚QRコードの形式が正しくありません"
-    end
-
-    _tag, warehouse_code, location_code, shelf_code = parts
-
-    warehouse = Warehouse.find_by(code: warehouse_code)
-    location = warehouse&.locations&.find_by(code: location_code)
-    shelf = location&.shelves&.find_by(code: shelf_code)
-    raise VerificationError, "棚が見つかりません" if shelf.nil?
-
-    shelf
+    Verify.new(@box).call(slip_code, shelf_code)
   end
 end

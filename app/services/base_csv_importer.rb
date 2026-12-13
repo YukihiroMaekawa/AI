@@ -41,19 +41,7 @@ class BaseCsvImporter
   def import(content)
     result = Result.new(imported: 0, skipped: 0, errors: [])
     table = parse_table(content)
-    headers = (table.headers || []).compact
-
-    missing = self.class::HEADERS - headers
-    unless missing.empty?
-      result.errors << { line: 1, reason: "ヘッダーが不足しています: #{missing.join(', ')}" }
-      return result
-    end
-
-    forbidden = self.class::FORBIDDEN_HEADERS & headers
-    unless forbidden.empty?
-      result.errors << { line: 1, reason: "使用できない列が含まれています: #{forbidden.join(', ')}" }
-      return result
-    end
+    return result unless validate_headers(table, result)
 
     group_rows(table).each_value { |rows| import_group(rows, result) }
     result
@@ -64,6 +52,25 @@ class BaseCsvImporter
   end
 
   private
+
+  # ヘッダーの不足・使用できない列を検証する（不正なら result に記録して false）
+  def validate_headers(table, result)
+    headers = (table.headers || []).compact
+
+    missing = self.class::HEADERS - headers
+    unless missing.empty?
+      result.errors << { line: 1, reason: "ヘッダーが不足しています: #{missing.join(', ')}" }
+      return false
+    end
+
+    forbidden = self.class::FORBIDDEN_HEADERS & headers
+    unless forbidden.empty?
+      result.errors << { line: 1, reason: "使用できない列が含まれています: #{forbidden.join(', ')}" }
+      return false
+    end
+
+    true
+  end
 
   # 文字コードを UTF-8 にそろえ、BOM を取り除いてからパースする
   def parse_table(content)

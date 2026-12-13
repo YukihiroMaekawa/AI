@@ -55,23 +55,9 @@ class GeminiClient
     raise Error.new(:not_configured, "GEMINI_API_KEY が設定されていません") unless enabled?
 
     uri = URI.parse("#{ENDPOINT}/#{model}:generateContent")
-    http = Net::HTTP.new(uri.host, uri.port)
-    http.use_ssl = true
-    http.open_timeout = OPEN_TIMEOUT_SECONDS
-    http.read_timeout = READ_TIMEOUT_SECONDS
-    http.write_timeout = WRITE_TIMEOUT_SECONDS
-
-    request = Net::HTTP::Post.new(uri)
-    request["Content-Type"] = "application/json"
-    request["x-goog-api-key"] = @api_key
-    request.body = JSON.generate(
-      systemInstruction: { parts: [ { text: system_instruction } ] },
-      contents: contents,
-      tools: [ { functionDeclarations: tools } ]
-    )
-
-    response = http.request(request)
-    handle_response(response)
+    request = build_request(uri, contents: contents,
+                                 system_instruction: system_instruction, tools: tools)
+    handle_response(build_http(uri).request(request))
   rescue Error
     raise
   rescue Net::OpenTimeout, Net::ReadTimeout, Timeout::Error
@@ -81,6 +67,27 @@ class GeminiClient
   end
 
   private
+
+  def build_http(uri)
+    http = Net::HTTP.new(uri.host, uri.port)
+    http.use_ssl = true
+    http.open_timeout = OPEN_TIMEOUT_SECONDS
+    http.read_timeout = READ_TIMEOUT_SECONDS
+    http.write_timeout = WRITE_TIMEOUT_SECONDS
+    http
+  end
+
+  def build_request(uri, contents:, system_instruction:, tools:)
+    request = Net::HTTP::Post.new(uri)
+    request["Content-Type"] = "application/json"
+    request["x-goog-api-key"] = @api_key
+    request.body = JSON.generate(
+      systemInstruction: { parts: [ { text: system_instruction } ] },
+      contents: contents,
+      tools: [ { functionDeclarations: tools } ]
+    )
+    request
+  end
 
   def handle_response(response)
     body = JSON.parse(response.body.to_s)

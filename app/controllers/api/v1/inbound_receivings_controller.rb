@@ -56,28 +56,33 @@ module Api
         shelf_ids = {}
         expiry_dates = {}
         @schedule.inbound_schedule_lines.each do |line|
-          entry = entries[line.product.code]
-          if entry.nil?
-            errors << "lines: 商品コード「#{line.product.code}」の入庫先の棚が指定されていません"
-            next
-          end
-
-          shelf = find_shelf(entry)
-          if shelf
-            shelf_ids[line.id] = shelf.id
-          else
-            errors << shelf_error(entry)
-          end
-
-          expiry_date, expiry_error = parse_expiry_date(entry)
-          if expiry_error
-            errors << expiry_error
-          else
-            expiry_dates[line.id] = expiry_date
-          end
+          resolve_line_assignment(line, entries[line.product.code],
+                                  shelf_ids, expiry_dates, errors)
         end
         errors += unknown_product_errors(entries)
         [ shelf_ids, expiry_dates, errors ]
+      end
+
+      # 明細1件分の棚・賞味期限を解決し、結果とエラーを蓄積する
+      def resolve_line_assignment(line, entry, shelf_ids, expiry_dates, errors)
+        if entry.nil?
+          errors << "lines: 商品コード「#{line.product.code}」の入庫先の棚が指定されていません"
+          return
+        end
+
+        shelf = find_shelf(entry)
+        if shelf
+          shelf_ids[line.id] = shelf.id
+        else
+          errors << shelf_error(entry)
+        end
+
+        expiry_date, expiry_error = parse_expiry_date(entry)
+        if expiry_error
+          errors << expiry_error
+        else
+          expiry_dates[line.id] = expiry_date
+        end
       end
 
       # 賞味期限のパース。未指定（省略・null・空文字）は nil（期限なし）。

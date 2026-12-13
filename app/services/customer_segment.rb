@@ -37,35 +37,51 @@ class CustomerSegment
   # メール未登録の顧客も候補には出す（画面で対象外と分かるようにし、
   # 送信可否の判定 mailable はサーバー側で付ける）。
   def candidates
-    scope = Customer.left_joins(:orders)
-                    .select("customers.*, COUNT(orders.id) AS orders_count, " \
-                            "MAX(orders.created_at) AS last_ordered_at")
-                    .group("customers.id")
-                    .order("customers.code")
+    scope = apply_conditions(base_scope)
+    return scope unless min_rank
+
+    filter_by_rank(scope)
+  end
+
+  private
+
+  # 候補の土台（注文件数・最終注文日つき、顧客コード順）
+  def base_scope
+    Customer.left_joins(:orders)
+            .select("customers.*, COUNT(orders.id) AS orders_count, " \
+                    "MAX(orders.created_at) AS last_ordered_at")
+            .group("customers.id")
+            .order("customers.code")
+  end
+
+  # 指定された条件だけを AND で重ねる
+  def apply_conditions(scope)
     scope = scope.where(point_balance: min_point_balance..) if min_point_balance
     if min_orders_count
       scope = scope.having("COUNT(orders.id) >= ?", min_orders_count)
     end
-    if last_order_before_days
-      threshold = last_order_before_days.days.ago
-      scope = if include_never_ordered?
-        scope.having("MAX(orders.created_at) IS NULL OR MAX(orders.created_at) <= ?", threshold)
-      else
-        scope.having("MAX(orders.created_at) <= ?", threshold)
-      end
-    end
-    return scope unless min_rank
+    scope = apply_last_order_condition(scope) if last_order_before_days
+    scope
+  end
 
-    # ランクは累計購入金額からの導出値のため、候補を確定してから
-    # まとめて集計した累計で絞り込む
+  def apply_last_order_condition(scope)
+    threshold = last_order_before_days.days.ago
+    if include_never_ordered?
+      scope.having("MAX(orders.created_at) IS NULL OR MAX(orders.created_at) <= ?", threshold)
+    else
+      scope.having("MAX(orders.created_at) <= ?", threshold)
+    end
+  end
+
+  # ランクは累計購入金額からの導出値のため、候補を確定してから
+  # まとめて集計した累計で絞り込む
+  def filter_by_rank(scope)
     customers = scope.to_a
     amounts = CustomerRank.cumulative_amounts(customers.map(&:id))
     customers.select do |customer|
       CustomerRank.tier_for(amounts.fetch(customer.id, 0))[:rank] >= min_rank
     end
   end
-
-  private
 
   def min_point_balance
     parse_non_negative_integer(@params[:min_point_balance])

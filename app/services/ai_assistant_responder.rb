@@ -30,39 +30,14 @@ class AiAssistantResponder
     tool_names = []
 
     MAX_TOOL_ROUNDS.times do
-      response = @client.generate_content(
-        contents: contents,
-        system_instruction: SYSTEM_INSTRUCTION,
-        tools: @tools.definitions
-      )
-      content = response.dig("candidates", 0, "content")
+      content = request_content(contents)
       parts = content&.dig("parts") || []
       function_calls = parts.filter_map { |part| part["functionCall"] }
-
-      if function_calls.empty?
-        body = parts.filter_map { |part| part["text"] }.join("\n").strip
-        if body.empty?
-          raise GeminiClient::Error.new(:empty_response,
-                                        "Gemini から回答が返りませんでした。質問を変えて再度お試しください")
-        end
-
-        return { body: body, tool_names: tool_names.uniq }
-      end
+      return answer_from(parts, tool_names) if function_calls.empty?
 
       # モデルの発言（functionCall と thoughtSignature 等）はそのまま戻す
       contents << content
-      contents << {
-        role: "user",
-        parts: function_calls.map do |call|
-          tool_names << call["name"]
-          {
-            functionResponse: {
-              name: call["name"],
-              response: @tools.execute(call["name"], call["args"])
-            }
-          }
-        end
-      }
+      contents << tool_response_content(function_calls, tool_names)
     end
 
     raise GeminiClient::Error.new(:too_many_tool_calls,
@@ -70,6 +45,43 @@ class AiAssistantResponder
   end
 
   private
+
+  # Gemini へ1往復し、応答候補の content を返す
+  def request_content(contents)
+    response = @client.generate_content(
+      contents: contents,
+      system_instruction: SYSTEM_INSTRUCTION,
+      tools: @tools.definitions
+    )
+    response.dig("candidates", 0, "content")
+  end
+
+  # ツール呼び出しが無い応答から最終回答を組み立てる
+  def answer_from(parts, tool_names)
+    body = parts.filter_map { |part| part["text"] }.join("\n").strip
+    if body.empty?
+      raise GeminiClient::Error.new(:empty_response,
+                                    "Gemini から回答が返りませんでした。質問を変えて再度お試しください")
+    end
+
+    { body: body, tool_names: tool_names.uniq }
+  end
+
+  # ツールを実行し、結果を Gemini へ戻すための発言を組み立てる
+  def tool_response_content(function_calls, tool_names)
+    {
+      role: "user",
+      parts: function_calls.map do |call|
+        tool_names << call["name"]
+        {
+          functionResponse: {
+            name: call["name"],
+            response: @tools.execute(call["name"], call["args"])
+          }
+        }
+      end
+    }
+  end
 
   def build_contents(conversation)
     conversation.ai_messages.last(HISTORY_LIMIT).map do |message|
