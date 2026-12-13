@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 # 顧客ポイントの手動増減（顧客詳細画面のフォームから）。
-# 残高増減と台帳記録は Customers::CustomerPoints に委ね、
+# 残高増減と台帳記録は Customers::CustomerPoints::Adjust に委ね、
 # ここはパラメータ解釈と応答だけを行う。
 class CustomerPointAdjustmentsController < ApplicationController
   before_action :set_customer
 
   def create
-    Customers::CustomerPoints.adjust!(
+    Customers::CustomerPoints::Adjust.call(
       @customer,
       direction: adjustment_params[:direction],
       points: adjustment_params[:points],

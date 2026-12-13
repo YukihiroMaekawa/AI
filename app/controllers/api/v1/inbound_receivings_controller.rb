@@ -22,7 +22,7 @@ module Api
         shelf_ids, expiry_dates, errors = resolve_shelf_assignments
         return render_unprocessable(errors) if errors.any?
 
-        Inbound::InboundReceiver.new(@schedule).receive!(shelf_ids, expiry_dates)
+        Inbound::InboundReceiver::Receive.new(@schedule).call(shelf_ids, expiry_dates)
         render json: InboundScheduleSerializer.new(@schedule.reload).as_json, status: :created
       rescue Inbound::InboundReceiver::InvalidStatus => e
         render_conflict_errors([ e.message ])
@@ -36,7 +36,7 @@ module Api
       def destroy
         return render_destroy_conflict unless @schedule.received?
 
-        Inbound::InboundReceiver.new(@schedule).cancel!
+        Inbound::InboundReceiver::Cancel.new(@schedule).call
         render json: InboundScheduleSerializer.new(@schedule.reload).as_json
       rescue Inbound::InboundReceiver::InvalidStatus => e
         render_conflict_errors([ e.message ])

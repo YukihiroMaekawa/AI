@@ -129,7 +129,7 @@ RSpec.describe "Api::V1 allocations" do
   it "allocate a packed order is conflict" do
     order = create_order_with_line(order_number: "API-2026-203",
                                    product: products(:one), quantity: 2)
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
     expect(order.reload.packed?).to be_truthy
 
@@ -227,7 +227,7 @@ RSpec.describe "Api::V1 allocations" do
   it "release a packed order is conflict" do
     order = create_order_with_line(order_number: "API-2026-202",
                                    product: products(:one), quantity: 2)
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
     expect(order.reload.packed?).to be_truthy
 

@@ -15,18 +15,17 @@ class Customers::CustomerPoints
 
       transaction = nil
       Customer.transaction do
-        customer.lock!
-        Customers::CustomerPoints.prepare_balance!(customer)
+        lots = Lots.new(customer)
+        lots.prepare_balance!
         new_balance = adjusted_balance!(customer, kind, amount)
-        Customers::CustomerPoints.consume_lots!(customer, amount) if kind == "manual_decrease"
+        lots.consume!(amount) if kind == "manual_decrease"
         customer.update!(point_balance: new_balance)
         transaction = PointTransaction.create!(
           customer: customer, kind: kind, points: amount,
           balance_after: new_balance, reason: normalized_reason
         )
         if kind == "manual_increase"
-          Customers::CustomerPoints.grant_lot!(customer, amount, source_kind: "manual_increase",
-                                     transaction: transaction)
+          lots.grant!(amount, source_kind: "manual_increase", transaction: transaction)
         end
       end
       transaction

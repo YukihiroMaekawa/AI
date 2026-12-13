@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# 期限を過ぎたロットの失効（顧客行ロック済みが前提）。
+# 期限を過ぎたロットの失効。顧客行はここでロックし直す
+# （同じトランザクション内での再ロックは冪等）。
 # 失効分を残高から引き、台帳へ「失効」を1行残す。失効した
 # ポイント数を返す。失効バッチと各操作の遅延失効で共用する。
 # 失効があった場合は point.expired を発火する（バッチ・遅延失効の
@@ -8,6 +9,7 @@
 class Customers::CustomerPoints
   class ExpireOverdue
     def self.call(customer, today: Date.current)
+      customer.lock!
       lots = customer.point_lots.overdue(today).fefo.lock.load
       expired_points = lots.sum(&:remaining_points)
       return 0 if expired_points <= 0

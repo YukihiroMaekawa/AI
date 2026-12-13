@@ -34,7 +34,7 @@ RSpec.describe SlipExportJob do
       recipient_name: "出力太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.new(2026, 12, 24), status: "pending"
     )
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
     order.reload.shipment_boxes.first.packing_run
   end

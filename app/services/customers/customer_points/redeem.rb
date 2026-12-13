@@ -10,14 +10,14 @@ class Customers::CustomerPoints
       return true if order.used_points.to_i <= 0
 
       customer = order.customer
-      customer.lock!
-      Customers::CustomerPoints.prepare_balance!(customer)
+      lots = Lots.new(customer)
+      lots.prepare_balance!
       if customer.point_balance < order.used_points
         order.errors.add(:used_points, "がポイント残高（#{customer.point_balance}pt）を超えています")
         return false
       end
 
-      Customers::CustomerPoints.consume_lots!(customer, order.used_points)
+      lots.consume!(order.used_points)
       customer.update!(point_balance: customer.point_balance - order.used_points)
       order.instance_variable_set(:@point_balance_after_redeem, customer.point_balance)
       true

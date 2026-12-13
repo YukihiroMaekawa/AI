@@ -20,7 +20,7 @@ RSpec.describe Shipping::ReturnRestocker do
     )
     lines.each { |product, quantity| order.order_lines.build(product: product, quantity: quantity) }
     order.save!
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order).call
     order.allocations.update_all(inspected_at: Time.current)
     box = order.shipment_boxes.first
@@ -80,7 +80,7 @@ RSpec.describe Shipping::ReturnRestocker do
     )
     order.order_lines.build(product: data[:product], quantity: 2)
     order.save!
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order).call
     order.allocations.update_all(inspected_at: Time.current)
     expect(order.shipment_boxes.count).to eq(2)

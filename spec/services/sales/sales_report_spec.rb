@@ -116,7 +116,7 @@ RSpec.describe Sales::SalesReport do
                            shelf: shelves(:a001_001), product: product)
     order = create_order_with_lines(order_number: "ORD-SR-REPORT",
                                     lines: [ [ product, 1 ] ])
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
     Shipping::BoxShipper.new(order.shipment_boxes.sole).call

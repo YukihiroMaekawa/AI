@@ -211,7 +211,7 @@ RSpec.describe "Customers::CustomerPoints expiry" do
       product = stocked_product(code: "PT-EXP-EARN")
       order = build_order(customer: customer, quantity: 4, product: product)
       order.save!
-      Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+      Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
       Shipping::BoxPacker.new(order.reload).call
       order.allocations.update_all(inspected_at: Time.current)
 
@@ -270,7 +270,7 @@ RSpec.describe "Customers::CustomerPoints expiry" do
     it "creates a lot expiring six months after a manual increase" do
       customer = build_customer
 
-      transaction = Customers::CustomerPoints.adjust!(customer, direction: "increase",
+      transaction = Customers::CustomerPoints::Adjust.call(customer, direction: "increase",
                                            points: 50, reason: "キャンペーン")
 
       lot = customer.point_lots.sole
@@ -287,7 +287,7 @@ RSpec.describe "Customers::CustomerPoints expiry" do
       grant(customer, 30, expires_on: Date.current + 10)
       grant(customer, 50, expires_on: Date.current + 100)
 
-      Customers::CustomerPoints.adjust!(customer, direction: "decrease", points: 40)
+      Customers::CustomerPoints::Adjust.call(customer, direction: "decrease", points: 40)
 
       expect(customer.point_lots.fefo.pluck(:remaining_points)).to eq([ 0, 40 ])
       expect(customer.reload.point_balance).to eq(40)
@@ -300,13 +300,13 @@ RSpec.describe "Customers::CustomerPoints expiry" do
       grant(customer, 5, expires_on: Date.current + 30)
 
       expect {
-        Customers::CustomerPoints.adjust!(customer, direction: "decrease", points: 6)
+        Customers::CustomerPoints::Adjust.call(customer, direction: "decrease", points: 6)
       }.to raise_error(Customers::CustomerPoints::ExceedsBalance)
       # 失敗時は遅延失効も巻き戻る
       expect(customer.reload.point_balance).to eq(15)
       expect(customer.point_transactions.where(kind: "expired")).to be_empty
 
-      Customers::CustomerPoints.adjust!(customer, direction: "decrease", points: 5)
+      Customers::CustomerPoints::Adjust.call(customer, direction: "decrease", points: 5)
       expect(customer.reload.point_balance).to eq(0)
       expect(customer.point_transactions.reorder(:id).pluck(:kind))
         .to eq(%w[expired manual_decrease])

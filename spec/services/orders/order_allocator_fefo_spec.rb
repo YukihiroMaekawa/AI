@@ -55,7 +55,7 @@ RSpec.describe "Orders::OrderAllocator FEFO" do
 
     big_order = create_order_with_line(order_number: "ORD-FEFO-005", product: product, quantity: 6)
     expect {
-      Orders::OrderAllocator.new(big_order, warehouse: warehouses(:main)).allocate!
+      Orders::OrderAllocator::Allocate.new(big_order, warehouse: warehouses(:main)).call
     }.to raise_error(Orders::OrderAllocator::InsufficientStock)
   end
 
@@ -66,7 +66,7 @@ RSpec.describe "Orders::OrderAllocator FEFO" do
     ])
     order = create_order_with_line(order_number: "ORD-FEFO-006", product: product, quantity: 7)
 
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
 
     allocations = order.allocations.order(:id)
     expect(allocations.map { |a| [ a.stock, a.quantity ] })

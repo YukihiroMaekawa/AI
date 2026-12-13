@@ -28,7 +28,7 @@ class AllocationListController < ApplicationController
   # 個別引当（選択中の倉庫から1件だけその場で引当する）
   def allocate
     order = Order.find(params[:id])
-    Orders::OrderAllocator.new(order, warehouse: selected_warehouse).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: selected_warehouse).call
     store_result(allocated: [ order.order_number ], failed: [])
   rescue Orders::OrderAllocator::InsufficientStock, Orders::OrderAllocator::InvalidStatus,
          Orders::OrderAllocator::WarehouseRequired => e
@@ -51,7 +51,7 @@ class AllocationListController < ApplicationController
   # 引当の取り消し（引当済みの注文を未出荷に戻す）
   def release
     order = Order.find(params[:id])
-    Orders::OrderAllocator.new(order).release!
+    Orders::OrderAllocator::Release.new(order).call
     store_result(allocated: [], failed: [], notice: "#{order.order_number} の引当を取り消しました")
   rescue Orders::OrderAllocator::InvalidStatus => e
     store_result(allocated: [], failed: [ { order_number: order&.order_number, reason: e.message } ])

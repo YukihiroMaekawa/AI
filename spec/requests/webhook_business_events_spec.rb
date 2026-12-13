@@ -105,11 +105,11 @@ RSpec.describe "Webhook business events" do
         .not_to change { WebhookDelivery.count }
     end
 
-    it "does not fire again when record_sale! is re-run" do
+    it "does not fire again when RecordSale is re-run" do
       create_webhook(%w[sale.recorded])
       order, _box = ship_one_box(order_number: "WH-SALE-003")
 
-      expect { Sales::SalesRecorder.record_sale!(order) }
+      expect { Sales::SalesRecorder::RecordSale.call(order) }
         .not_to change { WebhookDelivery.count }
     end
   end
@@ -145,7 +145,7 @@ RSpec.describe "Webhook business events" do
       customer = create_customer_with_overdue_lot(points: 100)
 
       expect {
-        Customers::CustomerPoints.adjust!(customer, direction: "increase", points: 10)
+        Customers::CustomerPoints::Adjust.call(customer, direction: "increase", points: 10)
       }.to change { WebhookDelivery.count }.by(1)
 
       delivery = webhook.webhook_deliveries.sole

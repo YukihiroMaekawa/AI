@@ -16,15 +16,15 @@ class Customers::CustomerPoints
       return if Order.where(id: order.id).pick(:points_refunded_at).present?
       return if PointTransaction.exists?(order_id: order.id, kind: "refunded")
 
-      Customers::CustomerPoints.prepare_balance!(customer)
+      lots = Lots.new(customer)
+      lots.prepare_balance!
       customer.update!(point_balance: customer.point_balance + order.used_points)
       transaction = PointTransaction.create!(
         customer: customer, order: order, order_number: order.order_number,
         kind: "refunded", points: order.used_points,
         balance_after: customer.point_balance
       )
-      Customers::CustomerPoints.grant_lot!(customer, order.used_points, source_kind: "refunded",
-                                 transaction: transaction)
+      lots.grant!(order.used_points, source_kind: "refunded", transaction: transaction)
       order.update_columns(points_refunded_at: Time.current, updated_at: Time.current)
     end
   end

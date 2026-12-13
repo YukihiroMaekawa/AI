@@ -1,0 +1,87 @@
+# frozen_string_literal: true
+
+# ポイントロット（付与単位）の操作。付与・FEFO消費・残高整合を担う。
+#
+# 前提は「顧客行をロック済みで、トランザクションの中にいること」。
+# 呼び出し側の注意に頼らず、生成時にトランザクション内であることを
+# 確認して顧客行をロックし直す（同じトランザクション内での再ロックは
+# 冪等）ことで、前提をこのクラス自身が守る。トランザクションの外では
+# ロックが即座に解けてしまうため、生成自体を止める。
+# 残高（customers.point_balance）の増減と台帳記録は呼び出し側の
+# 操作クラス（Earn / Redeem / Refund / Adjust）が担う。
+class Customers::CustomerPoints
+  class Lots
+    def initialize(customer)
+      @customer = customer
+      ensure_locked!
+    end
+
+    # 付与ロットの作成（付与・返還・手動追加で共用）。
+    # 有効期限は付与日から6か月（PointLot.expires_on_for が正）。
+    def grant!(points, source_kind:, transaction: nil, granted_on: Date.current)
+      @customer.point_lots.create!(
+        point_transaction: transaction, source_kind: source_kind,
+        granted_points: points, remaining_points: points,
+        expires_on: PointLot.expires_on_for(granted_on)
+      )
+    end
+
+    # ロットのFEFO消費（利用・手動削減で共用）。
+    # 残高の確認と減算は呼び出し側が行う。
+    def consume!(points)
+      remaining = points
+      @customer.point_lots.available.fefo.lock.each do |lot|
+        break if remaining <= 0
+
+        consumed = [ lot.remaining_points, remaining ].min
+        lot.update!(remaining_points: lot.remaining_points - consumed)
+        remaining -= consumed
+      end
+      # 残高とロット合計の不整合で消費しきれない場合は止める
+      # （prepare_balance! で整合させてから呼ぶ想定）
+      raise "ポイントロットが不足しています（顧客 #{@customer.code}）" if remaining.positive?
+    end
+
+    # 操作前の残高整合: 期限切れロットを失効させ、ロット合計と残高の
+    # ずれを寄せる。
+    def prepare_balance!
+      ExpireOverdue.call(@customer)
+      reconcile!
+    end
+
+    private
+
+    # 前提の担保。トランザクションの外では行ロックが保持できないため止め、
+    # 中では顧客行をロックし直して最新値を読み直す。
+    def ensure_locked!
+      unless Customer.connection.transaction_open?
+        raise "ポイントロット操作はトランザクションの中で行ってください（顧客 #{@customer.code}）"
+      end
+
+      @customer.lock!
+    end
+
+    # ロット合計と残高の整合。ロットが不足する分（移行前の残高や
+    # 直接登録された残高）は、その日から6か月有効な移行ロットとして
+    # 引き継ぐ。ロットが余る分は期限の遅いロットから削る
+    # （期限の近いポイントを優先して残す）。
+    def reconcile!
+      lots_total = @customer.point_lots.sum(:remaining_points)
+      difference = @customer.point_balance - lots_total
+      return if difference.zero?
+
+      if difference.positive?
+        grant!(difference, source_kind: "migration")
+      else
+        excess = -difference
+        @customer.point_lots.available.order(expires_on: :desc, id: :desc).lock.each do |lot|
+          break if excess <= 0
+
+          reduced = [ lot.remaining_points, excess ].min
+          lot.update!(remaining_points: lot.remaining_points - reduced)
+          excess -= reduced
+        end
+      end
+    end
+  end
+end

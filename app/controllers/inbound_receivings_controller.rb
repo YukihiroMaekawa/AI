@@ -12,7 +12,7 @@ class InboundReceivingsController < ApplicationController
   end
 
   def create
-    Inbound::InboundReceiver.new(@schedule).receive!(shelf_assignments, expiry_assignments)
+    Inbound::InboundReceiver::Receive.new(@schedule).call(shelf_assignments, expiry_assignments)
     redirect_to inbound_schedules_path
   rescue Inbound::InboundReceiver::InvalidStatus, Inbound::InboundReceiver::ShelfNotSpecified,
          Inbound::InboundReceiver::ShelfOutOfWarehouse => e
@@ -21,7 +21,7 @@ class InboundReceivingsController < ApplicationController
   end
 
   def destroy
-    Inbound::InboundReceiver.new(@schedule).cancel!
+    Inbound::InboundReceiver::Cancel.new(@schedule).call
     redirect_to inbound_schedules_path
   rescue Inbound::InboundReceiver::InvalidStatus, Inbound::InboundReceiver::CancellationBlocked => e
     redirect_to inbound_schedule_receiving_path(@schedule),

@@ -31,7 +31,7 @@ module TestDataHelpers
   def create_allocated_order(order_number:, product:, quantity:, warehouse: nil, **attrs)
     order = create_order_with_line(order_number: order_number, product: product,
                                    quantity: quantity, **attrs)
-    Orders::OrderAllocator.new(order, warehouse: warehouse || warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouse || warehouses(:main)).call
     order.reload
   end
 
@@ -129,7 +129,7 @@ module TestDataHelpers
   # 複数明細の注文を作って引当まで済ませた状態で返すテスト用ヘルパー。
   def create_allocated_order_with_lines(order_number:, lines:, warehouse: nil, **attrs)
     order = create_order_with_lines(order_number: order_number, lines: lines, **attrs)
-    Orders::OrderAllocator.new(order, warehouse: warehouse || warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouse || warehouses(:main)).call
     order.reload
   end
 

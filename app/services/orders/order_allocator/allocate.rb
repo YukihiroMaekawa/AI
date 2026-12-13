@@ -5,9 +5,9 @@
 # 在庫の減算は出庫処理で行う。プラン計算は Orders::OrderAllocator が担う。
 class Orders::OrderAllocator
   class Allocate
-    def initialize(allocator, order)
-      @allocator = allocator
+    def initialize(order, warehouse: nil)
       @order = order
+      @allocator = Orders::OrderAllocator.new(order, warehouse: warehouse)
     end
 
     def call

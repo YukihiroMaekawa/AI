@@ -13,7 +13,7 @@ RSpec.describe "Order partially_shipped status" do
                                      shelf: shelves(:a001_001), volume_rate: volume_rate)[:product]
     order = create_order_with_line(order_number: number, product: product, quantity: quantity,
                                    delivery_date: delivery_date)
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
     order.reload
