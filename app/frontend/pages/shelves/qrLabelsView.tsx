@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, Paper, SimpleGrid, Stack, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Group, Paper, SimpleGrid, Stack, Text } from '@mantine/core'
 import { Printer } from 'lucide-react'
 
 export type ShelfQrLabel = {
@@ -23,7 +24,7 @@ export default function ShelfQrLabelsView({
   return (
     <div>
       <Group justify="space-between" mb="lg">
-        <Title order={2}>棚QRラベル</Title>
+        <PageTitle>棚QRラベル</PageTitle>
         <Group gap="xs">
           <Button component={Link} href="/shelves" variant="subtle" color="gray">
             棚マスターに戻る

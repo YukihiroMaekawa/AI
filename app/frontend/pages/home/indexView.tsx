@@ -1,4 +1,5 @@
-import { Grid, Group, Paper, Text, Title } from '@mantine/core'
+import { Grid, Group, Paper, Text } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
 import { CalendarDays } from 'lucide-react'
 import { ExpiryAlert, ExpiryAlertCard } from './expiryAlertCard'
 import { LowStockAlert, LowStockAlertCard } from './lowStockAlertCard'
@@ -53,7 +54,7 @@ export default function HomeView({
     <div>
       <Group justify="space-between" mb="lg" align="flex-end">
         <div>
-          <Title order={2}>ダッシュボード</Title>
+          <PageTitle>ダッシュボード</PageTitle>
           <Text c="dimmed" size="sm" mt={2}>
             在庫と注文の状況を確認できます
           </Text>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import PageTitle from '../../components/PageTitle'
 import { Link } from '@inertiajs/react'
 import { Badge, Button, Code, Group, Paper, Stack, Table, Text, Title } from '@mantine/core'
 
@@ -195,7 +196,7 @@ export default function WebhookShowView({
   return (
     <div>
       <Group justify="space-between" mb="lg">
-        <Title order={2}>Webhook詳細</Title>
+        <PageTitle>Webhook詳細</PageTitle>
         <Group gap="xs">
           <Button component={Link} href={`/webhooks/${webhook.id}/edit`} variant="subtle">
             編集

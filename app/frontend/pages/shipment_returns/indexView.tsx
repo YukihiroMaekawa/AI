@@ -1,4 +1,5 @@
-import { Alert, Badge, Button, Group, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import { Alert, Badge, Button, Group, Paper, Stack, Table, Text } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
 import { AlertCircle } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
 
@@ -37,9 +38,7 @@ export default function ShipmentReturnsIndexView({
 }) {
   return (
     <div>
-      <Title order={2} mb="lg">
-        返品履歴
-      </Title>
+      <PageTitle mb="lg">返品履歴</PageTitle>
 
       {baseError && (
         <Alert color="red" icon={<AlertCircle size={16} />} mb="lg">

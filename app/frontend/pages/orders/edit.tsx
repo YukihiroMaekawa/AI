@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import OrderForm, { OrderFormData } from './form'
 import type { LabeledOption } from '../../types'
 
@@ -16,7 +17,7 @@ export default function OrderEdit({
   return (
     <div>
       <Head title="注文編集" />
-      <h1 className="mb-6 text-2xl font-bold tracking-tight text-slate-900">注文編集</h1>
+      <PageTitle mb="lg">注文編集</PageTitle>
       <OrderForm
         initial={order}
         products={products}

@@ -1,14 +1,5 @@
-import {
-  Badge,
-  Button,
-  Card,
-  Group,
-  SegmentedControl,
-  Stack,
-  Table,
-  Text,
-  Title,
-} from '@mantine/core'
+import { Badge, Button, Card, Group, SegmentedControl, Stack, Table, Text } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
 import { Download } from 'lucide-react'
 
 export type AbcStorage = {
@@ -61,7 +52,7 @@ export default function AbcReportsIndexView({
   return (
     <div>
       <Group justify="space-between" mb="xs">
-        <Title order={2}>ABC分析</Title>
+        <PageTitle>ABC分析</PageTitle>
         <Button
           component="a"
           href={exportHref}

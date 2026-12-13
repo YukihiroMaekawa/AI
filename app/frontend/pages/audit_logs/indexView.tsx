@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Badge, NativeSelect, Paper, Table, Text, TextInput, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Badge, NativeSelect, Paper, Table, Text, TextInput } from '@mantine/core'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 
@@ -67,9 +68,7 @@ export default function AuditLogsIndexView({
 }) {
   return (
     <div>
-      <Title order={2} mb="lg">
-        監査ログ
-      </Title>
+      <PageTitle mb="lg">監査ログ</PageTitle>
 
       <SearchPanel onSearch={onSearch}>
         <TextInput

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import { Anchor, Badge, Button, Checkbox, Group, Paper, Table, Text, Title } from '@mantine/core'
 import { CheckCheck } from 'lucide-react'
 import HandlingBadges from '../../components/HandlingBadges'
@@ -226,9 +227,7 @@ export default function ShipmentsIndexView({
 }) {
   return (
     <div>
-      <Title order={2} mb="lg">
-        出庫登録
-      </Title>
+      <PageTitle mb="lg">出庫登録</PageTitle>
 
       <WaitingShipments
         waiting={waiting}

@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, Paper, Table, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Group, Paper, Table, Text } from '@mantine/core'
 import { Plus } from 'lucide-react'
 
 export type Warehouse = { id: number; code: string; name: string; locations_count: number }
@@ -15,7 +16,7 @@ export default function WarehousesIndexView({
   return (
     <div>
       <Group justify="space-between" mb="lg">
-        <Title order={2}>倉庫マスター</Title>
+        <PageTitle>倉庫マスター</PageTitle>
         <Button component={Link} href="/warehouses/new" leftSection={<Plus size={16} />}>
           新規登録
         </Button>

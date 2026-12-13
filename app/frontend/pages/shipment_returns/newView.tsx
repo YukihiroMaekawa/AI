@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Alert, Button, Group, NativeSelect, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Alert, Button, Group, NativeSelect, Paper, Stack, Table, Text } from '@mantine/core'
 import { AlertCircle } from 'lucide-react'
 import FormPaper from '../../components/FormPaper'
 import { selectOptions } from '../../lib/selectOptions'
@@ -45,9 +46,7 @@ export default function ShipmentReturnNewView({
 }) {
   return (
     <div>
-      <Title order={2} mb="lg">
-        返品登録
-      </Title>
+      <PageTitle mb="lg">返品登録</PageTitle>
 
       {baseError && (
         <Alert color="red" icon={<AlertCircle size={16} />} mb="lg">

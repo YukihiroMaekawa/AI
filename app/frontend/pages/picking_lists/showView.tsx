@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Card, Group, Table, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Card, Group, Table, Text } from '@mantine/core'
 import { Download } from 'lucide-react'
 import { formatDateTime } from '../../lib/format'
 
@@ -35,7 +36,7 @@ export default function PickingListView({
   return (
     <div>
       <Group justify="space-between" mb="xs">
-        <Title order={2}>ピッキングリスト</Title>
+        <PageTitle>ピッキングリスト</PageTitle>
         <Button
           component="a"
           href={`/slip_exports/${packingRun.id}/picking_list/pdf`}

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import PageTitle from '../../components/PageTitle'
 import {
   Alert,
   Badge,
@@ -10,7 +11,6 @@ import {
   Stack,
   Table,
   Text,
-  Title,
 } from '@mantine/core'
 import { ArrowRight, CheckCheck, CircleCheck, TriangleAlert } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
@@ -132,9 +132,7 @@ export default function AllocationListView({
 }) {
   return (
     <div>
-      <Title order={2} mb="xs">
-        在庫引当
-      </Title>
+      <PageTitle mb="xs">在庫引当</PageTitle>
       <Text c="dimmed" size="sm" mb="md">
         未出荷の注文はこの画面から個別・一括で引当できます。引当は指定した倉庫の中だけで行います（倉庫を跨いだ引当はできません）
       </Text>

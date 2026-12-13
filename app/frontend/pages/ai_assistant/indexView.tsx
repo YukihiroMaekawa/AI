@@ -1,15 +1,5 @@
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  Group,
-  NavLink,
-  Stack,
-  Text,
-  Textarea,
-  Title,
-} from '@mantine/core'
+import { Alert, Badge, Button, Card, Group, NavLink, Stack, Text, Textarea } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
 import { MessageSquarePlus, Send, Sparkles, Trash2, TriangleAlert } from 'lucide-react'
 import { formatDateTime } from '../../lib/format'
 
@@ -62,7 +52,7 @@ export default function AiAssistantIndexView({
   return (
     <div>
       <Group justify="space-between" mb="xs">
-        <Title order={2}>AIアシスタント</Title>
+        <PageTitle>AIアシスタント</PageTitle>
         <Badge variant="light" leftSection={<Sparkles size={14} />}>
           {model}
         </Badge>

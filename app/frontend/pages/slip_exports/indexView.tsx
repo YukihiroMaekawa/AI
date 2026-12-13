@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Card, Checkbox, Group, Table, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Card, Checkbox, Group, Table, Text } from '@mantine/core'
 import { CheckCheck, ClipboardList, Printer } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
 import { StatusBadge } from '../../components/ui'
@@ -43,9 +44,7 @@ export default function SlipExportListView({
 }) {
   return (
     <div>
-      <Title order={2} mb="xs">
-        伝票出力
-      </Title>
+      <PageTitle mb="xs">伝票出力</PageTitle>
       <Text c="dimmed" size="sm" mb="lg">
         箱割り番号ごとに伝票PDFを出力します。PDFは保存先フォルダの「出力日／箱割り番号」の中に、
         伝票ごとのPDFと番号分をまとめたPDFの両方を保存します。出力はバッチ処理で実行されます

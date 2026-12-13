@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, NumberInput, Stack, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Group, NumberInput, Stack, Text } from '@mantine/core'
 import { DateInput } from '@mantine/dates'
 import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
@@ -37,9 +38,7 @@ export default function StockEditView({
 }) {
   return (
     <div>
-      <Title order={2} mb="lg">
-        在庫数量編集
-      </Title>
+      <PageTitle mb="lg">在庫数量編集</PageTitle>
       <FormPaper onSubmit={onSubmit} maw={600}>
         <Stack>
           <Text>{stock.product_label}</Text>

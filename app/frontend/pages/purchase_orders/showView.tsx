@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { Button, Group, Paper, Stack, Table, Text, Title } from '@mantine/core'
+import PageTitle from '../../components/PageTitle'
+import { Button, Group, Paper, Stack, Table, Text } from '@mantine/core'
 import { Download } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 import { errText, formatNumber } from '../../lib/format'
@@ -56,7 +57,7 @@ export default function PurchaseOrderShowView({
     <div>
       <Group justify="space-between" mb="lg">
         <Group gap="sm">
-          <Title order={2}>発注詳細（{purchaseOrder.order_number}）</Title>
+          <PageTitle>発注詳細（{purchaseOrder.order_number}）</PageTitle>
           <StatusBadge status={purchaseOrder.status} label={purchaseOrder.status_label} />
         </Group>
         <Group gap="sm">
