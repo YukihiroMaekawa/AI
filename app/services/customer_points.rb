@@ -111,6 +111,8 @@ class CustomerPoints
     # 期限を過ぎたロットの失効（顧客行ロック済みが前提）。
     # 失効分を残高から引き、台帳へ「失効」を1行残す。失効した
     # ポイント数を返す。失効バッチと各操作の遅延失効で共用する。
+    # 失効があった場合は point.expired を発火する（バッチ・遅延失効の
+    # どちらでも、失効した事実として通知する）
     def expire_overdue!(customer, today: Date.current)
       lots = customer.point_lots.overdue(today).fefo.lock.load
       expired_points = lots.sum(&:remaining_points)
@@ -123,6 +125,11 @@ class CustomerPoints
       PointTransaction.create!(
         customer: customer, kind: "expired", points: expired_points,
         balance_after: customer.point_balance
+      )
+      WebhookDispatcher.dispatch(
+        event: "point.expired",
+        data: Api::V1::PointExpirySerializer.new(customer, expired_points).as_json,
+        subject_label: WebhookPayload.subject_label(customer)
       )
       expired_points
     end

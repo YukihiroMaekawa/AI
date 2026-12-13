@@ -181,6 +181,83 @@ RSpec.describe "Webhooks" do
     expect(delivery.payload.dig("data", "allocations", 0, "quantity")).to eq(5)
   end
 
+  # ---- 手動再送 ----
+
+  it "resend creates a new delivery with the same payload and enqueues the job" do
+    webhook = create_webhook(%w[product.created])
+    payload = { "event" => "product.created",
+                "occurred_at" => "2026-12-13T00:00:00.000Z",
+                "data" => { "code" => "SKU-001" } }
+    delivery = webhook.webhook_deliveries.create!(
+      event: "product.created", payload: payload,
+      subject_label: "商品 SKU-001", status: "failed", attempts_count: 4,
+      last_response_code: 500, last_error: "HTTP 500", last_attempted_at: Time.current
+    )
+
+    original_adapter = ActiveJob::Base.queue_adapter
+    ActiveJob::Base.queue_adapter = :test
+    begin
+      expect {
+        post resend_webhook_delivery_path(webhook, delivery)
+      }.to change { WebhookDelivery.count }.by(1)
+        .and have_enqueued_job(WebhookDeliveryJob)
+    ensure
+      ActiveJob::Base.queue_adapter = original_adapter
+    end
+
+    expect(response).to redirect_to(webhook_path(webhook))
+    resent = webhook.webhook_deliveries.order(:id).last
+    expect(resent.id).not_to eq(delivery.id)
+    expect(resent.event).to eq("product.created")
+    expect(resent.payload).to eq(payload)
+    expect(resent.subject_label).to eq("商品 SKU-001")
+    expect(resent.status).to eq("pending")
+    expect(resent.attempts_count).to eq(0)
+    # 元の配送と履歴はそのまま残る
+    expect(delivery.reload.status).to eq("failed")
+  end
+
+  it "resend refuses a succeeded delivery" do
+    webhook = create_webhook(%w[product.created])
+    delivery = webhook.webhook_deliveries.create!(
+      event: "product.created", payload: { "event" => "product.created" },
+      status: "succeeded", attempts_count: 1, delivered_at: Time.current
+    )
+
+    expect {
+      post resend_webhook_delivery_path(webhook, delivery)
+    }.not_to change { WebhookDelivery.count }
+    expect(response).to redirect_to(webhook_path(webhook))
+  end
+
+  it "resend refuses a pending delivery" do
+    webhook = create_webhook(%w[product.created])
+    delivery = webhook.webhook_deliveries.create!(
+      event: "product.created", payload: { "event" => "product.created" },
+      status: "pending", attempts_count: 1
+    )
+
+    expect {
+      post resend_webhook_delivery_path(webhook, delivery)
+    }.not_to change { WebhookDelivery.count }
+    expect(response).to redirect_to(webhook_path(webhook))
+  end
+
+  it "resend records an audit log row" do
+    webhook = create_webhook(%w[product.created])
+    delivery = webhook.webhook_deliveries.create!(
+      event: "product.created", payload: { "event" => "product.created" },
+      subject_label: "商品 SKU-001", status: "failed", attempts_count: 4
+    )
+
+    post resend_webhook_delivery_path(webhook, delivery)
+
+    log = AuditLog.where(feature: "webhooks", action: "resend").last
+    expect(log).to be_present
+    expect(log.channel).to eq("screen")
+    expect(log.result).to eq("success")
+  end
+
   it "orders imported from CSV fire order.created" do
     webhook = create_webhook(%w[order.created])
     file = Rack::Test::UploadedFile.new(

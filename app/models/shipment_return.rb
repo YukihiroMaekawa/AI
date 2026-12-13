@@ -21,12 +21,18 @@ class ShipmentReturn < ApplicationRecord
 
   # 在庫戻し後は返品取消できない（戻しの取消も無いため、履歴を消させない）
   before_destroy :ensure_not_restocked, prepend: true
+  # 返品取消の Webhook ペイロードは削除直前に捕捉する（削除後は関連が読めないため）
+  before_destroy :capture_webhook_cancelled_payload
 
   # 箱・注文のステータス連動は、登録・取消と同じトランザクションで行う
   after_create :mark_box_returned
   # 返品分の売上マイナス計上（売上未計上の注文では計上時に拾う）
   after_create :record_return_sales
   after_destroy :mark_box_shipped
+  # Webhook 通知はコミット後に発火する（WebhookNotifiable と同じ流儀。
+  # 在庫戻しの return.restocked は ReturnRestocker が発火する）
+  after_commit :dispatch_webhook_created, on: :create
+  after_commit :dispatch_webhook_cancelled, on: :destroy
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
@@ -81,5 +87,22 @@ class ShipmentReturn < ApplicationRecord
 
     box.update!(status: "shipped")
     box.member_orders.each(&:refresh_status_from_boxes!)
+  end
+
+  def dispatch_webhook_created
+    WebhookDispatcher.dispatch_event("return.created", self)
+  end
+
+  def capture_webhook_cancelled_payload
+    @webhook_cancelled_data = WebhookPayload.data_for("return.cancelled", self)
+    @webhook_cancelled_label = WebhookPayload.subject_label(self)
+  end
+
+  def dispatch_webhook_cancelled
+    WebhookDispatcher.dispatch(
+      event: "return.cancelled",
+      data: @webhook_cancelled_data,
+      subject_label: @webhook_cancelled_label
+    )
   end
 end

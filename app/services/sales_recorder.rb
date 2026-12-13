@@ -28,11 +28,15 @@
 class SalesRecorder
   class << self
     # 出荷完了時の売上計上（注文明細単位）。既に返品登録済みの箱があれば
-    # その分のマイナス計上も同じ売上日で行う
+    # その分のマイナス計上も同じ売上日で行う。
+    # 新たに計上した明細がある場合だけ sale.recorded を発火する
+    # （再実行で計上済み明細しか無い場合は発火しない）。
+    # 呼び出し元（注文ステータス遷移）のトランザクション内で発火するため、
+    # 配送レコードの作成も同じトランザクションに含まれる
     def record_sale!(order, sale_date: Time.zone.today)
       lines = order.order_lines.includes(:product).select(&:priced?)
       tax_by_line_id = allocate_tax(lines)
-      lines.each do |line|
+      recorded = lines.filter_map do |line|
         next if SalesRecord.exists?(kind: "sale", order_line_id: line.id)
 
         SalesRecord.create!(
@@ -48,6 +52,8 @@ class SalesRecorder
         )
       end
       record_pending_returns!(order, sale_date: sale_date)
+      dispatch_sale_recorded(order, recorded)
+      recorded
     end
 
     # 返品登録時のマイナス計上（箱明細を注文明細ごとに集計）。
@@ -80,6 +86,17 @@ class SalesRecorder
     end
 
     private
+
+    # 売上計上の Webhook 通知（計上した明細が1件以上あるときだけ）
+    def dispatch_sale_recorded(order, recorded)
+      return if recorded.empty?
+
+      WebhookDispatcher.dispatch(
+        event: "sale.recorded",
+        data: Api::V1::SaleSerializer.new(order, recorded).as_json,
+        subject_label: WebhookPayload.subject_label(order)
+      )
+    end
 
     # 出荷完了前に返品登録されていた箱のマイナス計上。
     # まとめ出荷の共通箱では他注文の明細も含まれるが、他注文が未計上なら

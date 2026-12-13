@@ -46,6 +46,11 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
 | shipment.completed | 出庫（箱単位） |
 | inbound_schedule.received | 入庫確定の実行 |
 | inbound_schedule.receiving_cancelled | 入庫取消の実行 |
+| return.created | 返品登録（箱単位） |
+| return.cancelled | 返品取消 |
+| return.restocked | 返品の在庫戻し |
+| sale.recorded | 売上計上（出荷完了時に注文単位で1回） |
+| point.expired | ポイント失効（顧客単位。失効バッチと遅延失効のどちらでも発火） |
 
 補足:
 
@@ -59,6 +64,12 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
   発火しない（遷移は inbound_schedule.received / inbound_schedule.receiving_cancelled
   で通知される）。
 - 在庫の引当・出庫による内部更新（引当済み数の増減）では stock.updated は発火しない。
+- sale.recorded は出荷完了で新たに売上計上した明細がある場合だけ発火する
+  （価格未設定で計上明細が無い注文や、計上の再実行では発火しない）。
+  返品のマイナス計上は sale.recorded ではなく return.created で通知する。
+- point.expired は失効バッチだけでなく、各操作の冒頭で行う遅延失効でも発火する
+  （失効した事実として通知する）。失効に伴う残高変更では customer.updated も
+  従来どおり発火する。
 
 ## ペイロード
 
@@ -91,6 +102,11 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
   packing.completed では箱の一覧（boxes、伝票番号つき）と packing_run_id も加わる。
 - slip_export.completed の `data` は箱割り番号と出力した伝票の一覧。
 - shipment.completed の `data` は箱（伝票）の表現。
+- return.created / return.cancelled / return.restocked の `data` は返品の表現
+  （伝票番号、同梱注文番号の一覧、返品理由コード・名称、在庫戻し済みか）。
+- sale.recorded の `data` は注文番号・顧客コード・売上日と、計上した明細
+  （商品コード・数量・単価・税率・税抜/税額/税込）とその合計。
+- point.expired の `data` は顧客コード・顧客名・失効ポイント数・失効後の残高。
 
 ## 送信と署名
 
@@ -132,3 +148,9 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
 - 配送ごとに送信履歴を残す（状態、試行回数、最終レスポンスコード、最終エラー、
   最終試行時刻）。試行ごとに成否・レスポンスコード・エラー内容・時刻も残る。
 - 履歴は管理画面の Webhook 詳細で確認できる。
+- 自動リトライを使い切って「失敗」になった配送は、管理画面の送信履歴から
+  手動で再送できる。再送は元の配送と試行履歴を残したまま、同じペイロードの
+  新しい配送を作成して送る（自動リトライも改めて行う）。
+  ペイロードの `occurred_at` は元のイベント発生時刻のままで、
+  署名のタイムスタンプは送信時に新しく付く。
+  送信待ち・成功の配送は再送できない（成功の再送は重複通知になるため）。
