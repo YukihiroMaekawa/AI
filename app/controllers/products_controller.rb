@@ -6,7 +6,7 @@ class ProductsController < ApplicationController
     products, pagination = paginate(scope)
 
     render inertia: "products/index", props: {
-      products: products.map { |product| serialize(product) },
+      products: products.map { |product| ProductSerializer.new(product).base },
       pagination: pagination,
       filters: filter_params_for(Product)
     }
@@ -37,10 +37,7 @@ class ProductsController < ApplicationController
   def edit
     product = Product.find(params[:id])
     render inertia: "products/edit", props: {
-      product: serialize(product).merge(volume_rate: product.volume_rate || "",
-                                        low_stock_threshold: product.low_stock_threshold || "",
-                                        default_supplier_id: product.default_supplier_id || "",
-                                        price: product.price || ""),
+      product: ProductSerializer.new(product).form,
       packing_types: Product.packing_type_options,
       tax_rates: Product.tax_rate_options,
       suppliers: Supplier.labeled_options,
@@ -68,29 +65,5 @@ class ProductsController < ApplicationController
     params.require(:product).permit(:code, :name, :category, :weight_grams, :packing_type,
                                     :mail_delivery, :cool_delivery, :fragile, :hazardous, :volume_rate, :low_stock_threshold,
                                     :default_supplier_id, :price, :tax_rate)
-  end
-
-  def serialize(product)
-    {
-      id: product.id,
-      code: product.code,
-      name: product.name,
-      category: product.category,
-      weight_grams: product.weight_grams,
-      packing_type: product.packing_type,
-      packing_label: product.packing_label,
-      mail_delivery: product.mail_delivery,
-      cool_delivery: product.cool_delivery,
-      fragile: product.fragile,
-      hazardous: product.hazardous,
-      handling_labels: product.handling_labels,
-      default_supplier_id: product.default_supplier_id,
-      default_supplier_label: product.default_supplier&.label,
-      volume_rate: product.volume_rate,
-      low_stock_threshold: product.low_stock_threshold,
-      price: product.price,
-      tax_rate: product.tax_rate,
-      units_per_box: product.units_per_box
-    }
   end
 end
