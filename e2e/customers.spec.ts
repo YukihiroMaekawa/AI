@@ -22,10 +22,13 @@ test.describe('顧客管理', () => {
     const created = row(page, code)
     await expect(created).toBeVisible()
     await expect(created).toContainText('0pt')
+    await expect(created).toContainText('ランク1（還元率1%）')
 
     // 詳細でポイント残高と履歴（まだ無いこと）を確認する
     await clickLink(created.getByRole('link', { name: '詳細' }), /\/customers\/\d+$/)
     await expect(page.getByText('ポイント残高: 0pt')).toBeVisible()
+    await expect(page.getByText('ランク: ランク1（ポイント還元率1%）')).toBeVisible()
+    await expect(page.getByText('累計購入金額: 0円')).toBeVisible()
     await expect(page.getByText('ポイント履歴はまだありません')).toBeVisible()
 
     // 編集で名称を変更する

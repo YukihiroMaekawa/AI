@@ -5,9 +5,6 @@
 # 残高を確認・更新し、台帳（PointTransaction）を同じトランザクションで残す。
 # 付与・返還は注文側の処理済み日時と台帳の一意制約で二重実行を防ぐ。
 class CustomerPoints
-  # 1個あたりの付与ポイント（SSoT）
-  POINTS_PER_ITEM = 1
-
   class << self
     # 注文登録時のポイント利用（注文保存の直前）。
     # 残高不足なら注文にエラーを付けて保存を止める（false を返す）。
@@ -60,14 +57,16 @@ class CustomerPoints
       order.update_columns(points_refunded_at: Time.current, updated_at: Time.current)
     end
 
-    # 出荷完了時の付与（注文数量 × 1pt）。全箱出荷完了の遷移で1回だけ呼ぶ想定だが、
+    # 出荷完了時の付与（税込金額 × ランク別還元率、1pt未満切り捨て）。
+    # ランクは当該注文を含む累計購入金額で判定する（CustomerRank 参照）。
+    # 価格未設定の注文は金額未確定のため付与しない。
+    # 全箱出荷完了の遷移で1回だけ呼ぶ想定だが、
     # 処理済み日時と台帳の一意制約でも二重付与を防ぐ。
     def earn!(order)
-      points = order.total_quantity * POINTS_PER_ITEM
-      return if points <= 0
-
       customer = order.customer
       customer.lock!
+      points = earn_points(order, customer)
+      return if points <= 0
       return if Order.where(id: order.id).pick(:points_earned_at).present?
       return if PointTransaction.exists?(order_id: order.id, kind: "earned")
 
@@ -80,6 +79,18 @@ class CustomerPoints
                            updated_at: Time.current)
       order.earned_points = points
       order.points_earned_at = Time.current
+    end
+
+    private
+
+    # 付与ポイント数（税込金額 × 還元率、切り捨て）。
+    # 金額未確定（価格未設定）の注文は0
+    def earn_points(order, customer)
+      total_amount = order.total_amount
+      return 0 if total_amount.nil?
+
+      rate = CustomerRank.info_for(customer)[:point_rate_percent]
+      total_amount * rate / 100
     end
   end
 end

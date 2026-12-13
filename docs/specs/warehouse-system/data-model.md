@@ -110,7 +110,7 @@
 | carrier | string | 任意 | 配送業者（yamato: ヤマト運輸 / sagawa: 佐川急便 / japan_post: 日本郵便 / seino: 西濃運輸）。未指定時の既定は yamato |
 | customer_id | bigint | NOT NULL, FK → customers | 顧客。登録後の変更不可 |
 | used_points | integer | NOT NULL, 既定 0, >= 0 | 使用ポイント。登録時に残高から差し引き、登録後の変更不可 |
-| earned_points | integer | NOT NULL, 既定 0, >= 0 | 出荷完了時に付与したポイント（注文数量×1） |
+| earned_points | integer | NOT NULL, 既定 0, >= 0 | 出荷完了時に付与したポイント（税込金額×ランク別還元率） |
 | points_earned_at | datetime | 任意 | ポイント付与日時（二重付与防止） |
 | points_refunded_at | datetime | 任意 | 使用ポイント返還日時（二重返還防止） |
 | warehouse_id | bigint | FK → warehouses, 任意 | 引当した倉庫。引当時に記録し、引当取消でクリアする |

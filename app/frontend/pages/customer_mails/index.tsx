@@ -40,6 +40,7 @@ export default function CustomerMailsIndex({
         customer_ids: selectedIds,
         min_point_balance: form.min_point_balance,
         min_orders_count: form.min_orders_count,
+        min_rank: form.min_rank,
         last_order_before_days: form.last_order_before_days,
         include_never_ordered: form.include_never_ordered,
       }))

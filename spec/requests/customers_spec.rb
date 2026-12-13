@@ -9,6 +9,9 @@ RSpec.describe "Customers CRUD" do
     expect(response.body).to include("CUS-001")
     expect(response.body).to include("顧客A")
     expect(inertia_prop_values("customers", "point_balance")).to eq([ 91, 50 ])
+    expect(inertia_prop_values("customers", "rank")).to eq([ 1, 1 ])
+    expect(inertia_prop_values("customers", "point_rate_percent")).to eq([ 1, 1 ])
+    expect(inertia_prop_values("customers", "cumulative_purchase_amount")).to eq([ 0, 0 ])
   end
 
   it "index filters by code and name" do
@@ -25,6 +28,8 @@ RSpec.describe "Customers CRUD" do
     expect(inertia_component).to eq("customers/show")
     customer = inertia_props.fetch("customer")
     expect(customer["point_balance"]).to eq(91)
+    expect(customer["rank_label"]).to eq("ランク1")
+    expect(customer["cumulative_purchase_amount"]).to eq(0)
     expect(customer["point_transactions"].map { |tx| tx["kind_label"] }).to eq(%w[付与 利用])
     expect(customer["point_transactions"].map { |tx| tx["order_number"] })
       .to eq(%w[ORD-2026-002 ORD-2026-001])

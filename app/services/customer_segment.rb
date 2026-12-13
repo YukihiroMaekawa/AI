@@ -6,10 +6,11 @@
 # 条件:
 # - min_point_balance: ポイント残高がこの値以上
 # - min_orders_count: 注文件数がこの値以上
+# - min_rank: 顧客ランクがこの値以上（判定は CustomerRank が正）
 # - last_order_before_days: 最終注文がこの日数以上前（休眠顧客の抽出）。
 #   include_never_ordered が真なら、注文が1件もない顧客も含める
 class CustomerSegment
-  CONDITIONS = %i[min_point_balance min_orders_count last_order_before_days
+  CONDITIONS = %i[min_point_balance min_orders_count min_rank last_order_before_days
                   include_never_ordered].freeze
 
   def initialize(params = {})
@@ -26,6 +27,7 @@ class CustomerSegment
     {
       min_point_balance: min_point_balance,
       min_orders_count: min_orders_count,
+      min_rank: min_rank,
       last_order_before_days: last_order_before_days,
       include_never_ordered: include_never_ordered? || nil
     }.compact
@@ -52,7 +54,15 @@ class CustomerSegment
         scope.having("MAX(orders.created_at) <= ?", threshold)
       end
     end
-    scope
+    return scope unless min_rank
+
+    # ランクは累計購入金額からの導出値のため、候補を確定してから
+    # まとめて集計した累計で絞り込む
+    customers = scope.to_a
+    amounts = CustomerRank.cumulative_amounts(customers.map(&:id))
+    customers.select do |customer|
+      CustomerRank.tier_for(amounts.fetch(customer.id, 0))[:rank] >= min_rank
+    end
   end
 
   private
@@ -63,6 +73,12 @@ class CustomerSegment
 
   def min_orders_count
     parse_non_negative_integer(@params[:min_orders_count])
+  end
+
+  # ランク範囲外の値は「条件なし」として扱う
+  def min_rank
+    rank = parse_non_negative_integer(@params[:min_rank])
+    rank if rank && CustomerRank.ranks.include?(rank)
   end
 
   def last_order_before_days

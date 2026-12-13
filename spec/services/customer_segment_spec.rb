@@ -35,9 +35,23 @@ RSpec.describe CustomerSegment do
     expect(never).to be_present
   end
 
+  it "filters by minimum customer rank" do
+    rich = Customer.create!(code: "CUS-010", name: "上位顧客", email: "rich@example.com")
+    order = Order.new(customer: rich, order_number: "ORD-RANK-1",
+                      recipient_name: "上位太郎", recipient_address: "東京都千代田区1-1-1",
+                      delivery_date: Date.new(2026, 12, 20), status: "shipped")
+    order.order_lines.build(product: products(:one), quantity: 1,
+                            unit_price: 100_000, tax_rate: 10)
+    order.save!
+
+    expect(codes(described_class.new(min_rank: "2"))).to eq(%w[CUS-010])
+    expect(codes(described_class.new(min_rank: "1"))).to eq(%w[CUS-001 CUS-002 CUS-010])
+    expect(described_class.new(min_rank: "2").stored_conditions).to eq({ min_rank: 2 })
+  end
+
   it "ignores blank and invalid condition values" do
     segment = described_class.new(min_point_balance: "", min_orders_count: "abc",
-                                  last_order_before_days: "-1")
+                                  min_rank: "9", last_order_before_days: "-1")
     expect(codes(segment)).to eq(%w[CUS-001 CUS-002])
     expect(segment.stored_conditions).to eq({})
   end
