@@ -90,7 +90,10 @@ RSpec.describe ApiRateLimiter do
   end
 
   it "fails open when redis is unavailable" do
-    broken = described_class.new(redis: BrokenRedis.new)
+    broken_redis = instance_double(Redis)
+    allow(broken_redis).to receive(:incr)
+      .and_raise(Redis::CannotConnectError, "Error connecting to Redis")
+    broken = described_class.new(redis: broken_redis)
 
     expect(broken.check(api_key)).to be_allowed
   end
