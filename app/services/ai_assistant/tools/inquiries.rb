@@ -28,7 +28,10 @@ class AiAssistant::Tools::Inquiries < AiAssistant::Tools::Base
     end
 
     inquiries = Inquiry.filtered(status: status, category: category)
-                       .includes(:inquiry_messages).in_list_order
+                       .includes(:order).in_list_order
+                       .left_joins(:inquiry_messages)
+                       .group("inquiries.id")
+                       .select("inquiries.*, COUNT(inquiry_messages.id) AS messages_count_value")
     {
       unhandled_count: Inquiry.where(status: "unhandled").count,
       counts_by_status: label_counts(Inquiry::STATUSES, Inquiry.group(:status).count),
@@ -52,7 +55,7 @@ class AiAssistant::Tools::Inquiries < AiAssistant::Tools::Base
       status_label: inquiry.status_label,
       customer_name: inquiry.customer_name,
       related_order_number: inquiry.order&.order_number,
-      message_count: inquiry.inquiry_messages.size,
+      message_count: inquiry.messages_count_value.to_i,
       created_at: inquiry.created_at.iso8601,
       updated_at: inquiry.updated_at.iso8601
     }

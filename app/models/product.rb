@@ -98,13 +98,19 @@ class Product < ApplicationRecord
   # 在庫アラート対象の商品一覧を商品コード順で返す。
   # 戻り値は [{ product:, unallocated_quantity: }]（unallocated_quantity は全倉庫合計の未引当数）
   def self.low_stock_alerts
-    totals = ProductStock.group(:product_id).sum("quantity - allocated_quantity")
-    where.not(low_stock_threshold: nil).ordered.filter_map do |product|
-      unallocated = totals.fetch(product.id, 0)
-      next unless unallocated < product.low_stock_threshold
-
-      { product: product, unallocated_quantity: unallocated }
-    end
+    # 下限設定のある全商品を読み込まず、対象の絞り込みをSQLで行う
+    where.not(low_stock_threshold: nil)
+         .left_joins(:product_stocks)
+         .group("products.id")
+         .having("COALESCE(SUM(product_stocks.quantity - " \
+                 "product_stocks.allocated_quantity), 0) < products.low_stock_threshold")
+         .select("products.*",
+                 "COALESCE(SUM(product_stocks.quantity - " \
+                 "product_stocks.allocated_quantity), 0) AS unallocated_quantity_value")
+         .ordered
+         .map do |product|
+           { product: product, unallocated_quantity: product.unallocated_quantity_value.to_i }
+         end
   end
 
   def self.packing_type_options

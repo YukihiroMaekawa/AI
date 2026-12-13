@@ -38,7 +38,10 @@ class Reports::StagnantStockReport
   def rows
     stock_totals = build_stock_totals
     last_shipped_dates = build_last_shipped_dates
-    Product.order(:code).filter_map do |product|
+    # 在庫のある商品だけを、表示と判定に必要な列だけ読む
+    stocked_ids = stock_totals.select { |_id, (total, _allocatable)| total.positive? }.keys
+    Product.select(:id, :code, :name, :created_at).where(id: stocked_ids)
+           .order(:code).filter_map do |product|
       build_row(product, stock_totals[product.id], last_shipped_dates[product.id])
     end.sort_by { |row| [ -row.stagnant_days, row.product.code ] }
   end
@@ -46,8 +49,7 @@ class Reports::StagnantStockReport
   private
 
   def build_row(product, stock_total, last_shipped_on)
-    total_quantity, allocatable_quantity = stock_total || [ 0, 0 ]
-    return nil if total_quantity.zero?
+    total_quantity, allocatable_quantity = stock_total
 
     base_date = last_shipped_on || product.created_at.to_date
     stagnant_days = (@today - base_date).to_i

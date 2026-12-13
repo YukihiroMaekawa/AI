@@ -18,7 +18,7 @@ class AiAssistant::Tools::SearchStock < AiAssistant::Tools::Base
   def call
     products = matching_products
     totals = stock_totals(products)
-    allocatable = Stock.allocatable_totals_by_product
+    allocatable = Stock.allocatable_totals_by_product(product_ids: products.map(&:id))
     { products: products.map { |product| row_for(product, totals, allocatable) } }
   end
 
@@ -44,12 +44,12 @@ class AiAssistant::Tools::SearchStock < AiAssistant::Tools::Base
   end
 
   def row_for(product, totals, allocatable)
-    row = totals.find { |entry| entry.first == product.id }
+    row = totals.find { |entry| entry.first == product.id } || []
     {
       code: product.code, name: product.name,
-      quantity: row ? row[1].to_i : 0,
-      allocated_quantity: row ? row[2].to_i : 0,
-      expired_quantity: row ? row[3].to_i : 0,
+      quantity: row[1].to_i,
+      allocated_quantity: row[2].to_i,
+      expired_quantity: row[3].to_i,
       allocatable_quantity: allocatable[product.id],
       low_stock_threshold: product.low_stock_threshold,
       price: product.price, tax_rate: product.tax_rate
