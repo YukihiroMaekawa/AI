@@ -88,6 +88,10 @@ RSpec.describe "audit log coverage" do
       "Inquiry" => [ Inquiry.new(id: 1), "問い合わせ #1" ],
       "InquiryMessage" => [ InquiryMessage.new(id: 1), "問い合わせ発言 #1" ],
       "AiMessage" => [ AiMessage.new(id: 1), "AI発言 #1" ],
+      "AiOperationProposal" => [
+        AiOperationProposal.new(id: 1, kind: "allocate_order", order_number: "ORD-1"),
+        "AI操作提案 #1（注文を引当 ORD-1）"
+      ],
       "Allocation" => [ allocation, "注文 ORD-1" ],
       "BatchRun" => [ BatchRun.new(id: 1, kind: "bulk_allocation"), "バッチ #1（一括引当）" ],
       "DisposalReason" => [ DisposalReason.new(name: "破損"), "廃棄理由 破損" ],

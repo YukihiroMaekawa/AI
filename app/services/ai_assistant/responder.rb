@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 # AIアシスタント照会チャットの応答生成。会話履歴を Gemini へ渡し、
-# function calling で読み取り専用ツール（AiAssistant::Tools）を呼ばせて、
-# 最終回答の本文と使ったツール名を返す。保存は呼び出し側が行う。
+# function calling でツール（AiAssistant::Tools）を呼ばせて、最終回答の
+# 本文・使ったツール名・グラフ/表の添付・操作提案を返す。
+# 操作は提案までで実行はしない（実行はユーザーの確認後）。保存は呼び出し側。
 class AiAssistant::Responder
   # 履歴として渡す直近の発言数（長くなりすぎないよう上限を設ける）
   HISTORY_LIMIT = 20
@@ -13,8 +14,12 @@ class AiAssistant::Responder
     あなたは倉庫管理システムの照会アシスタントです。
     在庫・注文・入庫予定・発注などの質問には、必ず用意されたツールで
     実データを確認してから日本語で答えてください。推測で数字を答えないでください。
-    あなたは読み取り専用で、引当・出庫・登録などの業務操作はできません。
-    操作を頼まれたら、できないことと、該当する画面の名前を案内してください。
+    使い方（手順）の質問には、必ず manual_search ツールでマニュアルを確認してから
+    答えてください。マニュアルに無い手順を推測で答えないでください。
+    引当・引当取消・箱割り・箱割り取消を頼まれたら propose_operation ツールで
+    提案してください。提案はまだ実行されていません。ユーザーが画面で承認すると
+    実行されることを必ず伝えてください。削除・出庫・注文キャンセルは提案できない
+    ので、できないことと該当する画面の名前を案内してください。
     回答は簡潔にし、件数や数量などの根拠となる数字を含めてください。
   TEXT
 
@@ -24,10 +29,13 @@ class AiAssistant::Responder
   end
 
   # 会話の最新質問（履歴の最後の user 発言）に対する回答を生成する。
-  # 戻り値は { body:, tool_names: }。失敗時は AiAssistant::GeminiClient::Error を上げる。
+  # 戻り値は { body:, tool_names:, attachments:, proposals: }。
+  # 失敗時は AiAssistant::GeminiClient::Error を上げる。
   def call(conversation)
     contents = build_contents(conversation)
     tool_names = []
+    @attachments = { "charts" => [], "tables" => [] }
+    @proposals = []
 
     MAX_TOOL_ROUNDS.times do
       content = request_content(contents)
@@ -64,7 +72,8 @@ class AiAssistant::Responder
                                     "Gemini から回答が返りませんでした。質問を変えて再度お試しください")
     end
 
-    { body: body, tool_names: tool_names.uniq }
+    { body: body, tool_names: tool_names.uniq,
+      attachments: @attachments, proposals: @proposals }
   end
 
   # ツールを実行し、結果を Gemini へ戻すための発言を組み立てる
@@ -73,14 +82,28 @@ class AiAssistant::Responder
       role: "user",
       parts: function_calls.map do |call|
         tool_names << call["name"]
+        result = @tools.execute(call["name"], call["args"])
+        collect_attachments(result)
         {
           functionResponse: {
             name: call["name"],
-            response: @tools.execute(call["name"], call["args"])
+            response: result
           }
         }
       end
     }
+  end
+
+  # ツール結果のグラフ・表・操作提案を回答の添付として拾う
+  def collect_attachments(result)
+    return unless result.is_a?(Hash)
+
+    chart = result[:chart] || result["chart"]
+    table = result[:table] || result["table"]
+    proposal = result[:proposal] || result["proposal"]
+    @attachments["charts"] << chart if chart
+    @attachments["tables"] << table if table
+    @proposals << proposal if proposal
   end
 
   def build_contents(conversation)

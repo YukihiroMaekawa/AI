@@ -13,5 +13,7 @@ test.describe('AIアシスタント', () => {
     await expect(page.getByLabel('質問')).toBeDisabled()
     await expect(page.getByRole('button', { name: '送信' })).toBeDisabled()
     await expect(page.getByText('会話履歴はまだありません')).toBeVisible()
+    // 質問サジェストは表示されるが、キー未設定時は送信できない
+    await expect(page.getByRole('button', { name: '返品の手順を教えて' })).toBeDisabled()
   })
 })

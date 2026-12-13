@@ -36,14 +36,17 @@ class AiAssistant::Tools::SalesSummary < AiAssistant::Tools::Base
     report = @report || Sales::SalesReport.new(from: args["from"], to: args["to"],
                                         group_by: args["group_by"].presence || "product",
                                         granularity: args["granularity"])
+    rows = report.rows.first(LIMIT).map { |row| row_summary(row) }
     {
       from: report.from.iso8601,
       to: report.to.iso8601,
       group_by: report.group_by,
       granularity: report.granularity,
       total: row_summary(report.total),
-      rows: report.rows.first(LIMIT).map { |row| row_summary(row) },
-      unpriced_line_count: report.unpriced_line_count
+      rows: rows,
+      unpriced_line_count: report.unpriced_line_count,
+      chart: chart(rows),
+      table: table(rows)
     }
   end
 
@@ -65,6 +68,26 @@ class AiAssistant::Tools::SalesSummary < AiAssistant::Tools::Base
     end
 
     nil
+  end
+
+  # 回答画面にグラフ・表で表示するための添付（Responder が拾って保存する）
+  def chart(rows)
+    return nil if rows.empty?
+
+    { type: "bar", title: "売上（税込）", unit: "円",
+      labels: rows.map { |row| row[:label] },
+      values: rows.map { |row| row[:amount_including_tax] } }
+  end
+
+  def table(rows)
+    return nil if rows.empty?
+
+    { title: "売上内訳",
+      columns: %w[区分 数量 税抜 税額 税込],
+      rows: rows.map do |row|
+        [ row[:label], row[:quantity], row[:amount_excluding_tax],
+          row[:tax_amount], row[:amount_including_tax] ]
+      end }
   end
 
   def row_summary(row)

@@ -2,6 +2,14 @@ import { Alert, Badge, Button, Card, Group, NavLink, Stack, Text, Textarea } fro
 import PageTitle from '../../components/PageTitle'
 import { MessageSquarePlus, Send, Sparkles, Trash2, TriangleAlert } from 'lucide-react'
 import { formatDateTime } from '../../lib/format'
+import {
+  AiChartEntry,
+  AiProposalEntry,
+  AiTableEntry,
+  ChartAttachment,
+  ProposalCard,
+  TableAttachment,
+} from './messageAttachments'
 
 export type AiConversationEntry = {
   id: number
@@ -15,26 +23,19 @@ export type AiMessageEntry = {
   body: string
   error_message: string | null
   tool_names: string[]
+  attachments: { charts?: AiChartEntry[]; tables?: AiTableEntry[] }
+  proposals: AiProposalEntry[]
   created_at: string
 }
 
-// プレゼンテーションコンポーネント: props だけで描画し、送信や遷移は
-// コンテナ側のコールバックに委ねる。有効・無効の判定はサーバーが決める
-export default function AiAssistantIndexView({
-  enabled,
-  model,
-  conversations,
-  conversation,
-  messages,
-  question,
-  error,
-  sending,
-  onQuestionChange,
-  onSubmit,
-  onNewConversation,
-  onSelectConversation,
-  onDeleteConversation,
-}: {
+export type AiAlertEntry = {
+  severity: string
+  title: string
+  detail: string | null
+  suggested_question: string
+}
+
+type ViewProps = {
   enabled: boolean
   model: string
   conversations: AiConversationEntry[]
@@ -43,12 +44,23 @@ export default function AiAssistantIndexView({
   question: string
   error: string | undefined
   sending: boolean
+  alerts: AiAlertEntry[]
+  suggestions: string[]
   onQuestionChange: (value: string) => void
   onSubmit: () => void
   onNewConversation: () => void
   onSelectConversation: (id: number) => void
   onDeleteConversation: (id: number) => void
-}) {
+  onAskSuggestion: (text: string) => void
+  onExecuteProposal: (id: number, summary: string) => void
+  onRejectProposal: (id: number) => void
+}
+
+// プレゼンテーションコンポーネント: props だけで描画し、送信や遷移は
+// コンテナ側のコールバックに委ねる。有効・無効や提案の実行可否の判定は
+// サーバーが決める（pending フラグ）
+export default function AiAssistantIndexView(props: ViewProps) {
+  const { enabled, model, alerts, suggestions } = props
   return (
     <div>
       <Group justify="space-between" mb="xs">
@@ -58,7 +70,8 @@ export default function AiAssistantIndexView({
         </Badge>
       </Group>
       <Text c="dimmed" size="sm" mb="lg">
-        在庫・注文・入庫予定などを自然な言葉で照会できます。読み取り専用で、業務操作は行いません
+        在庫・注文・入庫予定などを自然な言葉で照会できます。使い方の質問にも答え、
+        引当・箱割りなどは提案として出し、確認して承認したときだけ実行します
       </Text>
 
       {!enabled && (
@@ -73,114 +86,185 @@ export default function AiAssistantIndexView({
         </Alert>
       )}
 
-      <Group align="flex-start" gap="lg" wrap="nowrap">
-        <Card withBorder radius="lg" padding="md" w={280} style={{ flexShrink: 0 }}>
-          <Button
-            fullWidth
-            variant="default"
-            leftSection={<MessageSquarePlus size={16} />}
-            onClick={onNewConversation}
-            mb="sm"
-          >
-            新しい会話
-          </Button>
-          {conversations.length === 0 ? (
-            <Text c="dimmed" size="sm">
-              会話履歴はまだありません
-            </Text>
-          ) : (
-            <Stack gap={2}>
-              {conversations.map((entry) => (
-                <NavLink
-                  key={entry.id}
-                  label={entry.title}
-                  description={formatDateTime(entry.updated_at)}
-                  active={conversation?.id === entry.id}
-                  onClick={() => onSelectConversation(entry.id)}
-                />
-              ))}
-            </Stack>
-          )}
-        </Card>
-
-        <Stack flex={1} gap="md">
-          <Card withBorder radius="lg" padding="lg">
-            {messages.length === 0 ? (
-              <Text c="dimmed" size="sm">
-                例:「在庫が少ない商品は？」「遅延している注文を教えて」 「賞味期限が近いロットは？」
-              </Text>
-            ) : (
-              <Stack gap="md">
-                {messages.map((message) => (
-                  <div key={message.id}>
-                    <Group gap="xs" mb={4}>
-                      <Badge
-                        size="sm"
-                        variant={message.role === 'user' ? 'filled' : 'light'}
-                        color={message.role === 'user' ? 'blue' : 'teal'}
-                      >
-                        {message.role === 'user' ? 'あなた' : 'AI'}
-                      </Badge>
-                      <Text c="dimmed" size="xs">
-                        {formatDateTime(message.created_at)}
-                      </Text>
-                      {message.tool_names.length > 0 && (
-                        <Text c="dimmed" size="xs">
-                          照会: {message.tool_names.join(', ')}
-                        </Text>
-                      )}
-                    </Group>
-                    <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-                      {message.body}
-                    </Text>
-                    {message.error_message && (
-                      <Alert color="red" icon={<TriangleAlert size={16} />} mt="xs">
-                        {message.error_message}
-                      </Alert>
-                    )}
-                  </div>
-                ))}
-              </Stack>
-            )}
-          </Card>
-
-          <Card withBorder radius="lg" padding="lg">
-            <Textarea
-              label="質問"
-              placeholder="例: 欠品しそうな注文はありますか？"
-              value={question}
-              onChange={(event) => onQuestionChange(event.currentTarget.value)}
-              disabled={!enabled || sending}
-              error={error}
-              autosize
-              minRows={2}
-              maxRows={6}
-            />
-            <Group justify="space-between" mt="md">
-              {conversation ? (
+      {alerts.length > 0 && (
+        <Stack gap="xs" mb="lg">
+          {alerts.map((alert) => (
+            <Alert
+              key={alert.title}
+              color={alert.severity === 'red' ? 'red' : 'yellow'}
+              icon={<TriangleAlert size={16} />}
+              title={alert.title}
+            >
+              <Group justify="space-between">
+                <Text size="sm">{alert.detail}</Text>
                 <Button
-                  variant="subtle"
-                  color="red"
-                  leftSection={<Trash2 size={16} />}
-                  onClick={() => onDeleteConversation(conversation.id)}
+                  size="xs"
+                  variant="light"
+                  disabled={!enabled || props.sending}
+                  onClick={() => props.onAskSuggestion(alert.suggested_question)}
                 >
-                  この会話を削除
+                  詳しく聞く
                 </Button>
-              ) : (
-                <span />
-              )}
+              </Group>
+            </Alert>
+          ))}
+        </Stack>
+      )}
+
+      <Group align="flex-start" gap="lg" wrap="nowrap">
+        <ConversationList {...props} />
+        <Stack flex={1} gap="md">
+          <MessageList {...props} />
+          <Group gap="xs">
+            {suggestions.map((suggestion) => (
               <Button
-                leftSection={<Send size={16} />}
-                onClick={onSubmit}
-                disabled={!enabled || sending || question.trim() === ''}
-                loading={sending}
+                key={suggestion}
+                size="xs"
+                variant="light"
+                disabled={!enabled || props.sending}
+                onClick={() => props.onAskSuggestion(suggestion)}
               >
-                送信
+                {suggestion}
               </Button>
-            </Group>
-          </Card>
+            ))}
+          </Group>
+          <QuestionForm {...props} />
         </Stack>
       </Group>
     </div>
+  )
+}
+
+function ConversationList(props: ViewProps) {
+  return (
+    <Card withBorder radius="lg" padding="md" w={280} style={{ flexShrink: 0 }}>
+      <Button
+        fullWidth
+        variant="default"
+        leftSection={<MessageSquarePlus size={16} />}
+        onClick={props.onNewConversation}
+        mb="sm"
+      >
+        新しい会話
+      </Button>
+      {props.conversations.length === 0 ? (
+        <Text c="dimmed" size="sm">
+          会話履歴はまだありません
+        </Text>
+      ) : (
+        <Stack gap={2}>
+          {props.conversations.map((entry) => (
+            <NavLink
+              key={entry.id}
+              label={entry.title}
+              description={formatDateTime(entry.updated_at)}
+              active={props.conversation?.id === entry.id}
+              onClick={() => props.onSelectConversation(entry.id)}
+            />
+          ))}
+        </Stack>
+      )}
+    </Card>
+  )
+}
+
+function MessageList(props: ViewProps) {
+  return (
+    <Card withBorder radius="lg" padding="lg">
+      {props.messages.length === 0 ? (
+        <Text c="dimmed" size="sm">
+          例:「在庫が少ない商品は？」「遅延している注文を教えて」
+          「賞味期限が近いロットは？」「返品の手順を教えて」
+        </Text>
+      ) : (
+        <Stack gap="md">
+          {props.messages.map((message) => (
+            <MessageItem key={message.id} message={message} {...props} />
+          ))}
+        </Stack>
+      )}
+    </Card>
+  )
+}
+
+function MessageItem({ message, ...props }: ViewProps & { message: AiMessageEntry }) {
+  return (
+    <div>
+      <Group gap="xs" mb={4}>
+        <Badge
+          size="sm"
+          variant={message.role === 'user' ? 'filled' : 'light'}
+          color={message.role === 'user' ? 'blue' : 'teal'}
+        >
+          {message.role === 'user' ? 'あなた' : 'AI'}
+        </Badge>
+        <Text c="dimmed" size="xs">
+          {formatDateTime(message.created_at)}
+        </Text>
+        {message.tool_names.length > 0 && (
+          <Text c="dimmed" size="xs">
+            照会: {message.tool_names.join(', ')}
+          </Text>
+        )}
+      </Group>
+      <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+        {message.body}
+      </Text>
+      {(message.attachments?.charts ?? []).map((chart) => (
+        <ChartAttachment key={chart.title} chart={chart} />
+      ))}
+      {(message.attachments?.tables ?? []).map((table) => (
+        <TableAttachment key={table.title} table={table} />
+      ))}
+      {message.proposals.map((proposal) => (
+        <ProposalCard key={proposal.id} proposal={proposal} {...props} />
+      ))}
+      {message.error_message && (
+        <Alert color="red" icon={<TriangleAlert size={16} />} mt="xs">
+          {message.error_message}
+        </Alert>
+      )}
+    </div>
+  )
+}
+
+function QuestionForm(props: ViewProps) {
+  const conversation = props.conversation
+  return (
+    <Card withBorder radius="lg" padding="lg">
+      <Textarea
+        label="質問"
+        placeholder="例: 欠品しそうな注文はありますか？"
+        value={props.question}
+        onChange={(event) => props.onQuestionChange(event.currentTarget.value)}
+        disabled={!props.enabled || props.sending}
+        error={props.error}
+        autosize
+        minRows={2}
+        maxRows={6}
+      />
+      <Group justify="space-between" mt="md">
+        {conversation ? (
+          <Button
+            variant="subtle"
+            color="red"
+            leftSection={<Trash2 size={16} />}
+            onClick={() => props.onDeleteConversation(conversation.id)}
+          >
+            この会話を削除
+          </Button>
+        ) : (
+          <span />
+        )}
+        <Button
+          leftSection={<Send size={16} />}
+          onClick={props.onSubmit}
+          disabled={!props.enabled || props.sending || props.question.trim() === ''}
+          loading={props.sending}
+        >
+          送信
+        </Button>
+      </Group>
+    </Card>
   )
 }
