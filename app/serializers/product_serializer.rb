@@ -29,6 +29,7 @@ class ProductSerializer
       low_stock_threshold: @product.low_stock_threshold,
       price: @product.price,
       tax_rate: @product.tax_rate,
+      coupon: @product.coupon,
       units_per_box: @product.units_per_box
     }
   end

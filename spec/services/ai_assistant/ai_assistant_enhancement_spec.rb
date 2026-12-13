@@ -29,6 +29,26 @@ RSpec.describe "AI assistant enhancement" do
       expect(result[:chart][:labels]).to eq(%w[ランク1 ランク2 ランク3 ランク4 ランク5])
     end
 
+    it "coupons lists coupons with usage counts and no personal data" do
+      product = Product.create!(code: "AI-CPN", name: "クーポン商品", category: "クーポン",
+                                weight_grams: 1, packing_type: "small", price: 0,
+                                tax_rate: 10, coupon: true)
+      coupon = Coupon.create!(code: "AI-CPN-1", name: "AIクーポン", discount_type: "fixed",
+                              discount_value: 500, starts_on: Time.zone.today - 1,
+                              all_customers: false)
+      CouponCustomer.create!(coupon: coupon, customer: customers(:cus_one))
+      ProductCoupon.create!(product: product, coupon: coupon)
+
+      result = AiAssistant::Tools.execute("coupons", { "keyword" => "AI-CPN" })
+
+      row = result[:coupons].sole
+      expect(row).to include(code: "AI-CPN-1", discount_label: "500円引き",
+                             status_label: "利用可能", usage_count: 0)
+      expect(row[:customer_codes]).to eq([ "CUS-001" ])
+      expect(row[:product_codes]).to eq([ "AI-CPN" ])
+      expect(result.to_s).not_to include(customers(:cus_one).email)
+    end
+
     it "sales_summary attaches a chart and a table" do
       product = create_stocked_product(code: "AI-SALE", quantity: 5, price: 1_000)[:product]
       order = create_order_with_line(order_number: "ORD-AI-SALE", product: product, quantity: 2)

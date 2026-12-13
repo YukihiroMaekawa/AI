@@ -94,7 +94,8 @@ RSpec.describe "Api::V1 orders" do
       it "returns the resolved lines" do
         expect(response_json["lines"]).to eq(
           [ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 2,
-              "unit_price" => nil, "tax_rate" => nil, "amount" => nil } ]
+              "unit_price" => nil, "tax_rate" => nil, "amount" => nil,
+              "coupon_code" => nil, "coupon_discount_amount" => 0 } ]
         )
       end
     end
@@ -114,7 +115,8 @@ RSpec.describe "Api::V1 orders" do
                             ])
     post api_v1_orders_path, params: payload, headers: auth_headers, as: :json
     expect(response).to have_http_status(:created)
-    expect(response_json["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 5, "unit_price" => nil, "tax_rate" => nil, "amount" => nil } ])
+    expect(response_json["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 5, "unit_price" => nil, "tax_rate" => nil, "amount" => nil,
+              "coupon_code" => nil, "coupon_discount_amount" => 0 } ])
   end
 
   it "create with duplicate order number is unprocessable" do
@@ -217,7 +219,8 @@ RSpec.describe "Api::V1 orders" do
     expect(body["order_number"]).to eq("ORD-2026-001")
     expect(body["status"]).to eq("pending")
     expect(body["recipient_name"]).to eq("山田太郎")
-    expect(body["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 3, "unit_price" => nil, "tax_rate" => nil, "amount" => nil } ])
+    expect(body["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 3, "unit_price" => nil, "tax_rate" => nil, "amount" => nil,
+              "coupon_code" => nil, "coupon_discount_amount" => 0 } ])
   end
 
   it "show with unknown order number is not found" do
@@ -240,7 +243,8 @@ RSpec.describe "Api::V1 orders" do
 
     body = response_json
     expect(body["recipient_name"]).to eq("変更花子")
-    expect(body["lines"]).to eq([ { "product_code" => "SKU-002", "product_name" => "商品B", "quantity" => 7, "unit_price" => nil, "tax_rate" => nil, "amount" => nil } ])
+    expect(body["lines"]).to eq([ { "product_code" => "SKU-002", "product_name" => "商品B", "quantity" => 7, "unit_price" => nil, "tax_rate" => nil, "amount" => nil,
+              "coupon_code" => nil, "coupon_discount_amount" => 0 } ])
 
     order.reload
     expect(order.recipient_name).to eq("変更花子")

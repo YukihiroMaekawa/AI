@@ -27,6 +27,7 @@ export type Product = {
   tax_rate: number
   default_supplier_label: string | null
   units_per_box: number | null
+  coupon: boolean
 }
 
 export type ProductFilters = {
@@ -138,13 +139,18 @@ export default function ProductsIndexView({
                   </Table.Td>
                   <Table.Td>
                     <Group gap={4}>
+                      {product.coupon && (
+                        <Badge size="xs" color="grape">
+                          クーポン
+                        </Badge>
+                      )}
                       {product.mail_delivery && <Badge size="xs">メール便</Badge>}
                       {product.cool_delivery && (
                         <Badge size="xs" color="cyan">
                           クール便
                         </Badge>
                       )}
-                      {!product.mail_delivery && !product.cool_delivery && '−'}
+                      {!product.coupon && !product.mail_delivery && !product.cool_delivery && '−'}
                     </Group>
                   </Table.Td>
                   <Table.Td>

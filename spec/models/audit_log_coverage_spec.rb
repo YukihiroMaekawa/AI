@@ -140,6 +140,16 @@ RSpec.describe "audit log coverage" do
       "SalesRecord" => [
         SalesRecord.new(kind: "sale", order_number: "ORD-1", product_code: "SKU-1"),
         "売上 ORD-1 SKU-1"
+      ],
+      "Coupon" => [ Coupon.new(code: "CPN-1"), "クーポン CPN-1" ],
+      "CouponCustomer" => [
+        CouponCustomer.new(coupon: Coupon.new(code: "CPN-1"),
+                           customer: Customer.new(code: "CUS-1")),
+        "クーポン対象顧客 CPN-1 CUS-1"
+      ],
+      "ProductCoupon" => [
+        ProductCoupon.new(product: product, coupon: Coupon.new(code: "CPN-1")),
+        "クーポン紐付け SKU-1 CPN-1"
       ]
     }
   end

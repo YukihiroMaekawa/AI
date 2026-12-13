@@ -45,6 +45,7 @@ class OrderSerializer
       subtotal: @order.subtotal,
       tax_breakdown: @order.tax_breakdown,
       tax_total: @order.tax_total,
+      discount_total: @order.discount_total,
       total_amount: @order.total_amount
     }
   end
@@ -53,7 +54,9 @@ class OrderSerializer
   def lines
     line_records.map do |line|
       { product_label: line.product.label, quantity: line.quantity,
-        unit_price: line.unit_price, tax_rate: line.tax_rate, amount: line.amount }
+        unit_price: line.unit_price, tax_rate: line.tax_rate, amount: line.amount,
+        coupon_code: line.coupon_code,
+        coupon_discount_amount: line.coupon_discount_amount }
     end
   end
 

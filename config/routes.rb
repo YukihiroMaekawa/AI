@@ -13,6 +13,8 @@ Rails.application.routes.draw do
   # 顧客へのメール通知（セグメント抽出・選択送信・送信履歴。送信はバッチ）
   resources :customer_mails, only: %i[index show create]
   resources :products, only: %i[index new create edit update destroy]
+  # クーポン（発行・対象顧客選択・クーポン商品への紐付け）
+  resources :coupons, only: %i[index new create edit update destroy]
   resources :locations, only: %i[index new create edit update destroy]
   get "shelves/qr_labels", to: "shelf_qr_labels#show", as: :shelf_qr_labels
   resources :shelves, only: %i[index new create edit update destroy]

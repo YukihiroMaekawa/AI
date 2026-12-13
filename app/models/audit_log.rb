@@ -30,6 +30,7 @@ class AuditLog < ApplicationRecord
     "suppliers" => "仕入先",
     "customers" => "顧客",
     "products" => "商品",
+    "coupons" => "クーポン",
     "locations" => "ロケーション",
     "shelves" => "棚",
     "disposal_reasons" => "廃棄理由",
@@ -123,6 +124,16 @@ class AuditLog < ApplicationRecord
     "cool_delivery" => "クール便",
     "fragile" => "割れ物",
     "hazardous" => "危険物",
+    "coupon" => "クーポン商品",
+    "discount_type" => "割引種別",
+    "discount_value" => "割引値",
+    "starts_on" => "開始日",
+    "all_customers" => "全顧客対象",
+    "coupon_id" => "クーポン",
+    "coupon_code" => "クーポン番号",
+    "coupon_discount_type" => "クーポン割引種別",
+    "coupon_discount_value" => "クーポン割引値",
+    "coupon_discount_amount" => "クーポン割引額",
     "low_stock_threshold" => "在庫下限数",
     "price" => "価格（税抜）",
     "address" => "住所",
@@ -274,6 +285,9 @@ class AuditLog < ApplicationRecord
     when CustomerMailCampaign then "メール通知 ##{record.id}"
     when CustomerMailDelivery then "メール送信履歴 ##{record.id}"
     when SalesRecord then "#{record.kind_label} #{record.order_number} #{record.product_code}"
+    when Coupon then "クーポン #{record.code}"
+    when CouponCustomer then "クーポン対象顧客 #{record.coupon.code} #{record.customer.code}"
+    when ProductCoupon then "クーポン紐付け #{record.product.code} #{record.coupon.code}"
     end
   end
 

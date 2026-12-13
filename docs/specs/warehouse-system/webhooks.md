@@ -29,6 +29,7 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
 | shelf.created / shelf.updated / shelf.deleted | 棚マスターの作成・更新・削除 |
 | supplier.created / supplier.updated / supplier.deleted | 仕入先マスターの作成・更新・削除 |
 | customer.created / customer.updated / customer.deleted | 顧客マスターの作成・更新・削除（ポイント残高の増減でも updated） |
+| coupon.created / coupon.updated / coupon.deleted | クーポンの発行・更新・削除（対象顧客・商品紐付けの変更でも updated） |
 | order.created | 注文の登録（画面・API・CSV取込・バッチ） |
 | order.updated | 注文の内容変更（ヘッダーまたは明細の変更） |
 | order.deleted | 注文の物理削除（画面からの削除） |
@@ -51,6 +52,7 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
 | return.restocked | 返品の在庫戻し |
 | sale.recorded | 売上計上（出荷完了時に注文単位で1回） |
 | point.expired | ポイント失効（顧客単位。失効バッチと遅延失効のどちらでも発火） |
+| coupon.used | クーポン利用（注文登録でクーポンが確定したとき） |
 
 補足:
 
@@ -107,6 +109,7 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
 - sale.recorded の `data` は注文番号・顧客コード・売上日と、計上した明細
   （商品コード・数量・単価・税率・税抜/税額/税込）とその合計。
 - point.expired の `data` は顧客コード・顧客名・失効ポイント数・失効後の残高。
+- coupon 系の `data` はクーポン番号・名称・割引・期間・対象顧客コード・紐付け商品コード・利用件数。coupon.used の `data` は注文の表現に確定したクーポン（番号・商品コード・割引額）の一覧が加わる。
 
 ## 送信と署名
 

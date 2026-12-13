@@ -43,6 +43,9 @@ PointLot.delete_all
 PointTransaction.delete_all
 OrderLine.delete_all
 Order.delete_all
+CouponCustomer.delete_all
+ProductCoupon.delete_all
+Coupon.delete_all
 Customer.delete_all
 InboundScheduleLine.delete_all
 InboundSchedule.delete_all
@@ -90,6 +93,17 @@ mail_p = Product.create!(code: "E2E-MAIL", name: "E2Eメール便商品", catego
 cool_p = Product.create!(code: "E2E-COOL", name: "E2Eクール商品", category: "食品",
                          weight_grams: 800, packing_type: "medium",
                          cool_delivery: true, volume_rate: 50)
+
+# クーポンE2E用: 価格あり商品・クーポン商品・全顧客対象の定額クーポン
+priced_p = Product.create!(code: "E2E-PRICED", name: "E2E価格あり商品", category: "食品",
+                           weight_grams: 500, packing_type: "small", price: 1000, tax_rate: 10)
+coupon_p = Product.create!(code: "E2E-COUPON", name: "E2Eクーポン商品", category: "クーポン",
+                           weight_grams: 1, packing_type: "small", price: 0, tax_rate: 10,
+                           coupon: true)
+e2e_coupon = Coupon.create!(code: "E2E-CPN-500", name: "E2E500円引き", discount_type: "fixed",
+                            discount_value: 500, starts_on: Date.current - 1,
+                            all_customers: true)
+ProductCoupon.create!(product: coupon_p, coupon: e2e_coupon)
 
 Stock.create!(product: p1, shelf: shelf1, quantity: 30)
 # 棚002は多めに置く。引当済み46個（ORD-002の40＋ORD-003の6）を差し引いても

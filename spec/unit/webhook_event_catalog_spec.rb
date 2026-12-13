@@ -11,7 +11,7 @@ RSpec.describe Webhooks::EventCatalog do
     expect(Webhooks::EventCatalog.label_for("unknown.event")).to eq("unknown.event")
   end
 
-  # 仕様書（docs/specs/warehouse-system/webhooks.md）に定めた42イベントが
+  # 仕様書（docs/specs/warehouse-system/webhooks.md）に定めた46イベントが
   # 欠けても増えてもいけないことを、具体的な一覧で固定する。
   # カタログ自身から期待値を組み立てると、イベントを削除しても両辺が一緒に
   # 縮んで検出できないため、期待値はリテラルで持つ。
@@ -23,6 +23,7 @@ RSpec.describe Webhooks::EventCatalog do
       shelf.created shelf.updated shelf.deleted
       supplier.created supplier.updated supplier.deleted
       customer.created customer.updated customer.deleted
+      coupon.created coupon.updated coupon.deleted
       order.created order.updated order.deleted order.cancelled
       stock.created stock.updated stock.deleted
       inbound_schedule.created inbound_schedule.updated inbound_schedule.deleted
@@ -31,7 +32,7 @@ RSpec.describe Webhooks::EventCatalog do
       slip_export.completed inspection.completed shipment.completed
       inbound_schedule.received inbound_schedule.receiving_cancelled
       return.created return.cancelled return.restocked
-      sale.recorded point.expired
+      sale.recorded point.expired coupon.used
     ]
     expect(Webhooks::EventCatalog.names).to eq(expected)
   end
@@ -40,7 +41,7 @@ RSpec.describe Webhooks::EventCatalog do
     grouped = Webhooks::EventCatalog.grouped
 
     expect(grouped.map { |group| group[:category] }).to eq(
-      %w[商品マスター 倉庫マスター ロケーションマスター 棚マスター 仕入先マスター 顧客マスター 注文 在庫 入庫予定 業務処理]
+      %w[商品マスター 倉庫マスター ロケーションマスター 棚マスター 仕入先マスター 顧客マスター クーポン 注文 在庫 入庫予定 業務処理]
     )
     expect(grouped.first[:events]).to eq(
       [
