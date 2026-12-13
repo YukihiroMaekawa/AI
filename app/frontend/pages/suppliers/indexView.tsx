@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Button, Group, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
@@ -59,7 +60,7 @@ export default function SuppliersIndexView({
         <Text c="dimmed">該当する仕入先がありません</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover verticalSpacing="sm">
+          <ScrollableTable striped highlightOnHover verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>仕入先コード</Table.Th>
@@ -97,7 +98,7 @@ export default function SuppliersIndexView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
 

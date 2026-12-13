@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import { Paper, Table, Text } from '@mantine/core'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
 
 export type BatchRun = {
@@ -31,7 +31,7 @@ export default function BatchesIndexView({ batches }: { batches: BatchRun[] }) {
         <Text c="dimmed">バッチ処理の履歴はまだありません</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover>
+          <ScrollableTable striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>ID</Table.Th>
@@ -64,7 +64,7 @@ export default function BatchesIndexView({ batches }: { batches: BatchRun[] }) {
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
     </div>

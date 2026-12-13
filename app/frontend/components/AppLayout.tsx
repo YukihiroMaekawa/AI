@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import {
   ActionIcon,
   AppShell,
+  Burger,
   Container,
   Group,
   NavLink,
@@ -160,6 +161,7 @@ function HeaderSearch() {
 }
 
 export default function AppLayout({ children }: { children: ReactNode }) {
+  const [mobileNavOpened, setMobileNavOpened] = useState(false)
   const [pathname, setPathname] = useState(() =>
     typeof window === 'undefined' ? '/' : window.location.pathname,
   )
@@ -167,6 +169,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     const remove = router.on('navigate', (event) => {
       setPathname(new URL(event.detail.page.url, window.location.origin).pathname)
+      setMobileNavOpened(false)
     })
     return () => remove()
   }, [])
@@ -180,12 +183,29 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   })
 
   return (
-    <AppShell header={{ height: 60 }} navbar={{ width: 264, breakpoint: 'sm' }} padding="lg">
+    <AppShell
+      header={{ height: 60 }}
+      navbar={{
+        width: 264,
+        breakpoint: 'sm',
+        collapsed: { mobile: !mobileNavOpened },
+      }}
+      padding="lg"
+    >
       <AppShell.Header>
-        <Group justify="space-between" h="100%" px="lg">
-          <Text fw={700} size="lg">
-            {current?.title ?? '倉庫管理システム'}
-          </Text>
+        <Group justify="space-between" h="100%" px="lg" wrap="nowrap">
+          <Group gap="sm" wrap="nowrap">
+            <Burger
+              opened={mobileNavOpened}
+              onClick={() => setMobileNavOpened((opened) => !opened)}
+              hiddenFrom="sm"
+              size="sm"
+              aria-label="ナビゲーションを開閉"
+            />
+            <Text fw={700} size="lg">
+              {current?.title ?? '倉庫管理システム'}
+            </Text>
+          </Group>
           <Group gap="md">
             <HeaderSearch />
             <Text size="sm" c="dimmed" visibleFrom="md">
@@ -247,6 +267,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     href={item.href}
                     label={item.label}
                     active={active}
+                    onClick={() => setMobileNavOpened(false)}
                     variant="subtle"
                     leftSection={<Icon size={17} />}
                     styles={{

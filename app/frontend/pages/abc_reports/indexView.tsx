@@ -1,4 +1,5 @@
 import { Badge, Button, Card, Group, SegmentedControl, Stack, Table, Text } from '@mantine/core'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Download } from 'lucide-react'
 
@@ -81,7 +82,7 @@ export default function AbcReportsIndexView({
             商品が登録されていません
           </Text>
         ) : (
-          <Table highlightOnHover>
+          <ScrollableTable highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th style={{ minWidth: 110 }}>分類</Table.Th>
@@ -143,7 +144,7 @@ export default function AbcReportsIndexView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         )}
       </Card>
     </div>

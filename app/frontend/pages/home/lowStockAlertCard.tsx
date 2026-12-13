@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { ScrollableTable } from '../../components/ui'
 import { Badge, Button, Card, Group, Table, Text } from '@mantine/core'
 import { ArrowRight } from 'lucide-react'
 
@@ -35,7 +36,7 @@ export function LowStockAlertCard({ lowStockAlerts }: { lowStockAlerts: LowStock
           在庫アラートはありません
         </Text>
       ) : (
-        <Table highlightOnHover>
+        <ScrollableTable highlightOnHover>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>商品</Table.Th>
@@ -56,7 +57,7 @@ export function LowStockAlertCard({ lowStockAlerts }: { lowStockAlerts: LowStock
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </ScrollableTable>
       )}
     </Card>
   )

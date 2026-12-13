@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Alert, Button, Group, NativeSelect, Paper, Stack, Table, Text } from '@mantine/core'
 import { AlertCircle } from 'lucide-react'
@@ -37,7 +38,7 @@ export type LinePlan = {
 
 function StockTable({ rows, lastHeader }: { rows: AllocationRow[]; lastHeader: string }) {
   return (
-    <Table striped highlightOnHover>
+    <ScrollableTable striped highlightOnHover>
       <Table.Thead>
         <Table.Tr>
           <Table.Th>ロケーション</Table.Th>
@@ -60,7 +61,7 @@ function StockTable({ rows, lastHeader }: { rows: AllocationRow[]; lastHeader: s
           </Table.Tr>
         ))}
       </Table.Tbody>
-    </Table>
+    </ScrollableTable>
   )
 }
 
@@ -152,7 +153,7 @@ export default function AllocationView({
         </Stack>
       ) : (
         <Paper withBorder radius="md" mb="lg" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover>
+          <ScrollableTable striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>商品</Table.Th>
@@ -177,7 +178,7 @@ export default function AllocationView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
 

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Badge, NativeSelect, Paper, Table, Text, TextInput } from '@mantine/core'
 import Pager, { Pagination } from '../../components/Pager'
@@ -101,7 +102,7 @@ export default function AuditLogsIndexView({
         <Text c="dimmed">該当する監査ログがありません</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover verticalSpacing="sm">
+          <ScrollableTable striped highlightOnHover verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>日時</Table.Th>
@@ -163,7 +164,7 @@ export default function AuditLogsIndexView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
 

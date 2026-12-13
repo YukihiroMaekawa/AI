@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import {
   Badge,
@@ -136,7 +137,7 @@ function StockGroupCard({
           <GroupTotal label="引当可能" value={group.total_available} />
         </Group>
       </Group>
-      <Table>
+      <ScrollableTable>
         <Table.Tbody>
           {group.stocks.map((row) => (
             <Table.Tr key={row.id}>
@@ -195,7 +196,7 @@ function StockGroupCard({
             </Table.Tr>
           ))}
         </Table.Tbody>
-      </Table>
+      </ScrollableTable>
     </Paper>
   )
 }

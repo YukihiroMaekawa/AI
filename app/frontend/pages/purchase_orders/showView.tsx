@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import { Button, Group, Paper, Stack, Table, Text } from '@mantine/core'
 import { Download } from 'lucide-react'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { errText, formatNumber } from '../../lib/format'
 
 export type PurchaseOrderDetailLine = {
@@ -93,7 +93,7 @@ export default function PurchaseOrderShowView({
       </Paper>
 
       <Paper withBorder radius="md" style={{ overflow: 'hidden' }} mb="lg">
-        <Table striped verticalSpacing="sm">
+        <ScrollableTable striped verticalSpacing="sm">
           <Table.Thead>
             <Table.Tr>
               <Table.Th>商品</Table.Th>
@@ -114,7 +114,7 @@ export default function PurchaseOrderShowView({
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </ScrollableTable>
       </Paper>
 
       <Paper withBorder radius="md" p="lg" mb="lg" maw={480}>

@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Table, Text } from '@mantine/core'
 import { CheckCheck, Package, Undo2 } from 'lucide-react'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 
 type PackingBox = {
   id: number
@@ -136,7 +136,7 @@ export default function PackingListView({
             対象の注文はありません
           </Text>
         ) : (
-          <Table highlightOnHover>
+          <ScrollableTable highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th w={36}>
@@ -201,7 +201,7 @@ export default function PackingListView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         )}
       </Card>
     </div>
