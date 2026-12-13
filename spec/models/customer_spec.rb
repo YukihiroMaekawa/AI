@@ -50,6 +50,38 @@ RSpec.describe Customer do
     customer = Customer.create!(code: "CUS-999", name: "未使用顧客")
     expect { customer.destroy }.to change { Customer.count }.by(-1)
   end
+
+  it "recent_orders returns own orders newest first, capped at the limit" do
+    customer = customers(:cus_one)
+    orders(:ord_001).update_columns(created_at: 2.days.ago)
+    orders(:ord_002).update_columns(created_at: 1.day.ago)
+    expect(customer.recent_orders.map(&:order_number)).to eq(%w[ORD-2026-002 ORD-2026-001])
+
+    21.times do |i|
+      create_order_with_line(order_number: format("ORD-HIST-%02d", i),
+                             product: products(:one), quantity: 1)
+    end
+    recent = customer.recent_orders
+    expect(recent.size).to eq(Customer::RECENT_ORDERS_LIMIT)
+    expect(recent.first.order_number).to eq("ORD-HIST-20")
+  end
+
+  it "recent_inquiries returns inquiries of own orders only, capped at the limit" do
+    customer = customers(:cus_one)
+    own = Inquiry.create!(subject: "自分の注文の問い合わせ", customer_name: "顧客A",
+                          category: "delivery", order: orders(:ord_001))
+    Inquiry.create!(subject: "他人の注文の問い合わせ", customer_name: "顧客B",
+                    category: "delivery", order: orders(:ord_003))
+    Inquiry.create!(subject: "注文に紐付かない問い合わせ", customer_name: "誰か",
+                    category: "other")
+    expect(customer.recent_inquiries).to eq([ own ])
+
+    11.times do |i|
+      Inquiry.create!(subject: "問い合わせ#{i}", customer_name: "顧客A",
+                      category: "other", order: orders(:ord_001))
+    end
+    expect(customer.recent_inquiries.size).to eq(Customer::RECENT_INQUIRIES_LIMIT)
+  end
 end
 
 RSpec.describe PointTransaction do
