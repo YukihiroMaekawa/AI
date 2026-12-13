@@ -15,7 +15,7 @@ RSpec.describe "Webhook business events" do
       warehouse: data[:warehouse], inspect: true
     )
     box = order.shipment_boxes.sole
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
     [ order.reload, box.reload ]
   end
 
@@ -60,7 +60,7 @@ RSpec.describe "Webhook business events" do
         shipment_box: box, return_reason: return_reasons(:defective)
       )
 
-      expect { ReturnRestocker.new(record).restock! }
+      expect { ReturnRestocker.new(record).call }
         .to change { WebhookDelivery.count }.by(1)
 
       delivery = webhook.webhook_deliveries.sole
@@ -101,7 +101,7 @@ RSpec.describe "Webhook business events" do
         warehouse: data[:warehouse], inspect: true
       )
 
-      expect { BoxShipper.new(order.shipment_boxes.sole).ship! }
+      expect { BoxShipper.new(order.shipment_boxes.sole).call }
         .not_to change { WebhookDelivery.count }
     end
 
@@ -130,7 +130,7 @@ RSpec.describe "Webhook business events" do
       webhook = create_webhook(%w[point.expired])
       create_customer_with_overdue_lot(points: 100)
 
-      expect { PointExpirer.expire_all! }.to change { WebhookDelivery.count }.by(1)
+      expect { PointExpirer.call }.to change { WebhookDelivery.count }.by(1)
 
       delivery = webhook.webhook_deliveries.sole
       expect(delivery.event).to eq("point.expired")
@@ -164,7 +164,7 @@ RSpec.describe "Webhook business events" do
         expires_on: Date.current + 30
       )
 
-      expect { PointExpirer.expire_all! }.not_to change { WebhookDelivery.count }
+      expect { PointExpirer.call }.not_to change { WebhookDelivery.count }
     end
   end
 end

@@ -91,7 +91,7 @@ class SalesRecorder
     def dispatch_sale_recorded(order, recorded)
       return if recorded.empty?
 
-      WebhookDispatcher.dispatch(
+      WebhookDispatcher.call(
         event: "sale.recorded",
         data: Api::V1::SaleSerializer.new(order, recorded).as_json,
         subject_label: WebhookPayload.subject_label(order)
