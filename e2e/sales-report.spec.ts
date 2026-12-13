@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test.describe('売上管理', () => {
   test('当月の売上集計を表示し、集計軸を切り替えられる', async ({ page }) => {

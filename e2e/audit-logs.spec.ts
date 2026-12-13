@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { acceptDialogs, row, createProduct, gotoList, uniqueSuffix } from './helpers'
 
 // 監査ログの E2E。画面操作（商品登録）が監査ログに記録され、

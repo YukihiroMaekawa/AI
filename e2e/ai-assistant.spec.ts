@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 
 // AIアシスタント照会チャット。E2E環境では GEMINI_API_KEY を設定しないため、
 // 無効表示と送信不可のハッピーパスだけを確認する

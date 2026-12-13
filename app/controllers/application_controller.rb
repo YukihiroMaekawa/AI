@@ -11,6 +11,25 @@ class ApplicationController < ActionController::Base
   # 全リクエストの監査ログ記録（AuditLogging concern）
   include AuditLogging
 
+  # ログイン認証と画面ごとのアクセス判定（Authentication concern）
+  include Authentication
+
+  # サイドバー表示とヘッダーのユーザー表示に使う共通 props。
+  # アクセスできる画面キーはサーバー判定の結果だけを渡し、
+  # フロントは表示の出し分けにだけ使う。
+  inertia_share auth: -> {
+    if current_user
+      {
+        user: {
+          name: current_user.name,
+          login_id: current_user.login_id,
+          role_name: current_user.role.name
+        },
+        screens: current_user.screen_keys
+      }
+    end
+  }
+
   private
 
   # バリデーションエラー付きでフォーム画面へ戻す共通処理

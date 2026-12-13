@@ -16,6 +16,7 @@ class AuditLogSerializer
       action_label: log.action_label,
       subject_label: log.subject_label,
       ip_address: log.ip_address,
+      user_label: log.user_label,
       result: log.result,
       result_label: log.result_label,
       status_code: log.status_code,

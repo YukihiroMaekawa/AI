@@ -137,6 +137,14 @@ RSpec.describe "audit log coverage" do
       "CustomerMailDelivery" => [
         CustomerMailDelivery.new(id: 1), "メール送信履歴 #1"
       ],
+      "User" => [
+        User.new(login_id: "admin", name: "管理者"), "ユーザー 管理者（admin）"
+      ],
+      "Role" => [ Role.new(name: "管理者"), "ロール 管理者" ],
+      "RolePermission" => [
+        RolePermission.new(role: Role.new(name: "担当者"), screen_key: "orders"),
+        "ロール権限 担当者 / 注文"
+      ],
       "SalesRecord" => [
         SalesRecord.new(kind: "sale", order_number: "ORD-1", product_code: "SKU-1"),
         "売上 ORD-1 SKU-1"

@@ -1,4 +1,4 @@
-import { test } from '@playwright/test'
+import { test } from './fixtures'
 import { gotoSlip, inspectBox, seed } from './helpers'
 
 test.describe('検品', () => {

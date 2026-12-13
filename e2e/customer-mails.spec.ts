@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { acceptDialogs, field, row, uniqueSuffix } from './helpers'
 
 // 顧客へのメール通知（セグメント抽出〜選択送信〜送信履歴）の E2E。

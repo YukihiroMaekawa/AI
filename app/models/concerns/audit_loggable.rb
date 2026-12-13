@@ -44,7 +44,10 @@ module AuditLoggable
     "AiOperationProposal" => "ai_assistant",
     "CustomerMailCampaign" => "customer_mails",
     "CustomerMailDelivery" => "customer_mails",
-    "SalesRecord" => "sales"
+    "SalesRecord" => "sales",
+    "User" => "users",
+    "Role" => "roles",
+    "RolePermission" => "roles"
   }.freeze
 
   # 変更前後の値に残さない項目（タイムスタンプと、名前から機微と分かるもの）

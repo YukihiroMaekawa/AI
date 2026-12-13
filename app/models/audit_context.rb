@@ -15,6 +15,8 @@ class AuditContext < ActiveSupport::CurrentAttributes
   attribute :details, default: {}  # 全行へ引き継ぐ付帯情報（バッチIDなど）
   attribute :change_count, default: 0  # 文脈内で書かれた変更行の数
   attribute :disabled, default: false  # 監査ログ画面自身など、記録対象外の文脈
+  attribute :user  # 操作ユーザー（画面ログイン時。API・バッチは nil）
+  attribute :result_override  # 結果判定の上書き（ログイン失敗など、リダイレクトでも失敗の操作）
 
   # 変更行が1件書かれたことを数える（リクエスト行の要否判定に使う）
   def self.count_change!

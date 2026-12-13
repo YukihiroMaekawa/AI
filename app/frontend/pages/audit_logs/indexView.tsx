@@ -24,6 +24,7 @@ export type AuditLogEntry = {
   action_label: string
   subject_label: string | null
   ip_address: string | null
+  user_label: string | null
   result: string
   result_label: string
   status_code: number | null
@@ -109,6 +110,7 @@ export default function AuditLogsIndexView({
                 <Table.Th>機能</Table.Th>
                 <Table.Th>操作</Table.Th>
                 <Table.Th>対象</Table.Th>
+                <Table.Th>操作ユーザー</Table.Th>
                 <Table.Th>IPアドレス</Table.Th>
                 <Table.Th>結果</Table.Th>
                 <Table.Th>変更内容</Table.Th>
@@ -131,6 +133,7 @@ export default function AuditLogsIndexView({
                       </Text>
                     )}
                   </Table.Td>
+                  <Table.Td>{log.user_label ?? '-'}</Table.Td>
                   <Table.Td>{log.ip_address ?? '-'}</Table.Td>
                   <Table.Td>
                     <Badge

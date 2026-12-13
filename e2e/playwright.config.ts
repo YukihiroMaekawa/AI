@@ -33,7 +33,7 @@ export default defineConfig({
   webServer: {
     command: 'bin/rails server -p 3101 -e test',
     cwd: process.cwd(),
-    url: 'http://localhost:3101/products',
+    url: 'http://localhost:3101/login',
     reuseExistingServer: false,
     timeout: 120_000,
     // バッチ進捗のリアルタイム配信（Action Cable）をプロセス間で届けるため、

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { acceptDialogs, field, gotoList, row, seed, selectField, uniqueSuffix } from './helpers'
 
 test.describe('問い合わせ管理', () => {

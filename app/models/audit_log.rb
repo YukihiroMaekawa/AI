@@ -6,7 +6,8 @@
 # 画面/API が AuditLogging（コントローラ層）、変更前後の値が
 # AuditLoggable（モデル層）、バッチと Webhook 送信が各ジョブに置く。
 # 保持期間は無期限で、自動削除はしない。
-# 認証がないため「誰が」は記録できない。IP アドレスと経路で区別する。
+# 画面操作は操作ユーザー（user_id / user_label）を記録する。
+# 公開API・バッチ・Webhook はユーザーが無いため IP アドレスと経路で区別する。
 class AuditLog < ApplicationRecord
   include HasLabels
 
@@ -56,7 +57,10 @@ class AuditLog < ApplicationRecord
     "webhooks" => "Webhook",
     "inquiries" => "問い合わせ",
     "customer_mails" => "メール通知",
-    "ai_assistant" => "AIアシスタント"
+    "ai_assistant" => "AIアシスタント",
+    "sessions" => "ログイン",
+    "users" => "ユーザー管理",
+    "roles" => "ロール権限"
   }.freeze
 
   # 操作（キーに無い操作はキー文字列をそのまま表示する）
@@ -103,7 +107,9 @@ class AuditLog < ApplicationRecord
     "deliver" => "Webhook送信",
     "resend" => "再送",
     "execute_operation" => "AI提案操作の実行",
-    "reject_operation" => "AI提案操作の却下"
+    "reject_operation" => "AI提案操作の却下",
+    "login" => "ログイン",
+    "logout" => "ログアウト"
   }.freeze
 
   RESULTS = {
@@ -193,7 +199,12 @@ class AuditLog < ApplicationRecord
     "shipment_return_id" => "返品記録",
     "amount_excluding_tax" => "税抜金額",
     "tax_amount" => "税額",
-    "amount_including_tax" => "税込金額"
+    "amount_including_tax" => "税込金額",
+    "login_id" => "ログインID",
+    "role_id" => "ロール",
+    "screen_key" => "画面",
+    "admin" => "管理者",
+    "active" => "有効"
   }.freeze
 
   validates :channel, presence: true, inclusion: { in: CHANNELS.keys }
@@ -232,14 +243,16 @@ class AuditLog < ApplicationRecord
   def self.record!(channel:, feature:, action:, result: "success", subject: nil,
                    subject_label: nil, subject_type: nil, subject_id: nil,
                    ip_address: nil, http_method: nil, path: nil,
-                   status_code: nil, changes: {}, details: {})
+                   status_code: nil, changes: {}, details: {}, user: nil)
     create!(
       channel: channel, feature: feature, action: action, result: result,
       subject_type: subject_type || subject&.class&.name,
       subject_id: subject_id || subject&.id,
       subject_label: subject_label || (subject && subject_label_for(subject)),
       ip_address: ip_address, http_method: http_method, path: path,
-      status_code: status_code, field_changes: changes, details: details
+      status_code: status_code, field_changes: changes, details: details,
+      user_id: (user || AuditContext.user)&.id,
+      user_label: (user || AuditContext.user)&.label
     )
   end
 
@@ -274,6 +287,9 @@ class AuditLog < ApplicationRecord
     when CustomerMailCampaign then "メール通知 ##{record.id}"
     when CustomerMailDelivery then "メール送信履歴 ##{record.id}"
     when SalesRecord then "#{record.kind_label} #{record.order_number} #{record.product_code}"
+    when User then "ユーザー #{record.label}"
+    when Role then "ロール #{record.name}"
+    when RolePermission then "ロール権限 #{record.role&.name} / #{record.screen_label}"
     end
   end
 

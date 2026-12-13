@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -74,10 +74,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_180000) do
     t.jsonb "details", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "user_id"
+    t.string "user_label"
     t.index ["channel"], name: "index_audit_logs_on_channel"
     t.index ["created_at"], name: "index_audit_logs_on_created_at"
     t.index ["feature", "created_at"], name: "index_audit_logs_on_feature_and_created_at"
     t.index ["subject_type", "subject_id"], name: "index_audit_logs_on_subject_type_and_subject_id"
+    t.index ["user_id"], name: "index_audit_logs_on_user_id"
   end
 
   create_table "batch_runs", force: :cascade do |t|
@@ -465,6 +468,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_180000) do
     t.index ["code"], name: "index_return_reasons_on_code", unique: true
   end
 
+  create_table "role_permissions", force: :cascade do |t|
+    t.bigint "role_id", null: false
+    t.string "screen_key", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["role_id", "screen_key"], name: "index_role_permissions_on_role_id_and_screen_key", unique: true
+    t.index ["role_id"], name: "index_role_permissions_on_role_id"
+  end
+
+  create_table "roles", force: :cascade do |t|
+    t.string "name", null: false
+    t.boolean "admin", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["admin"], name: "index_roles_on_admin_unique", unique: true, where: "admin"
+    t.index ["name"], name: "index_roles_on_name", unique: true
+  end
+
   create_table "sales_records", force: :cascade do |t|
     t.date "sale_date", null: false
     t.string "kind", null: false
@@ -611,6 +632,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_180000) do
     t.index ["code"], name: "index_suppliers_on_code", unique: true
   end
 
+  create_table "users", force: :cascade do |t|
+    t.string "login_id", null: false
+    t.string "name", null: false
+    t.string "password_digest", null: false
+    t.bigint "role_id", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["login_id"], name: "index_users_on_login_id", unique: true
+    t.index ["role_id"], name: "index_users_on_role_id"
+  end
+
   create_table "warehouses", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -688,6 +721,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_180000) do
   add_foreign_key "purchase_order_lines", "purchase_orders"
   add_foreign_key "purchase_orders", "suppliers"
   add_foreign_key "purchase_orders", "warehouses"
+  add_foreign_key "role_permissions", "roles"
   add_foreign_key "sales_records", "customers"
   add_foreign_key "sales_records", "order_lines", on_delete: :nullify
   add_foreign_key "sales_records", "orders", on_delete: :nullify
@@ -708,6 +742,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_180000) do
   add_foreign_key "stock_disposals", "stocks"
   add_foreign_key "stocks", "products"
   add_foreign_key "stocks", "shelves"
+  add_foreign_key "users", "roles"
   add_foreign_key "webhook_deliveries", "webhooks"
   add_foreign_key "webhook_delivery_attempts", "webhook_deliveries"
 end
