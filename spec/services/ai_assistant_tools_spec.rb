@@ -230,4 +230,35 @@ RSpec.describe AiAssistantTools do
     expect(tx).to include(customer_code: "CUS-001", kind_label: "付与", points: 1,
                           balance_after: 91)
   end
+
+  it "sales_summary aggregates recorded sales by product with returns deducted" do
+    SalesRecord.create!(
+      sale_date: Time.zone.today, kind: "sale", customer: customers(:cus_one),
+      order_number: "ORD-AI-SALES", product_code: "SKU-001", product_name: "商品A",
+      quantity: 2, unit_price: 1000, tax_rate: 10,
+      amount_excluding_tax: 2000, tax_amount: 200, amount_including_tax: 2200
+    )
+    SalesRecord.create!(
+      sale_date: Time.zone.today, kind: "return", customer: customers(:cus_one),
+      order_number: "ORD-AI-SALES", product_code: "SKU-001", product_name: "商品A",
+      quantity: -1, unit_price: 1000, tax_rate: 10,
+      amount_excluding_tax: -1000, tax_amount: -100, amount_including_tax: -1100
+    )
+
+    result = described_class.execute("sales_summary", {})
+
+    expect(result[:group_by]).to eq("product")
+    expect(result[:total]).to include(quantity: 1, amount_including_tax: 1100,
+                                      sale_amount_including_tax: 2200,
+                                      return_amount_including_tax: -1100)
+    expect(result[:rows].sole).to include(label: "商品A", sub_label: "SKU-001",
+                                          amount_including_tax: 1100)
+  end
+
+  it "sales_summary rejects invalid grouping and granularity" do
+    expect(described_class.execute("sales_summary", { "group_by" => "bogus" })[:error])
+      .to include("不正な集計軸です: bogus")
+    expect(described_class.execute("sales_summary", { "granularity" => "year" })[:error])
+      .to include("不正な粒度です: year")
+  end
 end

@@ -33,6 +33,8 @@ class Order < ApplicationRecord
   # 顧客は必須（画面・CSV・APIの全経路で顧客コードを指定する）
   belongs_to :customer
   has_many :point_transactions, dependent: :nullify
+  # 売上データ（出荷完了時に明細単位で計上。注文を削除しても売上は残す）
+  has_many :sales_records, dependent: :nullify
   # 引当時に決まる出荷元倉庫（未引当は nil）。1注文の引当は単一倉庫内のみ
   belongs_to :warehouse, optional: true
   has_many :order_lines, -> { order(:id) }, dependent: :destroy, inverse_of: :order

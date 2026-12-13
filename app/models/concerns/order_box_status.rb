@@ -63,8 +63,10 @@ module OrderBoxStatus
     previous_status = status
     update!(status: new_status) if status != new_status
     # 全箱の出荷が完了した遷移（箱割り済→出荷済/一部返品/全返品）で
-    # ポイントを付与する。返品で付与を取り消すことはしない
+    # 売上を計上し、ポイントを付与する。返品で付与を取り消すことはしない
+    # （売上は返品登録時にマイナス計上する。SalesRecorder 参照）
     if previous_status == "packed" && %w[shipped partially_returned fully_returned].include?(new_status)
+      SalesRecorder.record_sale!(self)
       CustomerPoints.earn!(self)
     end
   end

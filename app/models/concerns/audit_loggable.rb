@@ -41,7 +41,8 @@ module AuditLoggable
     "AiConversation" => "ai_assistant",
     "AiMessage" => "ai_assistant",
     "CustomerMailCampaign" => "customer_mails",
-    "CustomerMailDelivery" => "customer_mails"
+    "CustomerMailDelivery" => "customer_mails",
+    "SalesRecord" => "sales"
   }.freeze
 
   # 変更前後の値に残さない項目（タイムスタンプと、名前から機微と分かるもの）

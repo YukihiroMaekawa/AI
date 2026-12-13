@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -431,6 +431,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_140000) do
     t.index ["code"], name: "index_return_reasons_on_code", unique: true
   end
 
+  create_table "sales_records", force: :cascade do |t|
+    t.date "sale_date", null: false
+    t.string "kind", null: false
+    t.bigint "customer_id", null: false
+    t.bigint "order_id"
+    t.string "order_number", null: false
+    t.bigint "order_line_id"
+    t.bigint "product_id"
+    t.string "product_code", null: false
+    t.string "product_name", null: false
+    t.bigint "shipment_return_id"
+    t.integer "quantity", null: false
+    t.integer "unit_price", null: false
+    t.integer "tax_rate", null: false
+    t.integer "amount_excluding_tax", null: false
+    t.integer "tax_amount", null: false
+    t.integer "amount_including_tax", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id", "sale_date"], name: "index_sales_records_on_customer_id_and_sale_date"
+    t.index ["customer_id"], name: "index_sales_records_on_customer_id"
+    t.index ["order_id"], name: "index_sales_records_on_order_id"
+    t.index ["order_line_id"], name: "index_sales_records_on_order_line_id"
+    t.index ["order_line_id"], name: "index_sales_records_on_sale_order_line", unique: true, where: "(((kind)::text = 'sale'::text) AND (order_line_id IS NOT NULL))"
+    t.index ["product_id", "sale_date"], name: "index_sales_records_on_product_id_and_sale_date"
+    t.index ["product_id"], name: "index_sales_records_on_product_id"
+    t.index ["sale_date"], name: "index_sales_records_on_sale_date"
+    t.index ["shipment_return_id", "order_line_id"], name: "index_sales_records_on_return_and_order_line", unique: true, where: "(((kind)::text = 'return'::text) AND (shipment_return_id IS NOT NULL) AND (order_line_id IS NOT NULL))"
+    t.index ["shipment_return_id"], name: "index_sales_records_on_shipment_return_id"
+    t.check_constraint "amount_including_tax = (amount_excluding_tax + tax_amount)", name: "sales_records_amount_consistency"
+    t.check_constraint "kind::text = 'sale'::text AND quantity > 0 OR kind::text = 'return'::text AND quantity < 0", name: "sales_records_quantity_sign"
+    t.check_constraint "kind::text = ANY (ARRAY['sale'::character varying, 'return'::character varying]::text[])", name: "sales_records_kind_valid"
+  end
+
   create_table "shelves", force: :cascade do |t|
     t.bigint "location_id", null: false
     t.string "code"
@@ -617,6 +651,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_140000) do
   add_foreign_key "purchase_order_lines", "purchase_orders"
   add_foreign_key "purchase_orders", "suppliers"
   add_foreign_key "purchase_orders", "warehouses"
+  add_foreign_key "sales_records", "customers"
+  add_foreign_key "sales_records", "order_lines", on_delete: :nullify
+  add_foreign_key "sales_records", "orders", on_delete: :nullify
+  add_foreign_key "sales_records", "products", on_delete: :nullify
+  add_foreign_key "sales_records", "shipment_returns", on_delete: :cascade
   add_foreign_key "shelves", "locations"
   add_foreign_key "shipment_box_items", "allocations"
   add_foreign_key "shipment_box_items", "shelves", column: "source_shelf_id"
