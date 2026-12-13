@@ -65,6 +65,12 @@ RSpec.describe "AI assistant enhancement" do
     it "returns an error without a query" do
       expect(AiAssistant::Tools.execute("manual_search", {})[:error]).to be_present
     end
+
+    it "returns no sections for an unrelated query" do
+      result = AiAssistant::Tools.execute("manual_search", { "query" => "zzzqqq" })
+
+      expect(result[:sections]).to eq([])
+    end
   end
 
   describe "propose_operation and OperationExecutor" do
@@ -179,6 +185,25 @@ RSpec.describe "AI assistant enhancement" do
       )
 
       expect(result[:error]).to include("倉庫を指定")
+    end
+  end
+
+  describe "empty results" do
+    it "customer_mails and sales_summary omit charts when there is no data" do
+      expect(AiAssistant::Tools.execute("customer_mails", {})[:chart]).to be_nil
+      sales = AiAssistant::Tools.execute("sales_summary",
+                                         { "from" => "2020-01-01", "to" => "2020-01-31" })
+      expect(sales[:chart]).to be_nil
+      expect(sales[:table]).to be_nil
+    end
+
+    it "propose_operation errors for a missing order" do
+      result = AiAssistant::Tools.execute(
+        "propose_operation",
+        { "kind" => "pack_order", "order_number" => "ORD-MISSING" }
+      )
+
+      expect(result[:error]).to include("見つかりません")
     end
   end
 

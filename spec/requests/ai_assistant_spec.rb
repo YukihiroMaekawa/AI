@@ -210,5 +210,21 @@ RSpec.describe "AI assistant" do
     post reject_ai_operation_proposal_path(proposal)
 
     expect(proposal.reload.status).to eq("rejected")
+
+    # 処理済みの提案を却下しても状態は変わらない
+    post reject_ai_operation_proposal_path(proposal)
+    expect(proposal.reload.status).to eq("rejected")
+  end
+
+  it "execute_operation reports failure when the state changed" do
+    message = AiConversation.create!(title: "t").ai_messages
+                            .create!(role: "assistant", body: "提案します")
+    proposal = message.ai_operation_proposals.create!(
+      kind: "pack_order", order_number: "ORD-MISSING", summary: "箱割り"
+    )
+
+    post execute_ai_operation_proposal_path(proposal)
+
+    expect(proposal.reload.status).to eq("failed")
   end
 end
