@@ -35,6 +35,8 @@ export default function HomeView({
   recentOrders,
   lowStockAlerts,
   expiryAlerts,
+  expiryAlertsTotal,
+  expiryAlertsHiddenCount,
   overdueOrders,
   overdueInboundSchedules,
 }: {
@@ -45,6 +47,8 @@ export default function HomeView({
   recentOrders: RecentOrder[]
   lowStockAlerts: LowStockAlert[]
   expiryAlerts: ExpiryAlert[]
+  expiryAlertsTotal: number
+  expiryAlertsHiddenCount: number
   overdueOrders: OverdueOrder[]
   overdueInboundSchedules: OverdueInboundSchedule[]
 }) {
@@ -73,7 +77,11 @@ export default function HomeView({
 
       <LowStockAlertCard lowStockAlerts={lowStockAlerts} />
 
-      <ExpiryAlertCard expiryAlerts={expiryAlerts} />
+      <ExpiryAlertCard
+        expiryAlerts={expiryAlerts}
+        expiryAlertsTotal={expiryAlertsTotal}
+        expiryAlertsHiddenCount={expiryAlertsHiddenCount}
+      />
 
       <OverdueAlerts
         overdueOrders={overdueOrders}
