@@ -23,7 +23,10 @@ class AiAssistantTools
     AbcAnalysis,
     RecentReturns,
     BatchRuns,
-    StockDisposals
+    StockDisposals,
+    Inquiries,
+    RecentShipments,
+    WebhookDeliveries
   ].freeze
 
   # Gemini へ渡す functionDeclarations。引数はすべて任意で、

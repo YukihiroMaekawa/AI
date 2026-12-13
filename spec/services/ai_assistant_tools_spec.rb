@@ -17,7 +17,8 @@ RSpec.describe AiAssistantTools do
   end
 
   it "returns an error for an invalid status instead of ignoring it" do
-    %w[search_orders inbound_schedules purchase_orders batch_runs].each do |tool|
+    %w[search_orders inbound_schedules purchase_orders batch_runs inquiries
+       webhook_deliveries].each do |tool|
       result = described_class.execute(tool, { "status" => "bogus" })
       expect(result[:error]).to include("不正なステータスです: bogus"), tool
     end
@@ -157,5 +158,58 @@ RSpec.describe AiAssistantTools do
     expect(result[:quantities_by_reason]["破損"]).to be >= 3
     entry = result[:disposals].find { |item| item[:product_code] == "AI-009" }
     expect(entry).to include(quantity: 3, reason_label: "破損")
+  end
+
+  it "inquiries summarizes counts by status and category with recent inquiries" do
+    product = create_stocked_product(code: "AI-010", quantity: 5)[:product]
+    order = create_order_with_line(order_number: "ORD-AI-10", product: product, quantity: 1)
+    inquiry = Inquiry.create!(subject: "配送が遅い", customer_name: "佐藤花子",
+                              customer_contact: "090-0000-0000", category: "delivery",
+                              order: order)
+    inquiry.inquiry_messages.create!(sender_type: "customer", body: "まだ届きません")
+
+    result = described_class.execute("inquiries", { "status" => "unhandled" })
+
+    expect(result[:unhandled_count]).to be >= 1
+    expect(result[:counts_by_status]["未対応"]).to be >= 1
+    expect(result[:counts_by_category]["配送について"]).to be >= 1
+    expect(result[:counts_by_status].keys).to eq(%w[未対応 対応中 完了])
+    entry = result[:inquiries].find { |item| item[:id] == inquiry.id }
+    expect(entry).to include(subject: "配送が遅い", category_label: "配送について",
+                             status_label: "未対応", related_order_number: "ORD-AI-10",
+                             message_count: 1)
+    expect(entry).not_to have_key(:customer_contact)
+
+    expect(described_class.execute("inquiries", { "category" => "bogus" })[:error])
+      .to include("不正な分類です: bogus")
+  end
+
+  it "recent_shipments lists shipped boxes newest first" do
+    data = create_stocked_product(code: "AI-011", quantity: 10)
+    box = ship_product(data, "AI-011", 2, shipped_at: Time.current)
+
+    result = described_class.execute("recent_shipments", {})
+
+    expect(result[:shipped_today_count]).to be >= 1
+    entry = result[:shipments].find { |item| item[:slip_number] == box.slip_number }
+    expect(entry).to include(status_label: "出庫済", delivery_type_label: "通常")
+    expect(entry[:order_numbers]).to be_present
+    expect(entry[:carrier_label]).to be_present
+  end
+
+  it "webhook_deliveries reports pending and failed counts and filters by status" do
+    webhook = Webhook.create!(name: "AIテスト送信先", url: "https://example.com/hook",
+                              secret: "test-secret", events: [ "order.created" ])
+    WebhookDelivery.create!(webhook: webhook, event: "order.created", status: "failed",
+                            attempts_count: 4, last_response_code: 500,
+                            last_error: "接続失敗")
+
+    result = described_class.execute("webhook_deliveries", { "status" => "failed" })
+
+    expect(result[:failed_count]).to be >= 1
+    entry = result[:deliveries].find { |item| item[:webhook_name] == "AIテスト送信先" }
+    expect(entry).to include(status_label: "失敗", attempts_count: 4,
+                             last_response_code: 500)
+    expect(entry).not_to have_key(:url)
   end
 end
