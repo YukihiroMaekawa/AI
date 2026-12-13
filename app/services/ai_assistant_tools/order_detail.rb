@@ -5,7 +5,7 @@ class AiAssistantTools::OrderDetail < AiAssistantTools::Base
   def self.definition
     {
       name: "order_detail",
-      description: "注文番号を指定して注文の明細まで照会する",
+      description: "注文番号を指定して注文の明細と金額（単価・明細金額・税込合計）まで照会する",
       parameters: {
         type: "OBJECT",
         properties: {
@@ -26,8 +26,12 @@ class AiAssistantTools::OrderDetail < AiAssistantTools::Base
       carrier: order.carrier,
       warehouse_code: order.warehouse&.code,
       overdue: order.overdue?,
+      subtotal: order.subtotal,
+      tax_total: order.tax_total,
       lines: order.order_lines.map do |line|
-        { product_code: line.product.code, product_name: line.product.name, quantity: line.quantity }
+        { product_code: line.product.code, product_name: line.product.name,
+          quantity: line.quantity, unit_price: line.unit_price,
+          tax_rate: line.tax_rate, amount: line.amount }
       end
     )
   end

@@ -16,10 +16,16 @@ class Customer < ApplicationRecord
   self.options_label_method = :label_with_points
 
   has_many :orders, dependent: :restrict_with_error
+  # 問い合わせは注文番号で紐付くため、顧客の問い合わせは注文経由で辿る
+  has_many :inquiries, through: :orders
   has_many :point_transactions, -> { order(created_at: :desc, id: :desc) },
            dependent: :restrict_with_error, inverse_of: :customer
   has_many :customer_mail_deliveries, dependent: :restrict_with_error,
            inverse_of: :customer
+
+  # 顧客詳細に表示する履歴の件数（全件は注文一覧・問い合わせ一覧で確認する）
+  RECENT_ORDERS_LIMIT = 20
+  RECENT_INQUIRIES_LIMIT = 10
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
@@ -35,6 +41,20 @@ class Customer < ApplicationRecord
 
   def label_with_points
     "#{label}（ポイント残高 #{point_balance}pt）"
+  end
+
+  # 顧客詳細の注文履歴（新しい順、直近分のみ）
+  def recent_orders
+    orders.includes(order_lines: :product)
+          .order(created_at: :desc, id: :desc)
+          .limit(RECENT_ORDERS_LIMIT)
+  end
+
+  # 顧客詳細の問い合わせ履歴（最終更新の新しい順、直近分のみ）
+  def recent_inquiries
+    inquiries.includes(:order, :inquiry_messages)
+             .order("inquiries.updated_at DESC", "inquiries.id DESC")
+             .limit(RECENT_INQUIRIES_LIMIT)
   end
 
   scope :ordered, -> { order(:code) }

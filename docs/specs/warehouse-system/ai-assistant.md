@@ -32,7 +32,7 @@ LLM に自由に SQL を書かせず、`AiAssistantTools` に定義した照会�
 | `dashboard_summary` | 倉庫全体の概況（DashboardStats） |
 | `search_stock` | 商品コード・名の部分一致で在庫数・引当済み・引当可能・期限切れ数 |
 | `search_orders` | ステータス・注文番号・配送先氏名で注文照会（配送予定日順） |
-| `order_detail` | 注文番号で明細まで照会 |
+| `order_detail` | 注文番号で明細と金額（単価・明細金額・税込合計）まで照会 |
 | `low_stock_alerts` | 低在庫アラート（Product.low_stock_alerts） |
 | `overdue_orders` | 遅延注文（Order.overdue） |
 | `expiring_stock` | 賞味期限が近いロットと期限切れロット |

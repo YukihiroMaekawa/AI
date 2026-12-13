@@ -13,16 +13,11 @@ import {
 } from '@mantine/core'
 import { Send, TriangleAlert } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
+import InquiryChat, { InquiryMessageEntry } from '../../components/InquiryChat'
 import { formatDateTime } from '../../lib/format'
 import type { Inquiry } from './indexView'
 
-export type InquiryMessageEntry = {
-  id: number
-  sender_type: string
-  sender_label: string
-  body: string
-  created_at: string
-}
+export type { InquiryMessageEntry }
 
 export type InquiryDetail = Inquiry & { messages: InquiryMessageEntry[] }
 
@@ -123,56 +118,7 @@ export default function InquiryShowView({
       </Card>
 
       <Card withBorder radius="lg" padding="lg" mb="lg">
-        {inquiry.messages.length === 0 ? (
-          <Text c="dimmed" size="sm">
-            やり取りはまだありません
-          </Text>
-        ) : (
-          <Stack gap="md">
-            {inquiry.messages.map((message) => {
-              const staff = message.sender_type === 'staff'
-              return (
-                <div
-                  key={message.id}
-                  style={{
-                    alignSelf: staff ? 'flex-end' : 'flex-start',
-                    maxWidth: '80%',
-                  }}
-                >
-                  <Group gap="xs" mb={4} justify={staff ? 'flex-end' : 'flex-start'}>
-                    <Badge
-                      size="sm"
-                      variant={staff ? 'filled' : 'light'}
-                      color={staff ? 'teal' : 'blue'}
-                    >
-                      {message.sender_label}
-                    </Badge>
-                    <Text c="dimmed" size="xs">
-                      {formatDateTime(message.created_at)}
-                    </Text>
-                  </Group>
-                  <Card
-                    withBorder
-                    radius="lg"
-                    padding="sm"
-                    style={
-                      staff
-                        ? {
-                            background:
-                              'light-dark(var(--mantine-color-teal-0), var(--mantine-color-dark-6))',
-                          }
-                        : undefined
-                    }
-                  >
-                    <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-                      {message.body}
-                    </Text>
-                  </Card>
-                </div>
-              )
-            })}
-          </Stack>
-        )}
+        <InquiryChat messages={inquiry.messages} />
       </Card>
 
       <Card withBorder radius="lg" padding="lg">

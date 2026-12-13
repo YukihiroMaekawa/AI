@@ -116,7 +116,13 @@ export async function createProduct(
   page: Page,
   code: string,
   name: string,
-  options: { category?: string; weight?: string; lowStockThreshold?: string } = {},
+  options: {
+    category?: string
+    weight?: string
+    lowStockThreshold?: string
+    price?: string
+    taxRate?: string
+  } = {},
 ) {
   await page.goto('/products')
   await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
@@ -126,6 +132,12 @@ export async function createProduct(
   await field(page, '重量（g）').fill(options.weight ?? '300')
   if (options.lowStockThreshold !== undefined) {
     await field(page, '在庫下限数').fill(options.lowStockThreshold)
+  }
+  if (options.price !== undefined) {
+    await field(page, '価格（税抜・円）').fill(options.price)
+  }
+  if (options.taxRate !== undefined) {
+    await selectField(page, '消費税率').selectOption({ label: options.taxRate })
   }
   await page.getByRole('button', { name: '登録する' }).click()
   // 登録のPOST完了（一覧への遷移）を待ってから絞り込み直す。

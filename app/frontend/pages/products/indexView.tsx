@@ -5,6 +5,7 @@ import { Badge, Button, Checkbox, Group, Paper, Table, Text, TextInput } from '@
 import { Plus } from 'lucide-react'
 import HandlingBadges from '../../components/HandlingBadges'
 import Pager, { Pagination } from '../../components/Pager'
+import { formatNumber } from '../../lib/format'
 import SearchPanel from '../../components/SearchPanel'
 
 export type Product = {
@@ -21,6 +22,8 @@ export type Product = {
   hazardous: boolean
   handling_labels: string[]
   volume_rate: number | null
+  price: number | null
+  tax_rate: number
   default_supplier_label: string | null
   units_per_box: number | null
 }
@@ -108,6 +111,7 @@ export default function ProductsIndexView({
                 <Table.Th>重量（g）</Table.Th>
                 <Table.Th>梱包区分</Table.Th>
                 <Table.Th>容積率</Table.Th>
+                <Table.Th>価格（税抜）</Table.Th>
                 <Table.Th>配送</Table.Th>
                 <Table.Th>取扱</Table.Th>
                 <Table.Th>既定仕入先</Table.Th>
@@ -126,6 +130,11 @@ export default function ProductsIndexView({
                     {product.volume_rate
                       ? `${product.volume_rate}（1箱${product.units_per_box}個まで）`
                       : '−'}
+                  </Table.Td>
+                  <Table.Td>
+                    {product.price === null
+                      ? '未設定'
+                      : `${formatNumber(product.price)}円（${product.tax_rate}%）`}
                   </Table.Td>
                   <Table.Td>
                     <Group gap={4}>

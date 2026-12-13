@@ -68,4 +68,30 @@ RSpec.describe "Orders list" do
     duplicate = OrderLine.new(order: orders(:ord_001), product: products(:one), quantity: 1)
     expect(duplicate.valid?).to be_falsey
   end
+
+  it "index props include total_amount (tax included), null when price is unset" do
+    priced = create_product(code: "SKU-AMT", price: 1000, tax_rate: 10)
+    create_order_with_line(order_number: "ORD-AMT-001", product: priced, quantity: 2)
+
+    get orders_path, params: { order_number: "ORD-AMT-001" }
+    expect(inertia_prop_values("orders", "total_amount")).to eq([ 2200 ])
+
+    # 既存注文（価格未設定の商品）は金額未確定として null
+    get orders_path, params: { order_number: "ORD-2026-001" }
+    expect(inertia_prop_values("orders", "total_amount")).to eq([ nil ])
+  end
+
+  it "edit props include amounts breakdown" do
+    priced = create_product(code: "SKU-AMT2", price: 500, tax_rate: 8)
+    order = create_order_with_line(order_number: "ORD-AMT-002", product: priced, quantity: 2)
+
+    get edit_order_path(order)
+
+    amounts = inertia_props["amounts"]
+    expect(amounts["subtotal"]).to eq(1000)
+    expect(amounts["tax_total"]).to eq(80)
+    expect(amounts["total_amount"]).to eq(1080)
+    expect(amounts["lines"].first["unit_price"]).to eq(500)
+    expect(amounts["lines"].first["amount"]).to eq(1000)
+  end
 end

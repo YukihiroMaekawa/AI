@@ -96,12 +96,19 @@ curl -X POST http://localhost:3000/api/v1/orders \
   "recipient_phone": "090-0000-0000",
   "carrier": "yamato",
   "delivery_date": "2026-12-20",
+  "subtotal": 2000,
+  "tax_breakdown": [
+    { "tax_rate": 10, "taxable_amount": 2000, "tax_amount": 200 }
+  ],
+  "tax_total": 200,
+  "total_amount": 2200,
   "customer_code": "CUS-001",
   "customer_name": "顧客A",
   "used_points": 10,
   "earned_points": 0,
   "lines": [
-    { "product_code": "SKU-001", "product_name": "商品A", "quantity": 2 }
+    { "product_code": "SKU-001", "product_name": "商品A", "quantity": 2,
+      "unit_price": 1000, "tax_rate": 10, "amount": 2000 }
   ]
 }
 ```
@@ -109,6 +116,10 @@ curl -X POST http://localhost:3000/api/v1/orders \
 - `status` は pending / allocated / packed / shipped / partially_returned（一部返品）/ fully_returned（全返品）/ cancelled のいずれか
 - `carrier` は実効値（未指定で保存された場合も yamato）を返す
 - 伝票番号は注文の表現には含まれない（伝票番号は箱割り時に箱ごとに採番される）
+- 明細の `unit_price` / `tax_rate` は注文時点の商品価格（税抜）と消費税率のスナップショットで、
+  `amount` は数量 × 単価（税抜）。`subtotal` は税抜小計、`tax_breakdown` は税率ごとの内訳
+  （税率ごとに課税対象額を合計し1円未満切り捨て、発注と同じ計算）、`total_amount` は税込合計。
+  価格未設定の商品を含む注文では単価・金額・小計・合計が null になる
 - 削除（キャンセル）成功時は、cancelled になった注文の表現を返す。使用ポイントは顧客残高へ返還される
 - 出荷完了時に注文数量×1ポイントが顧客へ付与され、`earned_points` に反映される。返品では付与ポイントを取り消さない
 
