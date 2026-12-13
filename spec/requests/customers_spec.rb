@@ -30,38 +30,51 @@ RSpec.describe "Customers CRUD" do
       .to eq(%w[ORD-2026-002 ORD-2026-001])
   end
 
-  it "show includes order history with amounts and inquiry history with chat messages" do
-    order_lines(:ord_001_line).update!(unit_price: 1000, tax_rate: 10)
-    orders(:ord_001).update_columns(created_at: 2.days.ago)
-    orders(:ord_002).update_columns(created_at: 1.day.ago)
-    inquiry = Inquiry.create!(subject: "配送状況の確認", customer_name: "顧客A",
-                              category: "delivery", status: "in_progress",
-                              order: orders(:ord_001))
-    inquiry.inquiry_messages.create!(sender_type: "customer", body: "いつ届きますか")
-    inquiry.inquiry_messages.create!(sender_type: "staff", body: "明日お届けします")
-    Inquiry.create!(subject: "他人の問い合わせ", customer_name: "顧客B",
-                    category: "other", order: orders(:ord_003))
+  context "show with order and inquiry history" do
+    before do
+      order_lines(:ord_001_line).update!(unit_price: 1000, tax_rate: 10)
+      orders(:ord_001).update_columns(created_at: 2.days.ago)
+      orders(:ord_002).update_columns(created_at: 1.day.ago)
+      inquiry = Inquiry.create!(subject: "配送状況の確認", customer_name: "顧客A",
+                                category: "delivery", status: "in_progress",
+                                order: orders(:ord_001))
+      inquiry.inquiry_messages.create!(sender_type: "customer", body: "いつ届きますか")
+      inquiry.inquiry_messages.create!(sender_type: "staff", body: "明日お届けします")
+      Inquiry.create!(subject: "他人の問い合わせ", customer_name: "顧客B",
+                      category: "other", order: orders(:ord_003))
 
-    get customer_path(customers(:cus_one))
-    customer = inertia_props.fetch("customer")
+      get customer_path(customers(:cus_one))
+      @customer = inertia_props.fetch("customer")
+    end
 
-    expect(customer["orders_total_count"]).to eq(2)
-    expect(customer["orders"].map { |order| order["order_number"] })
-      .to eq(%w[ORD-2026-002 ORD-2026-001])
-    priced = customer["orders"].find { |order| order["order_number"] == "ORD-2026-001" }
-    expect(priced["total_amount"]).to eq(3300)
-    expect(priced["status_label"]).to eq("未出荷")
-    expect(priced["used_points"]).to eq(10)
-    unpriced = customer["orders"].find { |order| order["order_number"] == "ORD-2026-002" }
-    expect(unpriced["total_amount"]).to be_nil
+    it "lists the order history newest first" do
+      expect(@customer["orders_total_count"]).to eq(2)
+      expect(@customer["orders"].map { |order| order["order_number"] })
+        .to eq(%w[ORD-2026-002 ORD-2026-001])
+    end
 
-    expect(customer["inquiries_total_count"]).to eq(1)
-    history = customer["inquiries"].sole
-    expect(history["subject"]).to eq("配送状況の確認")
-    expect(history["order_number"]).to eq("ORD-2026-001")
-    expect(history["messages"].map { |message| message["body"] })
-      .to eq(%w[いつ届きますか 明日お届けします])
-    expect(history["messages"].map { |message| message["staff"] }).to eq([ false, true ])
+    it "includes amounts, status and used points in the order history" do
+      priced = @customer["orders"].find { |order| order["order_number"] == "ORD-2026-001" }
+      expect(priced["total_amount"]).to eq(3300)
+      expect(priced["status_label"]).to eq("未出荷")
+      expect(priced["used_points"]).to eq(10)
+      unpriced = @customer["orders"].find { |order| order["order_number"] == "ORD-2026-002" }
+      expect(unpriced["total_amount"]).to be_nil
+    end
+
+    it "includes only this customer's inquiries" do
+      expect(@customer["inquiries_total_count"]).to eq(1)
+      history = @customer["inquiries"].sole
+      expect(history["subject"]).to eq("配送状況の確認")
+      expect(history["order_number"]).to eq("ORD-2026-001")
+    end
+
+    it "includes the inquiry chat messages with staff flags" do
+      history = @customer["inquiries"].sole
+      expect(history["messages"].map { |message| message["body"] })
+        .to eq(%w[いつ届きますか 明日お届けします])
+      expect(history["messages"].map { |message| message["staff"] }).to eq([ false, true ])
+    end
   end
 
   it "create customer with valid params and zero balance" do

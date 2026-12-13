@@ -16,28 +16,40 @@ RSpec.describe "CSV exports" do
   end
 
   describe "orders export" do
-    it "downloads all orders as line-level rows in the import format" do
-      get export_orders_path
+    context "without filters" do
+      before { get export_orders_path }
 
-      expect(response).to have_http_status(:success)
-      expect(response.media_type).to eq("text/csv")
-      expect(response.headers["Content-Disposition"]).to include(expected_filename("orders"))
+      it "responds with a CSV download" do
+        expect(response).to have_http_status(:success)
+        expect(response.media_type).to eq("text/csv")
+        expect(response.headers["Content-Disposition"]).to include(expected_filename("orders"))
+      end
 
-      table = parsed_csv
-      expect(table.headers).to eq(%w[order_number customer_code used_points product_code quantity
-                                     recipient_name recipient_address recipient_phone delivery_date])
-      expect(table.size).to eq(3)
-      first = table.first
-      expect(first["order_number"]).to eq("ORD-2026-001")
-      expect(first["customer_code"]).to eq("CUS-001")
-      expect(first["used_points"]).to eq("10")
-      expect(first["product_code"]).to eq("SKU-001")
-      expect(first["quantity"]).to eq("3")
-      expect(first["recipient_name"]).to eq("山田太郎")
-      expect(first["recipient_address"]).to eq("東京都千代田区1-1-1")
-      expect(first["recipient_phone"]).to eq("090-0000-0001")
-      expect(first["delivery_date"]).to eq("2026-12-01")
-      expect(table.headers).not_to include("status")
+      it "uses the import format headers without a status column" do
+        expect(parsed_csv.headers)
+          .to eq(%w[order_number customer_code used_points product_code quantity
+                    recipient_name recipient_address recipient_phone delivery_date])
+        expect(parsed_csv.headers).not_to include("status")
+      end
+
+      it "exports all orders as line-level rows" do
+        table = parsed_csv
+        expect(table.size).to eq(3)
+        first = table.first
+        expect(first["order_number"]).to eq("ORD-2026-001")
+        expect(first["customer_code"]).to eq("CUS-001")
+        expect(first["used_points"]).to eq("10")
+        expect(first["product_code"]).to eq("SKU-001")
+        expect(first["quantity"]).to eq("3")
+      end
+
+      it "includes the recipient and delivery date of each order" do
+        first = parsed_csv.first
+        expect(first["recipient_name"]).to eq("山田太郎")
+        expect(first["recipient_address"]).to eq("東京都千代田区1-1-1")
+        expect(first["recipient_phone"]).to eq("090-0000-0001")
+        expect(first["delivery_date"]).to eq("2026-12-01")
+      end
     end
 
     it "reflects the order list filters" do
@@ -63,26 +75,34 @@ RSpec.describe "CSV exports" do
   end
 
   describe "inbound schedules export" do
-    it "downloads all schedules as line-level rows in the import format" do
-      get export_inbound_schedules_path
+    context "without filters" do
+      before { get export_inbound_schedules_path }
 
-      expect(response).to have_http_status(:success)
-      expect(response.media_type).to eq("text/csv")
-      expect(response.headers["Content-Disposition"])
-        .to include(expected_filename("inbound_schedules"))
+      it "responds with a CSV download" do
+        expect(response).to have_http_status(:success)
+        expect(response.media_type).to eq("text/csv")
+        expect(response.headers["Content-Disposition"])
+          .to include(expected_filename("inbound_schedules"))
+      end
 
-      table = parsed_csv
-      expect(table.headers).to eq(%w[schedule_number supplier_code warehouse_code
-                                     scheduled_date product_code quantity])
-      expect(table.size).to eq(3)
-      first = table.first
-      expect(first["schedule_number"]).to eq("INB-2026-001")
-      expect(first["supplier_code"]).to eq("SUP-001")
-      expect(first["warehouse_code"]).to eq("MAIN")
-      expect(first["scheduled_date"]).to eq("2026-12-15")
-      expect(first["product_code"]).to eq("SKU-001")
-      expect(first["quantity"]).to eq("10")
-      expect(table.map { |row| row["product_code"] }).to eq(%w[SKU-001 SKU-002 SKU-001])
+      it "uses the import format headers" do
+        expect(parsed_csv.headers)
+          .to eq(%w[schedule_number supplier_code warehouse_code
+                    scheduled_date product_code quantity])
+      end
+
+      it "exports all schedules as line-level rows" do
+        table = parsed_csv
+        expect(table.size).to eq(3)
+        first = table.first
+        expect(first["schedule_number"]).to eq("INB-2026-001")
+        expect(first["supplier_code"]).to eq("SUP-001")
+        expect(first["warehouse_code"]).to eq("MAIN")
+        expect(first["scheduled_date"]).to eq("2026-12-15")
+        expect(first["product_code"]).to eq("SKU-001")
+        expect(first["quantity"]).to eq("10")
+        expect(table.map { |row| row["product_code"] }).to eq(%w[SKU-001 SKU-002 SKU-001])
+      end
     end
 
     it "reflects the inbound schedule list filters" do
@@ -95,29 +115,38 @@ RSpec.describe "CSV exports" do
   end
 
   describe "stocks export" do
-    it "downloads all stocks per shelf with quantities" do
-      get export_stocks_path
+    context "without filters" do
+      before { get export_stocks_path }
 
-      expect(response).to have_http_status(:success)
-      expect(response.media_type).to eq("text/csv")
-      expect(response.headers["Content-Disposition"]).to include(expected_filename("stocks"))
+      it "responds with a CSV download" do
+        expect(response).to have_http_status(:success)
+        expect(response.media_type).to eq("text/csv")
+        expect(response.headers["Content-Disposition"]).to include(expected_filename("stocks"))
+      end
 
-      table = parsed_csv
-      expect(table.headers).to eq(%w[warehouse_code location_code shelf_code product_code
-                                     lot_number expiry_date quantity allocated_quantity
-                                     available_quantity expired_quantity])
-      expect(table.size).to eq(3)
-      first = table.first
-      expect(first["warehouse_code"]).to eq("MAIN")
-      expect(first["location_code"]).to eq("A001")
-      expect(first["shelf_code"]).to eq("001")
-      expect(first["product_code"]).to eq("SKU-001")
-      expect(first["quantity"]).to eq("10")
-      expect(first["allocated_quantity"]).to eq("0")
-      expect(first["available_quantity"]).to eq("10")
-      expect(first["lot_number"]).to eq("LOT-20260101-000001")
-      expect(first["expiry_date"]).to be_nil
-      expect(first["expired_quantity"]).to eq("0")
+      it "exports all stocks per shelf with quantities" do
+        table = parsed_csv
+        expect(table.headers)
+          .to eq(%w[warehouse_code location_code shelf_code product_code
+                    lot_number expiry_date quantity allocated_quantity
+                    available_quantity expired_quantity])
+        expect(table.size).to eq(3)
+        first = table.first
+        expect(first["warehouse_code"]).to eq("MAIN")
+        expect(first["location_code"]).to eq("A001")
+        expect(first["shelf_code"]).to eq("001")
+        expect(first["product_code"]).to eq("SKU-001")
+        expect(first["quantity"]).to eq("10")
+        expect(first["allocated_quantity"]).to eq("0")
+        expect(first["available_quantity"]).to eq("10")
+      end
+
+      it "includes the lot number, expiry date and expired quantity" do
+        first = parsed_csv.first
+        expect(first["lot_number"]).to eq("LOT-20260101-000001")
+        expect(first["expiry_date"]).to be_nil
+        expect(first["expired_quantity"]).to eq("0")
+      end
     end
 
     it "includes the lot number and expiry date of each lot" do

@@ -47,25 +47,33 @@ RSpec.describe "Allocations" do
     expect(response.body).to include('"order_number":"ORD-2026-001"')
   end
 
-  it "allocation splits from the youngest shelf first and keeps stock quantities" do
-    order = make_order(25)
-    post order_allocation_path(order)
-    expect(response).to redirect_to(orders_path)
+  context "allocating an order that spans two shelves" do
+    before do
+      @order = make_order(25)
+      post order_allocation_path(@order)
+      @order.reload
+    end
 
-    order.reload
-    expect(order.status).to eq("allocated")
-    expect(order.allocations.count).to eq(2)
-    by_shelf = order.allocations.joins(:stock).index_by { |a| a.stock.shelf.code }
-    expect(by_shelf["001"].quantity).to eq(10)
-    expect(by_shelf["002"].quantity).to eq(15)
+    it "redirects to the order list and marks the order allocated" do
+      expect(response).to redirect_to(orders_path)
+      expect(@order.status).to eq("allocated")
+    end
 
-    # 在庫数は減らず、引当可能数だけが減る
-    stock1 = stocks(:a_001)
-    expect(stock1.quantity).to eq(10)
-    expect(stock1.allocated_quantity).to eq(10)
-    expect(stock1.available_quantity).to eq(0)
-    stock2 = stocks(:a_002)
-    expect(stock2.available_quantity).to eq(5)
+    it "splits from the youngest shelf first" do
+      expect(@order.allocations.count).to eq(2)
+      by_shelf = @order.allocations.joins(:stock).index_by { |a| a.stock.shelf.code }
+      expect(by_shelf["001"].quantity).to eq(10)
+      expect(by_shelf["002"].quantity).to eq(15)
+    end
+
+    it "keeps stock quantities and only reduces available quantity" do
+      # 在庫数は減らず、引当可能数だけが減る
+      stock1 = stocks(:a_001)
+      expect(stock1.quantity).to eq(10)
+      expect(stock1.allocated_quantity).to eq(10)
+      expect(stock1.available_quantity).to eq(0)
+      expect(stocks(:a_002).available_quantity).to eq(5)
+    end
   end
 
   it "second allocation uses remaining available quantity" do

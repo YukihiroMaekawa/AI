@@ -3,17 +3,26 @@
 require "rails_helper"
 
 RSpec.describe "Home dashboard" do
-  it "dashboard renders with chart data and recent orders" do
-    get root_path
-    expect(response).to have_http_status(:success)
-    expect(response.body).to include('"component":"home/index"')
-    expect(response.body).to include('"daily_orders"')
-    expect(response.body).to include('"status_breakdown"')
-    expect(response.body).to include('"monthly_orders"')
-    expect(response.body).to include('"recent_orders"')
-    expect(response.body).to include('"orders_this_month"')
-    expect(response.body).to include('"orders_delta_percent"')
-    expect(response.body).to include('"total_orders"')
+  context "the dashboard page" do
+    before { get root_path }
+
+    it "renders the home component" do
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include('"component":"home/index"')
+    end
+
+    it "includes chart data and recent orders" do
+      expect(response.body).to include('"daily_orders"')
+      expect(response.body).to include('"status_breakdown"')
+      expect(response.body).to include('"monthly_orders"')
+      expect(response.body).to include('"recent_orders"')
+    end
+
+    it "includes the monthly order summary" do
+      expect(response.body).to include('"orders_this_month"')
+      expect(response.body).to include('"orders_delta_percent"')
+      expect(response.body).to include('"total_orders"')
+    end
   end
 
   it "status breakdown counts match fixtures" do

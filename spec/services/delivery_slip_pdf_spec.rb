@@ -28,23 +28,35 @@ RSpec.describe DeliverySlipPdf do
     [ reader.pages.size, reader.pages.map(&:text).join("\n") ]
   end
 
-  it "slip contains slip number, order number, recipient and item details" do
-    order = build_packed_order(number: "ORD-SLIP-001")
-    box = order.shipment_boxes.first
+  context "a slip for one packed order" do
+    before do
+      order = build_packed_order(number: "ORD-SLIP-001")
+      @box = order.shipment_boxes.first
+      @pages, @text = extract(DeliverySlipPdf.new(@box).render)
+    end
 
-    pages, text = extract(DeliverySlipPdf.new(box).render)
+    it "renders one page with the slip and order numbers" do
+      expect(@pages).to eq(1)
+      expect(@text).to include("配送伝票")
+      expect(@text).to include("伝票番号: #{@box.slip_number}")
+      expect(@text).to include("注文番号: ORD-SLIP-001")
+    end
 
-    expect(pages).to eq(1)
-    expect(text).to include("配送伝票")
-    expect(text).to include("伝票番号: #{box.slip_number}")
-    expect(text).to include("注文番号: ORD-SLIP-001")
-    expect(text).to include("配送種別: 通常")
-    expect(text).to include("配送業者: ヤマト運輸")
-    expect(text).to include("伝票花子")
-    expect(text).to include("大阪府大阪市2-2-2")
-    expect(text).to include("電話: 06-0000-0000")
-    expect(text).to include("SLIP-P 伝票テスト商品")
-    expect(text).to include("数量: 2")
+    it "shows the delivery type and carrier" do
+      expect(@text).to include("配送種別: 通常")
+      expect(@text).to include("配送業者: ヤマト運輸")
+    end
+
+    it "shows the recipient name, address and phone" do
+      expect(@text).to include("伝票花子")
+      expect(@text).to include("大阪府大阪市2-2-2")
+      expect(@text).to include("電話: 06-0000-0000")
+    end
+
+    it "shows the item and quantity" do
+      expect(@text).to include("SLIP-P 伝票テスト商品")
+      expect(@text).to include("数量: 2")
+    end
   end
 
   it "render_boxes emits one page per box with each slip number" do
