@@ -96,11 +96,15 @@ class Stock < ApplicationRecord
   # ロットごとに #allocatable_quantity で丸めてから合計するのが定義で、
   # 欠品シミュレーション・在庫日数レポートなどの集計はここを共有する。
   # 在庫のない商品はキーを持たず、参照すると0になる
-  def self.allocatable_totals_by_product
-    select(:product_id, :quantity, :allocated_quantity, :expired_quantity)
-      .each_with_object(Hash.new(0)) do |stock, totals|
-        totals[stock.product_id] += stock.allocatable_quantity
-      end
+  # product_ids を渡すと対象商品だけに絞る（AI照会のように表示対象が
+  # 限られる場合に全在庫を集計しないため）。集計はSQL側で行い、
+  # ロットごとの丸め（#allocatable_quantity）と同じ GREATEST を使う
+  def self.allocatable_totals_by_product(product_ids: nil)
+    scope = product_ids ? where(product_id: product_ids) : all
+    totals = scope.group(:product_id).sum(
+      Arel.sql("GREATEST(quantity - allocated_quantity - expired_quantity, 0)")
+    )
+    Hash.new(0).merge!(totals)
   end
 
   # 指定した倉庫にある在庫（棚→ロケーション経由で絞り込む）

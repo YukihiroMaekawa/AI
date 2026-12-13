@@ -95,7 +95,7 @@ class Reports::AbcAnalysis
   # 商品ごとの出荷実績を純出荷量の多い順に並べた
   # [product, shipped, returned, net] の一覧
   def sorted_entries(shipment_totals)
-    Product.order(:code).map do |product|
+    Product.select(:id, :code, :name).order(:code).map do |product|
       shipped, returned = shipment_totals[product.id] || [ 0, 0 ]
       [ product, shipped, returned, shipped - returned ]
     end.sort_by { |product, _shipped, _returned, net| [ -net, product.code ] }
@@ -142,37 +142,49 @@ class Reports::AbcAnalysis
   # 倉庫コード → 優先順位 → ロケーションコード → 棚コード順
   def build_storages
     by_product = Hash.new { |hash, key| hash[key] = [] }
-    Stock.where("quantity > 0").includes(shelf: { location: :warehouse })
-         .group_by { |stock| [ stock.product_id, stock.shelf_id ] }
-         .each_value do |same_shelf|
-           by_product[same_shelf.first.product_id] << storage_for(same_shelf)
-         end
+    # 在庫ロットを全件読み込まず、商品×棚の合算をSQLで集計して
+    # 表示に必要な列だけを受け取る
+    storage_rows.each do |row|
+      by_product[row.product_id] << Storage.new(
+        warehouse_code: row.warehouse_code,
+        warehouse_name: row.warehouse_name,
+        location_code: row.location_code,
+        location_name: row.location_name,
+        location_priority: row.location_priority,
+        shelf_code: row.shelf_code,
+        quantity: row.total_quantity
+      )
+    end
     by_product.each_value do |list|
       list.sort_by! { |s| [ s.warehouse_code, s.location_priority, s.location_code, s.shelf_code ] }
     end
     by_product
   end
 
-  # 同じ棚の在庫（ロット合算）1件分の保管場所
-  def storage_for(same_shelf)
-    shelf = same_shelf.first.shelf
-    location = shelf.location
-    Storage.new(
-      warehouse_code: location.warehouse.code,
-      warehouse_name: location.warehouse.name,
-      location_code: location.code,
-      location_name: location.name,
-      location_priority: location.priority,
-      shelf_code: shelf.code,
-      quantity: same_shelf.sum(&:quantity)
-    )
+  def storage_rows
+    Stock.where("stocks.quantity > 0")
+         .joins(shelf: { location: :warehouse })
+         .group("stocks.product_id", "stocks.shelf_id", "warehouses.code",
+                "warehouses.name", "locations.code", "locations.name",
+                "locations.priority", "shelves.code")
+         .select(
+           "stocks.product_id AS product_id",
+           "warehouses.code AS warehouse_code",
+           "warehouses.name AS warehouse_name",
+           "locations.code AS location_code",
+           "locations.name AS location_name",
+           "locations.priority AS location_priority",
+           "shelves.code AS shelf_code",
+           "SUM(stocks.quantity) AS total_quantity"
+         )
   end
 
   # 倉庫コードごとのロケーション優先順位の中央値
   def priority_medians_by_warehouse
-    Location.includes(:warehouse).group_by { |location| location.warehouse.code }
-            .transform_values do |locations|
-              priorities = locations.map(&:priority).sort
+    Location.joins(:warehouse).pluck("warehouses.code", "locations.priority")
+            .group_by(&:first)
+            .transform_values do |code_and_priorities|
+              priorities = code_and_priorities.map(&:last).sort
               middle = priorities.size / 2
               if priorities.size.odd?
                 priorities[middle].to_f

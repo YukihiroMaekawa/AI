@@ -57,7 +57,7 @@ class Reports::StockDaysReport
   def rows
     stock_totals = build_stock_totals
     shipment_totals = build_shipment_totals
-    Product.order(:code).map do |product|
+    Product.select(:id, :code, :name).order(:code).map do |product|
       build_row(product, stock_totals[product.id], shipment_totals[product.id])
     end.sort_by { |row| [ row.stock_days.nil? ? 1 : 0, row.stock_days || 0, row.product.code ] }
   end
