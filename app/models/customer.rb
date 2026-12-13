@@ -20,6 +20,8 @@ class Customer < ApplicationRecord
   has_many :inquiries, through: :orders
   has_many :point_transactions, -> { order(created_at: :desc, id: :desc) },
            dependent: :restrict_with_error, inverse_of: :customer
+  # ポイントの付与単位（有効期限ロット）。残高はこの残り合計と一致する
+  has_many :point_lots, dependent: :restrict_with_error, inverse_of: :customer
   has_many :customer_mail_deliveries, dependent: :restrict_with_error,
            inverse_of: :customer
   # 売上データ（顧客別集計の軸のため、売上がある顧客は削除できない）
@@ -58,6 +60,16 @@ class Customer < ApplicationRecord
     rank_info[:cumulative_purchase_amount]
   end
 
+  # 期限が近い（30日以内）ポイントの合計と最短の有効期限日。
+  # 顧客詳細の注意表示用で、判定は PointLot のスコープが正
+  def expiring_soon_points
+    point_lots.expiring_soon.sum(:remaining_points)
+  end
+
+  def nearest_point_expires_on
+    point_lots.available.minimum(:expires_on)
+  end
+
   # 顧客詳細の注文履歴（新しい順、直近分のみ）
   def recent_orders
     orders.includes(order_lines: :product)
@@ -89,7 +101,7 @@ class Customer < ApplicationRecord
 
   def ensure_not_referenced
     errors.add(:base, "注文が存在する顧客は削除できません") if orders.exists?
-    if point_transactions.exists?
+    if point_transactions.exists? || point_lots.exists?
       errors.add(:base, "ポイント履歴が存在する顧客は削除できません")
     end
     if customer_mail_deliveries.exists?

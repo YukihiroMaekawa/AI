@@ -19,11 +19,16 @@ module Ai
     # バッチ処理のワーカー（GoodJob / PostgreSQL）。実行は bin/jobs プロセスが担う
     config.active_job.queue_adapter = :good_job
 
-    # 定期実行（GoodJob cron）。期限切れ数の再計算を1日1回（午前3時）、
-    # 欠品シミュレーションをその後（午前4時）に行う
+    # 定期実行（GoodJob cron）。ポイント失効を午前2時、期限切れ数の
+    # 再計算を午前3時、欠品シミュレーションをその後（午前4時）に行う
     # （期限切れ数を最新化してから判定するため）
     config.good_job.enable_cron = true
     config.good_job.cron = {
+      point_expiry: {
+        cron: "0 2 * * *",
+        class: "PointExpiryJob",
+        description: "有効期限を過ぎたポイントを失効させる"
+      },
       expired_stock: {
         cron: "0 3 * * *",
         class: "ExpiredStockJob",

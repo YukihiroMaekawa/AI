@@ -3,6 +3,9 @@
 # 顧客マスター画面用の表示整形。詳細画面ではポイント履歴に加えて
 # 注文履歴・問い合わせ履歴（いずれも直近分）をまとめて渡す。
 class CustomerSerializer
+  # 顧客詳細に表示する有効ロットの件数（期限の早い順）
+  POINT_LOTS_LIMIT = 20
+
   # rank_info は一覧表示でまとめて求めたランク情報（省略時は1件ずつ求める）
   def initialize(customer, rank_info: nil)
     @customer = customer
@@ -30,6 +33,10 @@ class CustomerSerializer
   # 顧客詳細用。履歴は直近分だけを渡し、全件数は別に添える
   def detail(point_transactions:, orders:, inquiries:)
     base.merge(
+      point_lots: available_point_lots.map { |lot| serialize_point_lot(lot) },
+      point_lots_total_count: @customer.point_lots.available.count,
+      expiring_soon_points: @customer.expiring_soon_points,
+      nearest_point_expires_on: @customer.nearest_point_expires_on&.iso8601,
       point_transactions: point_transactions.map { |tx| serialize_transaction(tx) },
       orders: orders.map { |order| serialize_order(order) },
       orders_total_count: @customer.orders.count,
@@ -39,6 +46,22 @@ class CustomerSerializer
   end
 
   private
+
+  def available_point_lots
+    @customer.point_lots.available.fefo.limit(POINT_LOTS_LIMIT)
+  end
+
+  # 期限が近いかどうかの判定はサーバー側（PointLot）が正
+  def serialize_point_lot(lot)
+    {
+      id: lot.id,
+      source_label: lot.source_label,
+      granted_points: lot.granted_points,
+      remaining_points: lot.remaining_points,
+      expires_on: lot.expires_on.iso8601,
+      expiring_soon: lot.expiring_soon?
+    }
+  end
 
   def serialize_transaction(transaction)
     {
