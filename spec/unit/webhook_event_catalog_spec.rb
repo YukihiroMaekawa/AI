@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "rails_helper"
+require_relative "unit_helper"
 
 RSpec.describe WebhookEventCatalog do
   it "label_for returns the catalog label for a known event" do
@@ -32,5 +32,21 @@ RSpec.describe WebhookEventCatalog do
       inbound_schedule.received inbound_schedule.receiving_cancelled
     ]
     expect(WebhookEventCatalog.names).to eq(expected)
+  end
+
+  it "grouped returns categories with name and label pairs for the admin checkboxes" do
+    grouped = WebhookEventCatalog.grouped
+
+    expect(grouped.map { |group| group[:category] }).to eq(
+      %w[商品マスター 倉庫マスター ロケーションマスター 棚マスター 仕入先マスター 顧客マスター 注文 在庫 入庫予定 業務処理]
+    )
+    expect(grouped.first[:events]).to eq(
+      [
+        { name: "product.created", label: "商品を作成" },
+        { name: "product.updated", label: "商品を更新" },
+        { name: "product.deleted", label: "商品を削除" }
+      ]
+    )
+    expect(grouped.sum { |group| group[:events].size }).to eq(WebhookEventCatalog::EVENTS.size)
   end
 end

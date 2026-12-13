@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "rails_helper"
+require_relative "unit_helper"
 
 # 容積ルール（箱の容量と容積率）の定義そのものを固定する
 RSpec.describe BoxCapacity do

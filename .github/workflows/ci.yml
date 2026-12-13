@@ -159,6 +159,14 @@ jobs:
           RAILS_ENV: test
         run: bin/vite build --mode=test
 
+      # DB不要ユニット層（spec/unit）は DB 準備の前に単独で回し、
+      # rails_helper / DB に依存していないことを保証する（開発ルール12）。
+      # 部分実行のためカバレッジガードは無効化する。
+      - name: Run unit tests (no DB)
+        env:
+          COVERAGE_GUARD: "0"
+        run: bundle exec rspec spec/unit
+
       - name: Run tests
         env:
           RAILS_ENV: test
