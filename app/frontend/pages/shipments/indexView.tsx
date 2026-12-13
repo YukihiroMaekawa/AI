@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Anchor, Badge, Button, Checkbox, Group, Paper, Table, Text, Title } from '@mantine/core'
 import { CheckCheck } from 'lucide-react'
@@ -74,7 +75,7 @@ function WaitingShipments({
             </Button>
           </Group>
           <Paper withBorder radius="md" mb="xl" style={{ overflow: 'hidden' }}>
-            <Table striped highlightOnHover>
+            <ScrollableTable striped highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th w={36}>
@@ -128,7 +129,7 @@ function WaitingShipments({
                   </Table.Tr>
                 ))}
               </Table.Tbody>
-            </Table>
+            </ScrollableTable>
           </Paper>
         </>
       )}
@@ -150,7 +151,7 @@ function ShippedShipments({ shipped }: { shipped: ShipmentSummary[] }) {
         <Text c="dimmed">出荷済みの注文はまだありません。</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover>
+          <ScrollableTable striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>注文番号</Table.Th>
@@ -198,7 +199,7 @@ function ShippedShipments({ shipped }: { shipped: ShipmentSummary[] }) {
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
     </>

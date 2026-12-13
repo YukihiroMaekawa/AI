@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Button, Card, Group, Table, Text } from '@mantine/core'
 import { ArrowRight } from 'lucide-react'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 
 export type RecentOrder = {
   id: number
@@ -35,7 +35,7 @@ export function RecentOrdersCard({ recentOrders }: { recentOrders: RecentOrder[]
           注文はまだありません
         </Text>
       ) : (
-        <Table highlightOnHover>
+        <ScrollableTable highlightOnHover>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>注文番号</Table.Th>
@@ -60,7 +60,7 @@ export function RecentOrdersCard({ recentOrders }: { recentOrders: RecentOrder[]
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </ScrollableTable>
       )}
     </Card>
   )

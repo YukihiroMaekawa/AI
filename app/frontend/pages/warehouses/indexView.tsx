@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Button, Group, Paper, Table, Text } from '@mantine/core'
 import { Plus } from 'lucide-react'
@@ -25,7 +26,7 @@ export default function WarehousesIndexView({
         <Text c="dimmed">倉庫が登録されていません</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover>
+          <ScrollableTable striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>コード</Table.Th>
@@ -63,7 +64,7 @@ export default function WarehousesIndexView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
     </div>

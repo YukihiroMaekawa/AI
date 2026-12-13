@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Alert, Button, Group, Paper, Table, Text } from '@mantine/core'
 import { AlertCircle, Truck } from 'lucide-react'
@@ -64,7 +65,7 @@ export default function ShipmentView({
       )}
 
       <Paper withBorder radius="md" mb="lg" style={{ overflow: 'hidden' }}>
-        <Table striped highlightOnHover>
+        <ScrollableTable striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>商品</Table.Th>
@@ -89,7 +90,7 @@ export default function ShipmentView({
               </Table.Tr>
             ))}
           </Table.Tbody>
-        </Table>
+        </ScrollableTable>
       </Paper>
 
       <Group>

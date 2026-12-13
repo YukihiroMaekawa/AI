@@ -3,7 +3,7 @@ import PageTitle from '../../components/PageTitle'
 import { Badge, Button, Group, NativeSelect, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Download, Plus, Upload } from 'lucide-react'
 import LineSummaryCells from '../../components/LineSummaryCells'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { selectOptions } from '../../lib/selectOptions'
@@ -138,7 +138,7 @@ export default function OrdersIndexView({
         <Text c="dimmed">該当する注文がありません</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover verticalSpacing="sm">
+          <ScrollableTable striped highlightOnHover verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>注文番号</Table.Th>
@@ -207,7 +207,7 @@ export default function OrdersIndexView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
 

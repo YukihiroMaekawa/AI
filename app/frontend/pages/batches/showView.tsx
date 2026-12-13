@@ -3,7 +3,7 @@ import PageTitle from '../../components/PageTitle'
 import { Alert, Button, Group, Paper, Stack, Table, Text } from '@mantine/core'
 import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react'
 import { BatchRun } from './indexView'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画する
@@ -56,7 +56,7 @@ export default function BatchShowView({
 
       {details.length > 0 && (
         <Paper withBorder radius="md" mb="lg" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover>
+          <ScrollableTable striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>対象</Table.Th>
@@ -73,7 +73,7 @@ export default function BatchShowView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
 

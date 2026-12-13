@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react'
+import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Badge, Button, Group, Paper, Table, Text } from '@mantine/core'
 import { Plus } from 'lucide-react'
@@ -31,7 +32,7 @@ export default function WebhooksIndexView({
         <Text c="dimmed">Webhookが登録されていません</Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <Table striped highlightOnHover>
+          <ScrollableTable striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>名前</Table.Th>
@@ -83,7 +84,7 @@ export default function WebhooksIndexView({
                 </Table.Tr>
               ))}
             </Table.Tbody>
-          </Table>
+          </ScrollableTable>
         </Paper>
       )}
     </div>

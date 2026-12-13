@@ -1,7 +1,7 @@
 import { Badge, Button, Card, Group, Select, Table, Text } from '@mantine/core'
 import PageTitle from '../../components/PageTitle'
 import { Play } from 'lucide-react'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
 
 export type SimulationRun = {
@@ -94,7 +94,7 @@ export default function ShortageSimulationsIndexView({
                 対象の未引当注文はありませんでした
               </Text>
             ) : (
-              <Table highlightOnHover>
+              <ScrollableTable highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>注文番号</Table.Th>
@@ -137,7 +137,7 @@ export default function ShortageSimulationsIndexView({
                     </Table.Tr>
                   ))}
                 </Table.Tbody>
-              </Table>
+              </ScrollableTable>
             )}
           </Card>
         </>
