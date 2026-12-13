@@ -15,6 +15,7 @@
 | [api-orders.md](./api-orders.md) | 注文API仕様（外部システム連携） |
 | [api-masters.md](./api-masters.md) | マスターAPI仕様（商品・倉庫・ロケーション・棚・仕入先・顧客、外部システム連携） |
 | [api-inbound.md](./api-inbound.md) | 入庫予定API仕様（外部システム連携） |
+| [api-stocks.md](./api-stocks.md) | 在庫照会API仕様（商品コードで引当可能数、倉庫別内訳、外部システム連携） |
 | [webhooks.md](./webhooks.md) | Webhook仕様（業務イベントの通知、外部システム連携） |
 | [audit-logs.md](./audit-logs.md) | 監査ログ仕様（全操作の記録と検索） |
 | [inbound-schedules.md](./inbound-schedules.md) | 入庫予定仕様（仕入先マスター、入庫予定、入庫確定・取消） |

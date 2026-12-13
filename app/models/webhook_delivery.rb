@@ -24,4 +24,25 @@ class WebhookDelivery < ApplicationRecord
   def event_label
     WebhookEventCatalog.label_for(event)
   end
+
+  # 管理画面から手動再送できるか（判定はサーバー側が持ち、画面は表示に徹する）。
+  # 自動リトライを使い切った失敗だけが対象で、送信待ち・成功は再送しない
+  # （成功の再送は重複通知になるため）
+  def resendable?
+    failed?
+  end
+
+  # 手動再送。元の配送と試行履歴はそのまま残し、同じペイロードの
+  # 新しい配送を作成して送信ジョブを投入する（自動リトライも改めて行う）。
+  # ペイロードの occurred_at は元のイベント発生時刻のままで、
+  # 署名のタイムスタンプは送信時に新しく付く
+  def resend!
+    raise ArgumentError, "失敗した配送のみ再送できます" unless resendable?
+
+    delivery = webhook.webhook_deliveries.create!(
+      event: event, payload: payload, subject_label: subject_label
+    )
+    WebhookDeliveryJob.perform_later(delivery.id)
+    delivery
+  end
 end

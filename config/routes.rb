@@ -68,6 +68,12 @@ Rails.application.routes.draw do
     member do
       post :regenerate_secret
     end
+    # 送信履歴（配送）の手動再送
+    resources :deliveries, only: [], controller: "webhook_deliveries" do
+      member do
+        post :resend
+      end
+    end
   end
   get "allocations", to: "allocation_list#index", as: :allocations
   post "allocations/bulk", to: "allocation_list#bulk_allocate", as: :bulk_allocate_allocations
@@ -133,6 +139,8 @@ Rails.application.routes.draw do
         resource :receiving, only: %i[create destroy], controller: "inbound_receivings"
       end
       resources :products, only: %i[index show create update destroy], param: :code
+      # 在庫照会（読み取り専用。識別子は商品コード、倉庫別内訳つき）
+      resources :stocks, only: %i[index show], param: :product_code
       resources :suppliers, only: %i[index show create update destroy], param: :code
       resources :customers, only: %i[index show create update destroy], param: :code
       resources :warehouses, only: %i[index show create update destroy], param: :code do

@@ -48,6 +48,7 @@ class WebhookSerializer
       subject_label: delivery.subject_label,
       status: delivery.status,
       status_label: delivery.status_label,
+      resendable: delivery.resendable?,
       attempts_count: delivery.attempts_count,
       last_response_code: delivery.last_response_code,
       last_error: delivery.last_error,

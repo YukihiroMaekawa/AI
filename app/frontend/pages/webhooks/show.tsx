@@ -23,6 +23,12 @@ export default function WebhookShow({
     )
   }
 
+  const resend = (deliveryId: number) => {
+    confirmAction('この送信を再送しますか？', () =>
+      router.post(`/webhooks/${webhook.id}/deliveries/${deliveryId}/resend`),
+    )
+  }
+
   return (
     <>
       <Head title="Webhook詳細" />
@@ -31,6 +37,7 @@ export default function WebhookShow({
         deliveries={deliveries}
         onRegenerateSecret={regenerateSecret}
         onDelete={destroy}
+        onResend={resend}
       />
     </>
   )

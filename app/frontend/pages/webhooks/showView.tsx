@@ -29,6 +29,7 @@ export type WebhookDelivery = {
   subject_label: string | null
   status: string
   status_label: string
+  resendable: boolean
   attempts_count: number
   last_response_code: number | null
   last_error: string | null
@@ -113,8 +114,14 @@ function WebhookDetailCard({
   )
 }
 
-// 送信履歴のテーブル（試行ごとの結果を含む）
-function DeliveryHistory({ deliveries }: { deliveries: WebhookDelivery[] }) {
+// 送信履歴のテーブル（試行ごとの結果を含む。失敗した送信は再送できる）
+function DeliveryHistory({
+  deliveries,
+  onResend,
+}: {
+  deliveries: WebhookDelivery[]
+  onResend: (deliveryId: number) => void
+}) {
   return (
     <>
       <Title order={3} mb="md">
@@ -133,6 +140,7 @@ function DeliveryHistory({ deliveries }: { deliveries: WebhookDelivery[] }) {
                 <Table.Th>状態</Table.Th>
                 <Table.Th>試行</Table.Th>
                 <Table.Th>最終試行</Table.Th>
+                <Table.Th>操作</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -172,6 +180,13 @@ function DeliveryHistory({ deliveries }: { deliveries: WebhookDelivery[] }) {
                     )}
                   </Table.Td>
                   <Table.Td>{delivery.last_attempted_at ?? '-'}</Table.Td>
+                  <Table.Td>
+                    {delivery.resendable && (
+                      <Button size="xs" variant="subtle" onClick={() => onResend(delivery.id)}>
+                        再送
+                      </Button>
+                    )}
+                  </Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -188,11 +203,13 @@ export default function WebhookShowView({
   deliveries,
   onRegenerateSecret,
   onDelete,
+  onResend,
 }: {
   webhook: WebhookDetail
   deliveries: WebhookDelivery[]
   onRegenerateSecret: () => void
   onDelete: () => void
+  onResend: (deliveryId: number) => void
 }) {
   return (
     <div>
@@ -213,7 +230,7 @@ export default function WebhookShowView({
 
       <WebhookDetailCard webhook={webhook} onRegenerateSecret={onRegenerateSecret} />
 
-      <DeliveryHistory deliveries={deliveries} />
+      <DeliveryHistory deliveries={deliveries} onResend={onResend} />
     </div>
   )
 }

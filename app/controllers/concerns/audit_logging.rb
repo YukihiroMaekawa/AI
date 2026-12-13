@@ -51,6 +51,7 @@ module AuditLogging
     "shipments" => "shipments",
     "batch_runs" => "batch_runs",
     "webhooks" => "webhooks",
+    "webhook_deliveries" => "webhooks",
     "inquiries" => "inquiries",
     "inquiry_messages" => "inquiries",
     "ai_assistant" => "ai_assistant",

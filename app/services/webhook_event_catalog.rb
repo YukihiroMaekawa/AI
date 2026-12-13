@@ -47,7 +47,12 @@ class WebhookEventCatalog
     Event.new(name: "inspection.completed", category: "業務処理", label: "検品"),
     Event.new(name: "shipment.completed", category: "業務処理", label: "出庫"),
     Event.new(name: "inbound_schedule.received", category: "業務処理", label: "入庫確定"),
-    Event.new(name: "inbound_schedule.receiving_cancelled", category: "業務処理", label: "入庫取消")
+    Event.new(name: "inbound_schedule.receiving_cancelled", category: "業務処理", label: "入庫取消"),
+    Event.new(name: "return.created", category: "業務処理", label: "返品登録"),
+    Event.new(name: "return.cancelled", category: "業務処理", label: "返品取消"),
+    Event.new(name: "return.restocked", category: "業務処理", label: "返品の在庫戻し"),
+    Event.new(name: "sale.recorded", category: "業務処理", label: "売上計上"),
+    Event.new(name: "point.expired", category: "業務処理", label: "ポイント失効")
   ].freeze
 
   def self.names
