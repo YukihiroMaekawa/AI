@@ -91,6 +91,9 @@ jobs:
       - name: Install packages
         run: npm ci
 
+      - name: Scan for known security vulnerabilities in npm packages used
+        run: npm audit --audit-level=high
+
       - name: Type check
         run: npm run check
 

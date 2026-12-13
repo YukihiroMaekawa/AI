@@ -34,7 +34,8 @@ RSpec.describe WebhookSerializer do
 
   it "delivery formats attempt times and keeps nil for a never-attempted delivery" do
     webhook = create_webhook(%w[product.created])
-    attempted_at = Time.zone.local(2026, 12, 1, 10, 30, 0)
+    # UTC 01:30 は日本時間 10:30。表示は業務タイムゾーン（Asia/Tokyo）で出す
+    attempted_at = Time.utc(2026, 12, 1, 1, 30, 0)
     delivery = webhook.webhook_deliveries.create!(
       event: "product.created", payload: { "event" => "product.created" },
       subject_label: "商品 SKU-001", status: "failed", attempts_count: 1,

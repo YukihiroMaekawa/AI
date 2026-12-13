@@ -57,10 +57,12 @@ class DashboardStats
     }
   end
 
-  # 直近14日間の日別注文件数（登録日ベース、0件の日も埋める）
+  # 直近14日間の日別注文件数（登録日ベース、0件の日も埋める）。
+  # created_at は UTC 保存のため、業務タイムゾーンの日付に直して集計する
+  # （DATE(created_at) のままだと DB セッションのタイムゾーンで日が切れる）
   def daily_orders
     counts = Order.where(created_at: 13.days.ago.beginning_of_day..)
-                  .group("DATE(created_at)").count
+                  .group(Arel.sql("(created_at AT TIME ZONE 'UTC' AT TIME ZONE '#{Time.zone.tzinfo.identifier}')::date")).count
     (0..13).map do |i|
       date = (13 - i).days.ago.to_date
       { date: date.strftime("%m/%d"), orders: counts[date] || 0 }
