@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
-# 公開APIのレート制限（APIキーごとの固定ウィンドウ方式）。
-# カウントは Redis に置き、Redis のキーは APIキーの SHA256 ダイジェストで
-# 作る（生キーを Redis に残さない。認証側のダイジェスト比較と合わせる）。
+# レート制限（識別子ごとの固定ウィンドウ方式）。公開API（APIキーごと）と
+# AIアシスタント（IPアドレスごと、limit と key_prefix を指定）で共用する。
+# カウントは Redis に置き、Redis のキーは識別子の SHA256 ダイジェストで
+# 作る（生のAPIキーを Redis に残さない。認証側のダイジェスト比較と合わせる）。
 # Redis 障害時は制限をスキップしてリクエストを通す（fail-open）。
-# レート制限で API 全体を止めないためで、例外は握りつぶしてログに残す。
+# レート制限で機能全体を止めないためで、例外は握りつぶしてログに残す。
 class ApiRateLimiter
   WINDOW_SECONDS = 60
   DEFAULT_LIMIT_PER_MINUTE = 300
@@ -18,8 +19,8 @@ class ApiRateLimiter
   end
 
   class << self
-    def check(api_key)
-      new.check(api_key)
+    def check(identifier, limit: limit_per_minute, key_prefix: KEY_PREFIX)
+      new.check(identifier, limit: limit, key_prefix: key_prefix)
     end
 
     # 制限値は環境変数 API_RATE_LIMIT_PER_MINUTE で変更できる。
@@ -40,17 +41,18 @@ class ApiRateLimiter
     @redis = redis
   end
 
-  # APIキー（生値）を受け取り、カウントを進めたうえで判定を返す。
+  # 識別子（公開APIはAPIキーの生値、AIアシスタントはIPアドレス）を受け取り、
+  # カウントを進めたうえで判定を返す。limit 省略時は公開APIの上限を使う。
   # 固定ウィンドウ: 初回カウント時に 60 秒の期限を付け、期限切れでリセットされる
-  def check(api_key)
-    key = "#{KEY_PREFIX}:#{Digest::SHA256.hexdigest(api_key.to_s)}"
+  def check(identifier, limit: self.class.limit_per_minute, key_prefix: KEY_PREFIX)
+    key = "#{key_prefix}:#{Digest::SHA256.hexdigest(identifier.to_s)}"
     count = redis.incr(key)
     redis.expire(key, WINDOW_SECONDS) if count == 1
-    return Result.new(allowed: true) if count <= self.class.limit_per_minute
+    return Result.new(allowed: true) if count <= limit
 
     Result.new(allowed: false, retry_after: retry_after(key))
   rescue => e
-    Rails.logger.warn("APIレート制限をスキップしました（Redis障害）: #{e.class}: #{e.message}")
+    Rails.logger.warn("レート制限をスキップしました（Redis障害）: #{e.class}: #{e.message}")
     Result.new(allowed: true)
   end
 

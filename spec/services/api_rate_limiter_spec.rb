@@ -78,6 +78,17 @@ RSpec.describe ApiRateLimiter do
     expect(described_class.limit_per_minute).to eq(300) # 仕様: 既定上限は毎分300件
   end
 
+  it "accepts an explicit limit and key prefix for other uses" do
+    # AIアシスタント（IPアドレスごと・毎分10回）との共用
+    results = Array.new(3) do
+      limiter.check("192.0.2.1", limit: 2, key_prefix: "ai_assistant_rate_limit")
+    end
+
+    expect(results.map(&:allowed?)).to eq([ true, true, false ])
+    expect(redis.counts.keys)
+      .to eq([ "ai_assistant_rate_limit:#{Digest::SHA256.hexdigest('192.0.2.1')}" ])
+  end
+
   it "fails open when redis is unavailable" do
     broken = described_class.new(redis: BrokenRedis.new)
 

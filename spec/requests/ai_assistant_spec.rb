@@ -3,6 +3,13 @@
 require "rails_helper"
 
 RSpec.describe "AI assistant" do
+  # レート制限のカウントはフェイクRedisで隔離する（実Redisの状態に依存しない）
+  let(:rate_limit_redis) { FakeRedis.new }
+
+  before do
+    allow(ApiRateLimiter).to receive(:redis).and_return(rate_limit_redis)
+  end
+
   around do |example|
     original_key = ENV["GEMINI_API_KEY"]
     example.run
@@ -72,6 +79,50 @@ RSpec.describe "AI assistant" do
     messages = AiConversation.last.ai_messages
     expect(messages.map(&:role)).to eq(%w[user assistant])
     expect(messages.last.error_message).to eq("利用上限に達しました")
+  end
+
+  it "rejects questions over the per-minute limit without saving them" do
+    ENV["GEMINI_API_KEY"] = "test-key"
+    stub_answer
+    conversation = AiConversation.create!(title: "最初の質問")
+
+    # 仕様: 送信はIPアドレスごとに毎分10回まで
+    10.times do
+      post ask_ai_assistant_conversation_path(conversation), params: { question: "質問" }
+    end
+    expect {
+      post ask_ai_assistant_conversation_path(conversation), params: { question: "11回目" }
+    }.not_to change(AiMessage, :count)
+    expect(response).to redirect_to(ai_assistant_path(conversation_id: conversation.id))
+    follow_redirect!
+    expect(inertia_props.dig("errors", "question"))
+      .to eq("質問の送信が多すぎます。60秒ほど待ってから再度お試しください")
+  end
+
+  it "rejects a new conversation over the per-minute limit without creating it" do
+    ENV["GEMINI_API_KEY"] = "test-key"
+    stub_answer
+
+    10.times do
+      post ai_assistant_conversations_path, params: { question: "質問" }
+    end
+    expect {
+      post ai_assistant_conversations_path, params: { question: "11回目" }
+    }.not_to change(AiConversation, :count)
+    expect(response).to redirect_to(ai_assistant_path)
+  end
+
+  it "counts the rate limit per ip address" do
+    ENV["GEMINI_API_KEY"] = "test-key"
+    stub_answer
+
+    10.times do
+      post ai_assistant_conversations_path, params: { question: "質問" }
+    end
+    post ai_assistant_conversations_path,
+         params: { question: "別IPから" }, headers: { "REMOTE_ADDR" => "192.0.2.1" }
+
+    expect(AiConversation.last.title).to eq("別IPから")
   end
 
   it "index shows history and the selected conversation" do
