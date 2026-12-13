@@ -17,7 +17,11 @@ class CustomersController < ApplicationController
     transactions, pagination = paginate(customer.point_transactions)
 
     render inertia: "customers/show", props: {
-      customer: CustomerSerializer.new(customer).with_point_transactions(transactions),
+      customer: CustomerSerializer.new(customer).detail(
+        point_transactions: transactions,
+        orders: customer.recent_orders,
+        inquiries: customer.recent_inquiries
+      ),
       pagination: pagination
     }
   end

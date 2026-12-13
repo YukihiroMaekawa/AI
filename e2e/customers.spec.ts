@@ -55,5 +55,25 @@ test.describe('顧客管理', () => {
 
     await gotoList(page, '/orders', { order_number: orderNumber })
     await expect(row(page, orderNumber)).toContainText(`${code} ${renamed}`)
+
+    // その注文に紐付く問い合わせを登録する
+    const subject = `配送状況の確認${suffix}`
+    await page.goto('/inquiries/new')
+    await field(page, '件名').fill(subject)
+    await field(page, '問い合わせ元氏名').fill(renamed)
+    await selectField(page, '分類').selectOption({ label: '配送について' })
+    await field(page, '関連注文番号').fill(orderNumber)
+    await field(page, '問い合わせ内容').fill('いつ届きますか')
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(page.getByRole('heading', { name: subject })).toBeVisible()
+
+    // 顧客詳細に注文履歴と問い合わせ履歴（チャット形式）が出る
+    await gotoList(page, '/customers', { code })
+    await clickLink(row(page, code).getByRole('link', { name: '詳細' }), /\/customers\/\d+$/)
+    await expect(page.getByText('注文履歴')).toBeVisible()
+    await expect(page.getByRole('link', { name: orderNumber })).toBeVisible()
+    await expect(page.getByText('問い合わせ履歴')).toBeVisible()
+    await expect(page.getByRole('link', { name: subject })).toBeVisible()
+    await expect(page.getByText('いつ届きますか')).toBeVisible()
   })
 })
