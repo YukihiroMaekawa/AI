@@ -8,6 +8,9 @@
 class BoxPackingJob < ApplicationJob
   queue_as :default
 
+  # 箱割りサービスの差し替え口（テストで委譲を検証するため。CsvImportJob の importer_class と同じ作法）
+  class_attribute :packer_class, default: BoxPacker
+
   private
 
   def run_batch(batch)
@@ -33,7 +36,7 @@ class BoxPackingJob < ApplicationJob
     failure = 0
     BoxPacker.consolidation_groups(targets).each do |group|
       begin
-        BoxPacker.new(group).pack!(packing_run: run)
+        self.class.packer_class.new(group).pack!(packing_run: run)
         group.each do |order|
           details << { "label" => order.order_number, "ok" => true,
                        "reason" => success_reason(order, group) }

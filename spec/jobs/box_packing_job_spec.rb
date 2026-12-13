@@ -54,8 +54,13 @@ RSpec.describe BoxPackingJob do
       kind: "box_packing", total_count: 1,
       input: { order_ids: [ order.id ] }
     )
-    # 想定外の例外（rescue 対象でないエラー）で箱割りが落ちる状況を再現する
-    allow_any_instance_of(BoxPacker).to receive(:pack!).and_raise(RuntimeError, "想定外のエラー")
+    # 想定外の例外（rescue 対象でないエラー）で箱割りが落ちる状況を再現する。
+    # 箱割り自体は BoxPacker のspecで担保済みなので、注入したダブルで失敗させる
+    packer = instance_double(BoxPacker)
+    allow(packer).to receive(:pack!).and_raise(RuntimeError, "想定外のエラー")
+    packer_class = class_double(BoxPacker)
+    allow(packer_class).to receive(:new).and_return(packer)
+    allow(BoxPackingJob).to receive(:packer_class).and_return(packer_class)
 
     expect {
       expect {
@@ -145,18 +150,21 @@ RSpec.describe BoxPackingJob do
       kind: "box_packing", total_count: 3,
       input: { order_ids: (failing + [ succeeding ]).map(&:id) }
     )
-    # 失敗グループの注文を含む BoxPacker だけ InvalidStatus を上げ、
+    # 失敗グループの注文を含むグループだけ InvalidStatus を上げるダブルを注入し、
     # 他グループは元の実装で箱割りさせる
-    original_pack = BoxPacker.instance_method(:pack!)
     failing_numbers = failing.map(&:order_number)
-    allow_any_instance_of(BoxPacker).to receive(:pack!) do |instance, *args, **kwargs|
-      group_numbers = instance.instance_variable_get(:@orders).map(&:order_number)
-      if (group_numbers & failing_numbers).any?
-        raise BoxPacker::InvalidStatus, "引当済みの注文のみ箱割りできます"
+    packer_class = class_double(BoxPacker)
+    allow(packer_class).to receive(:new) do |group|
+      if (group.map(&:order_number) & failing_numbers).any?
+        failing_packer = instance_double(BoxPacker)
+        allow(failing_packer).to receive(:pack!)
+          .and_raise(BoxPacker::InvalidStatus, "引当済みの注文のみ箱割りできます")
+        failing_packer
+      else
+        BoxPacker.new(group)
       end
-
-      original_pack.bind(instance).call(*args, **kwargs)
     end
+    allow(BoxPackingJob).to receive(:packer_class).and_return(packer_class)
 
     expect {
       BoxPackingJob.perform_now(batch.id)
@@ -179,5 +187,29 @@ RSpec.describe BoxPackingJob do
     end
     expect(succeeding.reload.status).to eq("packed")
     expect(succeeding.shipment_boxes.count).to eq(1)
+  end
+
+  # 委譲検証: ジョブはグループ化と結果集計だけを行い、箱割りは BoxPacker へ委譲する
+  it "delegates packing to BoxPacker with the group and the shared packing run" do
+    order = create_allocated_order(
+      order_number: "ORD-JOB-810", product: products(:one), quantity: 2,
+      recipient_name: "委譲太郎", recipient_address: "東京都",
+      delivery_date: Date.new(2026, 12, 24)
+    )
+    batch = BatchRun.create!(
+      kind: "box_packing", total_count: 1, input: { order_ids: [ order.id ] }
+    )
+    packer = instance_double(BoxPacker)
+    allow(packer).to receive(:pack!).and_return(true)
+    packer_class = class_double(BoxPacker)
+    allow(packer_class).to receive(:new).and_return(packer)
+    allow(BoxPackingJob).to receive(:packer_class).and_return(packer_class)
+
+    BoxPackingJob.perform_now(batch.id)
+
+    expect(packer_class).to have_received(:new).with([ order ])
+    expect(packer).to have_received(:pack!).with(packing_run: an_instance_of(PackingRun))
+    expect(batch.reload.status).to eq("completed")
+    expect(batch.success_count).to eq(1)
   end
 end

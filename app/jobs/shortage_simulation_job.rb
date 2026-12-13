@@ -8,11 +8,14 @@ class ShortageSimulationJob < ApplicationJob
   include BatchJob
   queue_as :default
 
+  # 欠品シミュレーションサービスの差し替え口（テストで委譲を検証するため）
+  class_attribute :simulator_class, default: ShortageSimulator
+
   private
 
   def run_batch(batch)
     trigger = batch.input["trigger"] == "auto" ? "auto" : "manual"
-    run = ShortageSimulator.new.execute!(batch_run: batch, trigger: trigger)
+    run = self.class.simulator_class.new.execute!(batch_run: batch, trigger: trigger)
     summary = "対象#{run.orders_count}件: 引当可能#{run.allocatable_count}件 / " \
               "入庫予定で賄える#{run.inbound_covered_count}件 / 欠品#{run.shortage_count}件"
     batch.finish!(

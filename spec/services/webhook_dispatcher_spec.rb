@@ -3,6 +3,9 @@
 require "rails_helper"
 
 RSpec.describe WebhookDispatcher do
+  # 発火側の契約（どのイベントをどの対象で呼ぶか）は
+  # webhook_audit_contract_spec で検証する。ここでは配送作成と
+  # after_commit の配線そのものを統合テストで担保する
   include ActiveJob::TestHelper
 
   # アプリのキューアダプタは GoodJob のため、enqueue の検証には
@@ -82,98 +85,5 @@ RSpec.describe WebhookDispatcher do
     expect(delivery.event).to eq("product.deleted")
     # 削除イベントの data は削除直前の表現
     expect(delivery.payload.dig("data", "code")).to eq("WHD-001")
-  end
-
-  it "order cancel via status change fires order.cancelled, not order.updated" do
-    create_webhook(events: %w[order.created order.updated order.cancelled])
-    product = Product.create!(code: "WHD-002", name: "発火商品2", category: "テスト",
-                              weight_grams: 100, packing_type: "small")
-    order = create_order_with_line(order_number: "WHD-ORD-001", product: product, quantity: 1)
-    expect(WebhookDelivery.last.event).to eq("order.created")
-
-    expect {
-      order.update!(status: "cancelled")
-    }.to change { WebhookDelivery.count }.by(1)
-    expect(WebhookDelivery.last.event).to eq("order.cancelled")
-  end
-
-  it "order content update fires order.updated but status-only transition does not" do
-    create_webhook(events: %w[order.updated])
-    product = Product.create!(code: "WHD-003", name: "発火商品3", category: "テスト",
-                              weight_grams: 100, packing_type: "small")
-    order = create_order_with_line(order_number: "WHD-ORD-002", product: product, quantity: 1)
-
-    expect {
-      order.update!(recipient_name: "変更後太郎")
-    }.to change { WebhookDelivery.count }.by(1)
-
-    # 明細だけの変更（update_with_lines）でも発火する
-    expect {
-      order.update_with_lines({}, [ { product_id: product.id, quantity: 5 } ])
-    }.to change { WebhookDelivery.count }.by(1)
-    expect(WebhookDelivery.last.payload.dig("data", "lines", 0, "quantity")).to eq(5)
-
-    expect {
-      order.update!(status: "allocated")
-    }.not_to change { WebhookDelivery.count }
-  end
-
-  it "packing, slip export, inspection and shipment fire their business events" do
-    create_webhook(events: %w[packing.completed slip_export.completed
-                              inspection.completed shipment.completed])
-    stocked = create_stocked_product(code: "WHD-005", quantity: 10)
-    order = create_order_with_line(order_number: "WHD-ORD-004", product: stocked[:product], quantity: 2)
-    OrderAllocator.new(order, warehouse: stocked[:warehouse]).allocate!
-
-    expect {
-      BoxPacker.new(order.reload).pack!
-    }.to change { WebhookDelivery.where(event: "packing.completed").count }.by(1)
-    packing_delivery = WebhookDelivery.find_by!(event: "packing.completed")
-    expect(packing_delivery.payload.dig("data", "packing_run_id")).to be_present
-    slip_number = packing_delivery.payload.dig("data", "boxes", 0, "slip_number")
-    expect(slip_number).to be_present
-
-    box = order.reload.shipment_boxes.sole
-    run = box.packing_run
-    Dir.mktmpdir do |dir|
-      expect {
-        SlipExporter.new(run, root_dir: dir).export!
-      }.to change { WebhookDelivery.where(event: "slip_export.completed").count }.by(1)
-    end
-    export_delivery = WebhookDelivery.find_by!(event: "slip_export.completed")
-    expect(export_delivery.payload.dig("data", "packing_run_id")).to eq(run.id)
-
-    allocation = order.allocations.sole
-    expect {
-      result = InspectionVerifier.new(box).verify(allocation.qr_payload, stocked[:shelf].qr_payload)
-      expect(result[:result]).to eq("ok")
-    }.to change { WebhookDelivery.where(event: "inspection.completed").count }.by(1)
-    inspection_delivery = WebhookDelivery.find_by!(event: "inspection.completed")
-    expect(inspection_delivery.payload.dig("data", "slip_number")).to eq(slip_number)
-
-    expect {
-      BoxShipper.new(box.reload).ship!
-    }.to change { WebhookDelivery.where(event: "shipment.completed").count }.by(1)
-    shipment_delivery = WebhookDelivery.find_by!(event: "shipment.completed")
-    expect(shipment_delivery.payload.dig("data", "slip_number")).to eq(slip_number)
-    expect(shipment_delivery.payload.dig("data", "status")).to eq("shipped")
-  end
-
-  it "stock internal updates from allocation do not fire stock.updated" do
-    create_webhook(events: %w[stock.created stock.updated allocation.created])
-    stocked = create_stocked_product(code: "WHD-004", quantity: 10)
-    expect(WebhookDelivery.last.event).to eq("stock.created")
-
-    order = create_order_with_line(order_number: "WHD-ORD-003", product: stocked[:product], quantity: 3)
-    expect {
-      expect {
-        OrderAllocator.new(order, warehouse: stocked[:warehouse]).allocate!
-      }.not_to change { WebhookDelivery.where(event: "stock.updated").count }
-    }.to change { WebhookDelivery.where(event: "allocation.created").count }.by(1)
-
-    # 在庫そのものの編集（数量変更）は発火する
-    expect {
-      stocked[:stock].update!(quantity: 20)
-    }.to change { WebhookDelivery.where(event: "stock.updated").count }.by(1)
   end
 end

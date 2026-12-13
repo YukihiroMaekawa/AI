@@ -73,7 +73,10 @@ RSpec.describe "Api::V1 rate limit" do
   end
 
   it "fails open when redis is unavailable" do
-    allow(ApiRateLimiter).to receive(:redis).and_return(BrokenRedis.new)
+    broken_redis = instance_double(Redis)
+    allow(broken_redis).to receive(:incr)
+      .and_raise(Redis::CannotConnectError, "Error connecting to Redis")
+    allow(ApiRateLimiter).to receive(:redis).and_return(broken_redis)
 
     5.times do
       request_order

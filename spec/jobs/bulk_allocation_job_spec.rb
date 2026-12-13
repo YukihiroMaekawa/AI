@@ -81,4 +81,45 @@ RSpec.describe BulkAllocationJob do
     expect(batch.reload.status).to eq("completed")
     expect(batch.success_count).to eq(0)
   end
+
+  # 委譲検証: 引当自体は OrderAllocator のspecで担保し、ジョブは対象選定と
+  # 結果集計、サービスへの委譲（引数含む）だけを検証する
+  it "delegates allocation to OrderAllocator with the order and warehouse" do
+    batch = BatchRun.create!(
+      kind: "bulk_allocation", total_count: 1,
+      input: { order_ids: [ orders(:ord_001).id ], warehouse_id: warehouses(:main).id }
+    )
+    allocator = instance_double(OrderAllocator)
+    allow(allocator).to receive(:allocate!).and_return(true)
+    allocator_class = class_double(OrderAllocator)
+    allow(allocator_class).to receive(:new).and_return(allocator)
+    allow(BulkAllocationJob).to receive(:allocator_class).and_return(allocator_class)
+
+    BulkAllocationJob.perform_now(batch.id)
+
+    expect(allocator_class).to have_received(:new)
+      .with(orders(:ord_001), warehouse: warehouses(:main))
+    expect(allocator).to have_received(:allocate!)
+    expect(batch.reload.success_count).to eq(1)
+  end
+
+  it "records the allocator failure reason and continues" do
+    batch = BatchRun.create!(
+      kind: "bulk_allocation", total_count: 1,
+      input: { order_ids: [ orders(:ord_001).id ], warehouse_id: warehouses(:main).id }
+    )
+    allocator = instance_double(OrderAllocator)
+    allow(allocator).to receive(:allocate!)
+      .and_raise(OrderAllocator::InsufficientStock.new(required: 5, available: 2))
+    allocator_class = class_double(OrderAllocator)
+    allow(allocator_class).to receive(:new).and_return(allocator)
+    allow(BulkAllocationJob).to receive(:allocator_class).and_return(allocator_class)
+
+    BulkAllocationJob.perform_now(batch.id)
+
+    batch.reload
+    expect(batch.status).to eq("completed")
+    expect(batch.failure_count).to eq(1)
+    expect(batch.details.first["reason"]).to include("在庫が不足しています")
+  end
 end
