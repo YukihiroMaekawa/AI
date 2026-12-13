@@ -15,6 +15,11 @@ class ShipmentReturn < ApplicationRecord
   has_many :sales_records, dependent: :destroy
 
   validates :shipment_box, uniqueness: true
+  # 登録可否（箱が出庫済みか・未登録か）の判定は、注文・箱の行を
+  # ロックしてから行う。ロック前の判定だけだと、同じ箱への同時登録や
+  # 出庫・箱割り取消との重なりで両方ともチェックを通ってしまう。
+  # ロック順は注文（ID順）→箱で、出庫・箱割り取消と統一する
+  before_validation :lock_box_and_orders, on: :create
   # 登録時点の箱ステータスだけを見る（登録後は箱が返品済になるため、
   # 在庫戻し日時の更新などでは検証しない）
   validate :box_must_be_shipped, on: :create
@@ -53,7 +58,17 @@ class ShipmentReturn < ApplicationRecord
 
   private
 
+  def lock_box_and_orders
+    return if shipment_box.nil? || !shipment_box.persisted?
+
+    shipment_box.member_orders.each(&:lock!)
+    shipment_box.lock!
+  end
+
   def ensure_not_restocked
+    # 在庫戻し（ReturnRestocker）との同時実行で、戻し済み判定を
+    # すり抜けないよう、返品行をロックして最新値で判定する
+    lock! if persisted?
     return unless restocked?
 
     errors.add(:base, "在庫戻し済みの返品は取り消せません")

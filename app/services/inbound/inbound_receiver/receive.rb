@@ -16,9 +16,14 @@ class Inbound::InboundReceiver
     # { 明細ID => 賞味期限（Date、未指定は nil） }（キーは文字列でもよい）。
     # 棚は入庫予定の倉庫配下のものだけを受け付ける
     def call(shelf_ids, expiry_dates = {})
-      raise InvalidStatus, "予定の入庫予定のみ入庫確定できます" unless @schedule.pending?
-
       InboundSchedule.transaction do
+        # 状態確認は入庫予定行をロックしてから行う。ロック前の確認だけだと、
+        # 同じ入庫予定への同時確定が両方ともチェックを通って在庫が二重に増える。
+        # lock! の再読み込みで未保存の変更を消さないよう、ロックした行の
+        # 状態・倉庫だけを手元のオブジェクトへ反映して判定する
+        locked = InboundSchedule.lock.find(@schedule.id)
+        @schedule.assign_attributes(status: locked.status, warehouse_id: locked.warehouse_id)
+        raise InvalidStatus, "予定の入庫予定のみ入庫確定できます" unless @schedule.pending?
         received_at = Time.current
         # ロック順をそろえるため棚ID順に処理する
         assignments(shelf_ids, expiry_dates).each do |line, shelf, expiry_date|

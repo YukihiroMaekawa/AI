@@ -11,10 +11,14 @@ class Orders::OrderAllocator
     end
 
     def call
-      raise InvalidStatus, "未出荷の注文のみ引当できます" unless @order.pending?
       raise WarehouseRequired, "引当する倉庫を指定してください" if @allocator.warehouse.nil?
 
       Order.transaction do
+        # 状態確認は注文行をロックしてから行う。ロック前の確認だけだと、
+        # 同じ注文への同時引当（二重クリック・API再送）が両方とも
+        # チェックを通って二重引当になる
+        @order.lock!
+        raise InvalidStatus, "未出荷の注文のみ引当できます" unless @order.pending?
         # 対象在庫を行ロックしてからプランを確定させる。ロックせずに読んだ値で
         # 判定・積み上げをすると、同時引当で引当済み数が実引当と食い違う
         # （過剰引当）ため、出庫（Shipping::BoxShipper）と同じ方式にする

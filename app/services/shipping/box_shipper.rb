@@ -17,17 +17,24 @@ class Shipping::BoxShipper
   end
 
   def call
-    raise NotPacked, "箱割り済みの箱のみ出庫できます" unless @box.status == "packed"
-
-    items = @box.items.includes(allocation: :stock).to_a
-    if items.any? { |item| !item.allocation.inspected? }
-      raise NotInspected, "検品が完了していない明細があります"
-    end
-
     Order.transaction do
+      # 状態確認は行をロックしてから行う。ロック前の確認だけだと、同じ箱への
+      # 同時出庫（二重クリック・一括出庫との重なり）が両方ともチェックを
+      # 通って在庫が二重に減る。ロック順は注文（ID順）→箱→在庫で統一し、
+      # 箱割り取消・返品登録とデッドロックしないようにする
+      member_orders = @box.member_orders
+      member_orders.each(&:lock!)
+      @box.lock!
+      raise NotPacked, "箱割り済みの箱のみ出庫できます" unless @box.status == "packed"
+
+      items = @box.items.includes(allocation: :stock).to_a
+      if items.any? { |item| !item.allocation.inspected? }
+        raise NotInspected, "検品が完了していない明細があります"
+      end
+
       decrement_stocks!(items)
       @box.update!(status: "shipped", shipped_at: Time.current)
-      @box.member_orders.each(&:refresh_status_from_boxes!)
+      member_orders.each(&:refresh_status_from_boxes!)
     end
     Webhooks::Dispatcher.dispatch_event("shipment.completed", @box)
     @box
@@ -39,7 +46,8 @@ class Shipping::BoxShipper
   # 引当済み分の廃棄で在庫数が引当済み数を下回っている場合も、ここで
   # 在庫不足エラーとして表面化させる（廃棄の時点では止めない）
   def decrement_stocks!(items)
-    items.each do |item|
+    # 在庫行は id 順にロックし、同時実行時のデッドロックを避ける
+    items.sort_by { |item| item.allocation.stock_id }.each do |item|
       stock = item.allocation.stock
       stock.lock!
       if stock.quantity < item.quantity || stock.quantity < stock.allocated_quantity

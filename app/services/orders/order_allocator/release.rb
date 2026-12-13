@@ -9,10 +9,14 @@ class Orders::OrderAllocator
     end
 
     def call
-      raise InvalidStatus, "引当済みの注文のみ取り消せます" unless @order.allocated?
-
       Order.transaction do
-        @order.allocations.includes(:stock).each do |alloc|
+        # 状態確認は注文行をロックしてから行う（同時取消の二重実行防止）
+        @order.lock!
+        raise InvalidStatus, "引当済みの注文のみ取り消せます" unless @order.allocated?
+
+        # 在庫行は id 順にロックし、同時実行時のデッドロックを避ける
+        allocations = @order.allocations.includes(:stock).to_a
+        allocations.sort_by { |alloc| alloc.stock_id }.each do |alloc|
           stock = alloc.stock
           stock.lock!
           stock.update!(allocated_quantity: stock.allocated_quantity - alloc.quantity)

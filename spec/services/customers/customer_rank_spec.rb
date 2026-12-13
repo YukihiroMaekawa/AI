@@ -172,7 +172,9 @@ RSpec.describe Customers::CustomerRank do
       Customers::CustomerPoints::Earn.call(order) # 税込11,000円 × 1% = 110pt
       expect(customer.reload.point_balance).to eq(180)
 
-      order.cancel!
+      # キャンセルは未出荷のみのため、出荷済みからの遷移は直接更新で再現し、
+      # 返還ガード（付与済みは返還しない）だけを確認する
+      order.update!(status: "cancelled")
 
       expect(customer.reload.point_balance).to eq(180)
       expect(PointTransaction.where(order_id: order.id).order(:id).map(&:kind))
