@@ -7,6 +7,11 @@ require "net/http"
 # ネットワークエラーやタイムアウトは例外として呼び出し側へ伝える。
 # 呼び出し側（WebhookSender）はインスタンスを注入して使う
 # （テストでは instance_double に差し替えられる）。
+#
+# SSRF 対策として、送信直前に WebhookUrlGuard で解決結果を検査し、
+# 検査した IP アドレスそのものへ接続する（DNS rebinding 対策）。
+# 環境変数のプロキシは、解決先の検査を迂回するため使わない。
+# リダイレクトは追跡しない（3xx は失敗として扱う）。
 class WebhookHttpClient
   Response = Struct.new(:code)
 
@@ -18,9 +23,14 @@ class WebhookHttpClient
     new.post(url: url, body: body, headers: headers)
   end
 
+  def initialize(guard: WebhookUrlGuard.new)
+    @guard = guard
+  end
+
   def post(url:, body:, headers:)
     uri = URI.parse(url)
-    http = Net::HTTP.new(uri.host, uri.port)
+    ipaddr = @guard.delivery_ip!(url)
+    http = Net::HTTP.new(uri.hostname, uri.port, nil, ipaddr: ipaddr)
     http.use_ssl = uri.scheme == "https"
     http.open_timeout = OPEN_TIMEOUT_SECONDS
     http.read_timeout = READ_TIMEOUT_SECONDS

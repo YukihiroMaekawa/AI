@@ -29,6 +29,7 @@ unless defined?(Rails)
     qr_code_svg
     tax_calculator
     webhook_event_catalog
+    webhook_url_guard
   ].each do |name|
     require File.expand_path("../../app/services/#{name}.rb", __dir__)
   end
