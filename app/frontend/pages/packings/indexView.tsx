@@ -28,6 +28,7 @@ export type PackingOrderRow = {
   status_label: string
   // 操作可否はサーバー側の判定結果（フロントは表示に徹する）
   packable: boolean
+  unpackable: boolean
   boxed: boolean
   slip_number: string | null
   boxes: PackingBox[]
@@ -186,7 +187,7 @@ export default function PackingListView({
                       >
                         箱割りする
                       </Button>
-                    ) : (
+                    ) : order.unpackable ? (
                       <Button
                         size="xs"
                         variant="subtle"
@@ -196,7 +197,7 @@ export default function PackingListView({
                       >
                         箱割り取消
                       </Button>
-                    )}
+                    ) : null}
                   </Table.Td>
                 </Table.Tr>
               ))}

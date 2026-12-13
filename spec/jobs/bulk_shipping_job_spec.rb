@@ -112,7 +112,7 @@ RSpec.describe BulkShippingJob do
     expect(boxes.size).to eq(2)
 
     bulk_batch([ boxes.first ]).tap { |batch| BulkShippingJob.perform_now(batch.id) }
-    expect(order.reload.status).to eq("packed")
+    expect(order.reload.status).to eq("partially_shipped")
 
     bulk_batch([ boxes.last ]).tap { |batch| BulkShippingJob.perform_now(batch.id) }
     expect(order.reload.status).to eq("shipped")

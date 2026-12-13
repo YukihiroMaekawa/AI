@@ -126,6 +126,7 @@
 | pending | 未出荷 |
 | allocated | 引当済 |
 | packed | 箱割り済 |
+| partially_shipped | 一部出荷済み（未出庫の箱と出庫済み・返品済みの箱が混在） |
 | shipped | 出荷済 |
 | partially_returned | 一部返品（全箱出庫完了後、一部の箱が返品済） |
 | fully_returned | 全返品（全ての箱が返品済） |

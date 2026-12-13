@@ -42,7 +42,7 @@ RSpec.describe BoxShipper do
     expect(order.reload.status).to eq("shipped")
   end
 
-  it "shipping one of two boxes keeps the order packed and leaves the rest allocated" do
+  it "shipping one of two boxes makes the order partially_shipped and leaves the rest allocated" do
     order, stock = build_packed_order(number: "ORD-BS-002", quantity: 6, volume_rate: 20)
     inspect_all(order)
     first, second = order.shipment_boxes.ordered
@@ -50,7 +50,7 @@ RSpec.describe BoxShipper do
 
     ship(first)
 
-    expect(order.reload.status).to eq("packed")
+    expect(order.reload.status).to eq("partially_shipped")
     expect(first.reload.status).to eq("shipped")
     expect(second.reload.status).to eq("packed")
     expect(stock.reload.quantity).to eq(95)

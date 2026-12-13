@@ -36,7 +36,9 @@ module OrderBoxStatus
   end
 
   # 箱の状態から注文ステータスを再計算する（出庫・返品登録・返品取消の後に呼ぶ）。
-  # - 未出庫（箱割り済）の箱が残っていれば箱割り済のまま
+  # - 未出庫（箱割り済）の箱だけなら箱割り済
+  # - 未出庫の箱と出庫済み・返品済みの箱が混在すれば一部出荷済み
+  #   （返品済みの箱は出庫を経ているため、出庫済みと同様に数える）
   # - 全箱が出庫完了（出庫済または返品済）したら、返品済の箱の割合で
   #   出荷済 / 一部返品 / 全返品 に分かれる
   # 箱割り前（未出荷・引当済）とキャンセルの注文には触らない。
@@ -51,7 +53,9 @@ module OrderBoxStatus
     return if box_statuses.empty?
 
     new_status =
-      if box_statuses.include?("packed")
+      if box_statuses.include?("packed") && box_statuses.size > 1
+        "partially_shipped"
+      elsif box_statuses.include?("packed")
         "packed"
       elsif box_statuses.all? { |box_status| box_status == "returned" }
         "fully_returned"
@@ -62,9 +66,10 @@ module OrderBoxStatus
       end
     previous_status = status
     update!(status: new_status) if status != new_status
-    # 全箱の出荷が完了した遷移（箱割り済→出荷済/一部返品/全返品）で
-    # ポイントを付与する。返品で付与を取り消すことはしない
-    if previous_status == "packed" && %w[shipped partially_returned fully_returned].include?(new_status)
+    # 全箱の出荷が完了した遷移（箱割り済・一部出荷済み→出荷済/一部返品/全返品）で
+    # ポイントを付与する。一部出荷済みの間は付与せず、返品で付与を取り消すこともしない
+    if %w[packed partially_shipped].include?(previous_status) &&
+       %w[shipped partially_returned fully_returned].include?(new_status)
       CustomerPoints.earn!(self)
     end
   end

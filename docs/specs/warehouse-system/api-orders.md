@@ -113,7 +113,7 @@ curl -X POST http://localhost:3000/api/v1/orders \
 }
 ```
 
-- `status` は pending / allocated / packed / shipped / partially_returned（一部返品）/ fully_returned（全返品）/ cancelled のいずれか
+- `status` は pending / allocated / packed / partially_shipped（一部出荷済み）/ shipped / partially_returned（一部返品）/ fully_returned（全返品）/ cancelled のいずれか
 - `carrier` は実効値（未指定で保存された場合も yamato）を返す
 - 伝票番号は注文の表現には含まれない（伝票番号は箱割り時に箱ごとに採番される）
 - 明細の `unit_price` / `tax_rate` は注文時点の商品価格（税抜）と消費税率のスナップショットで、
@@ -228,9 +228,9 @@ curl -X POST http://localhost:3000/api/v1/orders/EXT-2026-001/allocations \
 |---|---|
 | 401 Unauthorized | APIキーがない・不正・サーバー側にキーが未設定 |
 | 404 Not Found | 注文番号に一致する注文が存在しない |
-| 409 Conflict | 引当依頼: pending でない注文（引当済み・箱割り済み・出荷済み・キャンセル済み）。引当取消: allocated でない注文（未引当・箱割り済み・出荷済み・キャンセル済み） |
+| 409 Conflict | 引当依頼: pending でない注文（引当済み・箱割り済み・一部出荷済み・出荷済み・キャンセル済み）。引当取消: allocated でない注文（未引当・箱割り済み・一部出荷済み・出荷済み・キャンセル済み） |
 | 422 Unprocessable Entity | warehouse_code の未指定・存在しない倉庫コード、在庫不足 |
 
 - 引当を取り消せるのは allocated（引当済み）の注文だけ。
-  packed（箱割り済み）以降は 409 を返す（先に画面で箱割りを取り消す必要がある）
+  packed（箱割り済み）以降は 409 を返す（箱割り済みは先に画面で箱割りを取り消す必要があり、一部出荷済み以降は取り消せない）
 - 未引当（pending）の注文への引当取消は 409（「引当されていません」）

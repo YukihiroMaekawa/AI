@@ -92,8 +92,8 @@ RSpec.describe DashboardStats do
     let(:by_name) { @dashboard.status_breakdown.index_by { |item| item[:name] } }
 
     it "has one entry per status" do
-      # 未出荷・引当済・箱割り済・出荷済・一部返品・全返品・キャンセル
-      expect(@dashboard.status_breakdown.size).to eq(7)
+      # 未出荷・引当済・箱割り済・一部出荷済み・出荷済・一部返品・全返品・キャンセル
+      expect(@dashboard.status_breakdown.size).to eq(8)
     end
 
     it "counts the statuses present in fixtures" do
@@ -105,6 +105,7 @@ RSpec.describe DashboardStats do
     it "reports zero for the other statuses" do
       expect(by_name["引当済"][:value]).to eq(0)
       expect(by_name["箱割り済"][:value]).to eq(0)
+      expect(by_name["一部出荷済み"][:value]).to eq(0)
       expect(by_name["一部返品"][:value]).to eq(0)
       expect(by_name["全返品"][:value]).to eq(0)
     end
