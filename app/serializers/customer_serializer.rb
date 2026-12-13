@@ -46,8 +46,12 @@ class CustomerSerializer
       kind: transaction.kind,
       kind_label: transaction.kind_label,
       points: transaction.points,
+      # 符号はサーバー側で決める（増える種別は正、減る種別は負）
+      signed_points: transaction.signed_points,
       balance_after: transaction.balance_after,
+      # 手動調整は注文に紐付かないため注文番号は null、代わりに理由を持つ
       order_number: transaction.order_number,
+      reason: transaction.reason,
       created_at: transaction.created_at.iso8601
     }
   end

@@ -6,7 +6,10 @@ Rails.application.routes.draw do
   root "home#index"
   resources :warehouses, only: %i[index new create edit update destroy]
   resources :suppliers, only: %i[index new create edit update destroy]
-  resources :customers, only: %i[index show new create edit update destroy]
+  resources :customers, only: %i[index show new create edit update destroy] do
+    # ポイントの手動増減（入口は CustomerPointAdjustmentsController）
+    resource :point_adjustment, only: %i[create], controller: "customer_point_adjustments"
+  end
   # 顧客へのメール通知（セグメント抽出・選択送信・送信履歴。送信はバッチ）
   resources :customer_mails, only: %i[index show create]
   resources :products, only: %i[index new create edit update destroy]
