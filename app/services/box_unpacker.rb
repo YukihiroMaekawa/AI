@@ -14,17 +14,34 @@ class BoxUnpacker
 
   # 戻り値は引当済みに戻した注文の配列（注文ID順）
   def call
-    # 一部出荷済みは出庫済みの箱がある状態なので、取消不可の理由を明示する
+    ensure_unpackable_status!
+    orders, boxes = consolidated_orders_and_boxes
+    ensure_no_shipped_boxes!(boxes)
+    destroy_boxes!(orders, boxes)
+    orders.each do |order|
+      WebhookDispatcher.dispatch_event("packing.released", order)
+    end
+    orders
+  end
+
+  private
+
+  # 一部出荷済みは出庫済みの箱がある状態なので、取消不可の理由を明示する
+  def ensure_unpackable_status!
     if @order.partially_shipped?
       raise BoxPacker::AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません"
     end
     raise BoxPacker::InvalidStatus, "箱割り済みの注文のみ取り消せます" unless @order.packed?
+  end
 
-    orders, boxes = consolidated_orders_and_boxes
-    if boxes.any? { |box| %w[shipped returned].include?(box.status) }
-      raise BoxPacker::AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません"
-    end
+  def ensure_no_shipped_boxes!(boxes)
+    return unless boxes.any? { |box| %w[shipped returned].include?(box.status) }
 
+    raise BoxPacker::AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません"
+  end
+
+  # 箱を消して注文を引当済みに戻し、空になった箱割り番号を削除する
+  def destroy_boxes!(orders, boxes)
     Order.transaction do
       run_ids = boxes.map(&:packing_run_id).uniq
       boxes.each(&:destroy!)
@@ -33,13 +50,7 @@ class BoxUnpacker
         run.destroy! if run.shipment_boxes.empty?
       end
     end
-    orders.each do |order|
-      WebhookDispatcher.dispatch_event("packing.released", order)
-    end
-    orders
   end
-
-  private
 
   # 取消対象の注文と箱を、まとめ出荷の同梱関係を辿って閉包で求める。
   # 同梱注文が別の箱（その注文だけの配送種別の箱など）を持つ場合も、

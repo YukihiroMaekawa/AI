@@ -75,34 +75,47 @@ class AbcAnalysis
     shipment_totals = @shipment_totals_source.by_product(period_days: period_days, now: @now)
     storages_by_product = build_storages
     medians = priority_medians_by_warehouse
-
-    entries = Product.order(:code).map do |product|
-      shipped, returned = shipment_totals[product.id] || [ 0, 0 ]
-      [ product, shipped, returned, shipped - returned ]
-    end.sort_by { |product, _shipped, _returned, net| [ -net, product.code ] }
-
+    entries = sorted_entries(shipment_totals)
     total_net = entries.sum { |_product, _shipped, _returned, net| net }
+
     cumulative = 0
     entries.map do |product, shipped, returned, net|
       classification = classify(net, cumulative, total_net)
       cumulative += net
-      storages = storages_by_product[product.id] || []
-      Row.new(
-        product: product,
-        shipped_quantity: shipped,
-        returned_quantity: returned,
-        net_shipped_quantity: net,
-        share_percent: percent(net, total_net),
-        cumulative_percent: total_net.positive? ? percent(cumulative, total_net) : nil,
-        classification: classification,
-        no_history: net <= 0,
-        storages: storages,
-        suggestion: suggestion_for(classification, storages, medians)
-      )
+      build_row(product, shipped, returned, net,
+                classification: classification, cumulative: cumulative,
+                total_net: total_net,
+                storages: storages_by_product[product.id] || [],
+                medians: medians)
     end
   end
 
   private
+
+  # 商品ごとの出荷実績を純出荷量の多い順に並べた
+  # [product, shipped, returned, net] の一覧
+  def sorted_entries(shipment_totals)
+    Product.order(:code).map do |product|
+      shipped, returned = shipment_totals[product.id] || [ 0, 0 ]
+      [ product, shipped, returned, shipped - returned ]
+    end.sort_by { |product, _shipped, _returned, net| [ -net, product.code ] }
+  end
+
+  def build_row(product, shipped, returned, net,
+                classification:, cumulative:, total_net:, storages:, medians:)
+    Row.new(
+      product: product,
+      shipped_quantity: shipped,
+      returned_quantity: returned,
+      net_shipped_quantity: net,
+      share_percent: percent(net, total_net),
+      cumulative_percent: total_net.positive? ? percent(cumulative, total_net) : nil,
+      classification: classification,
+      no_history: net <= 0,
+      storages: storages,
+      suggestion: suggestion_for(classification, storages, medians)
+    )
+  end
 
   def classify(net, cumulative_before, total_net)
     return "C" if net <= 0 || total_net <= 0
@@ -132,22 +145,27 @@ class AbcAnalysis
     Stock.where("quantity > 0").includes(shelf: { location: :warehouse })
          .group_by { |stock| [ stock.product_id, stock.shelf_id ] }
          .each_value do |same_shelf|
-           shelf = same_shelf.first.shelf
-           location = shelf.location
-           by_product[same_shelf.first.product_id] << Storage.new(
-             warehouse_code: location.warehouse.code,
-             warehouse_name: location.warehouse.name,
-             location_code: location.code,
-             location_name: location.name,
-             location_priority: location.priority,
-             shelf_code: shelf.code,
-             quantity: same_shelf.sum(&:quantity)
-           )
+           by_product[same_shelf.first.product_id] << storage_for(same_shelf)
          end
     by_product.each_value do |list|
       list.sort_by! { |s| [ s.warehouse_code, s.location_priority, s.location_code, s.shelf_code ] }
     end
     by_product
+  end
+
+  # 同じ棚の在庫（ロット合算）1件分の保管場所
+  def storage_for(same_shelf)
+    shelf = same_shelf.first.shelf
+    location = shelf.location
+    Storage.new(
+      warehouse_code: location.warehouse.code,
+      warehouse_name: location.warehouse.name,
+      location_code: location.code,
+      location_name: location.name,
+      location_priority: location.priority,
+      shelf_code: shelf.code,
+      quantity: same_shelf.sum(&:quantity)
+    )
   end
 
   # 倉庫コードごとのロケーション優先順位の中央値

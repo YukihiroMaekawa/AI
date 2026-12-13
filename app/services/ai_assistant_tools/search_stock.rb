@@ -16,32 +16,43 @@ class AiAssistantTools::SearchStock < AiAssistantTools::Base
   end
 
   def call
+    products = matching_products
+    totals = stock_totals(products)
+    allocatable = Stock.allocatable_totals_by_product
+    { products: products.map { |product| row_for(product, totals, allocatable) } }
+  end
+
+  private
+
+  def matching_products
     keyword = args["keyword"]
     products = Product.ordered
     if keyword.present?
       pattern = "%#{escape_like(keyword)}%"
       products = products.where("code ILIKE :pattern OR name ILIKE :pattern", pattern: pattern)
     end
-    products = products.limit(LIMIT).to_a
-    totals = Stock.where(product_id: products.map(&:id)).group(:product_id).pluck(
+    products.limit(LIMIT).to_a
+  end
+
+  # 商品ごとの在庫合計（在庫数・引当済み数・期限切れ数）
+  def stock_totals(products)
+    Stock.where(product_id: products.map(&:id)).group(:product_id).pluck(
       :product_id,
       Arel.sql("SUM(quantity)"), Arel.sql("SUM(allocated_quantity)"),
       Arel.sql("SUM(expired_quantity)")
     )
-    allocatable = Stock.allocatable_totals_by_product
+  end
+
+  def row_for(product, totals, allocatable)
+    row = totals.find { |entry| entry.first == product.id }
     {
-      products: products.map do |product|
-        row = totals.find { |entry| entry.first == product.id }
-        {
-          code: product.code, name: product.name,
-          quantity: row ? row[1].to_i : 0,
-          allocated_quantity: row ? row[2].to_i : 0,
-          expired_quantity: row ? row[3].to_i : 0,
-          allocatable_quantity: allocatable[product.id],
-          low_stock_threshold: product.low_stock_threshold,
-          price: product.price, tax_rate: product.tax_rate
-        }
-      end
+      code: product.code, name: product.name,
+      quantity: row ? row[1].to_i : 0,
+      allocated_quantity: row ? row[2].to_i : 0,
+      expired_quantity: row ? row[3].to_i : 0,
+      allocatable_quantity: allocatable[product.id],
+      low_stock_threshold: product.low_stock_threshold,
+      price: product.price, tax_rate: product.tax_rate
     }
   end
 end
