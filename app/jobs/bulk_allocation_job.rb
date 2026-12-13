@@ -5,7 +5,7 @@ class BulkAllocationJob < ApplicationJob
   queue_as :default
 
   # 引当サービスの差し替え口（テストで委譲を検証するため）
-  class_attribute :allocator_class, default: Orders::OrderAllocator
+  class_attribute :allocator_class, default: Orders::OrderAllocator::Allocate
 
   private
 
@@ -20,7 +20,7 @@ class BulkAllocationJob < ApplicationJob
                         Orders::OrderAllocator::WarehouseRequired ],
       label: ->(order) { order.order_number }
     ) do |order|
-      self.class.allocator_class.new(order, warehouse: warehouse).allocate!
+      self.class.allocator_class.new(order, warehouse: warehouse).call
       nil
     end
     # 対象から外れた（既に引当済みなど）注文も失敗として記録する

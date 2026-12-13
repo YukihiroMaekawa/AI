@@ -17,7 +17,7 @@ RSpec.describe "Inbound::InboundReceiver combinations" do
   end
 
   def receive(schedule, assignments)
-    Inbound::InboundReceiver.new(schedule).receive!(
+    Inbound::InboundReceiver::Receive.new(schedule).call(
       assignments.to_h { |product, shelf| [ line_of(schedule, product).id, shelf.id ] }
     )
     schedule.reload
@@ -31,7 +31,7 @@ RSpec.describe "Inbound::InboundReceiver combinations" do
     # 在庫数17 − 引当済み数10 = 7 が入庫分7とちょうど一致する（未満ではないので取消可）
     stock.update!(allocated_quantity: 10)
 
-    Inbound::InboundReceiver.new(schedule).cancel!
+    Inbound::InboundReceiver::Cancel.new(schedule).call
 
     expect(stock.reload.quantity).to eq(10)
     expect(schedule.reload).to be_pending
@@ -45,7 +45,7 @@ RSpec.describe "Inbound::InboundReceiver combinations" do
 
     error = nil
     begin
-      Inbound::InboundReceiver.new(schedule).cancel!
+      Inbound::InboundReceiver::Cancel.new(schedule).call
     rescue Inbound::InboundReceiver::CancellationBlocked => e
       error = e
     end
@@ -65,7 +65,7 @@ RSpec.describe "Inbound::InboundReceiver combinations" do
 
     error = nil
     begin
-      Inbound::InboundReceiver.new(schedule).cancel!
+      Inbound::InboundReceiver::Cancel.new(schedule).call
     rescue Inbound::InboundReceiver::CancellationBlocked => e
       error = e
     end
@@ -86,7 +86,7 @@ RSpec.describe "Inbound::InboundReceiver combinations" do
 
     error = nil
     begin
-      Inbound::InboundReceiver.new(schedule).cancel!
+      Inbound::InboundReceiver::Cancel.new(schedule).call
     rescue Inbound::InboundReceiver::CancellationBlocked => e
       error = e
     end
@@ -103,7 +103,7 @@ RSpec.describe "Inbound::InboundReceiver combinations" do
     schedule = build_schedule(number: "INB-CC-005", lines: [ [ products(:two), 4 ] ])
     line = line_of(schedule, products(:two))
 
-    Inbound::InboundReceiver.new(schedule).receive!(
+    Inbound::InboundReceiver::Receive.new(schedule).call(
       { line.id => shelves(:a001_001).id },
       { line.id.to_s => Date.new(2027, 3, 31) }
     )

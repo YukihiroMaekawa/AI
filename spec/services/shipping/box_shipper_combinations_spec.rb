@@ -19,7 +19,7 @@ RSpec.describe "Shipping::BoxShipper combinations" do
       order.order_lines.build(product: product, quantity: quantity)
     end
     order.save!
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
     order.reload
   end

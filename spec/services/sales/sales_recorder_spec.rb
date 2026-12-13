@@ -20,7 +20,7 @@ RSpec.describe Sales::SalesRecorder do
   # 引当→箱割り→検品済みの注文を作る。lines は [[product, quantity], ...]
   def build_packed_order(number:, lines:, **attrs)
     order = create_order_with_lines(order_number: number, lines: lines, **attrs)
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
     order.reload
@@ -139,7 +139,7 @@ RSpec.describe Sales::SalesRecorder do
     order = build_packed_order(number: "ORD-SR-006", lines: [ [ product, 1 ] ])
     ship_all(order)
 
-    described_class.record_sale!(order)
+    described_class::RecordSale.call(order)
     order.refresh_status_from_boxes!
 
     expect(sale_records(order).size).to eq(1)
@@ -233,7 +233,7 @@ RSpec.describe Sales::SalesRecorder do
       ship_all(order)
       record = register_return(order.shipment_boxes.sole)
 
-      described_class.record_return!(record)
+      described_class::RecordReturn.call(record)
 
       expect(return_records(order).size).to eq(1)
     end

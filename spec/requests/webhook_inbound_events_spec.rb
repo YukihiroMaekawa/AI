@@ -187,7 +187,7 @@ RSpec.describe "Webhook inbound and supplier events" do
   it "cancelling a receiving from the screen fires inbound_schedule.receiving_cancelled and not inbound_schedule.updated" do
     create_webhook(%w[inbound_schedule.receiving_cancelled inbound_schedule.updated])
     schedule = inbound_schedules(:inb_001)
-    Inbound::InboundReceiver.new(schedule).receive!(
+    Inbound::InboundReceiver::Receive.new(schedule).call(
       line_of(schedule, products(:one)).id => shelves(:a001_001).id,
       line_of(schedule, products(:two)).id => shelves(:a002_001).id
     )

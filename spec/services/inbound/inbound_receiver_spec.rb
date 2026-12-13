@@ -21,7 +21,7 @@ RSpec.describe Inbound::InboundReceiver do
       stock_one = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
       stock_two = Stock.find_by!(product: products(:two), shelf: shelves(:a002_001))
 
-      Inbound::InboundReceiver.new(schedule).receive!(
+      Inbound::InboundReceiver::Receive.new(schedule).call(
         line_of(schedule, products(:one)).id => shelves(:a001_001).id,
         line_of(schedule, products(:two)).id => shelves(:a002_001).id
       )
@@ -38,7 +38,7 @@ RSpec.describe Inbound::InboundReceiver do
       schedule = build_schedule(number: "INB-R-002", lines: [ [ products(:two), 4 ] ])
       expect(Stock.find_by(product: products(:two), shelf: shelves(:a001_001))).to be_nil
 
-      Inbound::InboundReceiver.new(schedule).receive!(
+      Inbound::InboundReceiver::Receive.new(schedule).call(
         line_of(schedule, products(:two)).id => shelves(:a001_001).id
       )
 
@@ -49,7 +49,7 @@ RSpec.describe Inbound::InboundReceiver do
     it "syncs the product stock aggregate for the warehouse" do
       schedule = build_schedule(number: "INB-R-003", lines: [ [ products(:one), 5 ] ])
 
-      Inbound::InboundReceiver.new(schedule).receive!(
+      Inbound::InboundReceiver::Receive.new(schedule).call(
         line_of(schedule, products(:one)).id => shelves(:a001_002).id
       )
 
@@ -62,7 +62,7 @@ RSpec.describe Inbound::InboundReceiver do
       schedule = build_schedule(number: "INB-R-004", lines: [ [ products(:one), 2 ] ])
       line = line_of(schedule, products(:one))
 
-      Inbound::InboundReceiver.new(schedule).receive!(line.id.to_s => shelves(:a001_001).id.to_s)
+      Inbound::InboundReceiver::Receive.new(schedule).call(line.id.to_s => shelves(:a001_001).id.to_s)
 
       expect(schedule.reload).to be_received
     end
@@ -74,7 +74,7 @@ RSpec.describe Inbound::InboundReceiver do
       stock_one = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
 
       expect {
-        Inbound::InboundReceiver.new(schedule).receive!(line_of(schedule, products(:one)).id => sub_shelf.id)
+        Inbound::InboundReceiver::Receive.new(schedule).call(line_of(schedule, products(:one)).id => sub_shelf.id)
       }.to raise_error(Inbound::InboundReceiver::ShelfOutOfWarehouse, /倉庫/)
 
       expect(schedule.reload).to be_pending
@@ -86,7 +86,7 @@ RSpec.describe Inbound::InboundReceiver do
       schedule = build_schedule(number: "INB-R-006", lines: [ [ products(:one), 5 ] ])
 
       expect {
-        Inbound::InboundReceiver.new(schedule).receive!({})
+        Inbound::InboundReceiver::Receive.new(schedule).call({})
       }.to raise_error(Inbound::InboundReceiver::ShelfNotSpecified, /SKU-001/)
 
       expect(schedule.reload).to be_pending
@@ -94,7 +94,7 @@ RSpec.describe Inbound::InboundReceiver do
 
     it "rejects a schedule that is already received" do
       expect {
-        Inbound::InboundReceiver.new(inbound_schedules(:inb_002)).receive!({})
+        Inbound::InboundReceiver::Receive.new(inbound_schedules(:inb_002)).call({})
       }.to raise_error(Inbound::InboundReceiver::InvalidStatus)
     end
 
@@ -109,7 +109,7 @@ RSpec.describe Inbound::InboundReceiver do
       schedule.schedule_number = other.schedule_number
 
       expect {
-        Inbound::InboundReceiver.new(schedule).receive!(
+        Inbound::InboundReceiver::Receive.new(schedule).call(
           line_of(schedule, products(:one)).id => shelves(:a001_001).id,
           line_of(schedule, products(:two)).id => shelves(:a002_001).id
         )
@@ -126,13 +126,13 @@ RSpec.describe Inbound::InboundReceiver do
   describe "#cancel!" do
     it "subtracts the received quantities, clears the lines and returns to pending" do
       schedule = build_schedule(number: "INB-C-001", lines: [ [ products(:one), 5 ] ])
-      Inbound::InboundReceiver.new(schedule).receive!(
+      Inbound::InboundReceiver::Receive.new(schedule).call(
         line_of(schedule, products(:one)).id => shelves(:a001_001).id
       )
       stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
       expect(stock.quantity).to eq(15)
 
-      Inbound::InboundReceiver.new(schedule.reload).cancel!
+      Inbound::InboundReceiver::Cancel.new(schedule.reload).call
 
       expect(stock.reload.quantity).to eq(10)
       expect(schedule.reload).to be_pending
@@ -145,7 +145,7 @@ RSpec.describe Inbound::InboundReceiver do
 
     it "is blocked when the received quantity is already allocated" do
       schedule = build_schedule(number: "INB-C-002", lines: [ [ products(:one), 7 ] ])
-      Inbound::InboundReceiver.new(schedule).receive!(
+      Inbound::InboundReceiver::Receive.new(schedule).call(
         line_of(schedule, products(:one)).id => shelves(:a001_001).id
       )
       stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
@@ -154,7 +154,7 @@ RSpec.describe Inbound::InboundReceiver do
 
       error = nil
       begin
-        Inbound::InboundReceiver.new(schedule.reload).cancel!
+        Inbound::InboundReceiver::Cancel.new(schedule.reload).call
       rescue Inbound::InboundReceiver::CancellationBlocked => e
         error = e
       end
@@ -169,7 +169,7 @@ RSpec.describe Inbound::InboundReceiver do
 
     it "is blocked when part of the received quantity was already shipped out" do
       schedule = build_schedule(number: "INB-C-003", lines: [ [ products(:one), 7 ] ])
-      Inbound::InboundReceiver.new(schedule).receive!(
+      Inbound::InboundReceiver::Receive.new(schedule).call(
         line_of(schedule, products(:one)).id => shelves(:a001_001).id
       )
       stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
@@ -177,7 +177,7 @@ RSpec.describe Inbound::InboundReceiver do
       stock.update!(quantity: 6)
 
       expect {
-        Inbound::InboundReceiver.new(schedule.reload).cancel!
+        Inbound::InboundReceiver::Cancel.new(schedule.reload).call
       }.to raise_error(Inbound::InboundReceiver::CancellationBlocked, /入庫分7/)
 
       expect(stock.reload.quantity).to eq(6)
@@ -186,7 +186,7 @@ RSpec.describe Inbound::InboundReceiver do
 
     it "does not subtract any line when another line is blocked" do
       schedule = build_schedule(number: "INB-C-004", lines: [ [ products(:one), 5 ], [ products(:two), 3 ] ])
-      Inbound::InboundReceiver.new(schedule).receive!(
+      Inbound::InboundReceiver::Receive.new(schedule).call(
         line_of(schedule, products(:one)).id => shelves(:a001_001).id,
         line_of(schedule, products(:two)).id => shelves(:a002_001).id
       )
@@ -195,7 +195,7 @@ RSpec.describe Inbound::InboundReceiver do
       stock_two.update!(quantity: 6, allocated_quantity: 4)
 
       expect {
-        Inbound::InboundReceiver.new(schedule.reload).cancel!
+        Inbound::InboundReceiver::Cancel.new(schedule.reload).call
       }.to raise_error(Inbound::InboundReceiver::CancellationBlocked)
 
       expect(stock_one.reload.quantity).to eq(15)
@@ -207,7 +207,7 @@ RSpec.describe Inbound::InboundReceiver do
       schedule = build_schedule(number: "INB-C-005", lines: [ [ products(:one), 5 ] ])
 
       expect {
-        Inbound::InboundReceiver.new(schedule).cancel!
+        Inbound::InboundReceiver::Cancel.new(schedule).call
       }.to raise_error(Inbound::InboundReceiver::InvalidStatus)
     end
   end

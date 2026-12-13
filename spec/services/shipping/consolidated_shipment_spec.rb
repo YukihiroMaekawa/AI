@@ -275,10 +275,10 @@ RSpec.describe "consolidated shipment" do
     shelf_code = shelves(:a001_001).qr_payload
 
     # 代表注文でない同梱注文の伝票QRも検品できる
-    result = Shipping::InspectionVerifier.new(box).verify(order_b.allocations.first.qr_payload, shelf_code)
+    result = Shipping::InspectionVerifier::Verify.new(box).call(order_b.allocations.first.qr_payload, shelf_code)
     expect(result[:result]).to eq("ok")
 
-    result = Shipping::InspectionVerifier.new(box).verify(other.allocations.first.qr_payload, shelf_code)
+    result = Shipping::InspectionVerifier::Verify.new(box).call(other.allocations.first.qr_payload, shelf_code)
     expect(result[:result]).to eq("ng")
     expect(result[:message]).to include("別の注文")
   end

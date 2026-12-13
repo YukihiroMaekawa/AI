@@ -21,7 +21,7 @@ module Api
         shortages = allocator.plans.reject { |plan| plan[:sufficient] }
         return render_unprocessable(shortage_errors(shortages)) if shortages.any?
 
-        allocator.allocate!
+        Orders::OrderAllocator::Allocate.new(@order, warehouse: warehouse).call
         render json: AllocationSerializer.new(@order.reload).as_json, status: :created
       rescue Orders::OrderAllocator::InvalidStatus => e
         render_conflict_errors([ e.message ])
@@ -34,7 +34,7 @@ module Api
       def destroy
         return render_destroy_conflict unless @order.allocated?
 
-        Orders::OrderAllocator.new(@order).release!
+        Orders::OrderAllocator::Release.new(@order).call
         render json: AllocationSerializer.new(@order.reload).as_json
       rescue Orders::OrderAllocator::InvalidStatus => e
         render_conflict_errors([ e.message ])

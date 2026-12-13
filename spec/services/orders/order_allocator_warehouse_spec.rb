@@ -26,7 +26,7 @@ RSpec.describe Orders::OrderAllocator do
 
   it "allocation uses only the specified warehouse and records it on the order" do
     order = build_order(3)
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     expect(order.reload.warehouse).to eq(warehouses(:main))
     expect(order.allocations.map(&:stock_id)).to eq([ @main_stock.id ])
     expect(@sub_stock.reload.allocated_quantity).to eq(0)
@@ -35,7 +35,7 @@ RSpec.describe Orders::OrderAllocator do
   it "stock in another warehouse does not count toward sufficiency" do
     order = build_order(5) # メイン3個 + サブ10個 = 13個あるが、メインだけでは不足
     expect {
-      Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+      Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     }.to raise_error(Orders::OrderAllocator::InsufficientStock)
     expect(order.reload.status).to eq("pending")
     expect(order.allocations.count).to eq(0)
@@ -44,7 +44,7 @@ RSpec.describe Orders::OrderAllocator do
   it "allocation without a warehouse raises" do
     order = build_order(1)
     expect {
-      Orders::OrderAllocator.new(order).allocate!
+      Orders::OrderAllocator::Allocate.new(order).call
     }.to raise_error(Orders::OrderAllocator::WarehouseRequired)
   end
 
@@ -64,11 +64,11 @@ RSpec.describe Orders::OrderAllocator do
 
     # その後、別の注文が先に2個引当した（プラン確定後に在庫状況が変わった）
     other = build_order(2)
-    Orders::OrderAllocator.new(other, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(other, warehouse: warehouses(:main)).call
 
     # 実行時点の在庫で再判定し、不足として失敗する（過剰引当しない）
     expect {
-      allocator.allocate!
+      Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     }.to raise_error(Orders::OrderAllocator::InsufficientStock)
     expect(order.reload.status).to eq("pending")
     expect(order.allocations.count).to eq(0)
@@ -80,7 +80,7 @@ RSpec.describe Orders::OrderAllocator do
   it "release on a pending order raises" do
     order = build_order(1)
     expect {
-      Orders::OrderAllocator.new(order).release!
+      Orders::OrderAllocator::Release.new(order).call
     }.to raise_error(Orders::OrderAllocator::InvalidStatus)
     expect(order.reload.status).to eq("pending")
   end
@@ -94,8 +94,8 @@ RSpec.describe Orders::OrderAllocator do
 
   it "release clears the order warehouse" do
     order = build_order(2)
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:sub)).allocate!
-    Orders::OrderAllocator.new(order.reload).release!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:sub)).call
+    Orders::OrderAllocator::Release.new(order.reload).call
     expect(order.reload.warehouse).to be_nil
     expect(order.status).to eq("pending")
   end

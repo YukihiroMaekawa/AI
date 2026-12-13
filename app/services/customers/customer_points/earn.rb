@@ -10,8 +10,8 @@ class Customers::CustomerPoints
   class Earn
     def self.call(order)
       customer = order.customer
-      customer.lock!
-      Customers::CustomerPoints.prepare_balance!(customer)
+      lots = Lots.new(customer)
+      lots.prepare_balance!
       points = earn_points(order, customer)
       return if points <= 0
       return if Order.where(id: order.id).pick(:points_earned_at).present?
@@ -22,8 +22,7 @@ class Customers::CustomerPoints
         customer: customer, order: order, order_number: order.order_number,
         kind: "earned", points: points, balance_after: customer.point_balance
       )
-      Customers::CustomerPoints.grant_lot!(customer, points, source_kind: "earned",
-                                 transaction: transaction)
+      lots.grant!(points, source_kind: "earned", transaction: transaction)
       order.update_columns(earned_points: points, points_earned_at: Time.current,
                            updated_at: Time.current)
       order.earned_points = points

@@ -9,7 +9,7 @@ RSpec.describe BoxPackingJob do
       recipient_name: "一括太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 24), status: "pending"
     )
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     batch = BatchRun.create!(
       kind: "box_packing", total_count: 2,
       input: { order_ids: [ order.id, orders(:ord_001).id ] } # ord_001 は未引当なので対象外
@@ -49,7 +49,7 @@ RSpec.describe BoxPackingJob do
       recipient_name: "一括太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 24), status: "pending"
     )
-    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     batch = BatchRun.create!(
       kind: "box_packing", total_count: 1,
       input: { order_ids: [ order.id ] }
@@ -79,7 +79,7 @@ RSpec.describe BoxPackingJob do
         recipient_name: "一括太郎", recipient_address: "東京都",
         delivery_date: Date.new(2026, 12, 24), status: "pending"
       )
-      Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+      Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
       order
     end
     batch = BatchRun.create!(

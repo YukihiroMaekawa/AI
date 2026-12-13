@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-# 売上データの計上の入口（お金の処理のため冪等性を二重に担保する）。
-# 操作ごとの実装は配下の実行クラス（.call）に分ける:
+# 売上データの計上の名前空間（お金の処理のため冪等性を二重に担保する）。
+# 操作ごとの実行クラス（.call）を呼び出し側が直接呼ぶ:
 # - 売上計上: RecordSale、返品マイナス計上: RecordReturn
 #
 # - 売上（kind=sale）: 注文の全箱出荷完了（箱割り済→出荷済/一部返品/全返品の遷移）で
-#   注文明細単位に計上する。ポイント付与（Customers::CustomerPoints.earn!）と同じタイミング。
+#   注文明細単位に計上する。ポイント付与（Customers::CustomerPoints::Earn.call）と同じタイミング。
 # - 返品（kind=return）: 返品登録時に箱明細を注文明細ごとに集計してマイナス計上する。
 #   返品取消ではマイナス行を削除する（ShipmentReturn の dependent destroy）。
 #   ポイントは返品しても取り消さない方針だが、売上は返品分を差し引いた
@@ -28,15 +28,4 @@
 # 二重計上防止は、計上済みチェックとDBの部分一意インデックス
 # （売上は明細ごと、返品は返品記録×明細ごと）の二重防御。
 class Sales::SalesRecorder
-  class << self
-    # 出荷完了時の売上計上。実装は RecordSale
-    def record_sale!(order, sale_date: Time.zone.today)
-      RecordSale.call(order, sale_date: sale_date)
-    end
-
-    # 返品登録時のマイナス計上。実装は RecordReturn
-    def record_return!(shipment_return, sale_date: Time.zone.today)
-      RecordReturn.call(shipment_return, sale_date: sale_date)
-    end
-  end
 end

@@ -65,7 +65,7 @@ RSpec.describe "Webhook and audit firing contracts" do
       stocked = create_stocked_product(code: "WHC-005", quantity: 10)
       order = create_order_with_line(order_number: "WHC-ORD-004",
                                      product: stocked[:product], quantity: 2)
-      Orders::OrderAllocator.new(order, warehouse: stocked[:warehouse]).allocate!
+      Orders::OrderAllocator::Allocate.new(order, warehouse: stocked[:warehouse]).call
       expect(Webhooks::Dispatcher).to have_received(:dispatch_event)
         .with("allocation.created", order)
 
@@ -81,7 +81,7 @@ RSpec.describe "Webhook and audit firing contracts" do
         .with("slip_export.completed", box.packing_run)
 
       allocation = order.allocations.sole
-      result = Shipping::InspectionVerifier.new(box).verify(allocation.qr_payload, stocked[:shelf].qr_payload)
+      result = Shipping::InspectionVerifier::Verify.new(box).call(allocation.qr_payload, stocked[:shelf].qr_payload)
       expect(result[:result]).to eq("ok")
       expect(Webhooks::Dispatcher).to have_received(:dispatch_event)
         .with("inspection.completed", allocation)
@@ -96,7 +96,7 @@ RSpec.describe "Webhook and audit firing contracts" do
       order = create_order_with_line(order_number: "WHC-ORD-003",
                                      product: stocked[:product], quantity: 3)
 
-      Orders::OrderAllocator.new(order, warehouse: stocked[:warehouse]).allocate!
+      Orders::OrderAllocator::Allocate.new(order, warehouse: stocked[:warehouse]).call
 
       expect(Webhooks::Dispatcher).to have_received(:dispatch_event)
         .with("allocation.created", order)
