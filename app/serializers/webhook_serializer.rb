@@ -69,7 +69,7 @@ class WebhookSerializer
   end
 
   def self.format_time(time)
-    time&.localtime&.strftime("%Y/%m/%d %H:%M:%S")
+    time&.in_time_zone&.strftime("%Y/%m/%d %H:%M:%S")
   end
   private_class_method :format_time
 end

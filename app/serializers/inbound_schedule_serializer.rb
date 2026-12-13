@@ -42,7 +42,7 @@ class InboundScheduleSerializer
         shelf_id: line.shelf_id,
         shelf_label: line.shelf&.full_label,
         expiry_date: line.expiry_date&.iso8601,
-        received_at: line.received_at&.strftime("%Y-%m-%d %H:%M") }
+        received_at: line.received_at&.in_time_zone&.strftime("%Y-%m-%d %H:%M") }
     }
   end
 

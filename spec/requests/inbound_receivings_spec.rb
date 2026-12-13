@@ -19,7 +19,9 @@ RSpec.describe "Inbound receivings" do
       expect(response).to have_http_status(:success)
       expect(response.body).to include("INB-2026-002")
       expect(response.body).to include("A001 第1倉庫 / 棚001")
-      expect(response.body).to include("2026-12-18 10:00")
+      # フィクスチャの received_at（2026-12-18 10:00:00）は UTC 保存値で、
+      # 表示は日本時間（+9時間）の 19:00 になる
+      expect(response.body).to include("2026-12-18 19:00")
     end
   end
 

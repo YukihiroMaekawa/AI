@@ -11,6 +11,11 @@ module Ai
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
 
+    # 業務日付（期限切れ・遅延判定、伝票採番日、定期実行の時刻）はすべて
+    # 日本時間で判定する。DB の保存は UTC のまま
+    # （config.active_record.default_timezone は既定の :utc を変えない）
+    config.time_zone = "Tokyo"
+
     # バッチ処理のワーカー（GoodJob / PostgreSQL）。実行は bin/jobs プロセスが担う
     config.active_job.queue_adapter = :good_job
 

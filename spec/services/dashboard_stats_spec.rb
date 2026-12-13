@@ -48,6 +48,9 @@ RSpec.describe DashboardStats do
   end
 
   it "daily_orders covers 14 days ending today" do
+    # フィクスチャの created_at は投入時刻（実日付）になるため、
+    # 固定した「今日」の範囲に入るよう明示する
+    Order.update_all(created_at: Time.zone.local(2026, 12, 12, 9, 0, 0))
     travel_to Time.zone.local(2026, 12, 12, 12, 0, 0) do
       daily = @dashboard.daily_orders
       expect(daily.size).to eq(14)
@@ -56,6 +59,21 @@ RSpec.describe DashboardStats do
       # フィクスチャの注文3件はすべて14日以内（当日）に作られているので、
       # 日別件数の合計は3になる（集計対象を絞る実装に化けたら検出できる）
       expect(daily.sum { |d| d[:orders] }).to eq(3)
+    end
+  end
+
+  it "daily_orders buckets by Japan-time date, not UTC date" do
+    # 深夜0時30分（JST）に登録された注文は、UTC では前日15時30分。
+    # 日別集計は業務タイムゾーン（Asia/Tokyo）の日付で数える
+    Order.update_all(created_at: Time.zone.local(2026, 12, 10, 12, 0, 0))
+    early = create_order_with_line(order_number: "ORD-DS-EARLY", product: products(:one), quantity: 1)
+    early.update_column(:created_at, Time.zone.local(2026, 12, 12, 0, 30, 0))
+
+    travel_to Time.zone.local(2026, 12, 12, 12, 0, 0) do
+      daily = @dashboard.daily_orders.index_by { |d| d[:date] }
+      expect(daily["12/12"][:orders]).to eq(1)
+      expect(daily["12/11"][:orders]).to eq(0)
+      expect(daily["12/10"][:orders]).to eq(3)
     end
   end
 
