@@ -118,6 +118,7 @@
 | 在庫日数レポート | /stock_days_report | stories/stock-days-report.md |
 | 滞留在庫レポート | /stagnant_stock_report | stories/stagnant-stock-report.md |
 | ABC分析 | /abc_report | stories/abc-analysis.md |
+| 問い合わせ管理 | /inquiries | inquiries.md |
 | バッチ管理 | /batch_runs | stories/batch-runs.md |
 | Webhook管理 | /webhooks | webhooks.md |
 | 監査ログ | /audit_logs | audit-logs.md |

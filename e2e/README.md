@@ -53,6 +53,7 @@ npm run test:e2e
 | abc-report.spec.ts | ABC分析（表示、期間切替、ロケーション優先順位） |
 | stock-transfers.spec.ts | 在庫移動（棚間の移動） |
 | ai-assistant.spec.ts | AIアシスタント（APIキー未設定時の無効表示） |
+| inquiries.spec.ts | 問い合わせ管理（登録、チャット形式のやり取り、ステータス遷移） |
 
 共通のロケータやシードデータの読み込みは `helpers.ts` にまとめています。
 画面操作で作った注文の検品用QRペイロードは `payloads.rb`（rails runner）でテスト用DBから取得します。

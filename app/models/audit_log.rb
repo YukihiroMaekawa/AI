@@ -52,6 +52,7 @@ class AuditLog < ApplicationRecord
     "abc_reports" => "ABC分析",
     "batch_runs" => "バッチ",
     "webhooks" => "Webhook",
+    "inquiries" => "問い合わせ",
     "ai_assistant" => "AIアシスタント"
   }.freeze
 
@@ -90,6 +91,9 @@ class AuditLog < ApplicationRecord
     "template" => "テンプレートダウンロード",
     "regenerate_secret" => "シークレット再発行",
     "ask" => "質問送信",
+    "start" => "対応開始",
+    "mark_unhandled" => "未対応に戻す",
+    "reopen" => "再開",
     "execute" => "バッチ実行",
     "refresh" => "期限切れ再計算",
     "deliver" => "Webhook送信"
@@ -151,7 +155,10 @@ class AuditLog < ApplicationRecord
     "total_count" => "対象件数",
     "success_count" => "成功件数",
     "failure_count" => "失敗件数",
-    "error_message" => "エラー"
+    "error_message" => "エラー",
+    "sender_type" => "発言者",
+    "order_id" => "関連注文",
+    "inquiry_id" => "問い合わせ"
   }.freeze
 
   validates :channel, presence: true, inclusion: { in: CHANNELS.keys }
@@ -221,6 +228,8 @@ class AuditLog < ApplicationRecord
     when PurchaseOrderLine
       "発注明細 #{record.purchase_order.order_number} #{record.product.code}"
     when ShortageSimulationRun then "欠品シミュレーション ##{record.id}"
+    when Inquiry then "問い合わせ ##{record.id}"
+    when InquiryMessage then "問い合わせ発言 ##{record.id}"
     when AiConversation then "AI会話 ##{record.id}"
     when AiMessage then "AI発言 ##{record.id}"
     end

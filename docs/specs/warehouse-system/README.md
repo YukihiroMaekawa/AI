@@ -22,6 +22,7 @@
 | [stock-transfers.md](./stock-transfers.md) | 在庫移動仕様（棚の在庫を別の棚へ移す） |
 | [lots.md](./lots.md) | ロット・賞味期限管理仕様（ロット自動採番、FEFO引当、期限切れワーカー、廃棄） |
 | [returns.md](./returns.md) | 返品仕様（出荷済みの箱単位、理由はマスター管理、ステータス連動） |
+| [inquiries.md](./inquiries.md) | 問い合わせ管理仕様（画面登録のみ、チャット形式のやり取り、固定分類、注文紐付け） |
 | [ai-assistant.md](./ai-assistant.md) | AIアシスタント照会チャット仕様（Gemini function calling、読み取り専用、会話履歴保存） |
 | [user-stories.md](./user-stories.md) | ユーザーストーリーと受け入れ条件、PR分割 |
 | [stories/](./stories/) | 機能ごとの詳細ストーリー（商品・注文・引当・箱割り・伝票出力・検品・出庫・バッチなど） |

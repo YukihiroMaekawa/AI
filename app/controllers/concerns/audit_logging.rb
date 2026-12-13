@@ -48,6 +48,8 @@ module AuditLogging
     "shipments" => "shipments",
     "batch_runs" => "batch_runs",
     "webhooks" => "webhooks",
+    "inquiries" => "inquiries",
+    "inquiry_messages" => "inquiries",
     "ai_assistant" => "ai_assistant"
   }.freeze
 

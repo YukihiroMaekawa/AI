@@ -18,6 +18,8 @@ class Order < ApplicationRecord
   belongs_to :warehouse, optional: true
   has_many :order_lines, -> { order(:id) }, dependent: :destroy, inverse_of: :order
   has_many :allocations, through: :order_lines
+  # 紐付いた問い合わせ（注文削除時は紐付けだけ外し、履歴は残す）
+  has_many :inquiries, dependent: :nullify
 
   STATUSES = {
     "pending" => "未出荷",

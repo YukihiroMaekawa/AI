@@ -25,6 +25,9 @@ const badgeColors: Record<string, string> = {
   allocatable: 'teal',
   inbound_covered: 'blue',
   shortage: 'red',
+  // 問い合わせステータス（completed は他と共通）
+  unhandled: 'red',
+  in_progress: 'blue',
   // 発注ステータス（completed / cancelled は他と共通）
   draft: 'gray',
   ordered: 'blue',
