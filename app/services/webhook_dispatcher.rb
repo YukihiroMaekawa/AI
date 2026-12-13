@@ -4,14 +4,14 @@
 # 配送（WebhookDelivery）を作成し、配送ジョブを enqueue する。
 # 発火側（モデルコールバックと業務サービス）はここだけを呼ぶ。
 class WebhookDispatcher
-  def self.dispatch(event:, data:, subject_label: nil)
-    new(event: event, data: data, subject_label: subject_label).dispatch
+  def self.call(event:, data:, subject_label: nil)
+    new(event: event, data: data, subject_label: subject_label).call
   end
 
   # 業務イベント発火の共通形。対象（subject）からペイロードと対象ラベルを
   # 組み立てて配送する。発火側はイベント名と対象を渡すだけでよい。
   def self.dispatch_event(event, subject, packing_run: nil)
-    dispatch(
+    call(
       event: event,
       data: WebhookPayload.data_for(event, subject, packing_run: packing_run),
       subject_label: WebhookPayload.subject_label(subject)
@@ -24,7 +24,7 @@ class WebhookDispatcher
     @subject_label = subject_label
   end
 
-  def dispatch
+  def call
     targets = Webhook.enabled.subscribed_to(@event)
     return if targets.empty?
 

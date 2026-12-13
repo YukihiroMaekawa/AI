@@ -15,6 +15,22 @@
 5. **SSoT（Single Source of Truth）** — 業務ルール・定数・文字列形式は1箇所だけが正とし、他はそれを参照する。同じ意味の定義を複数箇所に書かない（詳細: ルール3）
 6. **E2Eテストはハッピーパスのみ** — E2Eは正常系の通し確認に絞る。異常系・境界条件はRSpecで担保する（詳細: ルール11）
 
+## チーム規約（クラス設計の5条）
+
+クラスを設計・追加するときは、以下の5条を守ります。
+
+1. **1クラス1責務を原則とする**
+2. **クラス名は業務上の意図が伝わる具体的な名前にする**
+3. **実行するクラスは `.call` に統一する** — クラス名は動詞に寄せると呼び出し側で読める（例: `BoxPacker.new(order).call`、`BatchStarter.call(...)`）。入口が `.call` 1つに絞られることで、1クラス1責務（1条）の規律が保たれる
+4. **複数の責務を持つ処理は別クラスに委譲する**
+5. **単純な処理まで無理にクラス化しない**
+
+### `.call` 化の線引き
+
+- **`.call` にする**: 1つのユースケースを実行するクラス（箱割り `BoxPacker`、出庫 `BoxShipper`、箱割り取消 `BoxUnpacker`、在庫移動 `StockTransfer`、在庫廃棄 `StockDisposer`、返品の在庫戻し `ReturnRestocker`、入庫CSV取り込み・各種CSV出力、伝票出力 `SlipExporter`、欠品シミュレーション `ShortageSimulator`、期限切れ在庫の反映 `ExpiredStockRefresher`、ポイント失効 `PointExpirer`、バッチ開始 `BatchStarter`、バッチ進捗配信 `BatchRunBroadcaster`、Webhook発火 `WebhookDispatcher`、AIアシスタント応答 `AiAssistantResponder`、AI照会ツール、注文明細解決 `Api::V1::OrderLinesResolver`、QR生成 `QrCodeSvg`）
+- **`.call` にしない**: 値オブジェクト・純粋な計算（`OrderAmount`、`TaxCalculator`、`BoxCapacity`、`SlipNumber`、`LotNumber`、`CustomerRank`）、集計・レポート・検索のような読み取り（`DashboardStats`、各種レポートの `rows`、`AllocationAvailability`、`CustomerSegment#candidates`、`PickingListBuilder#rows`、`BoxFiller#boxes`、`StockGroupPaginator`、`WebhookPayload#data`）、外部境界のクライアント（`GeminiClient#generate_content`、`WebhookHttpClient#post`、`ApiRateLimiter#check`、`WebhookUrlGuard`）、描画（PDF系の `draw` / `render`）。これらは「実行」ではなく、意味のあるメソッド名の方が呼び出し側で読めるため（5条の線引き）
+- **複数の操作を持つサービス**: 操作ごとに配下の実行クラスへ分け、各クラスを `.call` にする（`OrderAllocator::Allocate`／`Release`、`InboundReceiver::Receive`／`Cancel`、`InspectionVerifier::Lookup`／`Verify`、`CustomerPoints::Redeem`／`RecordRedemption`／`Refund`／`Earn`／`ExpireOverdue`／`Adjust`、`SalesRecorder::RecordSale`／`RecordReturn`）。元のクラスは呼び出し側向けの入口と、操作で共用する処理だけを持つ
+
 ## 設計
 
 ### 1. 業務ルールはモデル／サービスに置く

@@ -40,7 +40,7 @@ class AllocationListController < ApplicationController
   # 一括引当（バッチ化: バッチ履歴を作ってワーカに渡し、バッチ管理画面で進捗を見る）
   def bulk_allocate
     ids = Array(params[:order_ids]).map(&:to_i)
-    batch = BatchStarter.start!(
+    batch = BatchStarter.call(
       kind: "bulk_allocation", job: BulkAllocationJob,
       total_count: ids.size,
       input: { order_ids: ids, warehouse_id: selected_warehouse&.id }

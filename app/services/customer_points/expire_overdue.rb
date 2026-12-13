@@ -20,7 +20,7 @@ class CustomerPoints
         customer: customer, kind: "expired", points: expired_points,
         balance_after: customer.point_balance
       )
-      WebhookDispatcher.dispatch(
+      WebhookDispatcher.call(
         event: "point.expired",
         data: Api::V1::PointExpirySerializer.new(customer, expired_points).as_json,
         subject_label: WebhookPayload.subject_label(customer)

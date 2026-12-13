@@ -19,7 +19,7 @@ class PackingListController < ApplicationController
   # 個別箱割り（1件だけその場で箱割りする）
   def pack
     order = Order.find(params[:id])
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
     store_result(packed: [ order.order_number ], failed: [])
   rescue BoxPacker::InvalidStatus => e
     store_result(packed: [], failed: [ { order_number: order&.order_number, reason: e.message } ])
@@ -31,7 +31,7 @@ class PackingListController < ApplicationController
   def unpack
     order = Order.find(params[:id])
     # まとめ出荷の箱では同梱注文も一緒に引当済みへ戻るため、戻した注文をすべて知らせる
-    unpacked = BoxPacker.new(order).unpack!
+    unpacked = BoxUnpacker.new(order).call
     redirect_to packings_path,
                 notice: "#{unpacked.map(&:order_number).join('、')} の箱割りを取り消しました"
   rescue BoxPacker::InvalidStatus, BoxPacker::AlreadyShipped => e
@@ -41,7 +41,7 @@ class PackingListController < ApplicationController
   # 一括箱割り（バッチ化: バッチ履歴を作ってワーカに渡し、バッチ管理画面で進捗を見る）
   def bulk_pack
     ids = Array(params[:order_ids]).map(&:to_i)
-    batch = BatchStarter.start!(
+    batch = BatchStarter.call(
       kind: "box_packing", job: BoxPackingJob,
       total_count: ids.size,
       input: { order_ids: ids }

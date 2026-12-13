@@ -13,7 +13,7 @@ RSpec.describe StagnantStockReport do
                                 quantity: 10, warehouse: data[:warehouse],
                                 inspect: true)
     box = order.shipment_boxes.first
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
     box.update!(shipped_at: shipped_on.in_time_zone)
     data[:stock].update!(quantity: quantity, allocated_quantity: allocated_quantity,
                          expired_quantity: expired_quantity)
@@ -75,7 +75,7 @@ RSpec.describe StagnantStockReport do
     order = create_packed_order(order_number: "ORD-ST-TWICE-B", product: data[:product],
                                 quantity: 10, warehouse: data[:warehouse], inspect: true)
     recent_box = order.shipment_boxes.first
-    BoxShipper.new(recent_box).ship!
+    BoxShipper.new(recent_box).call
     recent_box.update!(shipped_at: (today - 10).in_time_zone)
     data[:stock].reload.update!(quantity: 10, allocated_quantity: 0)
 

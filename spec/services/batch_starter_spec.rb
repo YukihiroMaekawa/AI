@@ -21,7 +21,7 @@ RSpec.describe BatchStarter do
     batch = nil
 
     expect {
-      batch = described_class.start!(
+      batch = described_class.call(
         kind: "bulk_allocation", job: BulkAllocationJob, total_count: 2,
         input: { order_ids: [ 1, 2 ], warehouse_id: 3 }
       )
@@ -36,7 +36,7 @@ RSpec.describe BatchStarter do
   end
 
   it "stores the payload for jobs that need it (CSV import)" do
-    batch = described_class.start!(
+    batch = described_class.call(
       kind: "csv_import", job: CsvImportJob, total_count: 5, payload: "a,b\n1,2\n"
     )
 
@@ -46,7 +46,7 @@ RSpec.describe BatchStarter do
 
   it "broadcasts the queued batch so the batch list updates in realtime" do
     expect {
-      described_class.start!(kind: "bulk_allocation", job: BulkAllocationJob, total_count: 1)
+      described_class.call(kind: "bulk_allocation", job: BulkAllocationJob, total_count: 1)
     }.to have_broadcasted_to("batch_runs")
   end
 
@@ -56,7 +56,7 @@ RSpec.describe BatchStarter do
 
     expect {
       expect {
-        described_class.start!(kind: "bulk_allocation", job: failing_job, total_count: 1)
+        described_class.call(kind: "bulk_allocation", job: failing_job, total_count: 1)
       }.to raise_error(StandardError, "queue down")
     }.not_to change { BatchRun.count }
   end
@@ -64,7 +64,7 @@ RSpec.describe BatchStarter do
   it "does not enqueue anything when the batch run is invalid" do
     expect {
       expect {
-        described_class.start!(kind: "unknown_kind", job: BulkAllocationJob, total_count: 1)
+        described_class.call(kind: "unknown_kind", job: BulkAllocationJob, total_count: 1)
       }.to raise_error(ActiveRecord::RecordInvalid)
     }.not_to have_enqueued_job(BulkAllocationJob)
   end

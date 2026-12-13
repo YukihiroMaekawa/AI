@@ -16,7 +16,7 @@ class AbcReportsController < ApplicationController
 
   def export
     report = build_report
-    send_data AbcCsvExporter.new(report.rows, period_days: report.period_days).export,
+    send_data AbcCsvExporter.new(report.rows, period_days: report.period_days).call,
               filename: "abc_analysis_#{Time.zone.today.strftime('%Y%m%d')}.csv",
               type: "text/csv"
   end

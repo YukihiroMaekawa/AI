@@ -16,7 +16,7 @@ class BoxShipper
     @box = box
   end
 
-  def ship!
+  def call
     raise NotPacked, "箱割り済みの箱のみ出庫できます" unless @box.status == "packed"
 
     items = @box.items.includes(allocation: :stock).to_a

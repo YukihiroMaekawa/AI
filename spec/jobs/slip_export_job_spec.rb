@@ -35,7 +35,7 @@ RSpec.describe SlipExportJob do
       delivery_date: Date.new(2026, 12, 24), status: "pending"
     )
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
     order.reload.shipment_boxes.first.packing_run
   end
 
@@ -104,7 +104,7 @@ RSpec.describe SlipExportJob do
     run = PackingRun.create!
     batch = export_batch([ run.id ])
     exporter = instance_double(SlipExporter)
-    allow(exporter).to receive(:export!).and_return(3)
+    allow(exporter).to receive(:call).and_return(3)
     exporter_class = class_double(SlipExporter)
     allow(exporter_class).to receive(:new).and_return(exporter)
     allow(SlipExportJob).to receive(:exporter_class).and_return(exporter_class)
@@ -112,7 +112,7 @@ RSpec.describe SlipExportJob do
     SlipExportJob.perform_now(batch.id)
 
     expect(exporter_class).to have_received(:new).with(run)
-    expect(exporter).to have_received(:export!)
+    expect(exporter).to have_received(:call)
     batch.reload
     expect(batch.success_count).to eq(1)
     expect(batch.details.first["reason"]).to eq("3枚の伝票を出力しました")

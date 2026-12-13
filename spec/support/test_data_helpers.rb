@@ -40,7 +40,7 @@ module TestDataHelpers
   def create_packed_order(order_number:, product:, quantity:, warehouse: nil, inspect: false, **attrs)
     order = create_allocated_order(order_number: order_number, product: product,
                                    quantity: quantity, warehouse: warehouse, **attrs)
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
     order.allocations.update_all(inspected_at: Time.current) if inspect
     order.reload
   end

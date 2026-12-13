@@ -34,7 +34,7 @@ RSpec.describe "BoxPacker combinations" do
       number: "ORD-BPC-001"
     )
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(2)
@@ -57,7 +57,7 @@ RSpec.describe "BoxPacker combinations" do
       number: "ORD-BPC-007"
     )
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(2)
@@ -76,7 +76,7 @@ RSpec.describe "BoxPacker combinations" do
       number: "ORD-BPC-002"
     )
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.map(&:delivery_type)).to eq(%w[normal normal mail])
@@ -89,7 +89,7 @@ RSpec.describe "BoxPacker combinations" do
     product = create_product(code: "BPC-30", volume_rate: 30) # 1箱3個（90）まで
     order = build_order([ [ product, 7, shelves(:a001_001) ] ], number: "ORD-BPC-003")
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     expect(box_item_quantities(order)).to eq([ 3, 3, 1 ])
   end
@@ -98,7 +98,7 @@ RSpec.describe "BoxPacker combinations" do
     product = create_product(code: "BPC-100", volume_rate: 100)
     order = build_order([ [ product, 2, shelves(:a001_001) ] ], number: "ORD-BPC-004")
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     expect(box_item_quantities(order)).to eq([ 1, 1 ])
   end
@@ -111,7 +111,7 @@ RSpec.describe "BoxPacker combinations" do
       number: "ORD-BPC-006"
     )
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(2)
@@ -129,7 +129,7 @@ RSpec.describe "BoxPacker combinations" do
       number: "ORD-BPC-005"
     )
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(2)

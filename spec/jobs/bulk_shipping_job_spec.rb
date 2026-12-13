@@ -65,7 +65,7 @@ RSpec.describe BulkShippingJob do
   it "records a box that was already shipped before execution as out of scope" do
     order = packed_order("ORD-BS-105")
     box = order.shipment_boxes.first
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
     batch = bulk_batch([ box ])
 
     BulkShippingJob.perform_now(batch.id)
@@ -147,7 +147,7 @@ RSpec.describe BulkShippingJob do
     box = order.shipment_boxes.first
     batch = bulk_batch([ box ])
     shipper = instance_double(BoxShipper)
-    allow(shipper).to receive(:ship!).and_return(true)
+    allow(shipper).to receive(:call).and_return(true)
     shipper_class = class_double(BoxShipper)
     allow(shipper_class).to receive(:new).and_return(shipper)
     allow(BulkShippingJob).to receive(:shipper_class).and_return(shipper_class)
@@ -155,7 +155,7 @@ RSpec.describe BulkShippingJob do
     BulkShippingJob.perform_now(batch.id)
 
     expect(shipper_class).to have_received(:new).with(box)
-    expect(shipper).to have_received(:ship!)
+    expect(shipper).to have_received(:call)
     expect(batch.reload.success_count).to eq(1)
   end
 
@@ -164,7 +164,7 @@ RSpec.describe BulkShippingJob do
     box = order.shipment_boxes.first
     batch = bulk_batch([ box ])
     shipper = instance_double(BoxShipper)
-    allow(shipper).to receive(:ship!)
+    allow(shipper).to receive(:call)
       .and_raise(BoxShipper::NotInspected, "検品が完了していない明細があります")
     shipper_class = class_double(BoxShipper)
     allow(shipper_class).to receive(:new).and_return(shipper)

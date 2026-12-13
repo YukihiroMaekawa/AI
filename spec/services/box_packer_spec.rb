@@ -28,7 +28,7 @@ RSpec.describe BoxPacker do
       cool = create_product(code: "BP-C", cool: true)
       order = build_order([ [ normal, 2 ], [ mail, 1 ], [ cool, 1 ] ], number: "ORD-BP-001")
 
-      BoxPacker.new(order).pack!
+      BoxPacker.new(order).call
 
       expect(order.reload.status).to eq("packed")
       boxes = order.shipment_boxes.ordered
@@ -52,7 +52,7 @@ RSpec.describe BoxPacker do
     product = create_product(code: "BP-V", volume_rate: 20) # 1箱5個まで
     order = build_order([ [ product, 6 ] ], number: "ORD-BP-002")
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(2)
@@ -69,7 +69,7 @@ RSpec.describe BoxPacker do
     p20 = create_product(code: "BP-20", volume_rate: 20)
     order = build_order([ [ p80, 1 ], [ p50, 1 ], [ p30, 1 ], [ p20, 1 ] ], number: "ORD-BP-301")
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(2)
@@ -85,7 +85,7 @@ RSpec.describe BoxPacker do
     p40 = create_product(code: "BP-40", volume_rate: 40)
     order = build_order([ [ p60, 2 ], [ p40, 2 ] ], number: "ORD-BP-302")
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(2)
@@ -101,7 +101,7 @@ RSpec.describe BoxPacker do
     unrated = create_product(code: "BP-U")
     order = build_order([ [ rated, 2 ], [ unrated, 30 ] ], number: "ORD-BP-003")
 
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
 
     expect(order.shipment_boxes.count).to eq(1)
     expect(order.shipment_boxes.first.items.sum(&:quantity)).to eq(32)
@@ -109,9 +109,9 @@ RSpec.describe BoxPacker do
 
   it "packing requires an allocated order" do
     order = build_order([ [ create_product(code: "BP-X"), 1 ] ], number: "ORD-BP-004")
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
     expect {
-      BoxPacker.new(order.reload).pack!
+      BoxPacker.new(order.reload).call
     }.to raise_error(BoxPacker::InvalidStatus)
   end
 
@@ -120,7 +120,7 @@ RSpec.describe BoxPacker do
     expect(order.status).to eq("allocated")
 
     expect {
-      BoxPacker.new(order).unpack!
+      BoxUnpacker.new(order).call
     }.to raise_error(BoxPacker::InvalidStatus)
     expect(order.reload.status).to eq("allocated")
   end
@@ -128,13 +128,13 @@ RSpec.describe BoxPacker do
   it "unpack is rejected when any box has already shipped" do
     product = create_product(code: "BP-AS", volume_rate: 20) # 6個で2箱になる
     order = build_order([ [ product, 6 ] ], number: "ORD-BP-008")
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
     order.allocations.update_all(inspected_at: Time.current)
-    BoxShipper.new(order.shipment_boxes.ordered.first).ship!
+    BoxShipper.new(order.shipment_boxes.ordered.first).call
     expect(order.reload.status).to eq("partially_shipped")
 
     expect {
-      BoxPacker.new(order.reload).unpack!
+      BoxUnpacker.new(order.reload).call
     }.to raise_error(BoxPacker::AlreadyShipped)
     expect(order.reload.status).to eq("partially_shipped")
     expect(order.shipment_boxes.count).to eq(2)
@@ -142,8 +142,8 @@ RSpec.describe BoxPacker do
 
   it "unpack returns the order to allocated and removes boxes" do
     order = build_order([ [ create_product(code: "BP-Y"), 1 ] ], number: "ORD-BP-005")
-    BoxPacker.new(order).pack!
-    BoxPacker.new(order.reload).unpack!
+    BoxPacker.new(order).call
+    BoxUnpacker.new(order.reload).call
     expect(order.reload.status).to eq("allocated")
     expect(order.shipment_boxes.count).to eq(0)
   end
@@ -154,7 +154,7 @@ RSpec.describe BoxPacker do
     order = build_order([ [ normal, 2 ], [ mail, 1 ] ], number: "ORD-BP-101")
 
     expect {
-      BoxPacker.new(order).pack!
+      BoxPacker.new(order).call
     }.to change { PackingRun.count }.by(1)
 
     runs = order.shipment_boxes.map(&:packing_run).uniq
@@ -166,11 +166,11 @@ RSpec.describe BoxPacker do
 
   it "unpack deletes the packing run when no boxes remain" do
     order = build_order([ [ create_product(code: "BP-PR"), 1 ] ], number: "ORD-BP-102")
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
     run = order.shipment_boxes.first.packing_run
 
     expect {
-      BoxPacker.new(order.reload).unpack!
+      BoxUnpacker.new(order.reload).call
     }.to change { PackingRun.count }.by(-1)
     expect(PackingRun.find_by(id: run.id)).to be_nil
   end
@@ -179,11 +179,11 @@ RSpec.describe BoxPacker do
     run = PackingRun.create!
     order_a = build_order([ [ create_product(code: "BP-SA"), 1 ] ], number: "ORD-BP-103")
     order_b = build_order([ [ create_product(code: "BP-SB"), 1 ] ], number: "ORD-BP-104")
-    BoxPacker.new(order_a).pack!(packing_run: run)
-    BoxPacker.new(order_b).pack!(packing_run: run)
+    BoxPacker.new(order_a).call(packing_run: run)
+    BoxPacker.new(order_b).call(packing_run: run)
     expect(run.reload.orders_count).to eq(2)
 
-    BoxPacker.new(order_a.reload).unpack!
+    BoxUnpacker.new(order_a.reload).call
 
     expect(PackingRun.exists?(run.id)).to be_truthy
     expect(run.reload.boxes_count).to eq(1)
@@ -192,23 +192,23 @@ RSpec.describe BoxPacker do
 
   it "unpack is allowed even after the slips were exported" do
     order = build_order([ [ create_product(code: "BP-EX"), 1 ] ], number: "ORD-BP-105")
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
     order.shipment_boxes.first.packing_run.update!(exported_at: Time.current)
 
-    BoxPacker.new(order.reload).unpack!
+    BoxUnpacker.new(order.reload).call
     expect(order.reload.status).to eq("allocated")
   end
 
   it "shipping one box makes the order partially_shipped until every box is shipped" do
     product = create_product(code: "BP-S", volume_rate: 20)
     order = build_order([ [ product, 6 ] ], number: "ORD-BP-006")
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
     order.allocations.update_all(inspected_at: Time.current)
 
     first, second = order.shipment_boxes.ordered
-    BoxShipper.new(first).ship!
+    BoxShipper.new(first).call
     expect(order.reload.status).to eq("partially_shipped")
-    BoxShipper.new(second).ship!
+    BoxShipper.new(second).call
     expect(order.reload.status).to eq("shipped")
     stock = Stock.find_by(product: product)
     expect(stock.quantity).to eq(94)

@@ -55,7 +55,7 @@ class BoxPacker
   # packing_run を渡すとその箱割り番号で箱を作る（一括箱割り用）。
   # 渡さなければ新規に採番する（個別箱割り用）。
   # 戻り値は箱割りした注文の配列（注文ID順）
-  def pack!(packing_run: nil)
+  def call(packing_run: nil)
     unless @orders.all?(&:allocated?)
       raise InvalidStatus, "引当済みの注文のみ箱割りできます"
     end
@@ -70,12 +70,6 @@ class BoxPacker
       WebhookDispatcher.dispatch_event("packing.completed", order, packing_run: run)
     end
     @orders
-  end
-
-  # 箱割りを取り消して引当済みに戻す。実処理は BoxUnpacker が担う。
-  # 戻り値は引当済みに戻した注文の配列（注文ID順）
-  def unpack!
-    BoxUnpacker.new(@orders).unpack!
   end
 
   private

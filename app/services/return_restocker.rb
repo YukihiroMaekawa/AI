@@ -27,7 +27,7 @@ class ReturnRestocker
   end
 
   # 在庫戻しを実行し、返品レコードを返す
-  def restock!
+  def call
     ShipmentReturn.transaction do
       @shipment_return.lock!
       if @shipment_return.restocked?

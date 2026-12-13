@@ -20,7 +20,7 @@ RSpec.describe "BoxShipper combinations" do
     end
     order.save!
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
     order.reload
   end
 
@@ -37,12 +37,12 @@ RSpec.describe "BoxShipper combinations" do
 
     # 引当済み分へ3個食い込む廃棄: 在庫数7 < 引当済み数10。
     # 1箱目の出庫数5は在庫数でまかなえるが、引当済み数に届かないためエラー
-    StockDisposer.new(stock).dispose!(reason: disposal_reasons(:damaged), quantity: 3)
+    StockDisposer.new(stock).call(reason: disposal_reasons(:damaged), quantity: 3)
     expect(stock.reload.quantity).to eq(7)
 
     box = order.shipment_boxes.ordered.first
     expect {
-      BoxShipper.new(box).ship!
+      BoxShipper.new(box).call
     }.to raise_error(BoxShipper::InsufficientStock, /在庫数7、引当済み数10、出庫数5/)
 
     expect(box.reload.status).to eq("packed")
@@ -60,7 +60,7 @@ RSpec.describe "BoxShipper combinations" do
 
     box = order.shipment_boxes.first
     expect {
-      BoxShipper.new(box).ship!
+      BoxShipper.new(box).call
     }.to raise_error(BoxShipper::InsufficientStock, /在庫数2、引当済み数2、出庫数3/)
 
     expect(box.reload.status).to eq("packed")
@@ -80,7 +80,7 @@ RSpec.describe "BoxShipper combinations" do
     order.allocations.find_by!(stock: stock_of(product_a)).update!(inspected_at: Time.current)
 
     expect {
-      BoxShipper.new(box).ship!
+      BoxShipper.new(box).call
     }.to raise_error(BoxShipper::NotInspected)
 
     expect(box.reload.status).to eq("packed")
@@ -103,7 +103,7 @@ RSpec.describe "BoxShipper combinations" do
     stock_of(product_b).update_columns(quantity: 1)
 
     expect {
-      BoxShipper.new(box).ship!
+      BoxShipper.new(box).call
     }.to raise_error(BoxShipper::InsufficientStock)
 
     expect(box.reload.status).to eq("packed")

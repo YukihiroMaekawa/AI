@@ -23,11 +23,11 @@ RSpec.describe "StockTransfer combinations" do
       source = data[:stock]
 
       expect {
-        StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_001), quantity: 7)
+        StockTransfer.new(source).call(destination_shelf: shelves(:a001_001), quantity: 7)
       }.to raise_error(StockTransfer::ExceedsTransferable, /移動可能数は6個まで.*期限切れ数4/)
       expect(source.reload.quantity).to eq(10)
 
-      destination = StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_001),
+      destination = StockTransfer.new(source).call(destination_shelf: shelves(:a001_001),
                                                        quantity: 6)
 
       # 移動元には期限切れ分だけが残り、期限切れ数自体は移動で増減しない
@@ -40,7 +40,7 @@ RSpec.describe "StockTransfer combinations" do
       expect(destination.expiry_date).to eq(Date.new(2026, 12, 9))
       expect(destination.expired_quantity).to eq(6)
 
-      ExpiredStockRefresher.refresh!
+      ExpiredStockRefresher.call
       expect(destination.reload.expired_quantity).to eq(6)
       expect(source.reload.expired_quantity).to eq(4)
     end
@@ -54,12 +54,12 @@ RSpec.describe "StockTransfer combinations" do
       source = data[:stock]
 
       expect {
-        StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_001), quantity: 4)
+        StockTransfer.new(source).call(destination_shelf: shelves(:a001_001), quantity: 4)
       }.to raise_error(StockTransfer::ExceedsTransferable, /移動可能数は3個まで/)
       expect(source.reload.quantity).to eq(10)
       expect(Stock.find_by(product: data[:product], shelf: shelves(:a001_001))).to be_nil
 
-      StockTransfer.new(source).transfer!(destination_shelf: shelves(:a001_001), quantity: 3)
+      StockTransfer.new(source).call(destination_shelf: shelves(:a001_001), quantity: 3)
 
       # 移動元は引当済み数 + 期限切れ数ちょうどまで減る。
       # 期限切れロットの残数は全量が期限切れ数として即時反映される
@@ -83,7 +83,7 @@ RSpec.describe "StockTransfer combinations" do
 
       [ covered, over ].each do |data|
         expect {
-          StockTransfer.new(data[:stock]).transfer!(destination_shelf: shelves(:a001_001),
+          StockTransfer.new(data[:stock]).call(destination_shelf: shelves(:a001_001),
                                                     quantity: 1)
         }.to raise_error(StockTransfer::ExceedsTransferable, /移動可能数は0個まで/)
         expect(data[:stock].reload.quantity).to eq(10)
@@ -97,7 +97,7 @@ RSpec.describe "StockTransfer combinations" do
                      expiry_date: Date.new(2026, 12, 9), expired_quantity: 10)
 
       expect {
-        StockTransfer.new(data[:stock]).transfer!(destination_shelf: shelves(:a001_001),
+        StockTransfer.new(data[:stock]).call(destination_shelf: shelves(:a001_001),
                                                   quantity: 1)
       }.to raise_error(StockTransfer::ExceedsTransferable, /移動可能数は0個まで/)
       expect(data[:stock].reload.quantity).to eq(10)
@@ -113,7 +113,7 @@ RSpec.describe "StockTransfer combinations" do
                                   quantity: 5, expiry_date: Date.new(2026, 12, 9),
                                   expired_quantity: 5)
 
-      result = StockTransfer.new(data[:stock]).transfer!(destination_shelf: shelves(:a001_001),
+      result = StockTransfer.new(data[:stock]).call(destination_shelf: shelves(:a001_001),
                                                          quantity: 6)
 
       expect(result).to eq(destination)
@@ -121,7 +121,7 @@ RSpec.describe "StockTransfer combinations" do
       # 移動先の期限切れ数は合算後の残数全量へ即時反映される
       # （翌朝の再計算でも同じ結果になる）
       expect(destination.expired_quantity).to eq(11)
-      ExpiredStockRefresher.refresh!
+      ExpiredStockRefresher.call
       expect(destination.reload.expired_quantity).to eq(11)
       expect(data[:stock].reload.expired_quantity).to eq(4)
     end
@@ -134,7 +134,7 @@ RSpec.describe "StockTransfer combinations" do
       no_expiry = stocked(code: "SKU-TRF-NONE", quantity: 5, expiry_date: nil)
 
       [ today, future, no_expiry ].each do |data|
-        destination = StockTransfer.new(data[:stock]).transfer!(
+        destination = StockTransfer.new(data[:stock]).call(
           destination_shelf: shelves(:a001_001), quantity: 5
         )
         expect(data[:stock].reload.quantity).to eq(0)

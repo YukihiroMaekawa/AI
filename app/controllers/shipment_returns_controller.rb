@@ -53,7 +53,7 @@ class ShipmentReturnsController < ApplicationController
 
   # 在庫戻し（箱の全量を元の棚・ロットへ戻す。1回までで、戻し後は取消不可）
   def restock
-    ReturnRestocker.new(ShipmentReturn.find(params[:id])).restock!
+    ReturnRestocker.new(ShipmentReturn.find(params[:id])).call
     redirect_to shipment_returns_path
   rescue ReturnRestocker::Error => e
     redirect_to shipment_returns_path, inertia: { errors: { base: e.message } }

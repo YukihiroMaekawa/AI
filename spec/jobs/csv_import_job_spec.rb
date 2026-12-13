@@ -26,14 +26,14 @@ RSpec.describe CsvImportJob do
       imported: 1, skipped: 1, errors: [ { line: 3, reason: "商品コードが存在しません" } ]
     )
     importer = instance_double(OrderCsvImporter)
-    allow(importer).to receive(:import).and_return(result)
+    allow(importer).to receive(:call).and_return(result)
     importer_class = class_double(OrderCsvImporter)
     allow(importer_class).to receive(:new).and_return(importer)
     allow(CsvImportJob).to receive(:importer_class).and_return(importer_class)
 
     CsvImportJob.perform_now(batch.id)
 
-    expect(importer).to have_received(:import).with("csv-body")
+    expect(importer).to have_received(:call).with("csv-body")
     batch.reload
     expect(batch.success_count).to eq(1)
     expect(batch.failure_count).to eq(1)

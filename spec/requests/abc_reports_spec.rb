@@ -16,7 +16,7 @@ RSpec.describe "ABC reports" do
     order = create_packed_order(order_number: "ORD-ABC-REQ", product: products(:one),
                                 quantity: 9, inspect: true)
     box = order.shipment_boxes.first
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
     box.update!(shipped_at: 60.days.ago)
 
     get abc_report_path, params: { period_days: 30 }

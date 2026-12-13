@@ -24,7 +24,7 @@ module CsvImport
     end
 
     content = file.read
-    batch = BatchStarter.start!(
+    batch = BatchStarter.call(
       kind: self.class.csv_import_kind, job: self.class.csv_import_job_class,
       total_count: self.class.csv_importer_class.data_row_count(content),
       payload: content

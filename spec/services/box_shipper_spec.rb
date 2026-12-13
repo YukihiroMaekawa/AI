@@ -14,7 +14,7 @@ RSpec.describe BoxShipper do
                                      shelf: shelves(:a001_001), product: product)
     order = create_order_with_line(order_number: number, product: product, quantity: quantity)
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
     [ order.reload, stocked[:stock] ]
   end
 
@@ -24,7 +24,7 @@ RSpec.describe BoxShipper do
 
   # コントローラと同じく、リクエストごとに箱を読み直してから出庫する
   def ship(box)
-    BoxShipper.new(ShipmentBox.find(box.id)).ship!
+    BoxShipper.new(ShipmentBox.find(box.id)).call
   end
 
   it "shipping a box reduces both stock quantity and allocated quantity" do
@@ -33,7 +33,7 @@ RSpec.describe BoxShipper do
     inspect_all(order)
     box = order.shipment_boxes.first
 
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
 
     expect(stock.reload.quantity).to eq(97)
     expect(stock.allocated_quantity).to eq(0)
@@ -78,7 +78,7 @@ RSpec.describe BoxShipper do
     order.shipment_boxes.load
     boxes = order.shipment_boxes.ordered.to_a
 
-    boxes.each { |box| BoxShipper.new(box).ship! }
+    boxes.each { |box| BoxShipper.new(box).call }
 
     expect(order.shipment_boxes.reload.size).to be_positive
     expect(order.shipment_boxes.all?(&:shipped?)).to be_truthy
@@ -90,7 +90,7 @@ RSpec.describe BoxShipper do
     box = order.shipment_boxes.first
 
     expect {
-      BoxShipper.new(box).ship!
+      BoxShipper.new(box).call
     }.to raise_error(BoxShipper::NotInspected)
 
     expect(box.reload.status).to eq("packed")
@@ -103,10 +103,10 @@ RSpec.describe BoxShipper do
     order, stock = build_packed_order(number: "ORD-BS-005", quantity: 3)
     inspect_all(order)
     box = order.shipment_boxes.first
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
 
     expect {
-      BoxShipper.new(box.reload).ship!
+      BoxShipper.new(box.reload).call
     }.to raise_error(BoxShipper::NotPacked)
 
     expect(stock.reload.quantity).to eq(97)
@@ -121,7 +121,7 @@ RSpec.describe BoxShipper do
     stock.update_columns(quantity: 2)
 
     expect {
-      BoxShipper.new(box).ship!
+      BoxShipper.new(box).call
     }.to raise_error(BoxShipper::InsufficientStock)
 
     expect(box.reload.status).to eq("packed")

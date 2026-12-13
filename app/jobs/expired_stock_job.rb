@@ -11,7 +11,7 @@ class ExpiredStockJob < ApplicationJob
 
   def perform
     AuditContext.set(channel: "batch", feature: "stocks", action: "refresh") do
-      self.class.refresher_class.refresh!
+      self.class.refresher_class.call
       AuditLog.record!(
         channel: "batch", feature: "stocks", action: "refresh",
         subject_label: "期限切れ数の再計算",

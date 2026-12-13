@@ -37,14 +37,14 @@ RSpec.describe ShortageSimulationJob do
     run = instance_double(ShortageSimulationRun, orders_count: 4, allocatable_count: 2,
                           inbound_covered_count: 1, shortage_count: 1)
     simulator = instance_double(ShortageSimulator)
-    allow(simulator).to receive(:execute!).and_return(run)
+    allow(simulator).to receive(:call).and_return(run)
     simulator_class = class_double(ShortageSimulator)
     allow(simulator_class).to receive(:new).and_return(simulator)
     allow(described_class).to receive(:simulator_class).and_return(simulator_class)
 
     described_class.perform_now(batch.id)
 
-    expect(simulator).to have_received(:execute!).with(batch_run: batch, trigger: "manual")
+    expect(simulator).to have_received(:call).with(batch_run: batch, trigger: "manual")
     batch.reload
     expect(batch.success_count).to eq(4)
     expect(batch.details.first["reason"])

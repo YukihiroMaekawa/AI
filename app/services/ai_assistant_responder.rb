@@ -25,7 +25,7 @@ class AiAssistantResponder
 
   # 会話の最新質問（履歴の最後の user 発言）に対する回答を生成する。
   # 戻り値は { body:, tool_names: }。失敗時は GeminiClient::Error を上げる。
-  def respond(conversation)
+  def call(conversation)
     contents = build_contents(conversation)
     tool_names = []
 

@@ -16,7 +16,7 @@ class StockDisposalsController < ApplicationController
 
   def create
     reason = DisposalReason.find_by(id: disposal_params[:disposal_reason_id])
-    StockDisposer.new(@stock).dispose!(reason: reason, quantity: disposal_params[:quantity])
+    StockDisposer.new(@stock).call(reason: reason, quantity: disposal_params[:quantity])
     redirect_to stocks_path
   rescue StockDisposer::ReasonRequired, StockDisposer::InvalidQuantity,
          StockDisposer::ExceedsDisposable => e

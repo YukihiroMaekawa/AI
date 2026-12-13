@@ -51,10 +51,10 @@ RSpec.describe ProductStock do
     product, stock = build_stock(quantity: 10)
     order = build_order(product, 2)
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
 
-    BoxShipper.new(order.reload.shipment_boxes.first).ship!
+    BoxShipper.new(order.reload.shipment_boxes.first).call
 
     expect(stock.reload.quantity).to eq(8)
     expect(stock.allocated_quantity).to eq(0)

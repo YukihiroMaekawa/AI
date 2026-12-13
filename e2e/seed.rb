@@ -121,11 +121,11 @@ OrderAllocator.new(allocated_order, warehouse: main).allocate!
 # 箱割り済み（伝票・出庫テスト用）: 通常2箱 + メール便1箱 + クール便1箱 = 4箱
 packed_order = build_order("E2E-ORD-003", [ [ p1, 6 ], [ mail_p, 3 ], [ cool_p, 1 ] ])
 OrderAllocator.new(packed_order, warehouse: main).allocate!
-BoxPacker.new(packed_order.reload).pack!
+BoxPacker.new(packed_order.reload).call
 # 箱割り済み（検品テスト用）: 1箱のみ
 inspection_order = build_order("E2E-ORD-007", [ [ p2, 2 ] ])
 OrderAllocator.new(inspection_order, warehouse: main).allocate!
-BoxPacker.new(inspection_order.reload).pack!
+BoxPacker.new(inspection_order.reload).call
 
 # 売上管理画面テスト用の計上済み売上（当月分。売上1件と返品マイナス1件）。
 # 計上そのものの検証は RSpec（sales_recorder_spec）で担保するため、

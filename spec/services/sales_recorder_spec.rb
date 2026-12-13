@@ -21,13 +21,13 @@ RSpec.describe SalesRecorder do
   def build_packed_order(number:, lines:, **attrs)
     order = create_order_with_lines(order_number: number, lines: lines, **attrs)
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
     order.reload
   end
 
   def ship(box)
-    BoxShipper.new(ShipmentBox.find(box.id)).ship!
+    BoxShipper.new(ShipmentBox.find(box.id)).call
   end
 
   def ship_all(order)

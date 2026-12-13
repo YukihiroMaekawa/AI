@@ -8,7 +8,7 @@ RSpec.describe SlipExporter do
     run = PackingRun.create!
 
     expect {
-      SlipExporter.new(run, root_dir: Dir.mktmpdir).export!
+      SlipExporter.new(run, root_dir: Dir.mktmpdir).call
     }.to raise_error(SlipExporter::ExportError)
     expect(run.reload.exported_at).to be_nil
   end

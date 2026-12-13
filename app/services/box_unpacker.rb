@@ -13,7 +13,7 @@ class BoxUnpacker
   end
 
   # 戻り値は引当済みに戻した注文の配列（注文ID順）
-  def unpack!
+  def call
     ensure_unpackable_status!
     orders, boxes = consolidated_orders_and_boxes
     ensure_no_shipped_boxes!(boxes)

@@ -19,7 +19,7 @@ RSpec.describe BatchRunBroadcaster do
     batch = BatchRun.create!(kind: "bulk_allocation", total_count: 3)
 
     expect {
-      described_class.broadcast(batch)
+      described_class.call(batch)
     }.to have_broadcasted_to("batch_runs")
 
     payload = payloads_for(batch).last
@@ -32,7 +32,7 @@ RSpec.describe BatchRunBroadcaster do
     batch = BatchRun.create!(kind: "bulk_allocation", total_count: 1)
     allow(ActionCable.server).to receive(:broadcast).and_raise(Redis::ConnectionError, "refused")
 
-    expect { described_class.broadcast(batch) }.not_to raise_error
+    expect { described_class.call(batch) }.not_to raise_error
   end
 
   it "broadcasts through the injected cable server" do
@@ -40,7 +40,7 @@ RSpec.describe BatchRunBroadcaster do
     cable = instance_double(ActionCable::Server::Base)
     allow(cable).to receive(:broadcast)
 
-    described_class.new(cable: cable).broadcast(batch)
+    described_class.new(cable: cable).call(batch)
 
     expect(cable).to have_received(:broadcast) do |stream, payload|
       expect(stream).to eq("batch_runs")
@@ -53,22 +53,22 @@ RSpec.describe BatchRunBroadcaster do
     cable = instance_double(ActionCable::Server::Base)
     allow(cable).to receive(:broadcast).and_raise(Redis::ConnectionError, "refused")
 
-    expect { described_class.new(cable: cable).broadcast(batch) }.not_to raise_error
+    expect { described_class.new(cable: cable).call(batch) }.not_to raise_error
   end
 
   describe "発火点" do
     it "BatchStarter broadcasts through the injected broadcaster" do
       broadcaster = instance_double(BatchRunBroadcaster)
-      allow(broadcaster).to receive(:broadcast)
+      allow(broadcaster).to receive(:call)
 
-      batch = BatchStarter.start!(kind: "bulk_allocation", job: TestJobs::FinishingJob,
+      batch = BatchStarter.call(kind: "bulk_allocation", job: TestJobs::FinishingJob,
                                   total_count: 2, broadcaster: broadcaster)
 
-      expect(broadcaster).to have_received(:broadcast).with(batch)
+      expect(broadcaster).to have_received(:call).with(batch)
     end
 
     it "BatchStarter broadcasts the queued batch on creation" do
-      batch = BatchStarter.start!(kind: "bulk_allocation", job: TestJobs::FinishingJob, total_count: 2)
+      batch = BatchStarter.call(kind: "bulk_allocation", job: TestJobs::FinishingJob, total_count: 2)
 
       statuses = payloads_for(batch).map { |payload| payload[:batch][:status] }
       expect(statuses).to include("queued")

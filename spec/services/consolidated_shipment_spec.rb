@@ -25,7 +25,7 @@ RSpec.describe "consolidated shipment" do
 
   def inspect_and_ship(box)
     box.allocations.update_all(inspected_at: Time.current)
-    BoxShipper.new(ShipmentBox.find(box.id)).ship!
+    BoxShipper.new(ShipmentBox.find(box.id)).call
   end
 
   context "bulk packing two orders to the same destination" do
@@ -135,14 +135,14 @@ RSpec.describe "consolidated shipment" do
     order_a = create_allocated_order_with_lines(order_number: "ORD-CS-041", lines: [ [ product, 1 ] ])
     order_b = create_allocated_order_with_lines(order_number: "ORD-CS-042", lines: [ [ product, 1 ] ])
 
-    BoxPacker.new(order_a).pack!
+    BoxPacker.new(order_a).call
 
     expect(order_a.reload.status).to eq("packed")
     expect(order_b.reload.status).to eq("allocated")
     expect(ShipmentBox.count).to eq(1)
     expect(ShipmentBox.first.member_orders).to eq([ order_a ])
 
-    BoxPacker.new(order_b.reload).pack!
+    BoxPacker.new(order_b.reload).call
     expect(ShipmentBox.count).to eq(2)
     expect(ShipmentBox.all.map(&:consolidated?)).to all(be_falsey)
   end
@@ -240,7 +240,7 @@ RSpec.describe "consolidated shipment" do
     bulk_pack([ order_a, order_b ])
     run = ShipmentBox.first.packing_run
 
-    unpacked = BoxPacker.new(order_b.reload).unpack!
+    unpacked = BoxUnpacker.new(order_b.reload).call
 
     expect(unpacked).to eq([ order_a, order_b ])
     expect(order_a.reload.status).to eq("allocated")
@@ -257,7 +257,7 @@ RSpec.describe "consolidated shipment" do
     inspect_and_ship(ShipmentBox.order(:sequence).first)
 
     expect {
-      BoxPacker.new(order_b.reload).unpack!
+      BoxUnpacker.new(order_b.reload).call
     }.to raise_error(BoxPacker::AlreadyShipped)
     expect(order_a.reload.status).to eq("shipped")
     expect(order_b.reload.status).to eq("partially_shipped")
@@ -293,7 +293,7 @@ RSpec.describe "consolidated shipment" do
     expect(order_b.errors[:base].first).to include("箱割り済みの注文は削除できません")
     expect(ShipmentBox.count).to eq(1)
 
-    BoxPacker.new(order_b.reload).unpack!
+    BoxUnpacker.new(order_b.reload).call
     expect(order_b.reload.destroy).to be_truthy
   end
 
