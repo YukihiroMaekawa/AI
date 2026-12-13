@@ -20,6 +20,8 @@ class Customer < ApplicationRecord
   has_many :inquiries, through: :orders
   has_many :point_transactions, -> { order(created_at: :desc, id: :desc) },
            dependent: :restrict_with_error, inverse_of: :customer
+  has_many :customer_mail_deliveries, dependent: :restrict_with_error,
+           inverse_of: :customer
 
   # 顧客詳細に表示する履歴の件数（全件は注文一覧・問い合わせ一覧で確認する）
   RECENT_ORDERS_LIMIT = 20
@@ -74,6 +76,9 @@ class Customer < ApplicationRecord
     errors.add(:base, "注文が存在する顧客は削除できません") if orders.exists?
     if point_transactions.exists?
       errors.add(:base, "ポイント履歴が存在する顧客は削除できません")
+    end
+    if customer_mail_deliveries.exists?
+      errors.add(:base, "メール送信履歴が存在する顧客は削除できません")
     end
     throw(:abort) if errors[:base].any?
   end

@@ -24,6 +24,7 @@
 | [returns.md](./returns.md) | 返品仕様（出荷済みの箱単位、理由はマスター管理、ステータス連動） |
 | [inquiries.md](./inquiries.md) | 問い合わせ管理仕様（画面登録のみ、チャット形式のやり取り、固定分類、注文紐付け） |
 | [customers-points.md](./customers-points.md) | 顧客管理・ポイント仕様（顧客マスター、注文必須紐付け、利用・付与・返還と台帳） |
+| [customer-mails.md](./customer-mails.md) | 顧客メール通知仕様（セグメント抽出、選択送信、送信履歴、letter_opener） |
 | [ai-assistant.md](./ai-assistant.md) | AIアシスタント照会チャット仕様（Gemini function calling、読み取り専用、会話履歴保存） |
 | [user-stories.md](./user-stories.md) | ユーザーストーリーと受け入れ条件、PR分割 |
 | [stories/](./stories/) | 機能ごとの詳細ストーリー（商品・注文・引当・箱割り・伝票出力・検品・出庫・バッチなど） |

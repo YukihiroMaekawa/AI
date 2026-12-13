@@ -138,7 +138,10 @@
 | customers | code（UNIQUE）, name, address, phone, email, point_balance（>= 0） | 顧客マスター。ポイント残高は注文処理でのみ増減する |
 | point_transactions | customer_id, order_id（任意）, order_number, kind（earned / redeemed / refunded）, points（> 0）, balance_after | ポイント台帳。注文削除後も注文番号を残す |
 
-詳細は customers-points.md を参照。
+| customer_mail_campaigns | subject, body, segment_conditions（JSONB）, batch_run_id（任意） | メール通知の配信単位 |
+| customer_mail_deliveries | customer_mail_campaign_id, customer_id, email, status（queued / sent / failed）, sent_at, error_message | 顧客ごとの送信履歴。同一配信で顧客は一意 |
+
+詳細は customers-points.md と customer-mails.md を参照。
 
 ## order_lines（注文明細）
 

@@ -17,7 +17,8 @@ class BatchRun < ApplicationRecord
     "box_packing" => "一括箱割り",
     "slip_export" => "伝票出力",
     "bulk_shipping" => "一括出庫",
-    "shortage_simulation" => "欠品シミュレーション"
+    "shortage_simulation" => "欠品シミュレーション",
+    "customer_mail" => "顧客メール通知"
   }.freeze
 
   STATUSES = {
