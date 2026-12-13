@@ -55,6 +55,7 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 | `SLIP_EXPORT_DIR` | 伝票PDFの保存先フォルダ | `storage/slip_exports` |
 | `GEMINI_API_KEY` | AIアシスタント照会チャット用の Gemini API キー。未設定の環境では無効表示で送信不可 | （なし） |
 | `GEMINI_MODEL` | AIアシスタントで使う Gemini モデル | `gemini-3.5-flash-lite` |
+| `WEBHOOK_ALLOW_PRIVATE_URLS` | Webhook 送信先に内部アドレス（localhost 等）を許可する。開発用 | （なし） |
 
 ## テスト・CI
 

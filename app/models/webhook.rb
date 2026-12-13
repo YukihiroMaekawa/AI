@@ -11,6 +11,10 @@ class Webhook < ApplicationRecord
             format: { with: %r{\Ahttps?://\S+\z}, message: "は http:// または https:// で始めてください" }
   validates :secret, presence: true
   validate :events_must_be_known
+  # SSRF 対策: 内部アドレスを指す URL は登録できない（送信時にも再検査する）。
+  # URL を変えない更新（有効/無効の切り替え等）では名前解決を繰り返さない。
+  validate :url_must_not_point_to_private_address,
+           if: -> { url.present? && (new_record? || will_save_change_to_url?) }
 
   before_validation :generate_secret, on: :create
 
@@ -35,6 +39,11 @@ class Webhook < ApplicationRecord
 
   def generate_secret
     self.secret ||= self.class.generate_secret
+  end
+
+  def url_must_not_point_to_private_address
+    reason = WebhookUrlGuard.new.registration_block_reason(url)
+    errors.add(:url, reason) if reason
   end
 
   def events_must_be_known

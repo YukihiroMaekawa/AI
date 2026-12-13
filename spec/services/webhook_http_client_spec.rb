@@ -9,6 +9,12 @@ require "net/http"
 # 差し替え先へ渡ったリクエストの内容（URL・ヘッダー・ボディ・接続設定）を
 # 検証するので、クライアントのリクエスト組み立てが壊れたら落ちる。
 RSpec.describe WebhookHttpClient do
+  # 送信先検査（SSRF 対策）は WebhookUrlGuard の責務で、ここでは
+  # 検査済み IP を返すダブルに差し替える（判定自体は spec/unit で検証）。
+  def client_with_guard(ip: "93.184.216.34")
+    guard = instance_double(WebhookUrlGuard, delivery_ip!: ip)
+    described_class.new(guard: guard)
+  end
   # Net::HTTP.new を検証付きダブルへ差し替える。
   # 戻り値はダブルで、接続設定の setter と request の呼び出しを検証できる。
   def stub_http(response_code: "200")
@@ -26,14 +32,15 @@ RSpec.describe WebhookHttpClient do
   it "posts the body and headers to the URL and returns the response code as an integer" do
     http = stub_http(response_code: "201")
 
-    response = WebhookHttpClient.post(
+    response = client_with_guard.post(
       url: "http://example.com:8080/hook",
       body: '{"event":"product.created"}',
       headers: { "Content-Type" => "application/json", "X-Webhook-Event" => "product.created" }
     )
 
     expect(response.code).to eq(201)
-    expect(Net::HTTP).to have_received(:new).with("example.com", 8080)
+    # 検査済み IP へ接続を固定し、環境変数プロキシ（第3引数）は使わない
+    expect(Net::HTTP).to have_received(:new).with("example.com", 8080, nil, ipaddr: "93.184.216.34")
     expect(http).to have_received(:request) do |request|
       expect(request).to be_instance_of(Net::HTTP::Post)
       expect(request.path).to eq("/hook")
@@ -46,9 +53,9 @@ RSpec.describe WebhookHttpClient do
   it "enables SSL and applies the timeouts for an https URL" do
     http = stub_http
 
-    WebhookHttpClient.post(url: "https://example.com/hook", body: "{}", headers: {})
+    client_with_guard.post(url: "https://example.com/hook", body: "{}", headers: {})
 
-    expect(Net::HTTP).to have_received(:new).with("example.com", 443)
+    expect(Net::HTTP).to have_received(:new).with("example.com", 443, nil, ipaddr: "93.184.216.34")
     expect(http).to have_received(:use_ssl=).with(true)
     expect(http).to have_received(:open_timeout=).with(5) # 仕様: 接続タイムアウト5秒
     expect(http).to have_received(:read_timeout=).with(10) # 仕様: 読み取りタイムアウト10秒
@@ -58,7 +65,7 @@ RSpec.describe WebhookHttpClient do
   it "does not enable SSL for an http URL" do
     http = stub_http
 
-    WebhookHttpClient.post(url: "http://example.com/hook", body: "{}", headers: {})
+    client_with_guard.post(url: "http://example.com/hook", body: "{}", headers: {})
 
     expect(http).to have_received(:use_ssl=).with(false)
   end
@@ -66,8 +73,20 @@ RSpec.describe WebhookHttpClient do
   it "returns error status codes as-is" do
     stub_http(response_code: "503")
 
-    response = WebhookHttpClient.post(url: "https://example.com/hook", body: "{}", headers: {})
+    response = client_with_guard.post(url: "https://example.com/hook", body: "{}", headers: {})
 
     expect(response.code).to eq(503)
+  end
+
+  it "does not connect when the guard blocks the destination (SSRF protection)" do
+    stub_http
+    guard = instance_double(WebhookUrlGuard)
+    allow(guard).to receive(:delivery_ip!)
+      .and_raise(WebhookUrlGuard::BlockedError, "送信先が内部アドレスのため送信を中止しました")
+
+    expect {
+      described_class.new(guard: guard).post(url: "http://127.0.0.1/hook", body: "{}", headers: {})
+    }.to raise_error(WebhookUrlGuard::BlockedError)
+    expect(Net::HTTP).not_to have_received(:new)
   end
 end

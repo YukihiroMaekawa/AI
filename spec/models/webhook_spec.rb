@@ -30,10 +30,30 @@ RSpec.describe Webhook do
       https://example.com:8443/hook?token=abc&x=1
       https://example.com/hook#fragment
       https://user:password@example.com/hook
-      http://localhost:3000/hook
     ].each do |url|
       expect(Webhook.new(valid_attributes.merge(url: url)).valid?).to be_truthy, "expected #{url} to be valid"
     end
+  end
+
+  it "rejects urls pointing at private addresses (SSRF protection)" do
+    %w[
+      http://localhost:3000/hook
+      http://127.0.0.1/hook
+      http://192.168.1.5/hook
+      http://169.254.169.254/latest/meta-data
+      http://2130706433/hook
+    ].each do |url|
+      webhook = Webhook.new(valid_attributes.merge(url: url))
+      expect(webhook.valid?).to be_falsey, "expected #{url} to be invalid"
+      expect(webhook.errors[:url]).to be_present
+    end
+  end
+
+  it "allows private urls when WEBHOOK_ALLOW_PRIVATE_URLS is true (local development)" do
+    allow(ENV).to receive(:[]).and_call_original
+    allow(ENV).to receive(:[]).with("WEBHOOK_ALLOW_PRIVATE_URLS").and_return("true")
+
+    expect(Webhook.new(valid_attributes.merge(url: "http://localhost:3000/hook")).valid?).to be_truthy
   end
 
   it "rejects urls with invalid suffixes" do
