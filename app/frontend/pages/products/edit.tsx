@@ -6,11 +6,13 @@ import type { LabeledOption } from '../../types'
 export default function ProductEdit({
   product,
   packing_types,
+  tax_rates,
   suppliers,
   units_per_box,
 }: {
   product: ProductFormData & { id: number }
   packing_types: PackingTypeOption[]
+  tax_rates: { value: number; label: string }[]
   suppliers: LabeledOption[]
   units_per_box: number | null
 }) {
@@ -21,6 +23,7 @@ export default function ProductEdit({
       <ProductForm
         initial={product}
         packingTypes={packing_types}
+        taxRates={tax_rates}
         suppliers={suppliers}
         unitsPerBox={units_per_box}
         url={`/products/${product.id}`}

@@ -1,5 +1,14 @@
 import { test, expect } from '@playwright/test'
-import { clickLink, field, row, selectField, dateAfter } from './helpers'
+import {
+  clickLink,
+  createOrder,
+  createProduct,
+  field,
+  row,
+  selectField,
+  dateAfter,
+  uniqueSuffix,
+} from './helpers'
 
 test.describe('注文', () => {
   test('複数明細の注文を登録できる', async ({ page }) => {
@@ -58,5 +67,19 @@ test.describe('注文', () => {
     // バッチ詳細画面に遷移し、種別が表示される
     await expect(page.getByText('注文CSV取り込み')).toBeVisible()
     await expect(page.getByText(/対象 2 \//)).toBeVisible()
+  })
+  test('価格のある商品の注文は一覧に税込金額が表示される', async ({ page }) => {
+    const suffix = uniqueSuffix()
+    const code = `E2E-PRICE-${suffix}`
+    await createProduct(page, code, 'E2E価格商品', { price: '1000', taxRate: '10%' })
+
+    const orderNumber = `E2E-O-PRICE-${suffix}`
+    await createOrder(page, orderNumber, {
+      productLabel: `${code} E2E価格商品`,
+      quantity: '2',
+    })
+
+    // 税抜1,000円×2個＋消費税10% = 2,200円
+    await expect(row(page, orderNumber)).toContainText('2,200円')
   })
 })

@@ -73,7 +73,7 @@ RSpec.describe "Api::V1 orders" do
     expect(body["earned_points"]).to eq(0)
     expect(body["delivery_date"]).to eq("2026-12-25")
     expect(body.key?("slip_number")).to be_falsey
-    expect(body["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 2 } ])
+    expect(body["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 2, "unit_price" => nil, "tax_rate" => nil, "amount" => nil } ])
 
     order = Order.find_by!(order_number: NEW_ORDER_NUMBER)
     expect(order.order_lines.first.product).to eq(products(:one))
@@ -94,7 +94,7 @@ RSpec.describe "Api::V1 orders" do
                             ])
     post api_v1_orders_path, params: payload, headers: auth_headers, as: :json
     expect(response).to have_http_status(:created)
-    expect(response_json["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 5 } ])
+    expect(response_json["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 5, "unit_price" => nil, "tax_rate" => nil, "amount" => nil } ])
   end
 
   it "create with duplicate order number is unprocessable" do
@@ -197,7 +197,7 @@ RSpec.describe "Api::V1 orders" do
     expect(body["order_number"]).to eq("ORD-2026-001")
     expect(body["status"]).to eq("pending")
     expect(body["recipient_name"]).to eq("山田太郎")
-    expect(body["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 3 } ])
+    expect(body["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 3, "unit_price" => nil, "tax_rate" => nil, "amount" => nil } ])
   end
 
   it "show with unknown order number is not found" do
@@ -220,7 +220,7 @@ RSpec.describe "Api::V1 orders" do
 
     body = response_json
     expect(body["recipient_name"]).to eq("変更花子")
-    expect(body["lines"]).to eq([ { "product_code" => "SKU-002", "product_name" => "商品B", "quantity" => 7 } ])
+    expect(body["lines"]).to eq([ { "product_code" => "SKU-002", "product_name" => "商品B", "quantity" => 7, "unit_price" => nil, "tax_rate" => nil, "amount" => nil } ])
 
     order.reload
     expect(order.recipient_name).to eq("変更花子")
@@ -382,5 +382,31 @@ RSpec.describe "Api::V1 orders" do
     delete api_v1_order_path("ORD-9999-999"), headers: auth_headers, as: :json
     expect(response).to have_http_status(:not_found)
     expect(response_json["errors"]).to eq([ "注文番号 ORD-9999-999 の注文が見つかりません" ])
+  end
+
+  it "response includes line unit_price snapshot and amounts" do
+    products(:one).update!(price: 1000, tax_rate: 10)
+
+    post api_v1_orders_path, params: valid_payload, headers: auth_headers, as: :json
+
+    expect(response).to have_http_status(:created)
+    expect(response_json["subtotal"]).to eq(2000)
+    expect(response_json["tax_total"]).to eq(200)
+    expect(response_json["total_amount"]).to eq(2200)
+    expect(response_json["tax_breakdown"]).to eq(
+      [ { "tax_rate" => 10, "taxable_amount" => 2000, "tax_amount" => 200 } ]
+    )
+    line = response_json["lines"].first
+    expect(line["unit_price"]).to eq(1000)
+    expect(line["tax_rate"]).to eq(10)
+    expect(line["amount"]).to eq(2000)
+  end
+
+  it "amounts are null when the product price is unset" do
+    post api_v1_orders_path, params: valid_payload, headers: auth_headers, as: :json
+
+    expect(response_json["subtotal"]).to be_nil
+    expect(response_json["total_amount"]).to be_nil
+    expect(response_json["lines"].first["unit_price"]).to be_nil
   end
 end

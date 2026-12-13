@@ -7,6 +7,7 @@ import { StatusBadge, ScrollableTable } from '../../components/ui'
 import Pager, { Pagination } from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { selectOptions } from '../../lib/selectOptions'
+import { formatNumber } from '../../lib/format'
 import type { LabeledOption } from '../../types'
 
 export type Order = {
@@ -15,6 +16,8 @@ export type Order = {
   product_label: string
   lines: { product_label: string; quantity: number }[]
   quantity: number
+  // 合計金額（税込）。価格未設定の明細を含む注文では null
+  total_amount: number | null
   customer_id: number
   customer_code: string
   customer_name: string
@@ -160,6 +163,7 @@ export default function OrdersIndexView({
                 <Table.Th>顧客</Table.Th>
                 <Table.Th>商品</Table.Th>
                 <Table.Th>個数</Table.Th>
+                <Table.Th>金額（税込）</Table.Th>
                 <Table.Th>ポイント</Table.Th>
                 <Table.Th>出荷先</Table.Th>
                 <Table.Th>配送予定日</Table.Th>
@@ -173,6 +177,11 @@ export default function OrdersIndexView({
                   <Table.Td>{order.order_number}</Table.Td>
                   <Table.Td>{order.customer_label}</Table.Td>
                   <LineSummaryCells lines={order.lines} />
+                  <Table.Td>
+                    {order.total_amount === null
+                      ? '未設定'
+                      : `${formatNumber(order.total_amount)}円`}
+                  </Table.Td>
                   <Table.Td>
                     使用 {order.used_points}pt
                     <Text size="xs" c="dimmed">

@@ -22,6 +22,8 @@ module Api
           hazardous: @product.hazardous,
           volume_rate: @product.volume_rate,
           low_stock_threshold: @product.low_stock_threshold,
+          price: @product.price,
+          tax_rate: @product.tax_rate,
           default_supplier_code: @product.default_supplier&.code,
           units_per_box: @product.units_per_box
         }

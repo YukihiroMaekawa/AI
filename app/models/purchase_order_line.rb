@@ -12,7 +12,7 @@ class PurchaseOrderLine < ApplicationRecord
             numericality: { only_integer: true, greater_than: 0 }
   validates :unit_price, presence: true,
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
-  validates :tax_rate, presence: true, inclusion: { in: ->(_) { PurchaseOrder::TAX_RATES } }
+  validates :tax_rate, presence: true, inclusion: { in: ->(_) { TaxCalculator::RATES } }
 
   # 明細金額（税抜、円）
   def amount

@@ -109,4 +109,33 @@ RSpec.describe "Products" do
     get products_path, params: { hazardous: "1" }
     expect(inertia_prop_values("products", "code")).to eq(%w[SKU-HAZ])
   end
+
+  it "create and update accept price and tax_rate, invalid values are rejected" do
+    post products_path, params: { product: {
+      code: "SKU-230", name: "価格あり商品", category: "食品", weight_grams: 100,
+      packing_type: "small", price: 1000, tax_rate: 8
+    } }
+    product = Product.find_by(code: "SKU-230")
+    expect(product.price).to eq(1000)
+    expect(product.tax_rate).to eq(8)
+
+    # 価格は空欄で未設定に戻せる
+    patch product_path(product), params: { product: { price: "" } }
+    expect(product.reload.price).to be_nil
+
+    patch product_path(product), params: { product: { price: -1 } }
+    expect(product.reload.price).to be_nil
+
+    patch product_path(product), params: { product: { tax_rate: 5 } }
+    expect(product.reload.tax_rate).to eq(8)
+  end
+
+  it "index props include price and tax_rate" do
+    products(:one).update!(price: 1000, tax_rate: 8)
+
+    get products_path, params: { code: "SKU-001" }
+
+    expect(inertia_prop_values("products", "price")).to eq([ 1000 ])
+    expect(inertia_prop_values("products", "tax_rate")).to eq([ 8 ])
+  end
 end

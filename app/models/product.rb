@@ -46,6 +46,12 @@ class Product < ApplicationRecord
   validates :low_stock_threshold, numericality: { only_integer: true,
                                                   greater_than_or_equal_to: 0 },
             allow_nil: true
+  # 販売価格（税抜、円）。未設定（nil）でも登録でき、その商品を含む注文の
+  # 金額は「未設定」として扱う。税率は価格の有無にかかわらず必ず持つ
+  validates :price, numericality: { only_integer: true,
+                                    greater_than_or_equal_to: 0 },
+            allow_nil: true
+  validates :tax_rate, presence: true, inclusion: { in: ->(_) { TaxCalculator::RATES } }
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_referenced, prepend: true
@@ -101,6 +107,10 @@ class Product < ApplicationRecord
 
   def self.packing_type_options
     hash_options(PACKING_TYPES)
+  end
+
+  def self.tax_rate_options
+    TaxCalculator.rate_options
   end
 
   scope :ordered, -> { order(:code) }

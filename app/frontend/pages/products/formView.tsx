@@ -18,6 +18,8 @@ export type ProductFormData = {
   volume_rate: number | string
   low_stock_threshold: number | string
   default_supplier_id: number | string
+  price: number | string
+  tax_rate: number
 }
 
 export type PackingTypeOption = { value: string; label: string }
@@ -32,6 +34,7 @@ export default function ProductFormView({
   errors,
   processing,
   packingTypes,
+  taxRates,
   suppliers,
   unitsPerBox,
   submitLabel,
@@ -43,6 +46,7 @@ export default function ProductFormView({
   errors: FormErrors
   processing: boolean
   packingTypes: PackingTypeOption[]
+  taxRates: { value: number; label: string }[]
   suppliers: LabeledOption[]
   unitsPerBox: number | null
   submitLabel: string
@@ -111,6 +115,22 @@ export default function ProductFormView({
             onFieldChange('low_stock_threshold', value === '' ? '' : Number(value))
           }
           error={errText(errors.low_stock_threshold)}
+        />
+        <NumberInput
+          label="価格（税抜・円）"
+          description="注文登録時に単価として注文明細へ写されます。未設定の場合は空欄で、その商品を含む注文の金額は未設定として表示されます"
+          min={0}
+          step={1}
+          value={data.price === '' ? '' : Number(data.price)}
+          onChange={(value) => onFieldChange('price', value === '' ? '' : Number(value))}
+          error={errText(errors.price)}
+        />
+        <NativeSelect
+          label="消費税率"
+          value={String(data.tax_rate)}
+          onChange={(e) => onFieldChange('tax_rate', Number(e.target.value))}
+          data={taxRates.map((rate) => ({ value: String(rate.value), label: rate.label }))}
+          error={errText(errors.tax_rate)}
         />
         <NativeSelect
           label="既定仕入先"

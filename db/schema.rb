@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_123000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -288,6 +288,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_123000) do
     t.integer "quantity", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "unit_price"
+    t.integer "tax_rate"
     t.index ["order_id", "product_id"], name: "index_order_lines_on_order_id_and_product_id", unique: true
     t.index ["product_id"], name: "index_order_lines_on_product_id"
   end
@@ -365,6 +367,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_123000) do
     t.boolean "fragile", default: false, null: false
     t.boolean "hazardous", default: false, null: false
     t.bigint "default_supplier_id"
+    t.integer "price"
+    t.integer "tax_rate", default: 10, null: false
     t.index ["code"], name: "index_products_on_code", unique: true
     t.index ["default_supplier_id"], name: "index_products_on_default_supplier_id"
   end
