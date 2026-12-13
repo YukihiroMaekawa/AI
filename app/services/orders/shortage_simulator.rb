@@ -43,16 +43,26 @@ class Orders::ShortageSimulator
     # 商品ごとの全倉庫合計の引当可能数（定義は Stock が正）
     stock_pool = Stock.allocatable_totals_by_product
     inbound_pool = build_inbound_pool
-    target_orders.map do |order|
-      judge(order, stock_pool, inbound_pool)
-    end
+    judgments = []
+    each_target_order { |order| judgments << judge(order, stock_pool, inbound_pool) }
+    judgments
   end
 
   private
 
-  def target_orders
+  # 配送予定日順のまま、注文と明細を一定件数ずつ読み込む
+  # （全注文を一度にメモリへ載せない）。順序はID一覧で確定させる
+  BATCH_SIZE = 100
+
+  def each_target_order
     scope = @orders || Order.pending
-    scope.includes(order_lines: :product).in_delivery_order.to_a
+    scope.in_delivery_order.pluck(:id).each_slice(BATCH_SIZE) do |ids|
+      orders_by_id = Order.where(id: ids)
+                          .select(:id, :order_number, :delivery_date)
+                          .includes(order_lines: :product)
+                          .index_by(&:id)
+      ids.each { |id| yield orders_by_id.fetch(id) }
+    end
   end
 
   # 商品ごとの入庫予定キュー（[入庫予定日, 数量] の配列、予定日の早い順）。

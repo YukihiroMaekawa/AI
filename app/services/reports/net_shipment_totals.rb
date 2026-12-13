@@ -12,25 +12,21 @@
 # 戻り値は { product_id => [期間内出荷量, うち返品分] }。
 class Reports::NetShipmentTotals
   def self.by_product(period_days:, now: Time.current)
-    totals = {}
-    shipped_items_in_period(period_days, now).each do |product_id, quantity, returned|
-      shipped, returned_quantity = totals[product_id] || [ 0, 0 ]
-      totals[product_id] = [
-        shipped + quantity,
-        returned_quantity + (returned ? quantity : 0)
-      ]
-    end
-    totals
-  end
-
-  def self.shipped_items_in_period(period_days, now)
+    # 箱明細を全件読み込まず、商品ごとの合計をSQLで集計する。
+    # 返品は箱ごとに最大1件（一意インデックス）なので LEFT JOIN で
+    # 数量が重複することはない
     ShipmentBoxItem
       .joins(shipment_box: [], allocation: :stock)
       .joins("LEFT JOIN shipment_returns " \
              "ON shipment_returns.shipment_box_id = shipment_boxes.id")
       .where(shipment_boxes: { shipped_at: (now - period_days.days)..now })
-      .pluck("stocks.product_id", :quantity,
-             Arel.sql("shipment_returns.id IS NOT NULL"))
+      .group("stocks.product_id")
+      .pluck(
+        "stocks.product_id",
+        Arel.sql("SUM(shipment_box_items.quantity)"),
+        Arel.sql("SUM(CASE WHEN shipment_returns.id IS NOT NULL " \
+                 "THEN shipment_box_items.quantity ELSE 0 END)")
+      )
+      .to_h { |product_id, shipped, returned| [ product_id, [ shipped.to_i, returned.to_i ] ] }
   end
-  private_class_method :shipped_items_in_period
 end

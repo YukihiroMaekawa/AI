@@ -21,7 +21,8 @@ class AiAssistant::Tools::PurchaseOrders < AiAssistant::Tools::Base
       return error
     end
 
-    orders = PurchaseOrder.includes(:supplier, :warehouse).order(order_date: :desc, id: :desc)
+    orders = PurchaseOrder.includes(:supplier, :warehouse, :purchase_order_lines)
+                          .order(order_date: :desc, id: :desc)
     orders = orders.where(status: status) if status.present?
     {
       purchase_orders: orders.limit(LIMIT).map do |order|

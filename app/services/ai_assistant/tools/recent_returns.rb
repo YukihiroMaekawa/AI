@@ -11,7 +11,10 @@ class AiAssistant::Tools::RecentReturns < AiAssistant::Tools::Base
   end
 
   def call
-    returns = ShipmentReturn.includes(:return_reason, shipment_box: :order).recent
+    returns = ShipmentReturn
+              .includes(:return_reason,
+                        shipment_box: [ :order, { items: { allocation: { order_line: :order } } } ])
+              .recent
     {
       total_count: returns.count,
       restocked_count: returns.where.not(restocked_at: nil).count,

@@ -13,7 +13,7 @@ class AiAssistant::Tools::CustomerRanks < AiAssistant::Tools::Base
   end
 
   def call
-    customers = Customer.all.to_a
+    customers = Customer.select(:id, :code, :name, :point_balance).to_a
     infos = Customers::CustomerRank.infos_for(customers)
     ranked = customers.map { |customer| [ customer, infos[customer.id] ] }
                       .sort_by { |_customer, info| -info[:cumulative_purchase_amount] }
