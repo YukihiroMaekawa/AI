@@ -16,25 +16,31 @@ RSpec.describe BatchRun do
     expect(run.running?).to be_truthy
   end
 
-  it "finish! completes the run with counts, details and finished_at" do
-    run = BatchRun.create!(kind: "csv_import", total_count: 5)
-    run.start!
-    details = [
-      { "label" => "ORD-1", "ok" => true },
-      { "label" => "ORD-2", "ok" => false, "reason" => "在庫不足" }
-    ]
+  context "finish!" do
+    before do
+      @details = [
+        { "label" => "ORD-1", "ok" => true },
+        { "label" => "ORD-2", "ok" => false, "reason" => "在庫不足" }
+      ]
+      @run = BatchRun.create!(kind: "csv_import", total_count: 5)
+      @run.start!
+      @run.finish!(success_count: 4, failure_count: 1, details: @details)
+      @run.reload
+    end
 
-    run.finish!(success_count: 4, failure_count: 1, details: details)
+    it "completes the run with the counts and details" do
+      expect(@run.status).to eq("completed")
+      expect(@run.total_count).to eq(5)
+      expect(@run.success_count).to eq(4)
+      expect(@run.failure_count).to eq(1)
+      expect(@run.details).to eq(@details)
+    end
 
-    run.reload
-    expect(run.status).to eq("completed")
-    expect(run.total_count).to eq(5)
-    expect(run.success_count).to eq(4)
-    expect(run.failure_count).to eq(1)
-    expect(run.details).to eq(details)
-    expect(run.finished_at).to be_present
-    expect(run.running?).to be_falsey
-    expect(run.duration_seconds).to be >= 0
+    it "records finished_at and stops running" do
+      expect(@run.finished_at).to be_present
+      expect(@run.running?).to be_falsey
+      expect(@run.duration_seconds).to be >= 0
+    end
   end
 
   it "fail! marks the run as failed with the error message and finished_at" do

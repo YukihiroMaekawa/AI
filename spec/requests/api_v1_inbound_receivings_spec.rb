@@ -29,23 +29,27 @@ RSpec.describe "Api::V1 inbound receivings" do
 
   # ---- 入庫確定 ----
 
-  it "receive returns 201, adds stocks and records shelves" do
-    receive_via_api("INB-2026-001", full_assignments)
-    expect(response).to have_http_status(:created)
+  context "receiving a schedule with full assignments" do
+    before { receive_via_api("INB-2026-001", full_assignments) }
 
-    body = response_json
-    expect(body["status"]).to eq("received")
-    lines = body["lines"].index_by { |l| l["product_code"] }
-    expect(lines["SKU-001"]["location_code"]).to eq("A001")
-    expect(lines["SKU-001"]["shelf_code"]).to eq("001")
-    expect(lines["SKU-001"]["received_at"]).to be_present
-    expect(lines["SKU-002"]["location_code"]).to eq("A002")
-    expect(lines["SKU-002"]["shelf_code"]).to eq("001")
+    it "returns 201 with the received status and recorded shelves" do
+      expect(response).to have_http_status(:created)
+      body = response_json
+      expect(body["status"]).to eq("received")
+      lines = body["lines"].index_by { |l| l["product_code"] }
+      expect(lines["SKU-001"]["location_code"]).to eq("A001")
+      expect(lines["SKU-001"]["shelf_code"]).to eq("001")
+      expect(lines["SKU-001"]["received_at"]).to be_present
+      expect(lines["SKU-002"]["location_code"]).to eq("A002")
+      expect(lines["SKU-002"]["shelf_code"]).to eq("001")
+    end
 
-    # 棚在庫へ加算される（既存レコードへの加算）
-    expect(stocks(:a_001).reload.quantity).to eq(20) # 10 + 10
-    expect(stocks(:b_001).reload.quantity).to eq(10) # 5 + 5
-    expect(inbound_schedules(:inb_001).reload.received?).to be_truthy
+    it "adds the received quantities to the shelf stocks" do
+      # 棚在庫へ加算される（既存レコードへの加算）
+      expect(stocks(:a_001).reload.quantity).to eq(20) # 10 + 10
+      expect(stocks(:b_001).reload.quantity).to eq(10) # 5 + 5
+      expect(inbound_schedules(:inb_001).reload.received?).to be_truthy
+    end
   end
 
   it "receive with expiry dates creates lots and returns the expiry date per line" do

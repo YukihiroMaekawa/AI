@@ -16,7 +16,7 @@ class WebhookDeliveryJob < ApplicationJob
     return if delivery.nil? || delivery.succeeded? || delivery.failed?
 
     attempt_number = delivery.attempts_count + 1
-    response_code, error_message = send_webhook(delivery)
+    response_code, error_message = WebhookSender.new.call(delivery)
     succeeded = error_message.nil?
 
     record_attempt!(delivery, attempt_number, response_code, error_message, succeeded)
@@ -77,23 +77,5 @@ class WebhookDeliveryJob < ApplicationJob
     else
       delivery.update!(status: "failed")
     end
-  end
-
-  # 送信して [レスポンスコード, エラーメッセージ] を返す。成功時はエラー nil。
-  def send_webhook(delivery)
-    webhook = delivery.webhook
-    body = delivery.payload.to_json
-    headers = {
-      "Content-Type" => "application/json",
-      "X-Webhook-Event" => delivery.event,
-      "X-Webhook-Delivery-Id" => delivery.id.to_s,
-      "X-Webhook-Signature" => "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', webhook.secret, body)}"
-    }
-    response = WebhookHttpClient.post(url: webhook.url, body: body, headers: headers)
-    return [ response.code, nil ] if (200..299).cover?(response.code)
-
-    [ response.code, "HTTP #{response.code}" ]
-  rescue => e
-    [ nil, "#{e.class}: #{e.message}" ]
   end
 end

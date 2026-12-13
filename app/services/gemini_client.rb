@@ -7,6 +7,10 @@ require "net/http"
 # （画面は無効表示、送信不可。公開APIのキー未設定時と同じ fail-closed）。
 # モデルは環境変数 GEMINI_MODEL で上書きでき、既定は無料枠で使える
 # gemini-3.5-flash-lite。呼び出しはサーバー側のみで、キーは画面へ渡さない。
+#
+# 設定（APIキー・モデル）はコンストラクタで注入でき、既定は環境変数。
+# 呼び出し側（AiAssistantResponder）はインスタンスを注入して使う
+# （テストでは instance_double に差し替えられる）。
 class GeminiClient
   # 画面に理由を出せるよう、失敗の種類を分けて伝える
   class Error < StandardError
@@ -24,17 +28,30 @@ class GeminiClient
   READ_TIMEOUT_SECONDS = 60
   WRITE_TIMEOUT_SECONDS = 10
 
+  # 画面表示・送信可否の判定用。設定の有無だけを見るクラスメソッド
   def self.enabled?
-    ENV["GEMINI_API_KEY"].present?
+    new.enabled?
   end
 
   def self.model
-    ENV["GEMINI_MODEL"].presence || DEFAULT_MODEL
+    new.model
   end
+
+  def initialize(api_key: ENV["GEMINI_API_KEY"],
+                 model: ENV["GEMINI_MODEL"].presence || DEFAULT_MODEL)
+    @api_key = api_key
+    @model = model
+  end
+
+  def enabled?
+    @api_key.present?
+  end
+
+  attr_reader :model
 
   # contents / tools を渡して generateContent を呼び、パース済み JSON を返す。
   # HTTP エラー・通信エラーは Error（kind 付き）に寄せる。
-  def self.generate_content(contents:, system_instruction:, tools:)
+  def generate_content(contents:, system_instruction:, tools:)
     raise Error.new(:not_configured, "GEMINI_API_KEY が設定されていません") unless enabled?
 
     uri = URI.parse("#{ENDPOINT}/#{model}:generateContent")
@@ -46,7 +63,7 @@ class GeminiClient
 
     request = Net::HTTP::Post.new(uri)
     request["Content-Type"] = "application/json"
-    request["x-goog-api-key"] = ENV["GEMINI_API_KEY"]
+    request["x-goog-api-key"] = @api_key
     request.body = JSON.generate(
       systemInstruction: { parts: [ { text: system_instruction } ] },
       contents: contents,
@@ -63,7 +80,9 @@ class GeminiClient
     raise Error.new(:network, "Gemini API に接続できませんでした（#{e.class}）")
   end
 
-  def self.handle_response(response)
+  private
+
+  def handle_response(response)
     body = JSON.parse(response.body.to_s)
     return body if response.code.to_i == 200
 
@@ -82,5 +101,4 @@ class GeminiClient
   rescue JSON::ParserError
     raise Error.new(:api_error, "Gemini API の応答を読み取れませんでした（HTTP #{response.code}）")
   end
-  private_class_method :handle_response
 end

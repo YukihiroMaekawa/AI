@@ -26,7 +26,7 @@ RSpec.describe AiAssistantResponder do
 
   it "executes tool calls and returns the final answer with tool names" do
     create_stocked_product(code: "AI-101", quantity: 1, low_stock_threshold: 5)
-    client = class_double(GeminiClient)
+    client = instance_double(GeminiClient)
     calls = []
     responses = [ function_call_response("low_stock_alerts", {}),
                   text_response("AI-101 が不足しています") ]
@@ -49,7 +49,7 @@ RSpec.describe AiAssistantResponder do
     conversation = create_conversation(question: "最初の質問")
     conversation.ai_messages.create!(role: "assistant", body: "最初の回答")
     conversation.ai_messages.create!(role: "user", body: "続きの質問")
-    client = class_double(GeminiClient)
+    client = instance_double(GeminiClient)
     allow(client).to receive(:generate_content).and_return(text_response("続きの回答"))
 
     described_class.new(client: client).respond(conversation)
@@ -61,7 +61,7 @@ RSpec.describe AiAssistantResponder do
   end
 
   it "raises when the model keeps calling tools beyond the round limit" do
-    client = class_double(GeminiClient)
+    client = instance_double(GeminiClient)
     allow(client).to receive(:generate_content)
       .and_return(function_call_response("dashboard_summary", {}))
 
@@ -73,7 +73,7 @@ RSpec.describe AiAssistantResponder do
   end
 
   it "raises when the response has no text" do
-    client = class_double(GeminiClient)
+    client = instance_double(GeminiClient)
     allow(client).to receive(:generate_content).and_return({ "candidates" => [] })
 
     expect {

@@ -40,24 +40,33 @@ RSpec.describe "Api::V1 allocations" do
 
   # ---- 引当 ----
 
-  it "allocate returns 201 with split result and no slip number" do
-    order = orders(:ord_001) # SKU-001 ×3、メイン倉庫に 10 + 20 個
-    stock = stocks(:a_001)
+  context "allocating a pending order" do
+    before do
+      @order = orders(:ord_001) # SKU-001 ×3、メイン倉庫に 10 + 20 個
+      allocate_via_api(@order.order_number)
+    end
 
-    allocate_via_api(order.order_number)
-    expect(response).to have_http_status(:created)
+    it "returns 201 with the allocated status and no slip number" do
+      expect(response).to have_http_status(:created)
+      body = response_json
+      expect(body["order_number"]).to eq(@order.order_number)
+      expect(body["status"]).to eq("allocated")
+      expect(body["warehouse_code"]).to eq("MAIN")
+      expect(body.key?("slip_number")).to be_falsey
+    end
 
-    body = response_json
-    expect(body["order_number"]).to eq(order.order_number)
-    expect(body["status"]).to eq("allocated")
-    expect(body["warehouse_code"]).to eq("MAIN")
-    expect(body.key?("slip_number")).to be_falsey
-    expect(body["allocations"]).to eq([ { "product_code" => "SKU-001", "quantity" => 3,
-                                          "location_code" => "A001", "shelf_code" => "001" } ])
+    it "returns the allocation split result" do
+      expect(response_json["allocations"]).to eq(
+        [ { "product_code" => "SKU-001", "quantity" => 3,
+            "location_code" => "A001", "shelf_code" => "001" } ]
+      )
+    end
 
-    expect(order.reload.allocated?).to be_truthy
-    expect(order.warehouse).to eq(warehouses(:main))
-    expect(stock.reload.allocated_quantity).to eq(3)
+    it "marks the order allocated and reserves the stock" do
+      expect(@order.reload.allocated?).to be_truthy
+      expect(@order.warehouse).to eq(warehouses(:main))
+      expect(stocks(:a_001).reload.allocated_quantity).to eq(3)
+    end
   end
 
   it "allocate splits across shelves in location and shelf code order" do
@@ -165,24 +174,31 @@ RSpec.describe "Api::V1 allocations" do
 
   # ---- 引当取消 ----
 
-  it "release returns 200 and restores the order to pending" do
-    order = orders(:ord_001)
-    allocate_via_api(order.order_number)
-    expect(response).to have_http_status(:created)
-    expect(stocks(:a_001).reload.allocated_quantity).to eq(3)
+  context "releasing an allocated order" do
+    before do
+      @order = orders(:ord_001)
+      allocate_via_api(@order.order_number)
+      expect(response).to have_http_status(:created)
+      expect(stocks(:a_001).reload.allocated_quantity).to eq(3)
 
-    delete api_v1_order_allocations_path(order.order_number), headers: auth_headers, as: :json
-    expect(response).to have_http_status(:success)
+      delete api_v1_order_allocations_path(@order.order_number),
+             headers: auth_headers, as: :json
+    end
 
-    body = response_json
-    expect(body["status"]).to eq("pending")
-    expect(body["warehouse_code"]).to be_nil
-    expect(body["allocations"]).to eq([])
+    it "returns 200 with the pending status and no allocations" do
+      expect(response).to have_http_status(:success)
+      body = response_json
+      expect(body["status"]).to eq("pending")
+      expect(body["warehouse_code"]).to be_nil
+      expect(body["allocations"]).to eq([])
+    end
 
-    expect(order.reload.pending?).to be_truthy
-    expect(order.warehouse).to be_nil
-    expect(order.allocations.count).to eq(0)
-    expect(stocks(:a_001).reload.allocated_quantity).to eq(0)
+    it "restores the order to pending and frees the stock" do
+      expect(@order.reload.pending?).to be_truthy
+      expect(@order.warehouse).to be_nil
+      expect(@order.allocations.count).to eq(0)
+      expect(stocks(:a_001).reload.allocated_quantity).to eq(0)
+    end
   end
 
   it "release a pending order is conflict" do

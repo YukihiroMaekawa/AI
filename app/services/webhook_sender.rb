@@ -1,0 +1,31 @@
+# frozen_string_literal: true
+
+# Webhook 配送1件の送信。ペイロードと署名ヘッダーを組み立てて
+# HTTP クライアントへ渡し、[レスポンスコード, エラーメッセージ] を返す
+# （成功時はエラー nil。2xx 以外と通信エラーは失敗として返す）。
+# 試行履歴・再送・監査ログは WebhookDeliveryJob の責務。
+#
+# HTTP クライアントはコンストラクタで注入でき、テストでは
+# instance_double に差し替えて組み立て内容だけを検証できる。
+class WebhookSender
+  def initialize(http_client: WebhookHttpClient.new)
+    @http_client = http_client
+  end
+
+  def call(delivery)
+    webhook = delivery.webhook
+    body = delivery.payload.to_json
+    headers = {
+      "Content-Type" => "application/json",
+      "X-Webhook-Event" => delivery.event,
+      "X-Webhook-Delivery-Id" => delivery.id.to_s,
+      "X-Webhook-Signature" => "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', webhook.secret, body)}"
+    }
+    response = @http_client.post(url: webhook.url, body: body, headers: headers)
+    return [ response.code, nil ] if (200..299).cover?(response.code)
+
+    [ response.code, "HTTP #{response.code}" ]
+  rescue => e
+    [ nil, "#{e.class}: #{e.message}" ]
+  end
+end

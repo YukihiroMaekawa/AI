@@ -9,19 +9,27 @@ RSpec.describe AuditLog do
     }.merge(attrs))
   end
 
-  it "record! stores the entry and generates the subject label" do
-    log = record_log(subject: products(:one))
+  context "record! with a subject" do
+    let(:log) { record_log(subject: products(:one)) }
 
-    expect(log.channel).to eq("screen")
-    expect(log.feature).to eq("products")
-    expect(log.result).to eq("success")
-    expect(log.subject_type).to eq("Product")
-    expect(log.subject_id).to eq(products(:one).id)
-    expect(log.subject_label).to eq("商品 SKU-001")
-    expect(log.channel_label).to eq("画面")
-    expect(log.feature_label).to eq("商品")
-    expect(log.action_label).to eq("作成")
-    expect(log.result_label).to eq("成功")
+    it "stores the channel, feature and result" do
+      expect(log.channel).to eq("screen")
+      expect(log.feature).to eq("products")
+      expect(log.result).to eq("success")
+    end
+
+    it "stores the subject and generates its label" do
+      expect(log.subject_type).to eq("Product")
+      expect(log.subject_id).to eq(products(:one).id)
+      expect(log.subject_label).to eq("商品 SKU-001")
+    end
+
+    it "exposes Japanese labels for channel, feature, action and result" do
+      expect(log.channel_label).to eq("画面")
+      expect(log.feature_label).to eq("商品")
+      expect(log.action_label).to eq("作成")
+      expect(log.result_label).to eq("成功")
+    end
   end
 
   it "labels fall back to the key itself for unknown actions" do

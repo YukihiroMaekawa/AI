@@ -30,9 +30,9 @@ RSpec.describe "WebhookDeliveryJob combinations" do
   it "a delivery already marked failed is not sent again" do
     @delivery.update!(status: "failed", attempts_count: 4)
 
-    captured = perform_with_stubbed_http(response: WebhookHttpClient::Response.new(200))
+    sender = perform_with_stubbed_sender(result: [ 200, nil ])
 
-    expect(captured).to be_nil
+    expect(sender).not_to have_received(:call)
     expect(@delivery.reload.attempts_count).to eq(4)
     expect(@delivery.webhook_delivery_attempts.count).to eq(0)
   end
@@ -44,11 +44,11 @@ RSpec.describe "WebhookDeliveryJob combinations" do
   end
 
   it "succeeds on a retry after a failed first attempt" do
-    perform_with_stubbed_http(response: WebhookHttpClient::Response.new(500))
+    perform_with_stubbed_sender(result: [ 500, "HTTP 500" ])
     expect(@delivery.reload.status).to eq("pending")
     expect(@delivery.attempts_count).to eq(1)
 
-    perform_with_stubbed_http(response: WebhookHttpClient::Response.new(200))
+    perform_with_stubbed_sender(result: [ 200, nil ])
 
     @delivery.reload
     expect(@delivery.status).to eq("succeeded")
@@ -59,14 +59,14 @@ RSpec.describe "WebhookDeliveryJob combinations" do
   end
 
   it "treats HTTP 201 as success (2xx boundary)" do
-    perform_with_stubbed_http(response: WebhookHttpClient::Response.new(201))
+    perform_with_stubbed_sender(result: [ 201, nil ])
 
     expect(@delivery.reload.status).to eq("succeeded")
     expect(@delivery.last_response_code).to eq(201)
   end
 
   it "treats HTTP 300 as failure and schedules a retry (2xx boundary)" do
-    perform_with_stubbed_http(response: WebhookHttpClient::Response.new(300))
+    perform_with_stubbed_sender(result: [ 300, "HTTP 300" ])
 
     @delivery.reload
     expect(@delivery.status).to eq("pending")

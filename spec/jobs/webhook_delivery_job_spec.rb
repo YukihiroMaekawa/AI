@@ -2,6 +2,8 @@
 
 require "rails_helper"
 
+# 送信の組み立て（署名ヘッダー等）は webhook_sender_spec が検証する。
+# ここでは送信結果をスタブし、試行履歴・再送・状態遷移だけを検証する。
 RSpec.describe WebhookDeliveryJob do
   include WebhookHttpStub
   before do
@@ -24,76 +26,85 @@ RSpec.describe WebhookDeliveryJob do
     )
   end
 
-
-  it "successful delivery marks succeeded and sends a signed request" do
-    captured = perform_with_stubbed_http(response: WebhookHttpClient::Response.new(200))
-
-    @delivery.reload
-    expect(@delivery.status).to eq("succeeded")
-    expect(@delivery.attempts_count).to eq(1)
-    expect(@delivery.last_response_code).to eq(200)
-    expect(@delivery.last_error).to be_nil
-    expect(@delivery.delivered_at).to be_present
-    expect(@delivery.last_attempted_at).to be_present
-
-    attempt = @delivery.webhook_delivery_attempts.sole
-    expect(attempt.succeeded).to be_truthy
-    expect(attempt.response_code).to eq(200)
-
-    expect(captured[:url]).to eq("https://example.com/hook")
-    expect(JSON.parse(captured[:body])).to eq(@delivery.payload)
-    headers = captured[:headers]
-    expect(headers["X-Webhook-Event"]).to eq("product.created")
-    expect(headers["X-Webhook-Delivery-Id"]).to eq(@delivery.id.to_s)
-    expected = "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', @webhook.secret, captured[:body])}"
-    expect(headers["X-Webhook-Signature"]).to eq(expected)
-  end
-
   # enqueue されたジョブの実行予定時刻（scheduled_at）を epoch 秒で返す
   def scheduled_at_of(job)
     at = job["scheduled_at"]
     at.is_a?(Numeric) ? at.to_f : Time.zone.parse(at.to_s).to_f
   end
 
-  # 再送スケジュールは現在時刻から計算されるため、時刻を固定して
-  # 実行タイミング（処理の遅延）に検証結果が左右されないようにする
-  it "failed delivery schedules a retry after 1 minute" do
-    travel_to Time.zone.local(2026, 12, 1, 12, 0, 0) do
-      perform_with_stubbed_http(response: WebhookHttpClient::Response.new(500))
+  context "when the delivery succeeds" do
+    before { perform_with_stubbed_sender(result: [ 200, nil ]) }
+
+    it "marks the delivery succeeded with the response code" do
+      @delivery.reload
+      expect(@delivery.status).to eq("succeeded")
+      expect(@delivery.attempts_count).to eq(1)
+      expect(@delivery.last_response_code).to eq(200)
+      expect(@delivery.last_error).to be_nil
+    end
+
+    it "records the delivery and attempt timestamps" do
+      @delivery.reload
+      expect(@delivery.delivered_at).to be_present
+      expect(@delivery.last_attempted_at).to be_present
+    end
+
+    it "records a succeeded attempt" do
+      attempt = @delivery.webhook_delivery_attempts.sole
+      expect(attempt.succeeded).to be_truthy
+      expect(attempt.response_code).to eq(200)
+    end
+  end
+
+  context "when the delivery fails" do
+    # 再送スケジュールは現在時刻から計算されるため、時刻を固定して
+    # 実行タイミング（処理の遅延）に検証結果が左右されないようにする
+    around do |example|
+      travel_to(Time.zone.local(2026, 12, 1, 12, 0, 0)) { example.run }
+    end
+
+    it "keeps the delivery pending and records the error" do
+      perform_with_stubbed_sender(result: [ 500, "HTTP 500" ])
 
       @delivery.reload
       expect(@delivery.status).to eq("pending")
       expect(@delivery.attempts_count).to eq(1)
       expect(@delivery.last_response_code).to eq(500)
       expect(@delivery.last_error).to eq("HTTP 500")
+    end
+
+    it "records a failed attempt" do
+      perform_with_stubbed_sender(result: [ 500, "HTTP 500" ])
 
       attempt = @delivery.webhook_delivery_attempts.sole
       expect(attempt.succeeded).to be_falsey
       expect(attempt.error_message).to eq("HTTP 500")
+    end
+
+    it "schedules a retry after 1 minute" do
+      perform_with_stubbed_sender(result: [ 500, "HTTP 500" ])
 
       job = enqueued_jobs.last
       expect(job["job_class"]).to eq("WebhookDeliveryJob")
       expect(scheduled_at_of(job)).to be_within(5).of(1.minute.from_now.to_f)
     end
-  end
 
-  it "retry delays widen (1m, 5m, 30m) and the delivery fails after the last retry" do
-    travel_to Time.zone.local(2026, 12, 1, 12, 0, 0) do
+    it "widens retry delays (1m, 5m, 30m) and fails after the last retry" do
       # 1回目失敗 → 1分後に再送
-      perform_with_stubbed_http(response: WebhookHttpClient::Response.new(503))
+      perform_with_stubbed_sender(result: [ 503, "HTTP 503" ])
       expect(scheduled_at_of(enqueued_jobs.last)).to be_within(5).of(1.minute.from_now.to_f)
 
       # 2回目失敗 → 5分後に再送
-      perform_with_stubbed_http(response: WebhookHttpClient::Response.new(503))
+      perform_with_stubbed_sender(result: [ 503, "HTTP 503" ])
       expect(scheduled_at_of(enqueued_jobs.last)).to be_within(5).of(5.minutes.from_now.to_f)
 
       # 3回目失敗 → 30分後に再送
-      perform_with_stubbed_http(response: WebhookHttpClient::Response.new(503))
+      perform_with_stubbed_sender(result: [ 503, "HTTP 503" ])
       expect(scheduled_at_of(enqueued_jobs.last)).to be_within(5).of(30.minutes.from_now.to_f)
 
       # 4回目（再送3回目）失敗 → failed で確定し、それ以上 enqueue しない
       expect {
-        perform_with_stubbed_http(response: WebhookHttpClient::Response.new(503))
+        perform_with_stubbed_sender(result: [ 503, "HTTP 503" ])
       }.not_to have_enqueued_job(WebhookDeliveryJob)
       @delivery.reload
       expect(@delivery.status).to eq("failed")
@@ -102,23 +113,30 @@ RSpec.describe WebhookDeliveryJob do
     end
   end
 
-  it "network errors are recorded as failed attempts and retried" do
-    perform_with_stubbed_http(error: Errno::ECONNREFUSED.new)
+  context "when the sender reports a network error" do
+    before do
+      perform_with_stubbed_sender(result: [ nil, "Errno::ECONNREFUSED: Connection refused" ])
+    end
 
-    @delivery.reload
-    expect(@delivery.status).to eq("pending")
-    expect(@delivery.attempts_count).to eq(1)
-    expect(@delivery.last_response_code).to be_nil
-    expect(@delivery.last_error).to include("Errno::ECONNREFUSED")
-    attempt = @delivery.webhook_delivery_attempts.sole
-    expect(attempt.succeeded).to be_falsey
-    expect(attempt.response_code).to be_nil
+    it "records a failed attempt without a response code and retries" do
+      @delivery.reload
+      expect(@delivery.status).to eq("pending")
+      expect(@delivery.attempts_count).to eq(1)
+      expect(@delivery.last_response_code).to be_nil
+      expect(@delivery.last_error).to include("Errno::ECONNREFUSED")
+    end
+
+    it "records the attempt as failed" do
+      attempt = @delivery.webhook_delivery_attempts.sole
+      expect(attempt.succeeded).to be_falsey
+      expect(attempt.response_code).to be_nil
+    end
   end
 
-  it "already finished deliveries are not sent again" do
+  it "does not send already finished deliveries again" do
     @delivery.update!(status: "succeeded")
     expect {
-      perform_with_stubbed_http(response: WebhookHttpClient::Response.new(200))
+      perform_with_stubbed_sender(result: [ 200, nil ])
     }.not_to have_enqueued_job(WebhookDeliveryJob)
     expect(@delivery.reload.attempts_count).to eq(0)
   end

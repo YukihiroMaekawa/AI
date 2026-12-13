@@ -56,28 +56,48 @@ RSpec.describe "Api::V1 orders" do
 
   # ---- 登録 ----
 
-  it "create order returns 201 with resolved lines and default carrier" do
-    expect {
+  context "creating an order with a valid payload" do
+    it "creates the order and its lines" do
       expect {
+        expect {
+          post api_v1_orders_path, params: valid_payload, headers: auth_headers, as: :json
+        }.to change { OrderLine.count }.by(1)
+      }.to change { Order.count }.by(1)
+      expect(response).to have_http_status(:created)
+
+      order = Order.find_by!(order_number: NEW_ORDER_NUMBER)
+      expect(order.order_lines.first.product).to eq(products(:one))
+      expect(order.carrier).to eq("yamato")
+    end
+
+    context "the response body" do
+      before do
         post api_v1_orders_path, params: valid_payload, headers: auth_headers, as: :json
-      }.to change { OrderLine.count }.by(1)
-    }.to change { Order.count }.by(1)
-    expect(response).to have_http_status(:created)
+      end
 
-    body = response_json
-    expect(body["order_number"]).to eq(NEW_ORDER_NUMBER)
-    expect(body["status"]).to eq("pending")
-    expect(body["carrier"]).to eq("yamato")
-    expect(body["customer_code"]).to eq("CUS-001")
-    expect(body["used_points"]).to eq(0)
-    expect(body["earned_points"]).to eq(0)
-    expect(body["delivery_date"]).to eq("2026-12-25")
-    expect(body.key?("slip_number")).to be_falsey
-    expect(body["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 2, "unit_price" => nil, "tax_rate" => nil, "amount" => nil } ])
+      it "returns the order header with the default carrier" do
+        body = response_json
+        expect(body["order_number"]).to eq(NEW_ORDER_NUMBER)
+        expect(body["status"]).to eq("pending")
+        expect(body["carrier"]).to eq("yamato")
+        expect(body["delivery_date"]).to eq("2026-12-25")
+        expect(body.key?("slip_number")).to be_falsey
+      end
 
-    order = Order.find_by!(order_number: NEW_ORDER_NUMBER)
-    expect(order.order_lines.first.product).to eq(products(:one))
-    expect(order.carrier).to eq("yamato")
+      it "returns the customer and zero points" do
+        body = response_json
+        expect(body["customer_code"]).to eq("CUS-001")
+        expect(body["used_points"]).to eq(0)
+        expect(body["earned_points"]).to eq(0)
+      end
+
+      it "returns the resolved lines" do
+        expect(response_json["lines"]).to eq(
+          [ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 2,
+              "unit_price" => nil, "tax_rate" => nil, "amount" => nil } ]
+        )
+      end
+    end
   end
 
   it "create order with explicit carrier keeps it" do
@@ -384,22 +404,31 @@ RSpec.describe "Api::V1 orders" do
     expect(response_json["errors"]).to eq([ "注文番号 ORD-9999-999 の注文が見つかりません" ])
   end
 
-  it "response includes line unit_price snapshot and amounts" do
-    products(:one).update!(price: 1000, tax_rate: 10)
+  context "creating an order for a priced product" do
+    before do
+      products(:one).update!(price: 1000, tax_rate: 10)
+      post api_v1_orders_path, params: valid_payload, headers: auth_headers, as: :json
+    end
 
-    post api_v1_orders_path, params: valid_payload, headers: auth_headers, as: :json
+    it "returns the subtotal, tax and total amounts" do
+      expect(response).to have_http_status(:created)
+      expect(response_json["subtotal"]).to eq(2000)
+      expect(response_json["tax_total"]).to eq(200)
+      expect(response_json["total_amount"]).to eq(2200)
+    end
 
-    expect(response).to have_http_status(:created)
-    expect(response_json["subtotal"]).to eq(2000)
-    expect(response_json["tax_total"]).to eq(200)
-    expect(response_json["total_amount"]).to eq(2200)
-    expect(response_json["tax_breakdown"]).to eq(
-      [ { "tax_rate" => 10, "taxable_amount" => 2000, "tax_amount" => 200 } ]
-    )
-    line = response_json["lines"].first
-    expect(line["unit_price"]).to eq(1000)
-    expect(line["tax_rate"]).to eq(10)
-    expect(line["amount"]).to eq(2000)
+    it "returns the tax breakdown by rate" do
+      expect(response_json["tax_breakdown"]).to eq(
+        [ { "tax_rate" => 10, "taxable_amount" => 2000, "tax_amount" => 200 } ]
+      )
+    end
+
+    it "snapshots the unit price and tax rate on the line" do
+      line = response_json["lines"].first
+      expect(line["unit_price"]).to eq(1000)
+      expect(line["tax_rate"]).to eq(10)
+      expect(line["amount"]).to eq(2000)
+    end
   end
 
   it "amounts are null when the product price is unset" do

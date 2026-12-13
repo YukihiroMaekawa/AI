@@ -16,8 +16,14 @@ class AiAssistantTools::AbcAnalysis < AiAssistantTools::Base
     }
   end
 
+  # analysis はテストでスタブ入力（行データ）を渡せるよう注入可能にする
+  def initialize(args, analysis: nil)
+    super(args)
+    @analysis = analysis
+  end
+
   def call
-    analysis = ::AbcAnalysis.new(period_days: args["period_days"])
+    analysis = @analysis || ::AbcAnalysis.new(period_days: args["period_days"])
     rows = analysis.rows
     {
       period_days: analysis.period_days,

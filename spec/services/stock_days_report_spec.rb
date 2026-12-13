@@ -123,4 +123,41 @@ RSpec.describe StockDaysReport do
     expect(described_class.new(period_days: nil).period_days).to eq(30)
     expect(described_class.new(period_days: "90").period_days).to eq(90)
   end
+
+  # 集計（NetShipmentTotals）自体の検証は既存の状態検証が担う。
+  # ここでは集計結果をスタブし、在庫日数・警告区分の整形だけを検証する。
+  context "with stubbed shipment totals" do
+    def stubbed_report(totals_by_code, period_days: 30)
+      totals = totals_by_code.to_h do |code, pair|
+        [ Product.find_by!(code: code).id, pair ]
+      end
+      source = class_double(NetShipmentTotals)
+      allow(source).to receive(:by_product).and_return(totals)
+      described_class.new(period_days: period_days, shipment_totals_source: source)
+    end
+
+    it "computes stock days and warning level from the stubbed totals" do
+      create_stocked_product(code: "SD-S1", quantity: 60)
+
+      row = row_for(stubbed_report({ "SD-S1" => [ 90, 30 ] }).rows, "SD-S1")
+
+      # 純出荷量60 ÷ 30日 = 2.0/日、引当可能60 ÷ 2.0 = 30日
+      expect(row.net_shipped_quantity).to eq(60)
+      expect(row.daily_shipment_quantity).to eq(2.0)
+      expect(row.stock_days).to eq(30.0)
+      expect(row.warning_level).to eq("normal")
+      expect(row.warning_label).to eq("30日以上")
+    end
+
+    it "judges critical and no-history from the stubbed totals" do
+      create_stocked_product(code: "SD-S2", quantity: 5)
+      create_stocked_product(code: "SD-S3", quantity: 5)
+
+      rows = stubbed_report({ "SD-S2" => [ 30, 0 ] }).rows
+
+      expect(row_for(rows, "SD-S2").warning_level).to eq("critical")
+      expect(row_for(rows, "SD-S3").warning_level).to eq("no_history")
+      expect(row_for(rows, "SD-S3").stock_days).to be_nil
+    end
+  end
 end

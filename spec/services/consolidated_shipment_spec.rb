@@ -28,34 +28,46 @@ RSpec.describe "consolidated shipment" do
     BoxShipper.new(ShipmentBox.find(box.id)).ship!
   end
 
-  it "bulk packing consolidates two orders to the same destination into one box" do
-    product = build_product(code: "CS-1")
-    order_a = create_allocated_order_with_lines(order_number: "ORD-CS-001", lines: [ [ product, 2 ] ])
-    order_b = create_allocated_order_with_lines(order_number: "ORD-CS-002", lines: [ [ product, 3 ] ])
+  context "bulk packing two orders to the same destination" do
+    before do
+      product = build_product(code: "CS-1")
+      @order_a = create_allocated_order_with_lines(order_number: "ORD-CS-001",
+                                                   lines: [ [ product, 2 ] ])
+      @order_b = create_allocated_order_with_lines(order_number: "ORD-CS-002",
+                                                   lines: [ [ product, 3 ] ])
+      @batch = bulk_pack([ @order_a, @order_b ])
+      @box = ShipmentBox.sole
+    end
 
-    batch = bulk_pack([ order_a, order_b ])
+    it "packs both orders and reports the consolidation" do
+      expect(@batch.success_count).to eq(2)
+      expect(@batch.details.map { |d| d["reason"] }).to all(include("同梱"))
+      expect(@order_a.reload.status).to eq("packed")
+      expect(@order_b.reload.status).to eq("packed")
+    end
 
-    expect(batch.success_count).to eq(2)
-    expect(batch.details.map { |d| d["reason"] }).to all(include("同梱"))
-    expect(order_a.reload.status).to eq("packed")
-    expect(order_b.reload.status).to eq("packed")
+    it "puts both orders into one consolidated box" do
+      expect(@box.member_orders).to eq([ @order_a, @order_b ])
+      expect(@box.order_numbers).to eq(%w[ORD-CS-001 ORD-CS-002])
+      expect(@box.consolidated?).to be_truthy
+      expect(@box.total_quantity).to eq(5)
+    end
 
-    boxes = ShipmentBox.all
-    expect(boxes.size).to eq(1)
-    box = boxes.first
-    expect(box.member_orders).to eq([ order_a, order_b ])
-    expect(box.order_numbers).to eq(%w[ORD-CS-001 ORD-CS-002])
-    expect(box.consolidated?).to be_truthy
-    expect(box.total_quantity).to eq(5)
-    # 代表注文は最も小さい注文IDで、伝票番号も代表注文で採番する
-    expect(box.order).to eq(order_a)
-    expect(box.slip_number).to include(format("%06d", order_a.id % 1_000_000))
-    # 両注文から同じ箱が見える
-    expect(order_a.shipment_boxes).to eq([ box ])
-    expect(order_b.shipment_boxes).to eq([ box ])
-    run = box.packing_run
-    expect(run.boxes_count).to eq(1)
-    expect(run.orders_count).to eq(2)
+    it "uses the smallest order id as the representative for the slip number" do
+      expect(@box.order).to eq(@order_a)
+      expect(@box.slip_number).to include(format("%06d", @order_a.id % 1_000_000))
+    end
+
+    it "shows the same box from both orders" do
+      expect(@order_a.shipment_boxes).to eq([ @box ])
+      expect(@order_b.shipment_boxes).to eq([ @box ])
+    end
+
+    it "records one box and two orders on the packing run" do
+      run = @box.packing_run
+      expect(run.boxes_count).to eq(1)
+      expect(run.orders_count).to eq(2)
+    end
   end
 
   it "carrier blank and explicit default carrier are treated as the same destination" do

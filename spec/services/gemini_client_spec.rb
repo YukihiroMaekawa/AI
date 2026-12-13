@@ -25,27 +25,32 @@ RSpec.describe GeminiClient do
   end
 
   it "is disabled without an API key and refuses to call" do
-    ENV.delete("GEMINI_API_KEY")
+    client = described_class.new(api_key: nil)
 
-    expect(described_class.enabled?).to be(false)
+    expect(client.enabled?).to be(false)
     expect {
-      described_class.generate_content(contents: [], system_instruction: "s", tools: [])
+      client.generate_content(contents: [], system_instruction: "s", tools: [])
     }.to raise_error(GeminiClient::Error) { |error| expect(error.kind).to eq(:not_configured) }
   end
 
-  it "uses the default model and allows overriding it" do
+  it "class-level enabled? and model reflect the environment" do
+    ENV.delete("GEMINI_API_KEY")
     ENV.delete("GEMINI_MODEL")
-    expect(described_class.model).to eq("gemini-3.5-flash-lite")
 
-    ENV["GEMINI_MODEL"] = "gemini-custom"
-    expect(described_class.model).to eq("gemini-custom")
+    expect(described_class.enabled?).to be(false)
+    expect(described_class.model).to eq("gemini-3.5-flash-lite")
+  end
+
+  it "uses the default model and allows overriding it" do
+    expect(described_class.new(api_key: "k").model).to eq("gemini-3.5-flash-lite")
+    expect(described_class.new(api_key: "k", model: "gemini-custom").model)
+      .to eq("gemini-custom")
   end
 
   it "posts to generateContent with the API key header and returns parsed JSON" do
-    ENV["GEMINI_API_KEY"] = "test-key"
     http = stub_http(code: 200, body: JSON.generate(candidates: []))
 
-    result = described_class.generate_content(
+    result = described_class.new(api_key: "test-key").generate_content(
       contents: [ { role: "user", parts: [ { text: "在庫は？" } ] } ],
       system_instruction: "指示",
       tools: [ { name: "search_stock" } ]
@@ -62,11 +67,11 @@ RSpec.describe GeminiClient do
   end
 
   it "maps 429 to a rate limit error" do
-    ENV["GEMINI_API_KEY"] = "test-key"
     stub_http(code: 429, body: JSON.generate(error: { message: "quota" }))
 
     expect {
-      described_class.generate_content(contents: [], system_instruction: "s", tools: [])
+      described_class.new(api_key: "test-key")
+                     .generate_content(contents: [], system_instruction: "s", tools: [])
     }.to raise_error(GeminiClient::Error) { |error|
       expect(error.kind).to eq(:rate_limited)
       expect(error.message).to include("利用上限")
@@ -74,11 +79,11 @@ RSpec.describe GeminiClient do
   end
 
   it "maps 403 to a configuration error with the API message" do
-    ENV["GEMINI_API_KEY"] = "bad-key"
     stub_http(code: 403, body: JSON.generate(error: { message: "API key not valid" }))
 
     expect {
-      described_class.generate_content(contents: [], system_instruction: "s", tools: [])
+      described_class.new(api_key: "bad-key")
+                     .generate_content(contents: [], system_instruction: "s", tools: [])
     }.to raise_error(GeminiClient::Error) { |error|
       expect(error.kind).to eq(:invalid_request)
       expect(error.message).to include("API key not valid")
@@ -86,12 +91,12 @@ RSpec.describe GeminiClient do
   end
 
   it "maps timeouts to a timeout error" do
-    ENV["GEMINI_API_KEY"] = "test-key"
     http = stub_http(code: 200, body: "{}")
     allow(http).to receive(:request).and_raise(Net::ReadTimeout)
 
     expect {
-      described_class.generate_content(contents: [], system_instruction: "s", tools: [])
+      described_class.new(api_key: "test-key")
+                     .generate_content(contents: [], system_instruction: "s", tools: [])
     }.to raise_error(GeminiClient::Error) { |error| expect(error.kind).to eq(:timeout) }
   end
 end

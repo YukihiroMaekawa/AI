@@ -20,18 +20,23 @@ module BatchJob
                      details: { "batch_run_id" => batch_run_id }) do
       batch = BatchRun.find(batch_run_id)
       batch.start!
-      BatchRunBroadcaster.broadcast(batch)
+      batch_run_broadcaster.broadcast(batch)
       run_batch(batch)
-      BatchRunBroadcaster.broadcast(batch.reload)
+      batch_run_broadcaster.broadcast(batch.reload)
     end
   rescue => e
     batch&.fail!(e)
-    BatchRunBroadcaster.broadcast(batch) if batch
+    batch_run_broadcaster.broadcast(batch) if batch
     record_audit_failure(batch, e)
     raise
   end
 
   private
+
+  # 配信者は差し替え可能にしておく（テストではダブルを注入できる）
+  def batch_run_broadcaster
+    @batch_run_broadcaster ||= BatchRunBroadcaster.new
+  end
 
   # バッチ全体の失敗を監査ログにも残す（詳細は BatchRun 側の履歴へ辿る）
   def record_audit_failure(batch, error)

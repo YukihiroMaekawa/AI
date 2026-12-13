@@ -7,23 +7,34 @@ RSpec.describe DashboardStats do
     @dashboard = DashboardStats.new
   end
 
-  it "stats counts fixtures" do
-    stats = @dashboard.stats
-    # 期待値は検証対象と同じクエリで組み立てず、フィクスチャの具体値で固定する
-    # （Product.count 同士の比較では、別モデルを数える実装に化けても
-    #  フィクスチャ件数が同数だと検出できないため）
-    expect(stats[:products]).to eq(2)
-    expect(stats[:pending_orders]).to eq(1)
-    expect(stats[:shipped_orders]).to eq(1)
-    expect(stats[:allocated_orders]).to eq(0)
-    expect(stats[:stock_quantity]).to eq(35)
-    # フィクスチャの注文はすべて当月の作成になる
-    expect(stats[:orders_this_month]).to eq(3)
-    expect(stats[:orders_last_month]).to eq(0)
-    # 注文総数と前月比もサーバーで算出する（フロントでは計算しない）。
-    # 先月が0件のとき前月比は nil
-    expect(stats[:total_orders]).to eq(3)
-    expect(stats[:orders_delta_percent]).to be_nil
+  # 期待値は検証対象と同じクエリで組み立てず、フィクスチャの具体値で固定する
+  # （Product.count 同士の比較では、別モデルを数える実装に化けても
+  #  フィクスチャ件数が同数だと検出できないため）
+  context "stats with only fixtures" do
+    let(:stats) { @dashboard.stats }
+
+    it "counts products and stock quantity" do
+      expect(stats[:products]).to eq(2)
+      expect(stats[:stock_quantity]).to eq(35)
+    end
+
+    it "counts orders by status" do
+      expect(stats[:pending_orders]).to eq(1)
+      expect(stats[:shipped_orders]).to eq(1)
+      expect(stats[:allocated_orders]).to eq(0)
+    end
+
+    it "counts orders this month and last month" do
+      # フィクスチャの注文はすべて当月の作成になる
+      expect(stats[:orders_this_month]).to eq(3)
+      expect(stats[:orders_last_month]).to eq(0)
+    end
+
+    it "computes the total and a nil delta when last month is zero" do
+      # 注文総数と前月比もサーバーで算出する（フロントでは計算しない）
+      expect(stats[:total_orders]).to eq(3)
+      expect(stats[:orders_delta_percent]).to be_nil
+    end
   end
 
   it "stats computes orders_delta_percent against last month" do
@@ -77,17 +88,26 @@ RSpec.describe DashboardStats do
     end
   end
 
-  it "status_breakdown has one entry per status with fixture counts" do
-    breakdown = @dashboard.status_breakdown
-    expect(breakdown.size).to eq(7) # 未出荷・引当済・箱割り済・出荷済・一部返品・全返品・キャンセル
-    by_name = breakdown.index_by { |item| item[:name] }
-    expect(by_name["未出荷"][:value]).to eq(1)
-    expect(by_name["出荷済"][:value]).to eq(1)
-    expect(by_name["キャンセル"][:value]).to eq(1)
-    expect(by_name["引当済"][:value]).to eq(0)
-    expect(by_name["箱割り済"][:value]).to eq(0)
-    expect(by_name["一部返品"][:value]).to eq(0)
-    expect(by_name["全返品"][:value]).to eq(0)
+  context "status_breakdown with only fixtures" do
+    let(:by_name) { @dashboard.status_breakdown.index_by { |item| item[:name] } }
+
+    it "has one entry per status" do
+      # 未出荷・引当済・箱割り済・出荷済・一部返品・全返品・キャンセル
+      expect(@dashboard.status_breakdown.size).to eq(7)
+    end
+
+    it "counts the statuses present in fixtures" do
+      expect(by_name["未出荷"][:value]).to eq(1)
+      expect(by_name["出荷済"][:value]).to eq(1)
+      expect(by_name["キャンセル"][:value]).to eq(1)
+    end
+
+    it "reports zero for the other statuses" do
+      expect(by_name["引当済"][:value]).to eq(0)
+      expect(by_name["箱割り済"][:value]).to eq(0)
+      expect(by_name["一部返品"][:value]).to eq(0)
+      expect(by_name["全返品"][:value]).to eq(0)
+    end
   end
 
   it "monthly_orders covers 6 months" do
@@ -129,32 +149,49 @@ RSpec.describe DashboardStats do
     expect(alerts.first[:low_stock_threshold]).to eq(5)
   end
 
-  it "expiry_alerts lists lots expiring within 7 days and expired lots with location and days" do
-    travel_to Time.zone.local(2026, 12, 12, 12, 0, 0) do
-      near = Stock.create!(product: products(:one), shelf: shelves(:a001_001), quantity: 6,
-                           allocated_quantity: 2, expiry_date: Date.new(2026, 12, 19))
-      expired = Stock.create!(product: products(:two), shelf: shelves(:a002_001), quantity: 4,
-                              expiry_date: Date.new(2026, 12, 10))
+  context "expiry_alerts with lots near and past expiry" do
+    around do |example|
+      travel_to(Time.zone.local(2026, 12, 12, 12, 0, 0)) { example.run }
+    end
+
+    before do
+      @near = Stock.create!(product: products(:one), shelf: shelves(:a001_001), quantity: 6,
+                            allocated_quantity: 2, expiry_date: Date.new(2026, 12, 19))
+      @expired = Stock.create!(product: products(:two), shelf: shelves(:a002_001), quantity: 4,
+                               expiry_date: Date.new(2026, 12, 10))
       Stock.create!(product: products(:one), shelf: shelves(:a001_002), quantity: 9,
                     expiry_date: Date.new(2026, 12, 20))
+      @alerts = @dashboard.expiry_alerts
+    end
 
-      alerts = @dashboard.expiry_alerts
+    it "lists lots expiring within 7 days and expired lots, earliest first" do
+      # 8日後（2026-12-20）のロットと期限なしのフィクスチャは含めない
+      expect(@alerts.map { |a| a[:id] }).to eq([ @expired.id, @near.id ])
+    end
 
-      # 期限の早い順。8日後（2026-12-20）のロットと期限なしのフィクスチャは含めない
-      expect(alerts.map { |a| a[:id] }).to eq([ expired.id, near.id ])
-      expect(alerts.first[:product_label]).to eq("SKU-002 商品B")
-      expect(alerts.first[:warehouse_label]).to eq("MAIN メイン倉庫")
-      expect(alerts.first[:location_label]).to eq("A002 第2倉庫")
-      expect(alerts.first[:shelf_code]).to eq("001")
-      expect(alerts.first[:lot_number]).to eq(expired.lot_number)
-      expect(alerts.first[:expiry_date]).to eq("2026-12-10")
-      expect(alerts.first[:days_until_expiry]).to eq(-2)
-      expect(alerts.first[:quantity]).to eq(4)
-      expect(alerts.first[:expired_quantity]).to eq(4)
-      expect(alerts.last[:days_until_expiry]).to eq(7)
-      expect(alerts.last[:quantity]).to eq(6)
-      expect(alerts.last[:allocated_quantity]).to eq(2)
-      expect(alerts.last[:expired_quantity]).to eq(0)
+    it "describes the expired lot with its location" do
+      first = @alerts.first
+      expect(first[:product_label]).to eq("SKU-002 商品B")
+      expect(first[:warehouse_label]).to eq("MAIN メイン倉庫")
+      expect(first[:location_label]).to eq("A002 第2倉庫")
+      expect(first[:shelf_code]).to eq("001")
+      expect(first[:lot_number]).to eq(@expired.lot_number)
+    end
+
+    it "reports days and quantities of the expired lot" do
+      first = @alerts.first
+      expect(first[:expiry_date]).to eq("2026-12-10")
+      expect(first[:days_until_expiry]).to eq(-2)
+      expect(first[:quantity]).to eq(4)
+      expect(first[:expired_quantity]).to eq(4)
+    end
+
+    it "reports days and quantities of the lot expiring in 7 days" do
+      last = @alerts.last
+      expect(last[:days_until_expiry]).to eq(7)
+      expect(last[:quantity]).to eq(6)
+      expect(last[:allocated_quantity]).to eq(2)
+      expect(last[:expired_quantity]).to eq(0)
     end
   end
 

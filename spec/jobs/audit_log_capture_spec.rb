@@ -75,7 +75,7 @@ RSpec.describe "Audit log capture for jobs" do
 
 
     it "records a successful attempt with channel webhook" do
-      perform_with_stubbed_http(response: WebhookHttpClient::Response.new(200))
+      perform_with_stubbed_sender(result: [ 200, nil ])
 
       log = AuditLog.where(channel: "webhook", action: "deliver").last
       expect(log).to be_present
@@ -88,7 +88,7 @@ RSpec.describe "Audit log capture for jobs" do
     end
 
     it "records a failed attempt as a failure" do
-      perform_with_stubbed_http(response: WebhookHttpClient::Response.new(500))
+      perform_with_stubbed_sender(result: [ 500, "HTTP 500" ])
 
       log = AuditLog.where(channel: "webhook", action: "deliver").last
       expect(log.result).to eq("failure")
