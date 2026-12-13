@@ -29,7 +29,7 @@ export type AbcRow = {
   suggestion_label: string | null
 }
 
-// 分類・提案の色付け（判定はサーバー側の AbcAnalysis が決める）
+// 分類・提案の色付け（判定はサーバー側の Reports::AbcAnalysis が決める）
 const CLASS_COLORS: Record<string, string> = {
   A: 'red',
   B: 'orange',

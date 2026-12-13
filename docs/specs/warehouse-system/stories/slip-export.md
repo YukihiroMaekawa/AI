@@ -66,9 +66,9 @@
 
 ## 実装
 
-- 採番: BoxPacker#call（個別は新規 run、一括は BoxPackingJob が作る
+- 採番: Shipping::BoxPacker#call（個別は新規 run、一括は BoxPackingJob が作る
   1つの run を全注文で共有）
-- 出力: SlipExportJob → SlipExporter がフォルダ構成どおりにPDFを書き出す。
-  まとめPDFは DeliverySlipPdf.render_boxes（複数箱対応）で生成する
-- ピッキングリスト: 集計は PickingListBuilder、PDFは PickingListPdf
-  （日本語フォントは DeliverySlipPdf と共通）
+- 出力: SlipExportJob → Shipping::SlipExporter がフォルダ構成どおりにPDFを書き出す。
+  まとめPDFは Shipping::DeliverySlipPdf.render_boxes（複数箱対応）で生成する
+- ピッキングリスト: 集計は Shipping::PickingListBuilder、PDFは Shipping::PickingListPdf
+  （日本語フォントは Shipping::DeliverySlipPdf と共通）

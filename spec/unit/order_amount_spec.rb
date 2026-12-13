@@ -2,11 +2,11 @@
 
 require_relative "unit_helper"
 
-# 注文の金額計算（OrderAmount）のスペック。明細はスタブ入力で与え、
+# 注文の金額計算（Orders::OrderAmount）のスペック。明細はスタブ入力で与え、
 # 整形・計算結果だけを検証する（開発ルール12のスタブ入力化）。
 # 注文を通した金額・スナップショットの組み合わせ検証は
 # spec/models/order_amount_spec.rb（C2）が担う。
-RSpec.describe OrderAmount do
+RSpec.describe Orders::OrderAmount do
   def line(amount:, tax_rate:, priced: true)
     Struct.new(:amount, :tax_rate) do
       define_method(:priced?) { priced }

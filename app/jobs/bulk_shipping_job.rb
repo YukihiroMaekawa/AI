@@ -7,7 +7,7 @@ class BulkShippingJob < ApplicationJob
   queue_as :default
 
   # 出庫サービスの差し替え口（テストで委譲を検証するため）
-  class_attribute :shipper_class, default: BoxShipper
+  class_attribute :shipper_class, default: Shipping::BoxShipper
 
   private
 
@@ -17,7 +17,7 @@ class BulkShippingJob < ApplicationJob
               .joins(:order).order("orders.delivery_date", :id)
     details, success, failure = collect_results(
       targets,
-      rescue_classes: [ BoxShipper::Error ],
+      rescue_classes: [ Shipping::BoxShipper::Error ],
       label: ->(box) { box.slip_number }
     ) do |box|
       self.class.shipper_class.new(box).call

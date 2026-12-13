@@ -7,7 +7,7 @@ class PointExpiryJob < ApplicationJob
   queue_as :default
 
   # 失効サービスの差し替え口（テストで委譲を検証するため）
-  class_attribute :expirer_class, default: PointExpirer
+  class_attribute :expirer_class, default: Customers::PointExpirer
 
   def perform
     AuditContext.set(channel: "batch", feature: "customers", action: "expire_points") do

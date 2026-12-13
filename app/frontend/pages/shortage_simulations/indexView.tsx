@@ -33,7 +33,7 @@ export type SimulationResult = {
 }
 
 // プレゼンテーションコンポーネント: props だけで描画し、判定や集計はしない
-// （判定はサーバー側の ShortageSimulator が決める）
+// （判定はサーバー側の Orders::ShortageSimulator が決める）
 export default function ShortageSimulationsIndexView({
   run,
   results,

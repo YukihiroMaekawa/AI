@@ -4,7 +4,7 @@
 # 付与日から6か月の有効期限を持つ。利用・手動削減では期限の早いロットから
 # 消費し（FEFO）、期限を過ぎた残りは失効バッチで残高から引かれる。
 # 残高（customers.point_balance）は有効ロットの残り合計と常に一致させる
-# （増減は CustomerPoints が一手に担う）。
+# （増減は Customers::CustomerPoints が一手に担う）。
 class PointLot < ApplicationRecord
   include AuditLoggable
   include HasLabels

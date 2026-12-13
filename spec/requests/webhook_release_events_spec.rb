@@ -48,7 +48,7 @@ RSpec.describe "Webhook release events" do
   it "unpacking from the screen fires packing.released" do
     create_webhook(%w[packing.released])
     order = allocated_order("ORD-WHR-003")
-    BoxPacker.new(order).call
+    Shipping::BoxPacker.new(order).call
 
     expect {
       post unpack_packing_path(order)

@@ -5,7 +5,7 @@ class BulkAllocationJob < ApplicationJob
   queue_as :default
 
   # 引当サービスの差し替え口（テストで委譲を検証するため）
-  class_attribute :allocator_class, default: OrderAllocator
+  class_attribute :allocator_class, default: Orders::OrderAllocator
 
   private
 
@@ -16,8 +16,8 @@ class BulkAllocationJob < ApplicationJob
     targets = Order.where(id: ids).pending.in_delivery_order
     details, success, failure = collect_results(
       targets,
-      rescue_classes: [ OrderAllocator::InsufficientStock, OrderAllocator::InvalidStatus,
-                        OrderAllocator::WarehouseRequired ],
+      rescue_classes: [ Orders::OrderAllocator::InsufficientStock, Orders::OrderAllocator::InvalidStatus,
+                        Orders::OrderAllocator::WarehouseRequired ],
       label: ->(order) { order.order_number }
     ) do |order|
       self.class.allocator_class.new(order, warehouse: warehouse).allocate!

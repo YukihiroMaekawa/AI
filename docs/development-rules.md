@@ -21,15 +21,39 @@
 
 1. **1クラス1責務を原則とする**
 2. **クラス名は業務上の意図が伝わる具体的な名前にする**
-3. **実行するクラスは `.call` に統一する** — クラス名は動詞に寄せると呼び出し側で読める（例: `BoxPacker.new(order).call`、`BatchStarter.call(...)`）。入口が `.call` 1つに絞られることで、1クラス1責務（1条）の規律が保たれる
+3. **実行するクラスは `.call` に統一する** — クラス名は動詞に寄せると呼び出し側で読める（例: `Shipping::BoxPacker.new(order).call`、`BatchStarter.call(...)`）。入口が `.call` 1つに絞られることで、1クラス1責務（1条）の規律が保たれる
 4. **複数の責務を持つ処理は別クラスに委譲する**
 5. **単純な処理まで無理にクラス化しない**
 
 ### `.call` 化の線引き
 
-- **`.call` にする**: 1つのユースケースを実行するクラス（箱割り `BoxPacker`、出庫 `BoxShipper`、箱割り取消 `BoxUnpacker`、在庫移動 `StockTransfer`、在庫廃棄 `StockDisposer`、返品の在庫戻し `ReturnRestocker`、入庫CSV取り込み・各種CSV出力、伝票出力 `SlipExporter`、欠品シミュレーション `ShortageSimulator`、期限切れ在庫の反映 `ExpiredStockRefresher`、ポイント失効 `PointExpirer`、バッチ開始 `BatchStarter`、バッチ進捗配信 `BatchRunBroadcaster`、Webhook発火 `WebhookDispatcher`、AIアシスタント応答 `AiAssistantResponder`、AI照会ツール、注文明細解決 `Api::V1::OrderLinesResolver`、QR生成 `QrCodeSvg`）
-- **`.call` にしない**: 値オブジェクト・純粋な計算（`OrderAmount`、`TaxCalculator`、`BoxCapacity`、`SlipNumber`、`LotNumber`、`CustomerRank`）、集計・レポート・検索のような読み取り（`DashboardStats`、各種レポートの `rows`、`AllocationAvailability`、`CustomerSegment#candidates`、`PickingListBuilder#rows`、`BoxFiller#boxes`、`StockGroupPaginator`、`WebhookPayload#data`）、外部境界のクライアント（`GeminiClient#generate_content`、`WebhookHttpClient#post`、`ApiRateLimiter#check`、`WebhookUrlGuard`）、描画（PDF系の `draw` / `render`）。これらは「実行」ではなく、意味のあるメソッド名の方が呼び出し側で読めるため（5条の線引き）
-- **複数の操作を持つサービス**: 操作ごとに配下の実行クラスへ分け、各クラスを `.call` にする（`OrderAllocator::Allocate`／`Release`、`InboundReceiver::Receive`／`Cancel`、`InspectionVerifier::Lookup`／`Verify`、`CustomerPoints::Redeem`／`RecordRedemption`／`Refund`／`Earn`／`ExpireOverdue`／`Adjust`、`SalesRecorder::RecordSale`／`RecordReturn`）。元のクラスは呼び出し側向けの入口と、操作で共用する処理だけを持つ
+- **`.call` にする**: 1つのユースケースを実行するクラス（箱割り `Shipping::BoxPacker`、出庫 `Shipping::BoxShipper`、箱割り取消 `Shipping::BoxUnpacker`、在庫移動 `Inventory::StockTransfer`、在庫廃棄 `Inventory::StockDisposer`、返品の在庫戻し `Shipping::ReturnRestocker`、入庫CSV取り込み・各種CSV出力、伝票出力 `Shipping::SlipExporter`、欠品シミュレーション `Orders::ShortageSimulator`、期限切れ在庫の反映 `Inventory::ExpiredStockRefresher`、ポイント失効 `Customers::PointExpirer`、バッチ開始 `BatchStarter`、バッチ進捗配信 `BatchRunBroadcaster`、Webhook発火 `Webhooks::Dispatcher`、AIアシスタント応答 `AiAssistant::Responder`、AI照会ツール、注文明細解決 `Api::V1::OrderLinesResolver`、QR生成 `QrCodeSvg`）
+- **`.call` にしない**: 値オブジェクト・純粋な計算（`Orders::OrderAmount`、`TaxCalculator`、`Shipping::BoxCapacity`、`Shipping::SlipNumber`、`Inventory::LotNumber`、`Customers::CustomerRank`）、集計・レポート・検索のような読み取り（`Reports::DashboardStats`、各種レポートの `rows`、`Orders::AllocationAvailability`、`Customers::CustomerSegment#candidates`、`Shipping::PickingListBuilder#rows`、`Shipping::BoxFiller#boxes`、`Inventory::StockGroupPaginator`、`Webhooks::Payload#data`）、外部境界のクライアント（`AiAssistant::GeminiClient#generate_content`、`Webhooks::HttpClient#post`、`ApiRateLimiter#check`、`Webhooks::UrlGuard`）、描画（PDF系の `draw` / `render`）。これらは「実行」ではなく、意味のあるメソッド名の方が呼び出し側で読めるため（5条の線引き）
+- **複数の操作を持つサービス**: 操作ごとに配下の実行クラスへ分け、各クラスを `.call` にする（`Orders::OrderAllocator::Allocate`／`Release`、`Inbound::InboundReceiver::Receive`／`Cancel`、`Shipping::InspectionVerifier::Lookup`／`Verify`、`Customers::CustomerPoints::Redeem`／`RecordRedemption`／`Refund`／`Earn`／`ExpireOverdue`／`Adjust`、`Sales::SalesRecorder::RecordSale`／`RecordReturn`）。元のクラスは呼び出し側向けの入口と、操作で共用する処理だけを持つ
+
+### ドメインごとのディレクトリ（モジュラーモノリスへの第一歩）
+
+サービス（`app/services`）はドメインごとにディレクトリと名前空間を分ける。
+Zeitwerk の autoload に合わせ、ディレクトリと名前空間は常に一致させる
+（例: `app/services/shipping/box_packer.rb` は `Shipping::BoxPacker`）。
+spec も `spec/services/<ドメイン>/` に置く。
+
+- `inventory/`（`Inventory::`）— 在庫: 移動・廃棄・期限切れ反映・ロット番号・在庫CSV
+- `orders/`（`Orders::`）— 注文: 引当・金額・注文CSV・欠品シミュレーション
+- `shipping/`（`Shipping::`）— 出荷: 箱割り・検品・出庫・伝票・ピッキング・返品の在庫戻し・配送業者追跡
+- `inbound/`（`Inbound::`）— 入庫・発注: 入庫確定・入庫CSV・発注書PDF
+- `customers/`（`Customers::`）— 顧客・ポイント: ポイント台帳・ランク・セグメント・失効
+- `sales/`（`Sales::`）— 売上: 計上・集計・CSV
+- `reports/`（`Reports::`）— レポート: ABC分析・在庫日数・滞留在庫・ダッシュボード集計
+- `ai_assistant/`（`AiAssistant::`）— AIアシスタント: 応答・照会ツール・Geminiクライアント
+- `webhooks/`（`Webhooks::`）— Webhook: 発火・送信・署名まわり・SSRFガード
+- `api/v1/`（`Api::V1::`）— 公開API固有の解決・照会
+- 直下はドメインを跨ぐ共通基盤だけを置く（CSV基底、バッチ開始・配信、
+  APIレート制限、PDF基底、QR生成、税計算）
+
+新しいサービスは、まず属するドメインを決めてそのディレクトリに置く。
+ドメインを跨いで使うものだけを直下（共通基盤）に置き、特定ドメインの
+都合を共通基盤へ持ち込まない。
 
 ## 設計
 
@@ -43,19 +67,19 @@
 
 - **ルール**: 画面・API・バッチは同じ業務ロジック（モデル／サービス）を共用する。分けてよいのは、パラメータの解釈と応答の整形という「入口固有」の部分だけ。
 - **理由**: 入口ごとに業務処理を書き直すと、同じルールの実装が複数生まれて SSoT（ルール3）が崩れる。
-- **具体例**: 引当は画面・API・バッチのすべてが `OrderAllocator` を使う。注文APIの明細解決（商品コード→商品、数量検証、同一商品の合算）のように入口固有の解決が必要なものは、API 層の `Api::V1::OrderLinesResolver` に置く。
+- **具体例**: 引当は画面・API・バッチのすべてが `Orders::OrderAllocator` を使う。注文APIの明細解決（商品コード→商品、数量検証、同一商品の合算）のように入口固有の解決が必要なものは、API 層の `Api::V1::OrderLinesResolver` に置く。
 
 ### 3. SSoT: ルール・定数・形式は1箇所だけが正
 
 - **ルール**: 業務ルール・定数・文字列形式は1箇所にだけ定義し、他はそれを参照する。同じ意味の値を複数箇所に書かない。
 - **理由**: 定義が複数あると、片方だけ直して食い違う事故が起きる。
-- **具体例**: 配送業者の既定値は `Order::DEFAULT_CARRIER`、箱の容量ルールは `BoxCapacity`、伝票番号の形式は `SlipNumber`、QR の接頭辞は `Allocation::QR_PREFIX` / `Shelf::QR_PREFIX`、ページング処理は `Pagination` concern に一本化している。
+- **具体例**: 配送業者の既定値は `Order::DEFAULT_CARRIER`、箱の容量ルールは `Shipping::BoxCapacity`、伝票番号の形式は `Shipping::SlipNumber`、QR の接頭辞は `Allocation::QR_PREFIX` / `Shelf::QR_PREFIX`、ページング処理は `Pagination` concern に一本化している。
 
 ### 4. 1クラス1責務（SRP）。ファットモデル・ファットコントローラは解消する
 
 - **ルール**: 1つのクラスは1つの責務だけを持つ。サービスはユースケース単位に分ける。モデルやコントローラが太ってきたら放置せず、業務処理はサービスへ、共通処理は concern へ切り出して痩せさせる。
 - **理由**: 責務が混ざると変更の影響範囲が読めなくなり、テストも書きにくくなる。太ったモデル・コントローラは、修正のたびに無関係な箇所まで巻き込む。
-- **具体例**: 引当は `OrderAllocator`、箱割りは `BoxPacker`、出庫は `BoxShipper` と、業務処理ごとにサービスを分けている。コントローラは薄く保ち、判定はモデル／サービス側に置く（ルール1）。
+- **具体例**: 引当は `Orders::OrderAllocator`、箱割りは `Shipping::BoxPacker`、出庫は `Shipping::BoxShipper` と、業務処理ごとにサービスを分けている。コントローラは薄く保ち、判定はモデル／サービス側に置く（ルール1）。
 
 ### 5. 重複コード・デッドコードは残さない。ただし意味の違うものは共通化しない
 
@@ -67,14 +91,14 @@
 
 - **ルール**: 業務上の判定はサーバー側で行い、その結果をフロントへ返す。フロントエンドは表示に徹する。
 - **理由**: 判定をフロントに置くと、画面と API で同じ判定が二重になり、食い違いや改ざんの余地が生まれる。
-- **具体例**: 検品の QR 照合はバックエンド（`InspectionVerifier`）で行い、フロントは読み取った文字列を送るだけ。商品フォームの「1箱あたり個数」はサーバーが計算した値を表示する。
+- **具体例**: 検品の QR 照合はバックエンド（`Shipping::InspectionVerifier`）で行い、フロントは読み取った文字列を送るだけ。商品フォームの「1箱あたり個数」はサーバーが計算した値を表示する。
 - **担保**: ESLint で、フロントエンドの業務オブジェクトに対する `status ===` / `status !==` 比較を禁止し、判定結果はサーバーのフラグやラベルで受け取る形に固定する。あわせて、プレゼンテーション用コンポーネント（`*View.tsx`）から `@inertiajs/react` の `router` / `useForm` / `usePage` / `createInertiaApp` と名前空間 import を禁止し、通信・遷移・フォーム送信・props 取得はコンテナ側に寄せる。表示用の `Link` / `Head` は許可する。TypeScript の `any` も ESLint で禁止する。
 
 ### 7. 表示用の知識は表示層に置く
 
 - **ルール**: 色やラベルなど見た目に関する知識は、表示層（フロントエンドやシリアライザ）に置き、ドメインモデルや集計サービスに持ち込まない。
 - **理由**: 表示の都合が業務ロジック側に入ると、デザイン変更のたびにサーバー側まで触ることになる。
-- **具体例**: 注文ステータスの色はフロントの `StatusBadge` / `statusChartColors` が持ち、集計サービス `DashboardStats` はステータスと件数だけを返す。
+- **具体例**: 注文ステータスの色はフロントの `StatusBadge` / `statusChartColors` が持ち、集計サービス `Reports::DashboardStats` はステータスと件数だけを返す。
 
 ## テスト
 
@@ -108,7 +132,7 @@
   - 入力から出力が決まる純粋ロジック（計算・整形・定数定義）は、DB不要ユニット層 `spec/unit` に置く。`rails_helper` を読み込まず、入力は最小のダブル（`Data.define` 等）で与え、`bundle exec rspec spec/unit` でDBなしに高速に回せる形を保つ。
   - **例外（古典派の状態検証を残す）**: 在庫・お金を扱うC2対象（引当・出庫・廃棄・入庫・ポイント・金額計算の条件の全組み合わせ）は、実DBの状態で検証する。状態遷移そのものが仕様であり、モックすると検証したいもの自体が消えるため。コールバック連動の挙動（期限切れ数の即時反映、`ProductStock` の同期、監査ログ・Webhookの発火配線）も実オブジェクトで検証し、発火の契約は少数の統合テストで担保する。
 - **理由**: 委譲の検証を実DB・実オブジェクトで行うと遅く、失敗したときに原因のクラスを特定しにくい。逆に在庫数や金額は、相互作用だけでは数量の正しさを保証できない。
-- **具体例**: `AiAssistantResponder` は `client:` / `tools:` を注入し、ダブルで相互作用を検証する。`BoxCapacity`・`SlipNumber`・`LotNumber`・`CarrierTracking`・`QrCodeSvg`・`TaxCalculator`・`WebhookEventCatalog` は `spec/unit` で検証する。引当の組み合わせ（`order_allocator_combinations_spec`）やポイントの組み合わせは実DBの状態検証を維持する。
+- **具体例**: `AiAssistant::Responder` は `client:` / `tools:` を注入し、ダブルで相互作用を検証する。`Shipping::BoxCapacity`・`Shipping::SlipNumber`・`Inventory::LotNumber`・`Shipping::CarrierTracking`・`QrCodeSvg`・`TaxCalculator`・`Webhooks::EventCatalog` は `spec/unit` で検証する。引当の組み合わせ（`order_allocator_combinations_spec`）やポイントの組み合わせは実DBの状態検証を維持する。
 
 ## 業務ルール（仕様の要点）
 
@@ -127,7 +151,7 @@
 ### 15. 箱の容量は容積率の合計100まで。配送種別と危険物で別伝票
 
 - **ルール**: 1箱に入るのは商品の容積率の合計が100まで。配送種別（通常／メール便／クール便）が違えば同じ注文でも別々の箱・伝票にする。危険物は通常品と同梱せず、危険物同士だけで箱を作る（配送種別とは別の分離軸。割れ物は伝票表示のみで同梱ルールに影響しない）。詰める順番は容積率の大きい順（同率はロケーション・棚の若い順）で、今の箱の残り容量に収まる中で一番大きいものを詰め続ける（best-fit decreasing）。
-- **具体例**: 容量ルールの定義は `BoxCapacity` が正（ルール3）。箱分けの単位は `BoxPacker.packing_group`、詰め込みの実装は `BoxFiller`。
+- **具体例**: 容量ルールの定義は `Shipping::BoxCapacity` が正（ルール3）。箱分けの単位は `Shipping::BoxPacker.packing_group`、詰め込みの実装は `Shipping::BoxFiller`。
 
 ### 16. 検品済みでない伝票は出庫できない
 

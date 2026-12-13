@@ -15,58 +15,58 @@ RSpec.describe "Controller delegation" do
     service
   end
 
-  it "allocation delegates to OrderAllocator with the order and selected warehouse" do
+  it "allocation delegates to Orders::OrderAllocator with the order and selected warehouse" do
     order = create_order_with_line(order_number: "ORD-DEL-001", product: products(:one), quantity: 1)
-    allocator = stub_service(OrderAllocator, allocate!: true)
+    allocator = stub_service(Orders::OrderAllocator, allocate!: true)
 
     post order_allocation_path(order), params: { warehouse_id: warehouses(:main).id }
 
-    expect(OrderAllocator).to have_received(:new).with(order, warehouse: warehouses(:main))
+    expect(Orders::OrderAllocator).to have_received(:new).with(order, warehouse: warehouses(:main))
     expect(allocator).to have_received(:allocate!)
     expect(response).to redirect_to(orders_path)
   end
 
   it "allocation converts allocator errors into an inertia error redirect" do
     order = create_order_with_line(order_number: "ORD-DEL-002", product: products(:one), quantity: 1)
-    allocator = instance_double(OrderAllocator)
-    allow(OrderAllocator).to receive(:new).and_return(allocator)
+    allocator = instance_double(Orders::OrderAllocator)
+    allow(Orders::OrderAllocator).to receive(:new).and_return(allocator)
     allow(allocator).to receive(:allocate!)
-      .and_raise(OrderAllocator::InsufficientStock.new(required: 5, available: 1))
+      .and_raise(Orders::OrderAllocator::InsufficientStock.new(required: 5, available: 1))
 
     post order_allocation_path(order)
 
     expect(response).to redirect_to(order_allocation_path(order))
   end
 
-  it "packing delegates to BoxPacker with the order" do
+  it "packing delegates to Shipping::BoxPacker with the order" do
     order = create_order_with_line(order_number: "ORD-DEL-003", product: products(:one), quantity: 1)
-    packer = stub_service(BoxPacker, call: true)
+    packer = stub_service(Shipping::BoxPacker, call: true)
 
     post pack_packing_path(order)
 
-    expect(BoxPacker).to have_received(:new).with(order)
+    expect(Shipping::BoxPacker).to have_received(:new).with(order)
     expect(packer).to have_received(:call)
     expect(response).to redirect_to(packings_path)
   end
 
-  it "shipping delegates to BoxShipper with the box" do
+  it "shipping delegates to Shipping::BoxShipper with the box" do
     order = create_packed_order(order_number: "ORD-DEL-004", product: products(:one),
                                 quantity: 1, inspect: true)
     box = order.shipment_boxes.sole
-    shipper = stub_service(BoxShipper, call: true)
+    shipper = stub_service(Shipping::BoxShipper, call: true)
 
     post ship_shipment_box_path(box)
 
-    expect(BoxShipper).to have_received(:new).with(box)
+    expect(Shipping::BoxShipper).to have_received(:new).with(box)
     expect(shipper).to have_received(:call)
     expect(response).to redirect_to(shipments_path)
   end
 
-  it "inbound receiving delegates shelf and expiry assignments per line to InboundReceiver" do
+  it "inbound receiving delegates shelf and expiry assignments per line to Inbound::InboundReceiver" do
     schedule = inbound_schedules(:inb_001)
     line_one = schedule.inbound_schedule_lines.find_by!(product: products(:one))
     line_two = schedule.inbound_schedule_lines.find_by!(product: products(:two))
-    receiver = stub_service(InboundReceiver, receive!: true)
+    receiver = stub_service(Inbound::InboundReceiver, receive!: true)
 
     post inbound_schedule_receiving_path(schedule), params: {
       lines: [
@@ -75,7 +75,7 @@ RSpec.describe "Controller delegation" do
       ]
     }
 
-    expect(InboundReceiver).to have_received(:new).with(schedule)
+    expect(Inbound::InboundReceiver).to have_received(:new).with(schedule)
     expect(receiver).to have_received(:receive!).with(
       { line_one.id => shelves(:a001_001).id, line_two.id => shelves(:a002_001).id },
       { line_one.id => Date.new(2027, 3, 31), line_two.id => nil }
@@ -83,17 +83,17 @@ RSpec.describe "Controller delegation" do
     expect(response).to redirect_to(inbound_schedules_path)
   end
 
-  it "return restock delegates to ReturnRestocker with the return record" do
+  it "return restock delegates to Shipping::ReturnRestocker with the return record" do
     order = create_packed_order(order_number: "ORD-DEL-005", product: products(:one),
                                 quantity: 1, inspect: true)
     box = order.shipment_boxes.sole
-    BoxShipper.new(box).call
+    Shipping::BoxShipper.new(box).call
     record = ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
-    restocker = stub_service(ReturnRestocker, call: true)
+    restocker = stub_service(Shipping::ReturnRestocker, call: true)
 
     post restock_shipment_return_path(record)
 
-    expect(ReturnRestocker).to have_received(:new).with(record)
+    expect(Shipping::ReturnRestocker).to have_received(:new).with(record)
     expect(restocker).to have_received(:call)
     expect(response).to redirect_to(shipment_returns_path)
   end

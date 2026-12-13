@@ -4,7 +4,7 @@ module Api
   module V1
     # 外部システム連携用の入庫確定・入庫取消API。識別子は入庫予定番号、
     # 棚はロケーションコード＋棚コード（入庫予定の倉庫配下で一意）で指定する。
-    # 業務処理は画面側と共通で、既存の InboundReceiver を使う
+    # 業務処理は画面側と共通で、既存の Inbound::InboundReceiver を使う
     # （全明細一括・トランザクション・取消ガードも画面と同じ）。
     class InboundReceivingsController < BaseController
       # ネストしたルートのため、入庫予定番号は inbound_schedule_schedule_number で渡ってくる
@@ -22,11 +22,11 @@ module Api
         shelf_ids, expiry_dates, errors = resolve_shelf_assignments
         return render_unprocessable(errors) if errors.any?
 
-        InboundReceiver.new(@schedule).receive!(shelf_ids, expiry_dates)
+        Inbound::InboundReceiver.new(@schedule).receive!(shelf_ids, expiry_dates)
         render json: InboundScheduleSerializer.new(@schedule.reload).as_json, status: :created
-      rescue InboundReceiver::InvalidStatus => e
+      rescue Inbound::InboundReceiver::InvalidStatus => e
         render_conflict_errors([ e.message ])
-      rescue InboundReceiver::ShelfNotSpecified, InboundReceiver::ShelfOutOfWarehouse => e
+      rescue Inbound::InboundReceiver::ShelfNotSpecified, Inbound::InboundReceiver::ShelfOutOfWarehouse => e
         render_unprocessable([ e.message ])
       end
 
@@ -36,11 +36,11 @@ module Api
       def destroy
         return render_destroy_conflict unless @schedule.received?
 
-        InboundReceiver.new(@schedule).cancel!
+        Inbound::InboundReceiver.new(@schedule).cancel!
         render json: InboundScheduleSerializer.new(@schedule.reload).as_json
-      rescue InboundReceiver::InvalidStatus => e
+      rescue Inbound::InboundReceiver::InvalidStatus => e
         render_conflict_errors([ e.message ])
-      rescue InboundReceiver::CancellationBlocked => e
+      rescue Inbound::InboundReceiver::CancellationBlocked => e
         render_unprocessable(e.reasons)
       end
 

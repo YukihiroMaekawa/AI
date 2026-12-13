@@ -2,7 +2,7 @@
 
 # 入庫予定（ヘッダー）。仕入先・入庫先倉庫・入庫予定日と、明細
 # （商品×予定数量）を持つ。ステータスは「予定」「入庫済」の2つだけ。
-# 入庫確定・入庫取消は業務処理（InboundReceiver）でステータスを遷移させる。
+# 入庫確定・入庫取消は業務処理（Inbound::InboundReceiver）でステータスを遷移させる。
 class InboundSchedule < ApplicationRecord
   include LabeledOptions
   include NormalizesLines

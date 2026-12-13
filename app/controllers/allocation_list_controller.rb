@@ -15,7 +15,7 @@ class AllocationListController < ApplicationController
                         allocations: { stock: [ :product, { shelf: :location } ] })
               .in_delivery_order.to_a
     # 未出荷分の引当可能数・充足可否は在庫をまとめて読む一覧用集計で出す
-    summaries = AllocationAvailability.summaries(records.select(&:pending?), warehouse: warehouse)
+    summaries = Orders::AllocationAvailability.summaries(records.select(&:pending?), warehouse: warehouse)
     orders = records.map { |order| order_row(order, summaries[order.id]) }
     render inertia: "allocations/index", props: {
       orders: orders,
@@ -28,10 +28,10 @@ class AllocationListController < ApplicationController
   # 個別引当（選択中の倉庫から1件だけその場で引当する）
   def allocate
     order = Order.find(params[:id])
-    OrderAllocator.new(order, warehouse: selected_warehouse).allocate!
+    Orders::OrderAllocator.new(order, warehouse: selected_warehouse).allocate!
     store_result(allocated: [ order.order_number ], failed: [])
-  rescue OrderAllocator::InsufficientStock, OrderAllocator::InvalidStatus,
-         OrderAllocator::WarehouseRequired => e
+  rescue Orders::OrderAllocator::InsufficientStock, Orders::OrderAllocator::InvalidStatus,
+         Orders::OrderAllocator::WarehouseRequired => e
     store_result(allocated: [], failed: [ { order_number: order&.order_number, reason: e.message } ])
   ensure
     redirect_to allocations_path
@@ -51,9 +51,9 @@ class AllocationListController < ApplicationController
   # 引当の取り消し（引当済みの注文を未出荷に戻す）
   def release
     order = Order.find(params[:id])
-    OrderAllocator.new(order).release!
+    Orders::OrderAllocator.new(order).release!
     store_result(allocated: [], failed: [], notice: "#{order.order_number} の引当を取り消しました")
-  rescue OrderAllocator::InvalidStatus => e
+  rescue Orders::OrderAllocator::InvalidStatus => e
     store_result(allocated: [], failed: [ { order_number: order&.order_number, reason: e.message } ])
   ensure
     redirect_to allocations_path

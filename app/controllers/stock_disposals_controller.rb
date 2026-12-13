@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # 在庫の廃棄（在庫にネストした単一リソース）。
-# 業務処理は StockDisposer に委ね、ここはパラメータ解釈と応答だけを行う。
+# 業務処理は Inventory::StockDisposer に委ね、ここはパラメータ解釈と応答だけを行う。
 class StockDisposalsController < ApplicationController
   before_action :set_stock
 
@@ -16,10 +16,10 @@ class StockDisposalsController < ApplicationController
 
   def create
     reason = DisposalReason.find_by(id: disposal_params[:disposal_reason_id])
-    StockDisposer.new(@stock).call(reason: reason, quantity: disposal_params[:quantity])
+    Inventory::StockDisposer.new(@stock).call(reason: reason, quantity: disposal_params[:quantity])
     redirect_to stocks_path
-  rescue StockDisposer::ReasonRequired, StockDisposer::InvalidQuantity,
-         StockDisposer::ExceedsDisposable => e
+  rescue Inventory::StockDisposer::ReasonRequired, Inventory::StockDisposer::InvalidQuantity,
+         Inventory::StockDisposer::ExceedsDisposable => e
     redirect_to new_stock_disposal_path(@stock), inertia: { errors: { base: e.message } }
   end
 
@@ -33,7 +33,7 @@ class StockDisposalsController < ApplicationController
     params.require(:stock_disposal).permit(:disposal_reason_id, :quantity)
   end
 
-  # 廃棄フォームの表示用情報（上限の判定はサーバー側の StockDisposer が持つ。
+  # 廃棄フォームの表示用情報（上限の判定はサーバー側の Inventory::StockDisposer が持つ。
   # ここは現在の在庫数・期限切れ数をそのまま渡すだけ）
   def stock_info
     {

@@ -22,7 +22,7 @@ class WebhookDelivery < ApplicationRecord
   validates :event, presence: true
 
   def event_label
-    WebhookEventCatalog.label_for(event)
+    Webhooks::EventCatalog.label_for(event)
   end
 
   # 管理画面から手動再送できるか（判定はサーバー側が持ち、画面は表示に徹する）。

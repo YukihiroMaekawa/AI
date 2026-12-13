@@ -6,7 +6,7 @@ class CustomerMailSerializer
   # セグメント候補の顧客1件（注文件数・最終注文日は集計値。
   # rank_info はまとめて求めたランク情報、省略時は1件ずつ求める）
   def self.candidate(customer, rank_info: nil)
-    rank_info ||= CustomerRank.info_for(customer)
+    rank_info ||= Customers::CustomerRank.info_for(customer)
     {
       id: customer.id,
       code: customer.code,

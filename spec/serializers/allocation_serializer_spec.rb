@@ -9,7 +9,7 @@ RSpec.describe AllocationSerializer do
       recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     @allocation = order.allocations.first
     @serializer = AllocationSerializer.new(@allocation)
   end

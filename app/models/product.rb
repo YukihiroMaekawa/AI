@@ -39,10 +39,10 @@ class Product < ApplicationRecord
   validates :weight_grams, presence: true,
             numericality: { only_integer: true, greater_than: 0 }
   validates :packing_type, presence: true, inclusion: { in: PACKING_TYPES.keys }
-  # 容積率の上限は箱の容量（BoxCapacity::CAPACITY）と一致する
+  # 容積率の上限は箱の容量（Shipping::BoxCapacity::CAPACITY）と一致する
   validates :volume_rate, numericality: { only_integer: true,
                                             greater_than_or_equal_to: 1,
-                                            less_than_or_equal_to: BoxCapacity::CAPACITY },
+                                            less_than_or_equal_to: Shipping::BoxCapacity::CAPACITY },
             allow_nil: true
   # 在庫下限数（在庫アラートのしきい値）。未設定ならアラート対象外
   validates :low_stock_threshold, numericality: { only_integer: true,
@@ -59,9 +59,9 @@ class Product < ApplicationRecord
   before_destroy :ensure_not_referenced, prepend: true
 
   # 1箱に入る個数（容積率から導出。例: 容積率20 → 5個）。未設定なら nil
-  # 計算ルールは BoxCapacity に一元化されている
+  # 計算ルールは Shipping::BoxCapacity に一元化されている
   def units_per_box
-    BoxCapacity.units_per_box(volume_rate)
+    Shipping::BoxCapacity.units_per_box(volume_rate)
   end
 
   # この商品の配送種別（箱割りで伝票を分ける単位）。

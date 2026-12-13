@@ -7,7 +7,7 @@ RSpec.describe ShipmentReturn do
     order = create_packed_order(order_number: order_number, product: products(:one),
                                 quantity: 5, inspect: true)
     box = order.shipment_boxes.first
-    BoxShipper.new(box).call
+    Shipping::BoxShipper.new(box).call
     box
   end
 
@@ -51,7 +51,7 @@ RSpec.describe ShipmentReturn do
     expect(record.restockable?).to be(true)
     expect(record.cancellable?).to be(true)
 
-    ReturnRestocker.new(record).call
+    Shipping::ReturnRestocker.new(record).call
 
     expect(record.reload.restocked?).to be(true)
     expect(record.restockable?).to be(false)

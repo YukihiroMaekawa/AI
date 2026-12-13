@@ -9,7 +9,7 @@ class DeliverySlipsController < ApplicationController
   end
 
   def pdf
-    send_data DeliverySlipPdf.new(@box).render,
+    send_data Shipping::DeliverySlipPdf.new(@box).render,
               filename: "delivery_slip_#{@box.slip_number}.pdf",
               type: "application/pdf",
               disposition: "attachment"

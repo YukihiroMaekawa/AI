@@ -34,7 +34,7 @@ RSpec.describe ProductStock do
     product, stock = build_stock(quantity: 10)
     order = build_order(product, 2)
 
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     expect(stock.reload.allocated_quantity).to eq(2)
     expect(stock.available_quantity).to eq(8)
     summary = ProductStock.find_by!(product: product)
@@ -42,7 +42,7 @@ RSpec.describe ProductStock do
     expect(summary.allocated_quantity).to eq(2)
     expect(summary.available_quantity).to eq(8)
 
-    OrderAllocator.new(order.reload).release!
+    Orders::OrderAllocator.new(order.reload).release!
     expect(stock.reload.allocated_quantity).to eq(0)
     expect(ProductStock.find_by!(product: product).allocated_quantity).to eq(0)
   end
@@ -50,11 +50,11 @@ RSpec.describe ProductStock do
   it "shipping turns stock 10 / allocated 2 into stock 8 / allocated 0 on both levels" do
     product, stock = build_stock(quantity: 10)
     order = build_order(product, 2)
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).call
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Shipping::BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
 
-    BoxShipper.new(order.reload.shipment_boxes.first).call
+    Shipping::BoxShipper.new(order.reload.shipment_boxes.first).call
 
     expect(stock.reload.quantity).to eq(8)
     expect(stock.allocated_quantity).to eq(0)

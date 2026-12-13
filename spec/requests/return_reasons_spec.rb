@@ -52,7 +52,7 @@ RSpec.describe "Return reasons CRUD" do
     order = create_packed_order(order_number: "ORD-RR-001", product: products(:one),
                                 quantity: 5, inspect: true)
     box = order.shipment_boxes.first
-    BoxShipper.new(box).call
+    Shipping::BoxShipper.new(box).call
     ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
     expect {
       delete return_reason_path(return_reasons(:defective))

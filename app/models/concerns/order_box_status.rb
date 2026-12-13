@@ -78,13 +78,13 @@ module OrderBoxStatus
   # 全箱の出荷が完了した遷移（箱割り済・一部出荷済み→出荷済/一部返品/全返品）で
   # 売上を計上し、ポイントを付与する。一部出荷済みの間はどちらも行わず、
   # 返品で付与を取り消すこともしない（売上は返品登録時にマイナス計上する。
-  # SalesRecorder 参照）
+  # Sales::SalesRecorder 参照）
   def record_sale_and_points(previous_status, new_status)
     return unless %w[packed partially_shipped].include?(previous_status) &&
                   %w[shipped partially_returned fully_returned].include?(new_status)
 
-    SalesRecorder.record_sale!(self)
-    CustomerPoints.earn!(self)
+    Sales::SalesRecorder.record_sale!(self)
+    Customers::CustomerPoints.earn!(self)
   end
 
   def ensure_no_shipment_boxes

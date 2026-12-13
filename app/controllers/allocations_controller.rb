@@ -10,23 +10,23 @@ class AllocationsController < ApplicationController
     if @order.allocated?
       render inertia: "orders/allocation", props: allocated_props
     else
-      allocator = OrderAllocator.new(@order, warehouse: warehouse)
+      allocator = Orders::OrderAllocator.new(@order, warehouse: warehouse)
       render inertia: "orders/allocation", props: preview_props(allocator, warehouse)
     end
   end
 
   def create
-    OrderAllocator.new(@order, warehouse: selected_warehouse(order: @order)).allocate!
+    Orders::OrderAllocator.new(@order, warehouse: selected_warehouse(order: @order)).allocate!
     redirect_to orders_path
-  rescue OrderAllocator::InsufficientStock, OrderAllocator::InvalidStatus,
-         OrderAllocator::WarehouseRequired => e
+  rescue Orders::OrderAllocator::InsufficientStock, Orders::OrderAllocator::InvalidStatus,
+         Orders::OrderAllocator::WarehouseRequired => e
     redirect_to order_allocation_path(@order), inertia: { errors: { base: e.message } }
   end
 
   def destroy
-    OrderAllocator.new(@order).release!
+    Orders::OrderAllocator.new(@order).release!
     redirect_to orders_path
-  rescue OrderAllocator::InvalidStatus => e
+  rescue Orders::OrderAllocator::InvalidStatus => e
     redirect_to order_allocation_path(@order), inertia: { errors: { base: e.message } }
   end
 

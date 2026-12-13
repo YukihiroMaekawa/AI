@@ -5,7 +5,7 @@
 class OrderImportsController < ApplicationController
   include CsvImport
 
-  self.csv_importer_class = OrderCsvImporter
+  self.csv_importer_class = Orders::OrderCsvImporter
   self.csv_import_kind = "csv_import"
   self.csv_import_job_class = CsvImportJob
   self.csv_import_page = "orders/import"

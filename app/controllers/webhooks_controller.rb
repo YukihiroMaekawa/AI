@@ -26,7 +26,7 @@ class WebhooksController < ApplicationController
   def new
     render inertia: "webhooks/new", props: {
       webhook: { name: "", url: "", enabled: true, events: [] },
-      event_groups: WebhookEventCatalog.grouped
+      event_groups: Webhooks::EventCatalog.grouped
     }
   end
 
@@ -42,7 +42,7 @@ class WebhooksController < ApplicationController
   def edit
     render inertia: "webhooks/edit", props: {
       webhook: WebhookSerializer.new(@webhook).form,
-      event_groups: WebhookEventCatalog.grouped
+      event_groups: Webhooks::EventCatalog.grouped
     }
   end
 

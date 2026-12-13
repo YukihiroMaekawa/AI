@@ -65,7 +65,7 @@ RSpec.describe BulkShippingJob do
   it "records a box that was already shipped before execution as out of scope" do
     order = packed_order("ORD-BS-105")
     box = order.shipment_boxes.first
-    BoxShipper.new(box).call
+    Shipping::BoxShipper.new(box).call
     batch = bulk_batch([ box ])
 
     BulkShippingJob.perform_now(batch.id)
@@ -140,15 +140,15 @@ RSpec.describe BulkShippingJob do
     expect(logs.exists?).to be(true)
   end
 
-  # 委譲検証: 出庫自体は BoxShipper のspecで担保し、ジョブは対象選定と
+  # 委譲検証: 出庫自体は Shipping::BoxShipper のspecで担保し、ジョブは対象選定と
   # 結果集計、サービスへの委譲だけを検証する
-  it "delegates shipping to BoxShipper with the box" do
+  it "delegates shipping to Shipping::BoxShipper with the box" do
     order = packed_order("ORD-BS-111")
     box = order.shipment_boxes.first
     batch = bulk_batch([ box ])
-    shipper = instance_double(BoxShipper)
+    shipper = instance_double(Shipping::BoxShipper)
     allow(shipper).to receive(:call).and_return(true)
-    shipper_class = class_double(BoxShipper)
+    shipper_class = class_double(Shipping::BoxShipper)
     allow(shipper_class).to receive(:new).and_return(shipper)
     allow(BulkShippingJob).to receive(:shipper_class).and_return(shipper_class)
 
@@ -163,10 +163,10 @@ RSpec.describe BulkShippingJob do
     order = packed_order("ORD-BS-112")
     box = order.shipment_boxes.first
     batch = bulk_batch([ box ])
-    shipper = instance_double(BoxShipper)
+    shipper = instance_double(Shipping::BoxShipper)
     allow(shipper).to receive(:call)
-      .and_raise(BoxShipper::NotInspected, "検品が完了していない明細があります")
-    shipper_class = class_double(BoxShipper)
+      .and_raise(Shipping::BoxShipper::NotInspected, "検品が完了していない明細があります")
+    shipper_class = class_double(Shipping::BoxShipper)
     allow(shipper_class).to receive(:new).and_return(shipper)
     allow(BulkShippingJob).to receive(:shipper_class).and_return(shipper_class)
 

@@ -15,7 +15,7 @@ RSpec.describe "Packing list" do
   it "index lists allocated orders without boxes and packed orders with boxes" do
     allocated_order("ORD-PK-001")
     packed = allocated_order("ORD-PK-002")
-    BoxPacker.new(packed).call
+    Shipping::BoxPacker.new(packed).call
     slip_number = packed.reload.shipment_boxes.first.slip_number
 
     get packings_path
@@ -50,7 +50,7 @@ RSpec.describe "Packing list" do
 
   it "unpack action returns a packed order to allocated" do
     order = allocated_order("ORD-PK-004")
-    BoxPacker.new(order).call
+    Shipping::BoxPacker.new(order).call
 
     post unpack_packing_path(order)
     expect(response).to redirect_to(packings_path)
@@ -72,10 +72,10 @@ RSpec.describe "Packing list" do
     product = create_stocked_product(code: "PK-PS", quantity: 100, volume_rate: 20,
                                      shelf: shelves(:a001_001))[:product]
     order = create_order_with_line(order_number: "ORD-PK-006", product: product, quantity: 6)
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).call
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Shipping::BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
-    BoxShipper.new(order.shipment_boxes.ordered.first).call
+    Shipping::BoxShipper.new(order.shipment_boxes.ordered.first).call
     expect(order.reload.status).to eq("partially_shipped")
 
     get packings_path

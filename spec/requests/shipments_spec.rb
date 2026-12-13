@@ -43,7 +43,7 @@ RSpec.describe "Shipments" do
     box = order.shipment_boxes.first
     # 画面からは引当済み未満に下げられないため、不整合データの再現に update_columns を使う
     stocks(:a_001).update_columns(quantity: 3)
-    expect { BoxShipper.new(box).call }.to raise_error(BoxShipper::InsufficientStock)
+    expect { Shipping::BoxShipper.new(box).call }.to raise_error(Shipping::BoxShipper::InsufficientStock)
     expect(order.reload.status).to eq("packed")
   end
 
@@ -64,7 +64,7 @@ RSpec.describe "Shipments" do
   it "shipment page is not available for a shipped box" do
     order = packed_order
     box = order.shipment_boxes.first
-    BoxShipper.new(box).call
+    Shipping::BoxShipper.new(box).call
     get shipment_shipment_box_path(box)
     expect(response).to redirect_to(shipments_path)
     follow_redirect!
@@ -95,7 +95,7 @@ RSpec.describe "Shipments" do
     row = inertia_props.fetch("waiting").find { |entry| entry["id"] == box.id }
     expect(row.fetch("tracking_url")).to be_nil
 
-    BoxShipper.new(box).call
+    Shipping::BoxShipper.new(box).call
     get shipments_path
     row = inertia_props.fetch("shipped").find { |entry| entry["id"] == box.id }
     expect(row.fetch("tracking_url")).to eq(
@@ -126,7 +126,7 @@ RSpec.describe "Shipments" do
       delivery_date: Date.new(2026, 12, 20), status: "pending", carrier: "sagawa"
     )
     box = order.shipment_boxes.first
-    BoxShipper.new(box).call
+    Shipping::BoxShipper.new(box).call
 
     get shipments_path
     row = inertia_props.fetch("shipped").find { |entry| entry["id"] == box.id }
