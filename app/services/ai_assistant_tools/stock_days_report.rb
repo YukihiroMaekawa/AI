@@ -15,8 +15,14 @@ class AiAssistantTools::StockDaysReport < AiAssistantTools::Base
     }
   end
 
+  # report はテストでスタブ入力（行データ）を渡せるよう注入可能にする
+  def initialize(args, report: nil)
+    super(args)
+    @report = report
+  end
+
   def call
-    report = ::StockDaysReport.new(period_days: args["period_days"])
+    report = @report || ::StockDaysReport.new(period_days: args["period_days"])
     {
       period_days: report.period_days,
       rows: report.rows.first(LIMIT).map do |row|

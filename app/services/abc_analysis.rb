@@ -61,14 +61,18 @@ class AbcAnalysis
     PERIOD_DAYS_OPTIONS.include?(days) ? days : DEFAULT_PERIOD_DAYS
   end
 
-  def initialize(period_days: DEFAULT_PERIOD_DAYS, now: Time.current)
+  # shipment_totals_source は出荷実績の集計源（既定は NetShipmentTotals）。
+  # テストではスタブして、分類・構成比の整形だけを検証できる。
+  def initialize(period_days: DEFAULT_PERIOD_DAYS, now: Time.current,
+                 shipment_totals_source: NetShipmentTotals)
     @period_days = self.class.normalize_period_days(period_days)
     @now = now
+    @shipment_totals_source = shipment_totals_source
   end
 
   # 純出荷量の多い順（同順位は商品コード順）。全商品を対象にする
   def rows
-    shipment_totals = NetShipmentTotals.by_product(period_days: period_days, now: @now)
+    shipment_totals = @shipment_totals_source.by_product(period_days: period_days, now: @now)
     storages_by_product = build_storages
     medians = priority_medians_by_warehouse
 

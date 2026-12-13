@@ -44,9 +44,13 @@ class StockDaysReport
     PERIOD_DAYS_OPTIONS.include?(days) ? days : DEFAULT_PERIOD_DAYS
   end
 
-  def initialize(period_days: DEFAULT_PERIOD_DAYS, now: Time.current)
+  # shipment_totals_source は出荷実績の集計源（既定は NetShipmentTotals）。
+  # テストではスタブして、在庫日数・警告区分の整形だけを検証できる。
+  def initialize(period_days: DEFAULT_PERIOD_DAYS, now: Time.current,
+                 shipment_totals_source: NetShipmentTotals)
     @period_days = self.class.normalize_period_days(period_days)
     @now = now
+    @shipment_totals_source = shipment_totals_source
   end
 
   # 在庫日数の少ない順（欠品が近い順）。実績なしは最後尾、同順位は商品コード順
@@ -99,6 +103,6 @@ class StockDaysReport
 
   # 商品ごとの [期間内出荷量, うち返品分]。定義は NetShipmentTotals が正
   def build_shipment_totals
-    NetShipmentTotals.by_product(period_days: period_days, now: @now)
+    @shipment_totals_source.by_product(period_days: period_days, now: @now)
   end
 end

@@ -175,4 +175,44 @@ RSpec.describe AbcAnalysis do
       expect(row.suggestion).to be_nil
     end
   end
+
+  # 集計（NetShipmentTotals）自体の検証は既存の状態検証が担う。
+  # ここでは集計結果をスタブし、分類・構成比の整形だけを検証する。
+  context "with stubbed shipment totals" do
+    def stubbed_analysis(totals_by_code)
+      totals = totals_by_code.to_h do |code, pair|
+        [ Product.find_by!(code: code).id, pair ]
+      end
+      source = class_double(NetShipmentTotals)
+      allow(source).to receive(:by_product).and_return(totals)
+      described_class.new(period_days: 90, shipment_totals_source: source)
+    end
+
+    it "classifies and computes shares from the stubbed totals" do
+      create_product(code: "ABC-S1")
+      create_product(code: "ABC-S2")
+      create_product(code: "ABC-S3")
+
+      rows = stubbed_analysis({ "ABC-S1" => [ 80, 10 ], "ABC-S2" => [ 20, 0 ],
+                                 "ABC-S3" => [ 10, 0 ] }).rows
+
+      # 純出荷量: S1=70, S2=20, S3=10（合計100）
+      expect(row_for(rows, "ABC-S1").net_shipped_quantity).to eq(70)
+      expect(row_for(rows, "ABC-S1").classification).to eq("A")
+      expect(row_for(rows, "ABC-S1").cumulative_percent).to eq(70.0)
+      expect(row_for(rows, "ABC-S2").classification).to eq("B")
+      expect(row_for(rows, "ABC-S3").classification).to eq("C")
+      expect(row_for(rows, "ABC-S3").share_percent).to eq(10.0)
+    end
+
+    it "marks products without stubbed totals as no-history C" do
+      create_product(code: "ABC-S4")
+
+      row = row_for(stubbed_analysis({}).rows, "ABC-S4")
+
+      expect(row.classification).to eq("C")
+      expect(row.no_history).to be(true)
+      expect(row.cumulative_percent).to be_nil
+    end
+  end
 end
