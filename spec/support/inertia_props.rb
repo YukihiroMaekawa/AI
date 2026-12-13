@@ -53,30 +53,35 @@ module InertiaProps
   # 文字列リテラル内の波括弧・引用符に惑わされず、JSON オブジェクト1個分を
   # 切り出す（props の値に "}" や "</script>" 相当の文字列が入っても壊れない）
   def extract_json_object(body, start)
-    depth = 0
-    in_string = false
-    escaped = false
+    state = { depth: 0, in_string: false, escaped: false }
 
     body[start..].each_char.with_index do |char, offset|
-      if in_string
-        if escaped
-          escaped = false
-        elsif char == "\\"
-          escaped = true
-        elsif char == '"'
-          in_string = false
-        end
-      else
-        case char
-        when '"' then in_string = true
-        when "{" then depth += 1
-        when "}"
-          depth -= 1
-          return body[start, offset + 1] if depth.zero?
-        end
-      end
+      return body[start, offset + 1] if scan_json_char(state, char)
     end
 
     raise ArgumentError, "Inertia の data-page JSON が途中で終わっています"
+  end
+
+  # 1文字分の走査状態を進める。オブジェクトが閉じたら true を返す
+  def scan_json_char(state, char)
+    return scan_string_char(state, char) if state[:in_string]
+
+    case char
+    when '"' then state[:in_string] = true
+    when "{" then state[:depth] += 1
+    when "}" then state[:depth] -= 1
+    end
+    char == "}" && state[:depth].zero?
+  end
+
+  def scan_string_char(state, char)
+    if state[:escaped]
+      state[:escaped] = false
+    elsif char == "\\"
+      state[:escaped] = true
+    elsif char == '"'
+      state[:in_string] = false
+    end
+    false
   end
 end
