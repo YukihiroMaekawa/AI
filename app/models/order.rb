@@ -28,7 +28,7 @@ class Order < ApplicationRecord
 
   # HasLines の差分宣言（明細の関連名と、変更を禁止するステータス・文言）
   self.lines_association = :order_lines
-  self.locked_statuses = %w[allocated packed]
+  self.locked_statuses = %w[allocated packed partially_shipped]
   self.locked_message = "引当済みの注文は変更できません。先に引当を取り消してください"
   # 顧客は必須（画面・CSV・APIの全経路で顧客コードを指定する）
   belongs_to :customer
@@ -46,6 +46,7 @@ class Order < ApplicationRecord
     "pending" => "未出荷",
     "allocated" => "引当済",
     "packed" => "箱割り済",
+    "partially_shipped" => "一部出荷済み",
     "shipped" => "出荷済",
     "partially_returned" => "一部返品",
     "fully_returned" => "全返品",
@@ -53,12 +54,15 @@ class Order < ApplicationRecord
   }.freeze
 
   enum :status, { pending: "pending", allocated: "allocated", packed: "packed",
-                  shipped: "shipped", partially_returned: "partially_returned",
+                  partially_shipped: "partially_shipped", shipped: "shipped",
+                  partially_returned: "partially_returned",
                   fully_returned: "fully_returned", cancelled: "cancelled" }, validate: true
 
   # 箱の状態から導出されるステータス（出庫・返品の進み具合で決まる）
-  BOX_DERIVED_STATUSES = %w[packed shipped partially_returned fully_returned].freeze
-  # 遅延アラートの対象外ステータス（出荷が完了しているものとキャンセル）
+  BOX_DERIVED_STATUSES = %w[packed partially_shipped shipped
+                            partially_returned fully_returned].freeze
+  # 遅延アラートの対象外ステータス（出荷が完了しているものとキャンセル。
+  # 一部出荷済みは未出庫の箱が残るため遅延の対象に含める）
   NON_OVERDUE_STATUSES = %w[shipped partially_returned fully_returned cancelled].freeze
 
   # 自分の商品が入っている箱（まとめ出荷では他注文と共通の箱も含む）。

@@ -5,7 +5,8 @@ class PackingListController < ApplicationController
   def index
     # 箱とその明細、倉庫ラベルまで一括で読み込み、注文・箱ごとのクエリ（N+1）を
     # 発生させない（箱の items は件数と合計個数の算出に使う）
-    orders = Order.where(status: %w[allocated packed])
+    # 一部出荷済みも残りの箱を確認できるよう一覧に残す（箱割り取消は出せない）
+    orders = Order.where(status: %w[allocated packed partially_shipped])
              .includes(:customer, :warehouse, order_lines: :product,
                        shipment_boxes: { items: { allocation: { order_line: :order } } })
              .in_delivery_order.map { |order| order_row(order) }
@@ -56,7 +57,12 @@ class PackingListController < ApplicationController
 
   def order_row(order)
     base = OrderSerializer.new(order).base
-    if order.packed?
+    # 箱割り取消の可否はサーバー側で判定する（一部出荷済み・出庫済みの箱がある場合は不可）
+    base = base.merge(
+      unpackable: order.packed? &&
+                  order.shipment_boxes.none? { |box| box.shipped? || box.returned? }
+    )
+    if order.boxed?
       base.merge(boxes: order.shipment_boxes.map { |box|
         { id: box.id, slip_number: box.slip_number, delivery_type_label: box.delivery_type_label,
           status_label: box.status_label, shipped: box.shipped?, returned: box.returned?,

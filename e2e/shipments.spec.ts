@@ -14,7 +14,7 @@ test.describe('出庫登録', () => {
 
   test('全ての箱を出庫すると注文が出荷済になる', async ({ page }) => {
     acceptDialogs(page)
-    for (const box of boxes) {
+    for (const [index, box] of boxes.entries()) {
       await gotoSlip(page, box.slip_number)
       await inspectBox(page, box)
       await page.goto('/shipments')
@@ -24,6 +24,13 @@ test.describe('出庫登録', () => {
       )
       await page.getByRole('button', { name: '出庫を確定する' }).click()
       await expect(page.getByText('出庫待ち（引当済み）')).toBeVisible()
+      if (index === 0) {
+        // 一部の箱だけ出庫した間は注文が一部出荷済みになる
+        await gotoList(page, '/orders', { order_number: seed.orders.packed })
+        await expect(
+          row(page, seed.orders.packed).getByText('一部出荷済み', { exact: true }),
+        ).toBeVisible()
+      }
     }
     await gotoList(page, '/orders', { order_number: seed.orders.packed })
     const target = row(page, seed.orders.packed)

@@ -112,6 +112,8 @@ module Api
           case order.status
           when "allocated", "packed"
             "引当済みの注文は#{action}できません。先に引当を取り消してください"
+          when "partially_shipped"
+            "一部出荷済みの注文は#{action}できません"
           when "shipped"
             "出荷済みの注文は#{action}できません"
           when "partially_returned", "fully_returned"

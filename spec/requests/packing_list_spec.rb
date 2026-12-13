@@ -68,6 +68,30 @@ RSpec.describe "Packing list" do
     expect(response.body).to include("箱割り済みの注文のみ取り消せます")
   end
 
+  it "index lists partially_shipped orders with boxes but without unpack" do
+    product = create_stocked_product(code: "PK-PS", quantity: 100, volume_rate: 20,
+                                     shelf: shelves(:a001_001))[:product]
+    order = create_order_with_line(order_number: "ORD-PK-006", product: product, quantity: 6)
+    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    BoxPacker.new(order.reload).pack!
+    order.allocations.update_all(inspected_at: Time.current)
+    BoxShipper.new(order.shipment_boxes.ordered.first).ship!
+    expect(order.reload.status).to eq("partially_shipped")
+
+    get packings_path
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include('"order_number":"ORD-PK-006"')
+    expect(response.body).to include('"status":"partially_shipped"')
+    expect(response.body).to include('"status_label":"一部出荷済み"')
+    expect(response.body).to include('"unpackable":false')
+
+    post unpack_packing_path(order)
+    expect(response).to redirect_to(packings_path)
+    expect(order.reload.status).to eq("partially_shipped")
+    follow_redirect!
+    expect(response.body).to include("出庫済みの箱があるため箱割りを取り消せません")
+  end
+
   # 一括箱割りの入口: バッチ履歴を作ってジョブを投入し、バッチ詳細へ送る。
   # ジョブ投入の検証は webhook 系スペックと同じく queue_adapter を :test に
   # 差し替えて enqueued_jobs を見る（通常は GoodJob が DB に積むだけ）

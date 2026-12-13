@@ -131,12 +131,12 @@ RSpec.describe BoxPacker do
     BoxPacker.new(order).pack!
     order.allocations.update_all(inspected_at: Time.current)
     BoxShipper.new(order.shipment_boxes.ordered.first).ship!
-    expect(order.reload.status).to eq("packed")
+    expect(order.reload.status).to eq("partially_shipped")
 
     expect {
       BoxPacker.new(order.reload).unpack!
     }.to raise_error(BoxPacker::AlreadyShipped)
-    expect(order.reload.status).to eq("packed")
+    expect(order.reload.status).to eq("partially_shipped")
     expect(order.shipment_boxes.count).to eq(2)
   end
 
@@ -199,7 +199,7 @@ RSpec.describe BoxPacker do
     expect(order.reload.status).to eq("allocated")
   end
 
-  it "shipping one box keeps the order packed until every box is shipped" do
+  it "shipping one box makes the order partially_shipped until every box is shipped" do
     product = create_product(code: "BP-S", volume_rate: 20)
     order = build_order([ [ product, 6 ] ], number: "ORD-BP-006")
     BoxPacker.new(order).pack!
@@ -207,7 +207,7 @@ RSpec.describe BoxPacker do
 
     first, second = order.shipment_boxes.ordered
     BoxShipper.new(first).ship!
-    expect(order.reload.status).to eq("packed")
+    expect(order.reload.status).to eq("partially_shipped")
     BoxShipper.new(second).ship!
     expect(order.reload.status).to eq("shipped")
     stock = Stock.find_by(product: product)

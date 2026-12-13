@@ -3,7 +3,7 @@
 require "rails_helper"
 
 # 返品ステータスの連動: 箱は出庫済→返品済、注文は箱の状態から
-# 出荷済／一部返品／全返品を導出する。出庫と返品が混在するケースを厚めに見る。
+# 一部出荷済み／出荷済／一部返品／全返品を導出する。出庫と返品が混在するケースを厚めに見る。
 RSpec.describe "Order return statuses" do
   # 引当→箱割り→検品済みの注文を作る。volume_rate 20・数量6で2箱に分かれる。
   def build_packed_order(number:, quantity: 6, volume_rate: 20)
@@ -63,21 +63,21 @@ RSpec.describe "Order return statuses" do
     expect(order.reload.status).to eq("shipped")
   end
 
-  it "return while another box is still packed keeps the order packed until shipping completes" do
+  it "return while another box is still packed makes the order partially_shipped until shipping completes" do
     order = build_packed_order(number: "ORD-RS-003")
     first, second = order.shipment_boxes.ordered
 
     ship(first)
     register_return(first)
-    # 未出庫の箱が残っている間は、返品済みの箱があっても箱割り済のまま
-    expect(order.reload.status).to eq("packed")
+    # 未出庫の箱と返品済みの箱が混在する間は一部出荷済み
+    expect(order.reload.status).to eq("partially_shipped")
 
     ship(second)
     # 全箱出庫完了し、返品済みが混ざるので一部返品になる
     expect(order.reload.status).to eq("partially_returned")
   end
 
-  it "cancelling the return before shipping completes keeps the order packed" do
+  it "cancelling the return before shipping completes keeps the order partially_shipped" do
     order = build_packed_order(number: "ORD-RS-004")
     first, _second = order.shipment_boxes.ordered
 
@@ -86,7 +86,7 @@ RSpec.describe "Order return statuses" do
     record.destroy!
 
     expect(first.reload.status).to eq("shipped")
-    expect(order.reload.status).to eq("packed")
+    expect(order.reload.status).to eq("partially_shipped")
   end
 
   it "a returned box cannot be shipped again" do
@@ -103,7 +103,7 @@ RSpec.describe "Order return statuses" do
     first, _second = order.shipment_boxes.ordered
     ship(first)
     register_return(first)
-    expect(order.reload.status).to eq("packed")
+    expect(order.reload.status).to eq("partially_shipped")
 
     expect { BoxPacker.new(order).unpack! }.to raise_error(BoxPacker::AlreadyShipped)
     expect(order.shipment_boxes.count).to eq(2)
@@ -133,6 +133,7 @@ RSpec.describe "Order return statuses" do
   end
 
   it "status labels cover the new statuses" do
+    expect(Order::STATUSES["partially_shipped"]).to eq("一部出荷済み")
     expect(Order::STATUSES["partially_returned"]).to eq("一部返品")
     expect(Order::STATUSES["fully_returned"]).to eq("全返品")
     expect(ShipmentBox::STATUSES["returned"]).to eq("返品済")

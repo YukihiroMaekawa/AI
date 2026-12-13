@@ -68,7 +68,7 @@ module Api
           case @order.status
           when "allocated"
             "注文 #{@order.order_number} は既に引当済みです"
-          when "packed"
+          when "packed", "partially_shipped"
             "箱割り済みの注文は引当できません"
           when "shipped"
             "出荷済みの注文は引当できません"
@@ -87,6 +87,8 @@ module Api
             "注文 #{@order.order_number} は引当されていません"
           when "packed"
             "箱割り済みの注文の引当は取り消せません。先に箱割りを取り消してください"
+          when "partially_shipped"
+            "一部出荷済みの注文の引当は取り消せません"
           when "shipped"
             "出荷済みの注文の引当は取り消せません"
           when "partially_returned", "fully_returned"
