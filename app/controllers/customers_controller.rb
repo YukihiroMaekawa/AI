@@ -66,7 +66,7 @@ class CustomersController < ApplicationController
 
   private
 
-  # ポイント残高は注文処理でのみ増減するため、フォームからは受け取らない
+  # ポイント残高は注文処理と手動増減でのみ増減するため、フォームからは受け取らない
   def customer_params
     params.require(:customer).permit(:code, :name, :address, :phone, :email)
   end

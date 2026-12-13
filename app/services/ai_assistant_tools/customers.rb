@@ -7,7 +7,7 @@ class AiAssistantTools::Customers < AiAssistantTools::Base
     {
       name: "customers",
       description: "顧客マスターとポイント残高・顧客ランクの要約（顧客コード・名称での検索、" \
-                   "残高の多い順の一覧、期限が近いポイントと直近のポイント付与・利用・返還・失効履歴）",
+                   "残高の多い順の一覧、期限が近いポイントと直近のポイント付与・利用・返還・手動調整・失効履歴）",
       parameters: {
         type: "OBJECT",
         properties: {

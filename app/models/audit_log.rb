@@ -164,6 +164,8 @@ class AuditLog < ApplicationRecord
     "remaining_points" => "残りポイント",
     "expires_on" => "有効期限",
     "point_transaction_id" => "ポイント履歴",
+
+    "reason" => "理由",
     "location_id" => "ロケーション",
     "disposal_reason_id" => "廃棄理由",
     "return_reason_id" => "返品理由",

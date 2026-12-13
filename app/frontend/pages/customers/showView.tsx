@@ -1,6 +1,20 @@
 import { Link } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
-import { Badge, Button, Card, Group, Paper, Stack, Table, Text } from '@mantine/core'
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Group,
+  NumberInput,
+  Paper,
+  SegmentedControl,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+} from '@mantine/core'
+import { TriangleAlert } from 'lucide-react'
 import Pager, { Pagination } from '../../components/Pager'
 import { ScrollableTable, StatusBadge } from '../../components/ui'
 import InquiryChat, { InquiryMessageEntry } from '../../components/InquiryChat'
@@ -13,9 +27,12 @@ export type PointTransaction = {
   kind: string
   kind_label: string
   points: number
+  // 符号付きポイント（増える種別は正、減る種別は負。サーバー側で判定済み）
+  signed_points: number
   balance_after: number
-  // 失効など注文に紐付かない履歴では null
+  // 手動調整・失効は注文に紐付かないため null、手動調整は理由を持つ
   order_number: string | null
+  reason: string | null
   created_at: string
 }
 
@@ -27,6 +44,13 @@ export type PointLot = {
   remaining_points: number
   expires_on: string
   expiring_soon: boolean
+}
+
+// ポイント手動増減フォームの入力値
+export type PointAdjustmentForm = {
+  direction: 'increase' | 'decrease'
+  points: string
+  reason: string
 }
 
 export type CustomerOrder = {
@@ -229,15 +253,87 @@ function InquiryHistory({ customer }: { customer: CustomerDetail }) {
   )
 }
 
+// ポイントの手動増減フォーム。増減の可否判定はサーバー側で行い、
+// ここは入力と送信ボタンだけを持つ
+function PointAdjustment({
+  adjustment,
+  error,
+  processing,
+  onChange,
+  onSubmit,
+}: {
+  adjustment: PointAdjustmentForm
+  error?: string
+  processing: boolean
+  onChange: (field: keyof PointAdjustmentForm, value: string) => void
+  onSubmit: () => void
+}) {
+  return (
+    <Card withBorder radius="lg" padding="lg" mb="lg">
+      <PageTitle mb="md">ポイントの手動増減</PageTitle>
+      <Stack gap="md">
+        {error && (
+          <Alert color="red" icon={<TriangleAlert size={18} />}>
+            {error}
+          </Alert>
+        )}
+        <Group align="flex-end" gap="md">
+          <Stack gap={4}>
+            <Text size="sm" fw={500}>
+              増減
+            </Text>
+            <SegmentedControl
+              value={adjustment.direction}
+              onChange={(value) => onChange('direction', value)}
+              data={[
+                { value: 'increase', label: '増やす' },
+                { value: 'decrease', label: '減らす' },
+              ]}
+            />
+          </Stack>
+          <NumberInput
+            label="ポイント数"
+            description="1以上の整数"
+            value={adjustment.points}
+            min={1}
+            allowDecimal={false}
+            onChange={(value) => onChange('points', String(value))}
+          />
+          <TextInput
+            label="理由"
+            description="任意。ポイント履歴に残ります"
+            value={adjustment.reason}
+            onChange={(e) => onChange('reason', e.target.value)}
+            style={{ flex: 1, minWidth: 200 }}
+          />
+          <Button onClick={onSubmit} loading={processing}>
+            調整する
+          </Button>
+        </Group>
+      </Stack>
+    </Card>
+  )
+}
+
 // プレゼンテーションコンポーネント: props とコールバックだけで描画する
 export default function CustomerShowView({
   customer,
   pagination,
   onPageChange,
+  adjustment,
+  adjustmentError,
+  adjustmentProcessing,
+  onAdjustmentChange,
+  onAdjustmentSubmit,
 }: {
   customer: CustomerDetail
   pagination: Pagination
   onPageChange: (page: number) => void
+  adjustment: PointAdjustmentForm
+  adjustmentError?: string
+  adjustmentProcessing: boolean
+  onAdjustmentChange: (field: keyof PointAdjustmentForm, value: string) => void
+  onAdjustmentSubmit: () => void
 }) {
   return (
     <div>
@@ -282,6 +378,14 @@ export default function CustomerShowView({
       <OrderHistory customer={customer} />
       <InquiryHistory customer={customer} />
 
+      <PointAdjustment
+        adjustment={adjustment}
+        error={adjustmentError}
+        processing={adjustmentProcessing}
+        onChange={onAdjustmentChange}
+        onSubmit={onAdjustmentSubmit}
+      />
+
       <PageTitle mb="md">ポイント履歴</PageTitle>
       {customer.point_transactions.length === 0 ? (
         <Text c="dimmed">ポイント履歴はまだありません</Text>
@@ -295,6 +399,7 @@ export default function CustomerShowView({
                 <Table.Th>ポイント</Table.Th>
                 <Table.Th>処理後残高</Table.Th>
                 <Table.Th>注文番号</Table.Th>
+                <Table.Th>理由</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -304,9 +409,13 @@ export default function CustomerShowView({
                   <Table.Td>
                     <Badge variant="light">{transaction.kind_label}</Badge>
                   </Table.Td>
-                  <Table.Td>{formatNumber(transaction.points)}pt</Table.Td>
+                  <Table.Td>
+                    {transaction.signed_points > 0 ? '+' : ''}
+                    {formatNumber(transaction.signed_points)}pt
+                  </Table.Td>
                   <Table.Td>{formatNumber(transaction.balance_after)}pt</Table.Td>
                   <Table.Td>{transaction.order_number || '-'}</Table.Td>
+                  <Table.Td>{transaction.reason || '-'}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>

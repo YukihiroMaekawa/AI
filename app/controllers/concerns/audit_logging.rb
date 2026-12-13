@@ -16,6 +16,7 @@ module AuditLogging
     "warehouses" => "warehouses",
     "suppliers" => "suppliers",
     "customers" => "customers",
+    "customer_point_adjustments" => "customers",
     "products" => "products",
     "locations" => "locations",
     "shelves" => "shelves",

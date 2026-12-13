@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
 # 顧客マスター。注文は顧客コードで必須参照し、ポイント残高は
-# 注文登録時の利用・キャンセル時の返還・出荷完了時の付与で増減する。
+# 注文登録時の利用・キャンセル時の返還・出荷完了時の付与と、
+# 顧客詳細画面からの手動増減で増減する。
 # 残高の増減は CustomerPoints が台帳（PointTransaction）とセットで行い、
-# マスター画面・APIからは直接変更できない。
+# マスターの編集フォーム・APIからは直接変更できない。
 class Customer < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable

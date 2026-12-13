@@ -374,6 +374,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_170000) do
     t.integer "balance_after", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "reason"
     t.index ["customer_id", "created_at"], name: "index_point_transactions_on_customer_id_and_created_at"
     t.index ["customer_id"], name: "index_point_transactions_on_customer_id"
     t.index ["order_id", "kind"], name: "index_point_transactions_on_order_id_and_kind", unique: true, where: "(order_id IS NOT NULL)"

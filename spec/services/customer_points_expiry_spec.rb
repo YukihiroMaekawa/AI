@@ -266,6 +266,54 @@ RSpec.describe "CustomerPoints expiry" do
     end
   end
 
+  describe "manual adjustment lots" do
+    it "creates a lot expiring six months after a manual increase" do
+      customer = build_customer
+
+      transaction = CustomerPoints.adjust!(customer, direction: "increase",
+                                           points: 50, reason: "キャンペーン")
+
+      lot = customer.point_lots.sole
+      expect(lot.source_kind).to eq("manual_increase")
+      expect(lot.remaining_points).to eq(50)
+      expect(lot.expires_on).to eq(Date.new(2027, 6, 13))
+      expect(lot.point_transaction).to eq(transaction)
+      expect(customer.reload.point_balance).to eq(50)
+      expect_balance_matches_lots(customer)
+    end
+
+    it "consumes lots FEFO on a manual decrease" do
+      customer = build_customer
+      grant(customer, 30, expires_on: Date.current + 10)
+      grant(customer, 50, expires_on: Date.current + 100)
+
+      CustomerPoints.adjust!(customer, direction: "decrease", points: 40)
+
+      expect(customer.point_lots.fefo.pluck(:remaining_points)).to eq([ 0, 40 ])
+      expect(customer.reload.point_balance).to eq(40)
+      expect_balance_matches_lots(customer)
+    end
+
+    it "cannot decrease beyond the unexpired balance" do
+      customer = build_customer
+      grant(customer, 10, expires_on: Date.current - 1)
+      grant(customer, 5, expires_on: Date.current + 30)
+
+      expect {
+        CustomerPoints.adjust!(customer, direction: "decrease", points: 6)
+      }.to raise_error(CustomerPoints::ExceedsBalance)
+      # 失敗時は遅延失効も巻き戻る
+      expect(customer.reload.point_balance).to eq(15)
+      expect(customer.point_transactions.where(kind: "expired")).to be_empty
+
+      CustomerPoints.adjust!(customer, direction: "decrease", points: 5)
+      expect(customer.reload.point_balance).to eq(0)
+      expect(customer.point_transactions.reorder(:id).pluck(:kind))
+        .to eq(%w[expired manual_decrease])
+      expect_balance_matches_lots(customer)
+    end
+  end
+
   describe "reconciliation with lot-less balance" do
     it "treats a balance without lots as a migration lot on first use" do
       customer = build_customer(balance: 100)
