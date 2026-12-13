@@ -14,12 +14,10 @@ import {
   Title,
 } from '@mantine/core'
 import { Download, Plus, TriangleAlert } from 'lucide-react'
-import Pager, { Pagination } from '../../components/Pager'
+import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption } from '../../types'
-
-export type { Pagination }
+import type { LabeledOption, Pagination } from '../../types'
 
 export type StockRow = {
   id: number

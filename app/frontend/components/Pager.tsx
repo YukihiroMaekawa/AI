@@ -1,6 +1,5 @@
 import { Button, Group, Text } from '@mantine/core'
-
-export type Pagination = { page: number; total_pages: number; total_count: number }
+import type { Pagination } from '../types'
 
 // 一覧画面共通のページャ（件数表示＋前へ/次へ）
 export default function Pager({

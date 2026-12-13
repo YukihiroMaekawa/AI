@@ -1,11 +1,8 @@
 import { Head, router } from '@inertiajs/react'
-import DisposalReasonsIndexView, {
-  DisposalReason,
-  DisposalReasonFilters,
-  Pagination,
-} from './indexView'
+import DisposalReasonsIndexView, { DisposalReason, DisposalReasonFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useListSearch } from '../../lib/useListSearch'
+import type { Pagination } from '../../types'
 
 // コンテナコンポーネント: 状態と通信（検索・削除・ページ移動）を担当し、描画は View に委ねる
 export default function DisposalReasonsIndex({

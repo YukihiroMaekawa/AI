@@ -1,8 +1,8 @@
 import { useMasterForm } from '../../lib/useMasterForm'
-import ProductFormView, { PackingTypeOption, ProductFormData } from './formView'
-import type { LabeledOption } from '../../types'
+import ProductFormView, { ProductFormData } from './formView'
+import type { LabeledOption, ValueOption } from '../../types'
 
-export type { ProductFormData, PackingTypeOption } from './formView'
+export type { ProductFormData } from './formView'
 
 // コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
 export default function ProductForm({
@@ -17,8 +17,8 @@ export default function ProductForm({
   codeReadOnly,
 }: {
   initial: ProductFormData
-  packingTypes: PackingTypeOption[]
-  taxRates: { value: number; label: string }[]
+  packingTypes: ValueOption[]
+  taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
   unitsPerBox: number | null
   url: string

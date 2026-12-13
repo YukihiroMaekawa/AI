@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import OrderForm, { OrderFormData } from './form'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, ValueOption } from '../../types'
 
 export default function OrderNew({
   order,
@@ -13,8 +13,8 @@ export default function OrderNew({
   order: OrderFormData
   products: LabeledOption[]
   customers: LabeledOption[]
-  statuses: { value: string; label: string }[]
-  carriers: { value: string; label: string }[]
+  statuses: ValueOption[]
+  carriers: ValueOption[]
 }) {
   return (
     <div>

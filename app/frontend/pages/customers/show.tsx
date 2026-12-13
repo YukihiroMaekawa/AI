@@ -1,7 +1,8 @@
 import { Head, router, useForm } from '@inertiajs/react'
-import CustomerShowView, { CustomerDetail, Pagination, PointAdjustmentForm } from './showView'
+import CustomerShowView, { CustomerDetail, PointAdjustmentForm } from './showView'
 import { confirmAction } from '../../lib/confirm'
 import { errText } from '../../lib/format'
+import type { Pagination } from '../../types'
 
 // コンテナコンポーネント: ポイント履歴のページ移動とポイント手動増減の
 // フォーム状態・送信を担当し、描画は View に委ねる

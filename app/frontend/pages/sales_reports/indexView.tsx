@@ -3,11 +3,7 @@ import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { formatNumber } from '../../lib/format'
 import { Download, TriangleAlert } from 'lucide-react'
-
-export type ValueOption = {
-  value: string
-  label: string
-}
+import type { ValueOption } from '../../types'
 
 export type SalesRow = {
   key: string

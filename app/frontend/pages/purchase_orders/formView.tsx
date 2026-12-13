@@ -5,7 +5,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, ValueOption } from '../../types'
 
 export type PurchaseOrderLineForm = {
   product_id: number | string
@@ -26,8 +26,6 @@ export type PurchaseOrderFormData = {
 export type PurchaseOrderProductOption = LabeledOption & {
   default_supplier_id: number | null
 }
-
-export type TaxRateOption = { value: number; label: string }
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない。
 // 金額・税額の計算はサーバー側だけが行うため、フォームでは合計を表示しない
@@ -52,7 +50,7 @@ export default function PurchaseOrderFormView({
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
   products: PurchaseOrderProductOption[]
-  taxRates: TaxRateOption[]
+  taxRates: ValueOption<number>[]
   submitLabel: string
   onFieldChange: (field: string, value: string | number) => void
   onLineChange: (index: number, field: keyof PurchaseOrderLineForm, value: string | number) => void

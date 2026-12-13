@@ -1,9 +1,7 @@
 import { Head } from '@inertiajs/react'
 import AuditLogsIndexView, { AuditLogEntry, AuditLogFilters } from './indexView'
 import { useListSearch } from '../../lib/useListSearch'
-import type { Pagination } from '../../components/Pager'
-
-type ValueOption = { value: string; label: string }
+import type { Pagination, ValueOption } from '../../types'
 
 // コンテナコンポーネント: 検索・ページ移動の通信を担当し、描画は View に委ねる
 export default function AuditLogsIndex({

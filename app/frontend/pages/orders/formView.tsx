@@ -16,7 +16,7 @@ import FormPaper from '../../components/FormPaper'
 import LineItemsEditor from '../../components/LineItemsEditor'
 import { errText, formatNumber } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, ValueOption } from '../../types'
 
 export type OrderLineForm = { product_id: number | string; quantity: number }
 
@@ -72,8 +72,8 @@ export default function OrderFormView({
   processing: boolean
   products: LabeledOption[]
   customers: LabeledOption[]
-  statuses: { value: string; label: string }[]
-  carriers: { value: string; label: string }[]
+  statuses: ValueOption[]
+  carriers: ValueOption[]
   submitLabel: string
   numberReadOnly?: boolean
   amounts?: OrderAmounts

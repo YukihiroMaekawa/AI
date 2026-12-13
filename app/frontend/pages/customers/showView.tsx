@@ -15,12 +15,13 @@ import {
   TextInput,
 } from '@mantine/core'
 import { TriangleAlert } from 'lucide-react'
-import Pager, { Pagination } from '../../components/Pager'
+import Pager from '../../components/Pager'
 import { ScrollableTable, StatusBadge } from '../../components/ui'
 import InquiryChat, { InquiryMessageEntry } from '../../components/InquiryChat'
 import { formatDateTime, formatNumber } from '../../lib/format'
 import type { Customer } from './indexView'
 import type { Inquiry } from '../inquiries/indexView'
+import type { Pagination, StatusInfo } from '../../types'
 
 export type PointTransaction = {
   id: number
@@ -59,13 +60,11 @@ export type CustomerOrder = {
   product_label: string
   quantity: number
   delivery_date: string
-  status: string
-  status_label: string
   // 合計金額（税込）。価格未設定の明細を含む注文では null
   total_amount: number | null
   used_points: number
   earned_points: number
-}
+} & StatusInfo
 
 export type CustomerInquiry = Inquiry & { messages: InquiryMessageEntry[] }
 
@@ -80,7 +79,6 @@ export type CustomerDetail = Customer & {
   inquiries: CustomerInquiry[]
   inquiries_total_count: number
 }
-export type { Pagination }
 
 // ポイント有効期限（付与単位のロット）。期限の早い順に表示し、
 // 期限が近いロットにはバッジを付ける（判定はサーバー側）

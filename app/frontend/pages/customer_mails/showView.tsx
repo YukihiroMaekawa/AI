@@ -3,17 +3,16 @@ import { Button, Card, Group, Paper, Table, Text } from '@mantine/core'
 import PageTitle from '../../components/PageTitle'
 import { ScrollableTable, StatusBadge } from '../../components/ui'
 import { formatDateTime, formatNumber } from '../../lib/format'
+import type { StatusInfo } from '../../types'
 
 export type Delivery = {
   id: number
   customer_code: string
   customer_name: string
   email: string
-  status: string
-  status_label: string
   sent_at: string | null
   error_message: string | null
-}
+} & StatusInfo
 
 export type CampaignDetail = {
   id: number

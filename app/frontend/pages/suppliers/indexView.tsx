@@ -3,8 +3,9 @@ import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Button, Group, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
-import Pager, { Pagination } from '../../components/Pager'
+import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
+import type { Pagination } from '../../types'
 
 export type Supplier = {
   id: number
@@ -14,7 +15,6 @@ export type Supplier = {
 }
 
 export type SupplierFilters = { code: string; name: string }
-export type { Pagination }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function SuppliersIndexView({

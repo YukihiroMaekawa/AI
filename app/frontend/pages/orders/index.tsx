@@ -1,9 +1,9 @@
 import { Head, router } from '@inertiajs/react'
-import OrdersIndexView, { Order, OrderFilters, Pagination } from './indexView'
+import OrdersIndexView, { Order, OrderFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { csvExportHref } from '../../lib/csvExportHref'
 import { useListSearch } from '../../lib/useListSearch'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, Pagination, ValueOption } from '../../types'
 
 // コンテナコンポーネント: 状態と通信（検索・削除・ページ移動）を担当し、描画は View に委ねる
 export default function OrdersIndex({
@@ -18,7 +18,7 @@ export default function OrdersIndex({
   pagination: Pagination
   products: LabeledOption[]
   customers: LabeledOption[]
-  statuses: { value: string; label: string }[]
+  statuses: ValueOption[]
   filters: OrderFilters
 }) {
   const { form, setForm, search, movePage } = useListSearch('/orders', filters)

@@ -2,11 +2,10 @@ import { Link } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import { Button, Card, Checkbox, Group, Table, Text } from '@mantine/core'
 import { CheckCheck, ClipboardList, Printer } from 'lucide-react'
-import Pager, { Pagination } from '../../components/Pager'
+import Pager from '../../components/Pager'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
-
-export type { Pagination }
+import type { Pagination } from '../../types'
 
 export type SlipExportRun = {
   id: number

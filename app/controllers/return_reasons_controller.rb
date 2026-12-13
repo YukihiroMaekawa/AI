@@ -1,15 +1,15 @@
 # frozen_string_literal: true
 
 class ReturnReasonsController < ApplicationController
+  include MasterCrud
+
+  master_crud ReturnReason, permitted: %i[code name], immutable: %i[code]
+
   def index
     scope = ReturnReason.search(**filter_params_for(ReturnReason))
-    reasons, pagination = paginate(scope)
-
-    render inertia: "return_reasons/index", props: {
-      return_reasons: reasons.map { |reason| serialize(reason) },
-      pagination: pagination,
-      filters: filter_params_for(ReturnReason)
-    }
+    render_paginated_master_index("return_reasons/index", :return_reasons, scope) do |reasons|
+      reasons.map { |reason| serialize(reason) }
+    end
   end
 
   def new
@@ -18,38 +18,12 @@ class ReturnReasonsController < ApplicationController
     }
   end
 
-  def create
-    reason = ReturnReason.new(reason_params)
-    if reason.save
-      redirect_to return_reasons_path
-    else
-      redirect_with_errors(new_return_reason_path, reason)
-    end
-  end
-
   def edit
     reason = ReturnReason.find(params[:id])
     render inertia: "return_reasons/edit", props: { return_reason: serialize(reason) }
   end
 
-  def update
-    reason = ReturnReason.find(params[:id])
-    if reason.update(reason_params.except(:code))
-      redirect_to return_reasons_path
-    else
-      redirect_with_errors(edit_return_reason_path(reason), reason)
-    end
-  end
-
-  def destroy
-    destroy_and_redirect(ReturnReason.find(params[:id]), return_reasons_path)
-  end
-
   private
-
-  def reason_params
-    params.require(:return_reason).permit(:code, :name)
-  end
 
   def serialize(reason)
     {

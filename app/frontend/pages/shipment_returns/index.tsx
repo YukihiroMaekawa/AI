@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react'
-import ShipmentReturnsIndexView, { Pagination, ShipmentReturn } from './indexView'
+import ShipmentReturnsIndexView, { ShipmentReturn } from './indexView'
 import { confirmAction } from '../../lib/confirm'
+import type { Pagination } from '../../types'
 
 // コンテナコンポーネント: 状態と通信（在庫戻し・取消・ページ移動）を担当し、描画は View に委ねる
 export default function ShipmentReturnsIndex({

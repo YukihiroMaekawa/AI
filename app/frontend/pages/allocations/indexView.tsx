@@ -15,7 +15,7 @@ import {
 import { ArrowRight, CheckCheck, CircleCheck, TriangleAlert } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, StatusInfo } from '../../types'
 
 type AllocationLine = {
   product_label: string
@@ -31,8 +31,6 @@ export type AllocationOrderRow = {
   quantity: number
   recipient_name: string
   delivery_date: string | null
-  status: string
-  status_label: string
   // 引当できる状態かはサーバー側の判定結果（allocatable は在庫が足りるか）
   awaiting_allocation: boolean
   warehouse_label: string | null
@@ -40,7 +38,7 @@ export type AllocationOrderRow = {
   sufficient: boolean
   allocatable: boolean
   lines: AllocationLine[]
-}
+} & StatusInfo
 
 export type AllocationResult = {
   allocated: string[]

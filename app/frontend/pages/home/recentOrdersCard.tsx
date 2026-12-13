@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react'
 import { Button, Card, Group, Table, Text } from '@mantine/core'
 import { ArrowRight } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
+import type { StatusInfo } from '../../types'
 
 export type RecentOrder = {
   id: number
@@ -10,9 +11,7 @@ export type RecentOrder = {
   quantity: number
   recipient_name: string
   delivery_date: string | null
-  status: string
-  status_label: string
-}
+} & StatusInfo
 
 // 直近の注文一覧
 export function RecentOrdersCard({ recentOrders }: { recentOrders: RecentOrder[] }) {

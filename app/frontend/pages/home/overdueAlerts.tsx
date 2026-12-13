@@ -2,15 +2,14 @@ import { Link } from '@inertiajs/react'
 import { Badge, Button, Card, Grid, Group, Table, Text } from '@mantine/core'
 import { ArrowRight } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
+import type { StatusInfo } from '../../types'
 
 export type OverdueOrder = {
   id: number
   order_number: string
   delivery_date: string
   days_overdue: number
-  status: string
-  status_label: string
-}
+} & StatusInfo
 export type OverdueInboundSchedule = {
   id: number
   schedule_number: string
