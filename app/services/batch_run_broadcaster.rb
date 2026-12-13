@@ -10,15 +10,15 @@
 class BatchRunBroadcaster
   STREAM = "batch_runs"
 
-  def self.broadcast(batch)
-    new.broadcast(batch)
+  def self.call(batch)
+    new.call(batch)
   end
 
   def initialize(cable: ActionCable.server)
     @cable = cable
   end
 
-  def broadcast(batch)
+  def call(batch)
     @cable.broadcast(STREAM, { batch: BatchRunSerializer.summary(batch, with_details: true) })
   rescue => e
     Rails.logger.error("バッチ進捗の配信に失敗しました: #{e.class}: #{e.message}")

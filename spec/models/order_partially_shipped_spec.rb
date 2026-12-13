@@ -14,13 +14,13 @@ RSpec.describe "Order partially_shipped status" do
     order = create_order_with_line(order_number: number, product: product, quantity: quantity,
                                    delivery_date: delivery_date)
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
     order.reload
   end
 
   def ship(box)
-    BoxShipper.new(ShipmentBox.find(box.id)).ship!
+    BoxShipper.new(ShipmentBox.find(box.id)).call
   end
 
   def register_return(box)
@@ -105,7 +105,7 @@ RSpec.describe "Order partially_shipped status" do
     ship(order.shipment_boxes.ordered.first)
     expect(order.reload.status).to eq("partially_shipped")
 
-    expect { BoxPacker.new(order).unpack! }.to raise_error(BoxPacker::AlreadyShipped)
+    expect { BoxUnpacker.new(order).call }.to raise_error(BoxPacker::AlreadyShipped)
     expect(order.reload.status).to eq("partially_shipped")
     expect(order.shipment_boxes.count).to eq(2)
   end

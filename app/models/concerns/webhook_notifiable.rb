@@ -53,7 +53,7 @@ module WebhookNotifiable
   end
 
   def dispatch_webhook_deleted
-    WebhookDispatcher.dispatch(
+    WebhookDispatcher.call(
       event: "#{webhook_event_prefix}.deleted",
       data: @webhook_deleted_data,
       subject_label: @webhook_deleted_label

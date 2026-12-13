@@ -20,7 +20,7 @@ class BulkShippingJob < ApplicationJob
       rescue_classes: [ BoxShipper::Error ],
       label: ->(box) { box.slip_number }
     ) do |box|
-      self.class.shipper_class.new(box).ship!
+      self.class.shipper_class.new(box).call
       nil
     end
     # 対象から外れた（実行前に個別出庫などで出庫済みになった）箱も失敗として記録する

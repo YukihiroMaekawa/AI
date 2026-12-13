@@ -16,7 +16,7 @@ RSpec.describe AbcAnalysis do
                                 product: data[:product], quantity: quantity,
                                 warehouse: data[:warehouse], inspect: true)
     box = order.shipment_boxes.first
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
     box.update!(shipped_at: shipped_at)
     box
   end

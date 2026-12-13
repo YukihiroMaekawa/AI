@@ -35,7 +35,7 @@ RSpec.describe AiAssistantResponder do
       responses.shift
     end
 
-    result = described_class.new(client: client).respond(create_conversation)
+    result = described_class.new(client: client).call(create_conversation)
 
     expect(result[:body]).to eq("AI-101 が不足しています")
     expect(result[:tool_names]).to eq([ "low_stock_alerts" ])
@@ -52,7 +52,7 @@ RSpec.describe AiAssistantResponder do
     client = instance_double(GeminiClient)
     allow(client).to receive(:generate_content).and_return(text_response("続きの回答"))
 
-    described_class.new(client: client).respond(conversation)
+    described_class.new(client: client).call(conversation)
 
     expect(client).to have_received(:generate_content) do |kwargs|
       expect(kwargs[:contents].map { |content| content[:role] }).to eq(%w[user model user])
@@ -66,7 +66,7 @@ RSpec.describe AiAssistantResponder do
       .and_return(function_call_response("dashboard_summary", {}))
 
     expect {
-      described_class.new(client: client).respond(create_conversation)
+      described_class.new(client: client).call(create_conversation)
     }.to raise_error(GeminiClient::Error) { |error|
       expect(error.kind).to eq(:too_many_tool_calls)
     }
@@ -77,7 +77,7 @@ RSpec.describe AiAssistantResponder do
     allow(client).to receive(:generate_content).and_return({ "candidates" => [] })
 
     expect {
-      described_class.new(client: client).respond(create_conversation)
+      described_class.new(client: client).call(create_conversation)
     }.to raise_error(GeminiClient::Error) { |error|
       expect(error.kind).to eq(:empty_response)
     }

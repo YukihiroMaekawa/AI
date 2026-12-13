@@ -8,7 +8,7 @@ class ShortageSimulationScheduleJob < ApplicationJob
 
   def perform
     AuditContext.set(channel: "batch", feature: "shortage_simulations", action: "execute") do
-      BatchStarter.start!(
+      BatchStarter.call(
         kind: "shortage_simulation",
         job: ShortageSimulationJob,
         total_count: Order.pending.count,

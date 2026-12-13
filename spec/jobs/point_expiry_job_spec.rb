@@ -34,7 +34,7 @@ RSpec.describe PointExpiryJob do
   # 委譲と監査ログ記録だけを検証する
   it "delegates expiry to PointExpirer and records the audit log" do
     expirer_class = class_double(PointExpirer)
-    allow(expirer_class).to receive(:expire_all!).and_return(customers: 2, points: 30)
+    allow(expirer_class).to receive(:call).and_return(customers: 2, points: 30)
     allow(described_class).to receive(:expirer_class).and_return(expirer_class)
 
     expect { described_class.perform_now }
@@ -43,7 +43,7 @@ RSpec.describe PointExpiryJob do
                        action: "expire_points").count
       }.by(1)
 
-    expect(expirer_class).to have_received(:expire_all!)
+    expect(expirer_class).to have_received(:call)
     log = AuditLog.where(channel: "batch", action: "expire_points").last
     expect(log.subject_label).to eq("ポイント失効")
     expect(log.details).to eq("expired_customers" => 2, "expired_points" => 30)

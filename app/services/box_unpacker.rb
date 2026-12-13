@@ -13,7 +13,7 @@ class BoxUnpacker
   end
 
   # 戻り値は引当済みに戻した注文の配列（注文ID順）
-  def unpack!
+  def call
     # 一部出荷済みは出庫済みの箱がある状態なので、取消不可の理由を明示する
     if @order.partially_shipped?
       raise BoxPacker::AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません"

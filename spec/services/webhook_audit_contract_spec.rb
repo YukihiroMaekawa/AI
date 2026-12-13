@@ -12,7 +12,7 @@ RSpec.describe "Webhook and audit firing contracts" do
   describe "webhook firing" do
     before do
       allow(WebhookDispatcher).to receive(:dispatch_event)
-      allow(WebhookDispatcher).to receive(:dispatch)
+      allow(WebhookDispatcher).to receive(:call)
     end
 
     it "model CRUD fires created/updated/deleted events with the record" do
@@ -26,7 +26,7 @@ RSpec.describe "Webhook and audit firing contracts" do
         .with("product.updated", product)
 
       product.destroy!
-      expect(WebhookDispatcher).to have_received(:dispatch)
+      expect(WebhookDispatcher).to have_received(:call)
         .with(event: "product.deleted",
               data: hash_including(code: "WHC-001"),
               subject_label: kind_of(String))
@@ -69,13 +69,13 @@ RSpec.describe "Webhook and audit firing contracts" do
       expect(WebhookDispatcher).to have_received(:dispatch_event)
         .with("allocation.created", order)
 
-      BoxPacker.new(order.reload).pack!
+      BoxPacker.new(order.reload).call
       box = order.reload.shipment_boxes.sole
       expect(WebhookDispatcher).to have_received(:dispatch_event)
         .with("packing.completed", order, packing_run: box.packing_run)
 
       Dir.mktmpdir do |dir|
-        SlipExporter.new(box.packing_run, root_dir: dir).export!
+        SlipExporter.new(box.packing_run, root_dir: dir).call
       end
       expect(WebhookDispatcher).to have_received(:dispatch_event)
         .with("slip_export.completed", box.packing_run)
@@ -86,7 +86,7 @@ RSpec.describe "Webhook and audit firing contracts" do
       expect(WebhookDispatcher).to have_received(:dispatch_event)
         .with("inspection.completed", allocation)
 
-      BoxShipper.new(box.reload).ship!
+      BoxShipper.new(box.reload).call
       expect(WebhookDispatcher).to have_received(:dispatch_event)
         .with("shipment.completed", box)
     end

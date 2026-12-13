@@ -20,7 +20,7 @@ class StockTransfersController < ApplicationController
                          inertia: { errors: { base: "移動元の在庫が選択されていません" } }
     end
 
-    StockTransfer.new(source).transfer!(
+    StockTransfer.new(source).call(
       destination_shelf: Shelf.find_by(id: transfer_params[:destination_shelf_id]),
       quantity: transfer_params[:quantity]
     )

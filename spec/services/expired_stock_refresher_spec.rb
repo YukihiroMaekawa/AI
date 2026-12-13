@@ -14,7 +14,7 @@ RSpec.describe ExpiredStockRefresher do
     travel_to Date.new(2026, 12, 10) do
       stock = create_stock(expiry_date: Date.new(2026, 12, 9), quantity: 7)
 
-      ExpiredStockRefresher.refresh!
+      ExpiredStockRefresher.call
 
       expect(stock.reload.expired_quantity).to eq(7)
       expect(stock.quantity).to eq(7)
@@ -27,7 +27,7 @@ RSpec.describe ExpiredStockRefresher do
       future = create_stock(expiry_date: Date.new(2027, 1, 1))
       no_expiry = create_stock(expiry_date: nil)
 
-      ExpiredStockRefresher.refresh!
+      ExpiredStockRefresher.call
 
       expect(today.reload.expired_quantity).to eq(0)
       expect(future.reload.expired_quantity).to eq(0)
@@ -40,7 +40,7 @@ RSpec.describe ExpiredStockRefresher do
       stock = create_stock(expiry_date: Date.new(2026, 12, 9), expired_quantity: 10)
       stock.update!(expiry_date: Date.new(2027, 6, 30))
 
-      ExpiredStockRefresher.refresh!
+      ExpiredStockRefresher.call
 
       expect(stock.reload.expired_quantity).to eq(0)
     end
@@ -50,24 +50,24 @@ RSpec.describe ExpiredStockRefresher do
     travel_to Date.new(2026, 12, 10) do
       stock = create_stock(expiry_date: Date.new(2026, 12, 1), quantity: 10)
 
-      ExpiredStockRefresher.refresh!
+      ExpiredStockRefresher.call
       expect(stock.reload.expired_quantity).to eq(10)
 
       stock.update!(quantity: 6)
-      ExpiredStockRefresher.refresh!
+      ExpiredStockRefresher.call
       expect(stock.reload.expired_quantity).to eq(6)
 
-      expect { ExpiredStockRefresher.refresh! }.not_to change { stock.reload.updated_at }
+      expect { ExpiredStockRefresher.call }.not_to change { stock.reload.updated_at }
     end
   end
 
   it "accepts an explicit reference date" do
     stock = create_stock(expiry_date: Date.new(2026, 12, 9), quantity: 4)
 
-    ExpiredStockRefresher.refresh!(today: Date.new(2026, 12, 9))
+    ExpiredStockRefresher.call(today: Date.new(2026, 12, 9))
     expect(stock.reload.expired_quantity).to eq(0)
 
-    ExpiredStockRefresher.refresh!(today: Date.new(2026, 12, 10))
+    ExpiredStockRefresher.call(today: Date.new(2026, 12, 10))
     expect(stock.reload.expired_quantity).to eq(4)
   end
 end

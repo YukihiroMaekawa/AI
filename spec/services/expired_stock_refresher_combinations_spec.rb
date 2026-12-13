@@ -17,7 +17,7 @@ RSpec.describe "ExpiredStockRefresher combinations" do
     travel_to Date.new(2026, 12, 10) do
       stock = create_stock(expiry_date: Date.new(2026, 12, 10), expired_quantity: 5)
 
-      ExpiredStockRefresher.refresh!
+      ExpiredStockRefresher.call
 
       expect(stock.reload.expired_quantity).to eq(0)
       expect(stock.quantity).to eq(10)
@@ -33,7 +33,7 @@ RSpec.describe "ExpiredStockRefresher combinations" do
       # 発生しないこと。本番ジョブと同じ監査文脈で実行し、変更行の有無で見る
       # （travel_to で時刻が凍るため updated_at では書き込みを検出できない）
       AuditContext.set(channel: "batch", feature: "stocks", action: "refresh") do
-        ExpiredStockRefresher.refresh!
+        ExpiredStockRefresher.call
       end
 
       expect(AuditLog.where(subject_type: "Stock", subject_id: stock.id)).to be_empty
@@ -45,7 +45,7 @@ RSpec.describe "ExpiredStockRefresher combinations" do
     travel_to Date.new(2026, 12, 10) do
       stock = create_stock(expiry_date: Date.new(2026, 12, 1), quantity: 10, allocated_quantity: 4)
 
-      ExpiredStockRefresher.refresh!
+      ExpiredStockRefresher.call
 
       stock.reload
       expect(stock.expired_quantity).to eq(10)
@@ -64,7 +64,7 @@ RSpec.describe "ExpiredStockRefresher combinations" do
                                 expiry_date: Date.new(2027, 6, 30))
       fresh_lot.update!(expired_quantity: 3) # 未来の期限なのに残っている古い期限切れ数
 
-      ExpiredStockRefresher.refresh!
+      ExpiredStockRefresher.call
 
       expect(expired_lot.reload.expired_quantity).to eq(7)
       expect(fresh_lot.reload.expired_quantity).to eq(0)

@@ -30,7 +30,7 @@ class ShipmentsController < ApplicationController
 
   def create
     box = ShipmentBox.find(params[:id])
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
     redirect_to shipments_path
   rescue BoxShipper::Error => e
     redirect_to shipment_shipment_box_path(box), inertia: { errors: { base: e.message } }
@@ -39,7 +39,7 @@ class ShipmentsController < ApplicationController
   # 一括出庫（バッチ化: バッチ履歴を作ってワーカに渡し、バッチ管理画面で進捗を見る）
   def bulk_ship
     ids = Array(params[:box_ids]).map(&:to_i)
-    batch = BatchStarter.start!(
+    batch = BatchStarter.call(
       kind: "bulk_shipping", job: BulkShippingJob,
       total_count: ids.size,
       input: { box_ids: ids }

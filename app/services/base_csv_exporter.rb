@@ -9,15 +9,15 @@ require "csv"
 # - rows_for（1レコードから出力行（配列）の列挙。明細行単位で出す対象は
 #   1レコードから複数行を返す）
 class BaseCsvExporter
-  def self.export(scope)
-    new(scope).export
+  def self.call(scope)
+    new(scope).call
   end
 
   def initialize(scope)
     @scope = scope
   end
 
-  def export
+  def call
     CSV.generate do |csv|
       csv << self.class::HEADERS
       @scope.each do |record|

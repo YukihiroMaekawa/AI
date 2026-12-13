@@ -6,15 +6,15 @@
 # 何度実行しても同じ結果になる（冪等）よう、現在の値と違う行だけを更新する。
 # ExpiredStockJob から1日1回起動する。
 class ExpiredStockRefresher
-  def self.refresh!(today: Date.current)
-    new(today: today).refresh!
+  def self.call(today: Date.current)
+    new(today: today).call
   end
 
   def initialize(today: Date.current)
     @today = today
   end
 
-  def refresh!
+  def call
     Stock.transaction do
       Stock.expired(@today).find_each do |stock|
         next if stock.expired_quantity == stock.quantity

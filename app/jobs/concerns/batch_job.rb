@@ -20,13 +20,13 @@ module BatchJob
                      details: { "batch_run_id" => batch_run_id }) do
       batch = BatchRun.find(batch_run_id)
       batch.start!
-      batch_run_broadcaster.broadcast(batch)
+      batch_run_broadcaster.call(batch)
       run_batch(batch)
-      batch_run_broadcaster.broadcast(batch.reload)
+      batch_run_broadcaster.call(batch.reload)
     end
   rescue => e
     batch&.fail!(e)
-    batch_run_broadcaster.broadcast(batch) if batch
+    batch_run_broadcaster.call(batch) if batch
     record_audit_failure(batch, e)
     raise
   end

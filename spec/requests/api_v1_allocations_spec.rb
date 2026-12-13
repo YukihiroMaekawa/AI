@@ -130,7 +130,7 @@ RSpec.describe "Api::V1 allocations" do
     order = create_order_with_line(order_number: "API-2026-203",
                                    product: products(:one), quantity: 2)
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
     expect(order.reload.packed?).to be_truthy
 
     allocate_via_api(order.order_number)
@@ -228,7 +228,7 @@ RSpec.describe "Api::V1 allocations" do
     order = create_order_with_line(order_number: "API-2026-202",
                                    product: products(:one), quantity: 2)
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
     expect(order.reload.packed?).to be_truthy
 
     delete api_v1_order_allocations_path(order.order_number), headers: auth_headers, as: :json

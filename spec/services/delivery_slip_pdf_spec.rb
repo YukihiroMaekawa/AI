@@ -19,7 +19,7 @@ RSpec.describe DeliverySlipPdf do
       recipient_phone: "06-0000-0000"
     )
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
     order.reload
   end
 
@@ -85,7 +85,7 @@ RSpec.describe DeliverySlipPdf do
     order.order_lines.build(product: fra, quantity: 1)
     order.save!
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
 
     boxes = order.reload.shipment_boxes.ordered
     expect(boxes.size).to eq(2)

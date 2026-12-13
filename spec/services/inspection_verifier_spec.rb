@@ -10,7 +10,7 @@ RSpec.describe InspectionVerifier do
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
     order.reload
   end
 

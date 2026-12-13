@@ -66,7 +66,7 @@
 
 ## 実装
 
-- 採番: BoxPacker#pack!（個別は新規 run、一括は BoxPackingJob が作る
+- 採番: BoxPacker#call（個別は新規 run、一括は BoxPackingJob が作る
   1つの run を全注文で共有）
 - 出力: SlipExportJob → SlipExporter がフォルダ構成どおりにPDFを書き出す。
   まとめPDFは DeliverySlipPdf.render_boxes（複数箱対応）で生成する

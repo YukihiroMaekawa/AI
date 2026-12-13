@@ -14,7 +14,7 @@ RSpec.describe StockDisposer do
   it "disposes within the stock quantity for a non-expiry reason and records history" do
     stock = build_stock(quantity: 10)
 
-    disposal = StockDisposer.new(stock).dispose!(reason: disposal_reasons(:damaged), quantity: 4)
+    disposal = StockDisposer.new(stock).call(reason: disposal_reasons(:damaged), quantity: 4)
 
     expect(stock.reload.quantity).to eq(6)
     expect(disposal.stock).to eq(stock)
@@ -27,7 +27,7 @@ RSpec.describe StockDisposer do
     stock = build_stock(quantity: 5)
 
     expect {
-      StockDisposer.new(stock).dispose!(reason: disposal_reasons(:damaged), quantity: 6)
+      StockDisposer.new(stock).call(reason: disposal_reasons(:damaged), quantity: 6)
     }.to raise_error(StockDisposer::ExceedsDisposable, /在庫数（5個）まで/)
     expect(stock.reload.quantity).to eq(5)
     expect(StockDisposal.count).to eq(0)
@@ -37,7 +37,7 @@ RSpec.describe StockDisposer do
     stock = build_stock(quantity: 10, expired_quantity: 3, expiry_date: Date.new(2026, 12, 1))
 
     expect {
-      StockDisposer.new(stock).dispose!(reason: disposal_reasons(:expired), quantity: 4)
+      StockDisposer.new(stock).call(reason: disposal_reasons(:expired), quantity: 4)
     }.to raise_error(StockDisposer::ExceedsDisposable, /期限切れ数（3個）まで/)
     expect(stock.reload.quantity).to eq(10)
   end
@@ -45,7 +45,7 @@ RSpec.describe StockDisposer do
   it "reduces both quantity and expired quantity for the expiry reason" do
     stock = build_stock(quantity: 10, expired_quantity: 6, expiry_date: Date.new(2026, 12, 1))
 
-    StockDisposer.new(stock).dispose!(reason: disposal_reasons(:expired), quantity: 6)
+    StockDisposer.new(stock).call(reason: disposal_reasons(:expired), quantity: 6)
 
     expect(stock.reload.quantity).to eq(4)
     expect(stock.expired_quantity).to eq(0)
@@ -58,14 +58,14 @@ RSpec.describe StockDisposer do
     stock = build_stock(quantity: 10, expired_quantity: 2, expiry_date: Date.new(2026, 12, 1))
 
     expect {
-      StockDisposer.new(stock).dispose!(reason: reason, quantity: 3)
+      StockDisposer.new(stock).call(reason: reason, quantity: 3)
     }.to raise_error(StockDisposer::ExceedsDisposable)
   end
 
   it "can dispose allocated stock, leaving the allocation untouched" do
     stock = build_stock(quantity: 10, allocated_quantity: 8)
 
-    StockDisposer.new(stock).dispose!(reason: disposal_reasons(:damaged), quantity: 5)
+    StockDisposer.new(stock).call(reason: disposal_reasons(:damaged), quantity: 5)
 
     stock.reload
     expect(stock.quantity).to eq(5)
@@ -76,7 +76,7 @@ RSpec.describe StockDisposer do
   it "clamps the expired quantity to the remaining quantity for other reasons" do
     stock = build_stock(quantity: 10, expired_quantity: 8, expiry_date: Date.new(2026, 12, 1))
 
-    StockDisposer.new(stock).dispose!(reason: disposal_reasons(:damaged), quantity: 5)
+    StockDisposer.new(stock).call(reason: disposal_reasons(:damaged), quantity: 5)
 
     expect(stock.reload.quantity).to eq(5)
     expect(stock.expired_quantity).to eq(5)
@@ -86,13 +86,13 @@ RSpec.describe StockDisposer do
     stock = build_stock(quantity: 10)
 
     expect {
-      StockDisposer.new(stock).dispose!(reason: nil, quantity: 1)
+      StockDisposer.new(stock).call(reason: nil, quantity: 1)
     }.to raise_error(StockDisposer::ReasonRequired)
     expect {
-      StockDisposer.new(stock).dispose!(reason: disposal_reasons(:damaged), quantity: 0)
+      StockDisposer.new(stock).call(reason: disposal_reasons(:damaged), quantity: 0)
     }.to raise_error(StockDisposer::InvalidQuantity)
     expect {
-      StockDisposer.new(stock).dispose!(reason: disposal_reasons(:damaged), quantity: "abc")
+      StockDisposer.new(stock).call(reason: disposal_reasons(:damaged), quantity: "abc")
     }.to raise_error(StockDisposer::InvalidQuantity)
   end
 
@@ -101,7 +101,7 @@ RSpec.describe StockDisposer do
     warehouse = stock.shelf.location.warehouse
     expect(ProductStock.find_by!(product: stock.product, warehouse: warehouse).quantity).to eq(10)
 
-    StockDisposer.new(stock).dispose!(reason: disposal_reasons(:damaged), quantity: "3")
+    StockDisposer.new(stock).call(reason: disposal_reasons(:damaged), quantity: "3")
 
     expect(ProductStock.find_by!(product: stock.product, warehouse: warehouse).quantity).to eq(7)
   end

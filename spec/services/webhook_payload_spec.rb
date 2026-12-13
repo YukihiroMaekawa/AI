@@ -44,7 +44,7 @@ RSpec.describe WebhookPayload do
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).pack!
+    BoxPacker.new(order.reload).call
 
     data = WebhookPayload.data_for("packing.completed", order.reload)
     expect(data[:packing_run_id]).to be_nil

@@ -40,12 +40,12 @@ RSpec.describe "Controller delegation" do
 
   it "packing delegates to BoxPacker with the order" do
     order = create_order_with_line(order_number: "ORD-DEL-003", product: products(:one), quantity: 1)
-    packer = stub_service(BoxPacker, pack!: true)
+    packer = stub_service(BoxPacker, call: true)
 
     post pack_packing_path(order)
 
     expect(BoxPacker).to have_received(:new).with(order)
-    expect(packer).to have_received(:pack!)
+    expect(packer).to have_received(:call)
     expect(response).to redirect_to(packings_path)
   end
 
@@ -53,12 +53,12 @@ RSpec.describe "Controller delegation" do
     order = create_packed_order(order_number: "ORD-DEL-004", product: products(:one),
                                 quantity: 1, inspect: true)
     box = order.shipment_boxes.sole
-    shipper = stub_service(BoxShipper, ship!: true)
+    shipper = stub_service(BoxShipper, call: true)
 
     post ship_shipment_box_path(box)
 
     expect(BoxShipper).to have_received(:new).with(box)
-    expect(shipper).to have_received(:ship!)
+    expect(shipper).to have_received(:call)
     expect(response).to redirect_to(shipments_path)
   end
 
@@ -87,14 +87,14 @@ RSpec.describe "Controller delegation" do
     order = create_packed_order(order_number: "ORD-DEL-005", product: products(:one),
                                 quantity: 1, inspect: true)
     box = order.shipment_boxes.sole
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
     record = ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
-    restocker = stub_service(ReturnRestocker, restock!: true)
+    restocker = stub_service(ReturnRestocker, call: true)
 
     post restock_shipment_return_path(record)
 
     expect(ReturnRestocker).to have_received(:new).with(record)
-    expect(restocker).to have_received(:restock!)
+    expect(restocker).to have_received(:call)
     expect(response).to redirect_to(shipment_returns_path)
   end
 
@@ -102,7 +102,7 @@ RSpec.describe "Controller delegation" do
     # コントローラは campaign.update!(batch_run: batch) するため、
     # ダブルではなく実在する BatchRun を返す
     real_batch = BatchRun.create!(kind: "customer_mail", total_count: 1, input: {})
-    allow(BatchStarter).to receive(:start!).and_return(real_batch)
+    allow(BatchStarter).to receive(:call).and_return(real_batch)
 
     post customer_mails_path, params: {
       subject: "お得なお知らせ", body: "セール開催中です",
@@ -110,7 +110,7 @@ RSpec.describe "Controller delegation" do
     }
 
     campaign = CustomerMailCampaign.last
-    expect(BatchStarter).to have_received(:start!).with(
+    expect(BatchStarter).to have_received(:call).with(
       kind: "customer_mail", job: CustomerMailJob,
       total_count: 1, input: { customer_mail_campaign_id: campaign.id }
     )

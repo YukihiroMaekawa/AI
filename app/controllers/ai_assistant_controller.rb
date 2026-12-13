@@ -69,7 +69,7 @@ class AiAssistantController < ApplicationController
   # 質問を保存して回答を生成し、回答（または失敗理由）を保存する
   def answer(conversation, question)
     conversation.ai_messages.create!(role: "user", body: question)
-    result = AiAssistantResponder.new.respond(conversation)
+    result = AiAssistantResponder.new.call(conversation)
     conversation.ai_messages.create!(
       role: "assistant", body: result[:body], tool_names: result[:tool_names]
     )

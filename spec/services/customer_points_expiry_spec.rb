@@ -122,7 +122,7 @@ RSpec.describe "CustomerPoints expiry" do
       # 利用失敗時は遅延失効も巻き戻る（失効はバッチが正）
       expect(customer.reload.point_balance).to eq(15)
 
-      result = PointExpirer.expire_all!
+      result = PointExpirer.call
       expect(result).to eq(customers: 1, points: 10)
       expect(customer.reload.point_balance).to eq(5)
       expired_tx = customer.point_transactions.find_by(kind: "expired")
@@ -158,7 +158,7 @@ RSpec.describe "CustomerPoints expiry" do
       customer_c = build_customer
       grant(customer_c, 4, expires_on: Date.current - 1)
 
-      result = PointExpirer.expire_all!
+      result = PointExpirer.call
 
       expect(result).to eq(customers: 2, points: 21)
       expect(customer_a.reload.point_balance).to eq(3)
@@ -170,7 +170,7 @@ RSpec.describe "CustomerPoints expiry" do
       [ customer_a, customer_b, customer_c ].each { |c| expect_balance_matches_lots(c) }
 
       # 再実行しても二重失効しない
-      expect(PointExpirer.expire_all!).to eq(customers: 0, points: 0)
+      expect(PointExpirer.call).to eq(customers: 0, points: 0)
       expect(customer_a.reload.point_balance).to eq(3)
       expect(customer_a.point_transactions.where(kind: "expired").count).to eq(1)
     end
@@ -183,7 +183,7 @@ RSpec.describe "CustomerPoints expiry" do
 
       # 期限の早いロットの期限が過ぎた状態にする
       customer.point_lots.fefo.first.update!(expires_on: Date.current - 1)
-      expect(PointExpirer.expire_all!).to eq(customers: 1, points: 20)
+      expect(PointExpirer.call).to eq(customers: 1, points: 20)
 
       expect(customer.reload.point_balance).to eq(50)
       expect_balance_matches_lots(customer)
@@ -193,7 +193,7 @@ RSpec.describe "CustomerPoints expiry" do
       customer = build_customer
       grant(customer, 10, expires_on: Date.current)
 
-      expect(PointExpirer.expire_all!).to eq(customers: 0, points: 0)
+      expect(PointExpirer.call).to eq(customers: 0, points: 0)
       expect(customer.reload.point_balance).to eq(10)
       expect(customer.point_transactions).to be_empty
     end
@@ -212,10 +212,10 @@ RSpec.describe "CustomerPoints expiry" do
       order = build_order(customer: customer, quantity: 4, product: product)
       order.save!
       OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-      BoxPacker.new(order.reload).pack!
+      BoxPacker.new(order.reload).call
       order.allocations.update_all(inspected_at: Time.current)
 
-      BoxShipper.new(order.reload.shipment_boxes.sole).ship!
+      BoxShipper.new(order.reload.shipment_boxes.sole).call
 
       # 付与前に期限切れ分が遅延失効し、付与分は新規ロットになる
       expect(customer.reload.point_balance).to eq(4)

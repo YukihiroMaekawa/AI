@@ -22,7 +22,7 @@ class SalesReportsController < ApplicationController
 
   def export
     report = build_report
-    send_data SalesCsvExporter.new(report).export,
+    send_data SalesCsvExporter.new(report).call,
               filename: "sales_#{report.from.strftime('%Y%m%d')}_#{report.to.strftime('%Y%m%d')}.csv",
               type: "text/csv"
   end

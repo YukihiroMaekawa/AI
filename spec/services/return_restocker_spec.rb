@@ -21,10 +21,10 @@ RSpec.describe ReturnRestocker do
     lines.each { |product, quantity| order.order_lines.build(product: product, quantity: quantity) }
     order.save!
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
     order.allocations.update_all(inspected_at: Time.current)
     box = order.shipment_boxes.first
-    BoxShipper.new(box).ship!
+    BoxShipper.new(box).call
     record = ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
     [ order.reload, box.reload, record ]
   end
@@ -40,7 +40,7 @@ RSpec.describe ReturnRestocker do
     expect(stocks(:a_002).reload.quantity).to eq(5)
     expect(stocks(:b_001).reload.quantity).to eq(3)
 
-    ReturnRestocker.new(record).restock!
+    ReturnRestocker.new(record).call
 
     expect(stocks(:a_001).reload.quantity).to eq(10)
     expect(stocks(:a_002).reload.quantity).to eq(20)
@@ -59,7 +59,7 @@ RSpec.describe ReturnRestocker do
     # 別の注文の引当が残っている状態を再現する
     stocks(:a_002).update!(allocated_quantity: 4)
 
-    ReturnRestocker.new(record).restock!
+    ReturnRestocker.new(record).call
 
     expect(aggregate.reload.quantity).to eq(30)
     expect(aggregate.allocated_quantity).to eq(4)
@@ -81,15 +81,15 @@ RSpec.describe ReturnRestocker do
     order.order_lines.build(product: data[:product], quantity: 2)
     order.save!
     OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order).pack!
+    BoxPacker.new(order).call
     order.allocations.update_all(inspected_at: Time.current)
     expect(order.shipment_boxes.count).to eq(2)
-    order.shipment_boxes.each { |box| BoxShipper.new(box).ship! }
+    order.shipment_boxes.each { |box| BoxShipper.new(box).call }
     expect(data[:stock].reload.quantity).to eq(0)
 
     record = ShipmentReturn.create!(shipment_box: order.shipment_boxes.first,
                                     return_reason: return_reasons(:defective))
-    ReturnRestocker.new(record).restock!
+    ReturnRestocker.new(record).call
 
     # 返品した箱の1個だけが戻り、もう1箱分は戻らない
     expect(data[:stock].reload.quantity).to eq(1)
@@ -100,12 +100,12 @@ RSpec.describe ReturnRestocker do
       order_number: "ORD-RST-004",
       lines: [ [ products(:one), 5 ] ]
     )
-    ReturnRestocker.new(record).restock!
+    ReturnRestocker.new(record).call
     restocked_at = record.reload.restocked_at
     quantity = stocks(:a_001).reload.quantity
 
     expect {
-      ReturnRestocker.new(record).restock!
+      ReturnRestocker.new(record).call
     }.to raise_error(ReturnRestocker::AlreadyRestocked, /在庫戻し済み/)
     expect(stocks(:a_001).reload.quantity).to eq(quantity)
     expect(record.reload.restocked_at).to eq(restocked_at)
@@ -116,7 +116,7 @@ RSpec.describe ReturnRestocker do
       order_number: "ORD-RST-005",
       lines: [ [ products(:one), 5 ] ]
     )
-    ReturnRestocker.new(record).restock!
+    ReturnRestocker.new(record).call
     quantity = stocks(:a_001).reload.quantity
 
     expect(record.destroy).to be(false)
@@ -148,7 +148,7 @@ RSpec.describe ReturnRestocker do
     record = ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
 
     expect {
-      ReturnRestocker.new(record).restock!
+      ReturnRestocker.new(record).call
     }.to raise_error(ReturnRestocker::EmptyBox, /箱の中身が無い/)
     expect(record.reload.restocked_at).to be_nil
   end
@@ -169,7 +169,7 @@ RSpec.describe ReturnRestocker do
     missing_item.update_column(:quantity, -3)
 
     expect {
-      ReturnRestocker.new(record).restock!
+      ReturnRestocker.new(record).call
     }.to raise_error(ActiveRecord::RecordInvalid)
     # 先に処理された既存ロットへの加算も巻き戻る
     expect(stocks(:a_001).reload.quantity).to eq(5)

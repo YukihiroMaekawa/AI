@@ -11,7 +11,7 @@ class CsvImportJob < ApplicationJob
   private
 
   def run_batch(batch)
-    result = self.class.importer_class.new.import(batch.payload.to_s)
+    result = self.class.importer_class.new.call(batch.payload.to_s)
     details = result.errors.map do |e|
       { "label" => "#{e[:line]}行目", "ok" => false, "reason" => e[:reason] }
     end

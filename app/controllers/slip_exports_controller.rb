@@ -21,7 +21,7 @@ class SlipExportsController < ApplicationController
       return
     end
 
-    batch = BatchStarter.start!(
+    batch = BatchStarter.call(
       kind: "slip_export", job: SlipExportJob,
       total_count: 1,
       input: { packing_run_ids: [ run.id ] }
@@ -38,7 +38,7 @@ class SlipExportsController < ApplicationController
       return
     end
 
-    batch = BatchStarter.start!(
+    batch = BatchStarter.call(
       kind: "slip_export", job: SlipExportJob,
       total_count: runs.size,
       input: { packing_run_ids: runs.ids }

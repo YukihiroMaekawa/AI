@@ -18,7 +18,7 @@ class ShortageSimulator
   end
 
   # シミュレーションを実行して結果を永続化し、実行レコードを返す
-  def execute!(batch_run:, trigger:)
+  def call(batch_run:, trigger:)
     judgments = simulate
     run = nil
     ShortageSimulationRun.transaction do

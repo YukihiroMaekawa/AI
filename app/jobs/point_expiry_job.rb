@@ -11,7 +11,7 @@ class PointExpiryJob < ApplicationJob
 
   def perform
     AuditContext.set(channel: "batch", feature: "customers", action: "expire_points") do
-      result = self.class.expirer_class.expire_all!
+      result = self.class.expirer_class.call
       AuditLog.record!(
         channel: "batch", feature: "customers", action: "expire_points",
         subject_label: "ポイント失効",

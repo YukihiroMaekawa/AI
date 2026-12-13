@@ -36,7 +36,7 @@ class BoxPackingJob < ApplicationJob
     failure = 0
     BoxPacker.consolidation_groups(targets).each do |group|
       begin
-        self.class.packer_class.new(group).pack!(packing_run: run)
+        self.class.packer_class.new(group).call(packing_run: run)
         group.each do |order|
           details << { "label" => order.order_number, "ok" => true,
                        "reason" => success_reason(order, group) }
