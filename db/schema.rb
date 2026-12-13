@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -348,6 +348,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_160000) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "point_lots", force: :cascade do |t|
+    t.bigint "customer_id", null: false
+    t.bigint "point_transaction_id"
+    t.string "source_kind", null: false
+    t.integer "granted_points", null: false
+    t.integer "remaining_points", null: false
+    t.date "expires_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id", "expires_on"], name: "index_point_lots_on_customer_id_and_expires_on"
+    t.index ["customer_id"], name: "index_point_lots_on_customer_id"
+    t.index ["expires_on"], name: "index_point_lots_on_expires_on_with_remaining", where: "(remaining_points > 0)"
+    t.index ["point_transaction_id"], name: "index_point_lots_on_point_transaction_id"
+    t.check_constraint "granted_points > 0", name: "point_lots_granted_points_positive"
+    t.check_constraint "remaining_points >= 0 AND remaining_points <= granted_points", name: "point_lots_remaining_points_range"
+  end
+
   create_table "point_transactions", force: :cascade do |t|
     t.bigint "customer_id", null: false
     t.bigint "order_id"
@@ -643,6 +660,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_160000) do
   add_foreign_key "order_lines", "products"
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"
+  add_foreign_key "point_lots", "customers"
+  add_foreign_key "point_lots", "point_transactions", on_delete: :nullify
   add_foreign_key "point_transactions", "customers"
   add_foreign_key "point_transactions", "orders", on_delete: :nullify
   add_foreign_key "product_stocks", "products"

@@ -30,10 +30,20 @@ export type PointTransaction = {
   // 符号付きポイント（増える種別は正、減る種別は負。サーバー側で判定済み）
   signed_points: number
   balance_after: number
-  // 手動調整は注文に紐付かないため null、代わりに理由を持つ
+  // 手動調整・失効は注文に紐付かないため null、手動調整は理由を持つ
   order_number: string | null
   reason: string | null
   created_at: string
+}
+
+// ポイントの付与単位（有効期限ロット）。期限が近いかはサーバー判定
+export type PointLot = {
+  id: number
+  source_label: string
+  granted_points: number
+  remaining_points: number
+  expires_on: string
+  expiring_soon: boolean
 }
 
 // ポイント手動増減フォームの入力値
@@ -60,6 +70,10 @@ export type CustomerOrder = {
 export type CustomerInquiry = Inquiry & { messages: InquiryMessageEntry[] }
 
 export type CustomerDetail = Customer & {
+  point_lots: PointLot[]
+  point_lots_total_count: number
+  expiring_soon_points: number
+  nearest_point_expires_on: string | null
   point_transactions: PointTransaction[]
   orders: CustomerOrder[]
   orders_total_count: number
@@ -67,6 +81,59 @@ export type CustomerDetail = Customer & {
   inquiries_total_count: number
 }
 export type { Pagination }
+
+// ポイント有効期限（付与単位のロット）。期限の早い順に表示し、
+// 期限が近いロットにはバッジを付ける（判定はサーバー側）
+function PointLots({ customer }: { customer: CustomerDetail }) {
+  return (
+    <>
+      <Group justify="space-between" mb="md">
+        <PageTitle>ポイント有効期限</PageTitle>
+        <Text size="sm" c="dimmed">
+          全{formatNumber(customer.point_lots_total_count)}件中 期限の早い順に
+          {customer.point_lots.length}件
+        </Text>
+      </Group>
+      {customer.point_lots.length === 0 ? (
+        <Text c="dimmed" mb="lg">
+          有効なポイントはありません
+        </Text>
+      ) : (
+        <Paper withBorder radius="md" mb="lg" style={{ overflow: 'hidden' }}>
+          <ScrollableTable striped highlightOnHover verticalSpacing="sm">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>有効期限</Table.Th>
+                <Table.Th>残りポイント</Table.Th>
+                <Table.Th>付与ポイント</Table.Th>
+                <Table.Th>種別</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {customer.point_lots.map((lot) => (
+                <Table.Tr key={lot.id}>
+                  <Table.Td>
+                    <Group gap="xs">
+                      {lot.expires_on}
+                      {lot.expiring_soon && (
+                        <Badge variant="light" color="orange">
+                          期限間近
+                        </Badge>
+                      )}
+                    </Group>
+                  </Table.Td>
+                  <Table.Td>{formatNumber(lot.remaining_points)}pt</Table.Td>
+                  <Table.Td>{formatNumber(lot.granted_points)}pt</Table.Td>
+                  <Table.Td>{lot.source_label}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </ScrollableTable>
+        </Paper>
+      )}
+    </>
+  )
+}
 
 // 注文履歴（直近分）。注文番号から注文一覧の該当注文へ移動できる
 function OrderHistory({ customer }: { customer: CustomerDetail }) {
@@ -297,9 +364,17 @@ export default function CustomerShowView({
           <Text size="lg" fw={700}>
             ポイント残高: {formatNumber(customer.point_balance)}pt
           </Text>
+          {customer.expiring_soon_points > 0 && (
+            <Text size="sm" c="orange">
+              期限が近いポイント（30日以内）: {formatNumber(customer.expiring_soon_points)}pt
+              {customer.nearest_point_expires_on &&
+                `（最短 ${customer.nearest_point_expires_on} まで）`}
+            </Text>
+          )}
         </Stack>
       </Card>
 
+      <PointLots customer={customer} />
       <OrderHistory customer={customer} />
       <InquiryHistory customer={customer} />
 

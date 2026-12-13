@@ -35,6 +35,25 @@ RSpec.describe "Customers CRUD" do
       .to eq(%w[ORD-2026-002 ORD-2026-001])
   end
 
+  it "show renders point lots with expiring-soon flags" do
+    customer_record = customers(:cus_one)
+    customer_record.point_lots.create!(
+      source_kind: "earned", granted_points: 91, remaining_points: 91,
+      expires_on: Date.current + 10
+    )
+
+    get customer_path(customer_record)
+
+    customer = inertia_props.fetch("customer")
+    expect(customer["point_lots_total_count"]).to eq(1)
+    expect(customer["expiring_soon_points"]).to eq(91)
+    expect(customer["nearest_point_expires_on"]).to eq((Date.current + 10).iso8601)
+    lot = customer["point_lots"].sole
+    expect(lot["source_label"]).to eq("付与")
+    expect(lot["remaining_points"]).to eq(91)
+    expect(lot["expiring_soon"]).to be(true)
+  end
+
   context "show with order and inquiry history" do
     before do
       order_lines(:ord_001_line).update!(unit_price: 1000, tax_rate: 10)

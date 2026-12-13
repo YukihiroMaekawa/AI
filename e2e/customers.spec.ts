@@ -39,6 +39,7 @@ test.describe('顧客管理', () => {
     await expect(page.getByText('ランク: ランク1（ポイント還元率1%）')).toBeVisible()
     await expect(page.getByText('累計購入金額: 0円')).toBeVisible()
     await expect(page.getByText('ポイント履歴はまだありません')).toBeVisible()
+    await expect(page.getByText('有効なポイントはありません')).toBeVisible()
 
     // ポイントを手動で増やし、履歴に理由付きで残ることを確認する
     acceptDialogs(page, /ポイントを\d+pt(増やし|減らし)ます/)
@@ -46,8 +47,12 @@ test.describe('顧客管理', () => {
     await field(page, '理由').fill('キャンペーン特典')
     await page.getByRole('button', { name: '調整する' }).click()
     await expect(page.getByText('ポイント残高: 100pt')).toBeVisible()
-    await expect(row(page, '手動追加')).toContainText('+100pt')
-    await expect(row(page, '手動追加')).toContainText('キャンペーン特典')
+    // 有効期限ロットとポイント履歴の両方に「手動追加」行が出るため、
+    // 履歴側（後ろの行）で確認する
+    await expect(row(page, '手動追加').last()).toContainText('+100pt')
+    await expect(row(page, '手動追加').last()).toContainText('キャンペーン特典')
+    await expect(page.getByText('ポイント有効期限')).toBeVisible()
+    await expect(row(page, '手動追加').first()).toContainText('100pt')
 
     // ポイントを手動で減らす
     await page.getByText('減らす', { exact: true }).click()

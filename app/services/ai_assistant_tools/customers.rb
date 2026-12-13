@@ -7,7 +7,7 @@ class AiAssistantTools::Customers < AiAssistantTools::Base
     {
       name: "customers",
       description: "顧客マスターとポイント残高・顧客ランクの要約（顧客コード・名称での検索、" \
-                   "残高の多い順の一覧と直近のポイント付与・利用・返還・手動調整履歴）",
+                   "残高の多い順の一覧、期限が近いポイントと直近のポイント付与・利用・返還・手動調整・失効履歴）",
       parameters: {
         type: "OBJECT",
         properties: {
@@ -29,6 +29,12 @@ class AiAssistantTools::Customers < AiAssistantTools::Base
 
     listed = customers.reorder(point_balance: :desc, code: :asc).limit(LIMIT).to_a
     rank_infos = CustomerRank.infos_for(listed)
+    @expiring_soon_by_customer = PointLot.expiring_soon
+                                         .where(customer_id: listed.map(&:id))
+                                         .group(:customer_id).sum(:remaining_points)
+    @nearest_expiry_by_customer = PointLot.available
+                                          .where(customer_id: listed.map(&:id))
+                                          .group(:customer_id).minimum(:expires_on)
     {
       customer_count: Customer.count,
       total_point_balance: Customer.sum(:point_balance),
@@ -49,6 +55,8 @@ class AiAssistantTools::Customers < AiAssistantTools::Base
       rank: rank_info[:rank],
       point_rate_percent: rank_info[:point_rate_percent],
       cumulative_purchase_amount: rank_info[:cumulative_purchase_amount],
+      expiring_soon_points: @expiring_soon_by_customer[customer.id].to_i,
+      nearest_point_expires_on: @nearest_expiry_by_customer[customer.id]&.iso8601,
       orders_count: customer.orders_count_value.to_i
     }
   end

@@ -99,6 +99,7 @@ class AuditLog < ApplicationRecord
     "reopen" => "再開",
     "execute" => "バッチ実行",
     "refresh" => "期限切れ再計算",
+    "expire_points" => "ポイント失効",
     "deliver" => "Webhook送信"
   }.freeze
 
@@ -158,6 +159,12 @@ class AuditLog < ApplicationRecord
     "points_refunded_at" => "ポイント返還日時",
     "points" => "ポイント",
     "balance_after" => "処理後残高",
+    "source_kind" => "付与種別",
+    "granted_points" => "付与ポイント",
+    "remaining_points" => "残りポイント",
+    "expires_on" => "有効期限",
+    "point_transaction_id" => "ポイント履歴",
+
     "reason" => "理由",
     "location_id" => "ロケーション",
     "disposal_reason_id" => "廃棄理由",
@@ -250,7 +257,9 @@ class AuditLog < ApplicationRecord
     when InboundScheduleLine
       "入庫予定明細 #{record.inbound_schedule.schedule_number} #{record.product.code}"
     when PurchaseOrder then "発注 #{record.order_number}"
-    when PointTransaction then "ポイント履歴 #{record.order_number}"
+    when PointTransaction
+      record.order_number.present? ? "ポイント履歴 #{record.order_number}" : "ポイント履歴（#{record.kind_label}）"
+    when PointLot then "ポイントロット ##{record.id}"
     when PurchaseOrderLine
       "発注明細 #{record.purchase_order.order_number} #{record.product.code}"
     when ShortageSimulationRun then "欠品シミュレーション ##{record.id}"
