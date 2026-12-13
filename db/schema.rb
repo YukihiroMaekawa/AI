@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -235,6 +235,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_170000) do
     t.index ["status", "scheduled_date"], name: "index_inbound_schedules_on_status_and_scheduled_date"
     t.index ["supplier_id"], name: "index_inbound_schedules_on_supplier_id"
     t.index ["warehouse_id"], name: "index_inbound_schedules_on_warehouse_id"
+  end
+
+  create_table "inquiries", force: :cascade do |t|
+    t.string "subject", null: false
+    t.string "customer_name", null: false
+    t.string "customer_contact"
+    t.string "category", null: false
+    t.string "status", default: "unhandled", null: false
+    t.bigint "order_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_inquiries_on_order_id"
+    t.index ["status", "updated_at"], name: "index_inquiries_on_status_and_updated_at"
+  end
+
+  create_table "inquiry_messages", force: :cascade do |t|
+    t.bigint "inquiry_id", null: false
+    t.string "sender_type", null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["inquiry_id"], name: "index_inquiry_messages_on_inquiry_id"
   end
 
   create_table "locations", force: :cascade do |t|
@@ -510,6 +532,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_170000) do
   add_foreign_key "inbound_schedule_lines", "shelves"
   add_foreign_key "inbound_schedules", "suppliers"
   add_foreign_key "inbound_schedules", "warehouses"
+  add_foreign_key "inquiries", "orders", on_delete: :nullify
+  add_foreign_key "inquiry_messages", "inquiries"
   add_foreign_key "locations", "warehouses"
   add_foreign_key "order_lines", "orders"
   add_foreign_key "order_lines", "products"

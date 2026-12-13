@@ -40,6 +40,16 @@ Rails.application.routes.draw do
   get "abc_report", to: "abc_reports#index", as: :abc_report
   get "abc_report/export", to: "abc_reports#export", as: :export_abc_report
   resources :audit_logs, only: %i[index]
+  # 問い合わせ管理（画面登録のみ。やり取りはチャット形式のスレッド）
+  resources :inquiries, only: %i[index show new create edit update] do
+    member do
+      post :start
+      post :complete
+      post :mark_unhandled
+      post :reopen
+    end
+    resources :messages, only: %i[create], controller: "inquiry_messages"
+  end
   # AIアシスタント照会チャット（専用画面・会話履歴保存・読み取り専用）
   get "ai_assistant", to: "ai_assistant#index", as: :ai_assistant
   post "ai_assistant/conversations", to: "ai_assistant#create", as: :ai_assistant_conversations

@@ -34,6 +34,8 @@ module AuditLoggable
     "BatchRun" => "batch_runs",
     "ShortageSimulationRun" => "shortage_simulations",
     "Webhook" => "webhooks",
+    "Inquiry" => "inquiries",
+    "InquiryMessage" => "inquiries",
     "AiConversation" => "ai_assistant",
     "AiMessage" => "ai_assistant"
   }.freeze
