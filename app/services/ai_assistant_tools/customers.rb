@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-# 顧客とポイントの要約（顧客数・残高合計・残高の多い顧客と、
+# 顧客とポイントの要約（顧客数・残高合計・残高の多い顧客のランクと、
 # 直近のポイント履歴。住所・電話・メールは含めない）
 class AiAssistantTools::Customers < AiAssistantTools::Base
   def self.definition
     {
       name: "customers",
-      description: "顧客マスターとポイント残高の要約（顧客コード・名称での検索、" \
+      description: "顧客マスターとポイント残高・顧客ランクの要約（顧客コード・名称での検索、" \
                    "残高の多い順の一覧と直近のポイント付与・利用・返還履歴）",
       parameters: {
         type: "OBJECT",
@@ -27,12 +27,12 @@ class AiAssistantTools::Customers < AiAssistantTools::Base
                                   pattern: pattern)
     end
 
+    listed = customers.reorder(point_balance: :desc, code: :asc).limit(LIMIT).to_a
+    rank_infos = CustomerRank.infos_for(listed)
     {
       customer_count: Customer.count,
       total_point_balance: Customer.sum(:point_balance),
-      customers: customers.reorder(point_balance: :desc, code: :asc).limit(LIMIT).map { |customer|
-        summary(customer)
-      },
+      customers: listed.map { |customer| summary(customer, rank_infos[customer.id]) },
       recent_point_transactions: PointTransaction.recent.includes(:customer).limit(LIMIT).map { |tx|
         transaction_summary(tx)
       }
@@ -41,11 +41,14 @@ class AiAssistantTools::Customers < AiAssistantTools::Base
 
   private
 
-  def summary(customer)
+  def summary(customer, rank_info)
     {
       code: customer.code,
       name: customer.name,
       point_balance: customer.point_balance,
+      rank: rank_info[:rank],
+      point_rate_percent: rank_info[:point_rate_percent],
+      cumulative_purchase_amount: rank_info[:cumulative_purchase_amount],
       orders_count: customer.orders_count_value.to_i
     }
   end

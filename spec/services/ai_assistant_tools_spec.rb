@@ -221,7 +221,8 @@ RSpec.describe AiAssistantTools do
     expect(result[:total_point_balance]).to eq(Customer.sum(:point_balance))
     entry = result[:customers].sole
     expect(entry).to include(code: "CUS-001", name: "顧客A", point_balance: 91,
-                             orders_count: 2)
+                             rank: 1, point_rate_percent: 1,
+                             cumulative_purchase_amount: 0, orders_count: 2)
     expect(entry).not_to have_key(:email)
     expect(entry).not_to have_key(:phone)
     expect(entry).not_to have_key(:address)

@@ -23,7 +23,9 @@ RSpec.describe "Api::V1 customers" do
       expect(response_json).to eq({ "code" => "CUS-100", "name" => "顧客X",
                                     "address" => "北海道札幌市3-3-3",
                                     "phone" => "090-3333-3333",
-                                    "email" => "x@example.com", "point_balance" => 0 })
+                                    "email" => "x@example.com", "point_balance" => 0, "rank" => 1,
+                                    "point_rate_percent" => 1,
+                                    "cumulative_purchase_amount" => 0 })
     }
   end
   let(:duplicate_params) { { code: "CUS-001", name: "重複顧客" } }
@@ -38,7 +40,9 @@ RSpec.describe "Api::V1 customers" do
                                     "address" => "東京都千代田区1-1-1",
                                     "phone" => "090-0000-1001",
                                     "email" => "customer-a@example.com",
-                                    "point_balance" => 91 })
+                                    "point_balance" => 91, "rank" => 1,
+                                    "point_rate_percent" => 1,
+                                    "cumulative_purchase_amount" => 0 })
     }
   end
   let(:unknown_show_path) { api_v1_customer_path("NOPE") }

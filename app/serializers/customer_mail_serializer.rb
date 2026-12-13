@@ -3,14 +3,18 @@
 # メール通知画面用の表示整形。送信可否（メール登録の有無）や
 # ステータスのラベルはサーバー側の判定結果を渡す。
 class CustomerMailSerializer
-  # セグメント候補の顧客1件（注文件数・最終注文日は集計値）
-  def self.candidate(customer)
+  # セグメント候補の顧客1件（注文件数・最終注文日は集計値。
+  # rank_info はまとめて求めたランク情報、省略時は1件ずつ求める）
+  def self.candidate(customer, rank_info: nil)
+    rank_info ||= CustomerRank.info_for(customer)
     {
       id: customer.id,
       code: customer.code,
       name: customer.name,
       email: customer.email || "",
       point_balance: customer.point_balance,
+      rank: rank_info[:rank],
+      rank_label: rank_info[:rank_label],
       orders_count: customer.orders_count.to_i,
       last_ordered_at: customer.last_ordered_at&.iso8601,
       # メール未登録の顧客は送信対象外（画面では選べない表示にする）

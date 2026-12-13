@@ -3,11 +3,14 @@
 # 顧客マスター画面用の表示整形。詳細画面ではポイント履歴に加えて
 # 注文履歴・問い合わせ履歴（いずれも直近分）をまとめて渡す。
 class CustomerSerializer
-  def initialize(customer)
+  # rank_info は一覧表示でまとめて求めたランク情報（省略時は1件ずつ求める）
+  def initialize(customer, rank_info: nil)
     @customer = customer
+    @rank_info = rank_info
   end
 
   def base
+    rank_info = @rank_info || CustomerRank.info_for(@customer)
     {
       id: @customer.id,
       code: @customer.code,
@@ -16,7 +19,11 @@ class CustomerSerializer
       phone: @customer.phone || "",
       email: @customer.email || "",
       point_balance: @customer.point_balance,
-      orders_count: @customer.orders.size
+      orders_count: @customer.orders.size,
+      rank: rank_info[:rank],
+      rank_label: rank_info[:rank_label],
+      point_rate_percent: rank_info[:point_rate_percent],
+      cumulative_purchase_amount: rank_info[:cumulative_purchase_amount]
     }
   end
 

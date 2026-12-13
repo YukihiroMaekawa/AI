@@ -152,7 +152,7 @@
 | phone | | 電話番号（任意） |
 | email | | メールアドレス（任意、形式チェックあり） |
 
-ポイント残高 `point_balance` はレスポンスに含むが、登録・更新では受け付けない
+ポイント残高 `point_balance` とランク `rank`・還元率 `point_rate_percent`・累計購入金額 `cumulative_purchase_amount` はレスポンスに含むが、登録・更新では受け付けない
 （注文の利用・付与・返還でのみ増減する。詳細は customers-points.md）。
 
 - 更新（PATCH）は **送られた項目だけ** を更新する（送らない項目は維持する）
@@ -187,7 +187,7 @@
 
 - 商品の `units_per_box` は容積率から導く値（1箱に入る個数）で、
   計算ルールはサーバー側（BoxCapacity）が持つ。volume_rate 未設定なら null
-- 倉庫は `{ "code", "name" }`、仕入先は `{ "code", "name", "address" }`、顧客は `{ "code", "name", "address", "phone", "email", "point_balance" }`、
+- 倉庫は `{ "code", "name" }`、仕入先は `{ "code", "name", "address" }`、顧客は `{ "code", "name", "address", "phone", "email", "point_balance", "rank", "point_rate_percent", "cumulative_purchase_amount" }`、
   ロケーションは親の `warehouse_code` と `priority` を、
   棚は親の `warehouse_code` と `location_code` を含めて返す
 - 削除成功時は、削除したマスターの JSON 表現を `200` で返す
