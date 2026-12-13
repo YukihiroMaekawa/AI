@@ -82,6 +82,9 @@ test.describe('入庫予定', () => {
     await field(page, '個数').fill('4')
     await field(page, '入庫予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
+    // 登録のPOST完了（一覧への遷移）を待ってから絞り込み直す。
+    // 待たずに goto すると送信が中断され、登録が実行されないことがある
+    await page.waitForURL('**/inbound_schedules')
 
     await gotoList(page, '/inbound_schedules', { schedule_number: scheduleNumber })
     const created = row(page, scheduleNumber)
