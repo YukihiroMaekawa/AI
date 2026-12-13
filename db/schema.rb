@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_232000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -99,6 +99,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_200000) do
     t.datetime "updated_at", null: false
     t.index ["kind"], name: "index_batch_runs_on_kind"
     t.index ["status"], name: "index_batch_runs_on_status"
+  end
+
+  create_table "coupon_customers", force: :cascade do |t|
+    t.bigint "coupon_id", null: false
+    t.bigint "customer_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["coupon_id", "customer_id"], name: "index_coupon_customers_on_coupon_id_and_customer_id", unique: true
+    t.index ["coupon_id"], name: "index_coupon_customers_on_coupon_id"
+    t.index ["customer_id"], name: "index_coupon_customers_on_customer_id"
+  end
+
+  create_table "coupons", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.string "discount_type", null: false
+    t.integer "discount_value", null: false
+    t.date "starts_on", null: false
+    t.date "ends_on"
+    t.boolean "all_customers", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_coupons_on_code", unique: true
+    t.check_constraint "discount_type::text <> 'percentage'::text OR discount_value <= 100", name: "coupons_percentage_at_most_100"
+    t.check_constraint "discount_value > 0", name: "coupons_discount_value_positive"
+    t.check_constraint "ends_on IS NULL OR ends_on >= starts_on", name: "coupons_period_valid"
   end
 
   create_table "customer_mail_campaigns", force: :cascade do |t|
@@ -333,8 +359,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_200000) do
     t.datetime "updated_at", null: false
     t.integer "unit_price"
     t.integer "tax_rate"
+    t.bigint "coupon_id"
+    t.string "coupon_code"
+    t.string "coupon_discount_type"
+    t.integer "coupon_discount_value"
+    t.integer "coupon_discount_amount", default: 0, null: false
+    t.index ["coupon_id"], name: "index_order_lines_on_coupon_id"
     t.index ["order_id", "product_id"], name: "index_order_lines_on_order_id_and_product_id", unique: true
     t.index ["product_id"], name: "index_order_lines_on_product_id"
+    t.check_constraint "coupon_discount_amount >= 0", name: "order_lines_coupon_discount_non_negative"
   end
 
   create_table "orders", force: :cascade do |t|
@@ -402,6 +435,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_200000) do
     t.check_constraint "points > 0", name: "point_transactions_points_positive"
   end
 
+  create_table "product_coupons", force: :cascade do |t|
+    t.bigint "product_id", null: false
+    t.bigint "coupon_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["coupon_id"], name: "index_product_coupons_on_coupon_id"
+    t.index ["product_id", "coupon_id"], name: "index_product_coupons_on_product_id_and_coupon_id", unique: true
+    t.index ["product_id"], name: "index_product_coupons_on_product_id"
+  end
+
   create_table "product_stocks", force: :cascade do |t|
     t.bigint "product_id", null: false
     t.integer "quantity", default: 0, null: false
@@ -430,6 +473,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_200000) do
     t.bigint "default_supplier_id"
     t.integer "price"
     t.integer "tax_rate", default: 10, null: false
+    t.boolean "coupon", default: false, null: false
     t.index ["code"], name: "index_products_on_code", unique: true
     t.index ["default_supplier_id"], name: "index_products_on_default_supplier_id"
   end
@@ -695,6 +739,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_200000) do
   add_foreign_key "ai_operation_proposals", "ai_messages"
   add_foreign_key "allocations", "order_lines"
   add_foreign_key "allocations", "stocks"
+  add_foreign_key "coupon_customers", "coupons"
+  add_foreign_key "coupon_customers", "customers"
   add_foreign_key "customer_mail_campaigns", "batch_runs"
   add_foreign_key "customer_mail_deliveries", "customer_mail_campaigns"
   add_foreign_key "customer_mail_deliveries", "customers"
@@ -706,6 +752,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_200000) do
   add_foreign_key "inquiries", "orders", on_delete: :nullify
   add_foreign_key "inquiry_messages", "inquiries"
   add_foreign_key "locations", "warehouses"
+  add_foreign_key "order_lines", "coupons", on_delete: :nullify
   add_foreign_key "order_lines", "orders"
   add_foreign_key "order_lines", "products"
   add_foreign_key "orders", "customers"
@@ -714,6 +761,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_200000) do
   add_foreign_key "point_lots", "point_transactions", on_delete: :nullify
   add_foreign_key "point_transactions", "customers"
   add_foreign_key "point_transactions", "orders", on_delete: :nullify
+  add_foreign_key "product_coupons", "coupons"
+  add_foreign_key "product_coupons", "products"
   add_foreign_key "product_stocks", "products"
   add_foreign_key "product_stocks", "warehouses"
   add_foreign_key "products", "suppliers", column: "default_supplier_id"

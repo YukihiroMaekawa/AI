@@ -1,11 +1,11 @@
 import { test, expect } from './fixtures'
-import { acceptDialogs, clickLink, row, seed, selectField } from './helpers'
+import { acceptDialogs, clickLink, row, seed, selectAllocationWarehouse } from './helpers'
 
 test.describe('在庫引当', () => {
   test('個別引当して取り消せる', async ({ page }) => {
     acceptDialogs(page)
     await page.goto('/allocations')
-    await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    await selectAllocationWarehouse(page)
 
     const target = row(page, seed.orders.pending)
     await expect(target.getByText('未出荷')).toBeVisible()
@@ -18,7 +18,7 @@ test.describe('在庫引当', () => {
 
   test('一括引当はバッチとして開始される', async ({ page }) => {
     await page.goto('/allocations')
-    await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    await selectAllocationWarehouse(page)
     await page.getByRole('checkbox', { name: `${seed.orders.pending_bulk} を選択` }).check()
     await page.getByRole('button', { name: /選択した1件を一括引当/ }).click()
     await expect(page.getByText('一括引当', { exact: true })).toBeVisible()

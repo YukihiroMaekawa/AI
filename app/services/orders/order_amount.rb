@@ -7,6 +7,9 @@
 #
 # 商品価格が未設定の明細を含む注文は金額未確定として扱い、金額は nil
 # （画面では「未設定」）、内訳は空配列になる。0円とは区別する。
+# クーポン割引は税込合計から引く（確定した割引額のスナップショットが
+# 明細にあり、ここではその合計を引くだけ。計算ルールは
+# Coupons::DiscountCalculator が正）。
 class Orders::OrderAmount
   def initialize(lines)
     @lines = lines
@@ -39,10 +42,25 @@ class Orders::OrderAmount
     TaxCalculator.tax_total(@lines)
   end
 
-  # 合計金額（税込、円）。金額未確定なら nil
+  # クーポン割引額の合計（円）。金額未確定なら nil。
+  # 税込合計を超える分は引かない（合計が負にならない）
+  def discount_total
+    return nil unless priced?
+
+    gross = subtotal + tax_total
+    [ @lines.sum { |line| line_discount(line) }, gross ].min
+  end
+
+  # 合計金額（税込・クーポン割引後、円）。金額未確定なら nil
   def total_amount
     return nil unless priced?
 
-    subtotal + tax_total
+    subtotal + tax_total - discount_total
+  end
+
+  private
+
+  def line_discount(line)
+    line.respond_to?(:coupon_discount_amount) ? line.coupon_discount_amount.to_i : 0
   end
 end

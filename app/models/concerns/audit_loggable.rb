@@ -47,7 +47,10 @@ module AuditLoggable
     "SalesRecord" => "sales",
     "User" => "users",
     "Role" => "roles",
-    "RolePermission" => "roles"
+    "RolePermission" => "roles",
+    "Coupon" => "coupons",
+    "CouponCustomer" => "coupons",
+    "ProductCoupon" => "coupons"
   }.freeze
 
   # 変更前後の値に残さない項目（タイムスタンプと、名前から機微と分かるもの）

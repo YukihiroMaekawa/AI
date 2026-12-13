@@ -6,7 +6,7 @@ class ProductsController < ApplicationController
   master_crud Product,
               permitted: %i[code name category weight_grams packing_type
                             mail_delivery cool_delivery fragile hazardous volume_rate
-                            low_stock_threshold default_supplier_id price tax_rate],
+                            low_stock_threshold default_supplier_id price tax_rate coupon],
               immutable: %i[code]
 
   def index
@@ -21,7 +21,7 @@ class ProductsController < ApplicationController
       product: { code: "", name: "", category: "", weight_grams: "", packing_type: "small",
                  mail_delivery: false, cool_delivery: false, fragile: false, hazardous: false,
                  volume_rate: "", low_stock_threshold: "", default_supplier_id: "",
-                 price: "", tax_rate: TaxCalculator::RATES.first },
+                 price: "", tax_rate: TaxCalculator::RATES.first, coupon: false },
       packing_types: Product.packing_type_options,
       tax_rates: Product.tax_rate_options,
       suppliers: Supplier.labeled_options,

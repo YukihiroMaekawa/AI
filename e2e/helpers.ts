@@ -92,6 +92,18 @@ export const field = (page: Page, label: string) =>
 export const selectField = (page: Page, label: string) =>
   page.locator('main').getByLabel(label, { exact: true })
 
+// 引当一覧で倉庫を選ぶ。倉庫の変更は preserveState: false の再取得で、
+// 完了すると選択チェックがリセットされ、引当ボタンの送信先倉庫も
+// 差し替わる。完了前にチェックや引当ボタンを操作すると、チェックが
+// 消えて一括引当ボタンが「選択したN件」にならなかったり、古い倉庫で
+// 引当されたりする（CIで実際に発生）。URLに warehouse_id が付くまで待つ
+export async function selectAllocationWarehouse(page: Page) {
+  await Promise.all([
+    page.waitForURL(/[?&]warehouse_id=\d+/),
+    selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' }),
+  ])
+}
+
 // リンクをクリックし、Inertia の遷移が完了して URL が遷移先に変わるまで待つ。
 // Inertia の画面遷移は非同期（ページ情報の取得とコンポーネントの読み込み後に
 // 画面が差し替わる）ため、クリック直後にフォーム操作をすると、差し替え前の

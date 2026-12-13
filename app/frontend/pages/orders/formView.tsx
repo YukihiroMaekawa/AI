@@ -28,10 +28,13 @@ export type OrderAmounts = {
     unit_price: number | null
     tax_rate: number | null
     amount: number | null
+    coupon_code: string | null
+    coupon_discount_amount: number
   }[]
   subtotal: number | null
   tax_breakdown: { tax_rate: number; taxable_amount: number; tax_amount: number }[]
   tax_total: number | null
+  discount_total: number | null
   total_amount: number | null
 }
 
@@ -215,6 +218,11 @@ function OrderAmountsSummary({ amounts }: { amounts: OrderAmounts }) {
               <Table.Td>{formatNumber(line.unit_price)}円</Table.Td>
               <Table.Td>{line.tax_rate}%</Table.Td>
               <Table.Td>{formatNumber(line.amount)}円</Table.Td>
+              <Table.Td>
+                {line.coupon_code
+                  ? `${line.coupon_code}（−${formatNumber(line.coupon_discount_amount)}円）`
+                  : '−'}
+              </Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>
@@ -232,6 +240,12 @@ function OrderAmountsSummary({ amounts }: { amounts: OrderAmounts }) {
             <Text size="sm">{formatNumber(row.tax_amount)}円</Text>
           </Group>
         ))}
+        {amounts.discount_total !== null && amounts.discount_total > 0 && (
+          <Group justify="space-between">
+            <Text size="sm">クーポン割引</Text>
+            <Text size="sm">−{formatNumber(amounts.discount_total)}円</Text>
+          </Group>
+        )}
         <Group justify="space-between">
           <Text fw={700}>合計（税込）</Text>
           <Text fw={700}>{formatNumber(amounts.total_amount)}円</Text>

@@ -13,7 +13,14 @@ test.describe('メール通知', () => {
     await page.goto('/customer_mails')
     // シード顧客（E2E-CUS、ポイント残高100pt）だけが残る条件で絞り込む
     await field(page, 'ポイント残高（以上）').fill('50')
-    await page.getByRole('button', { name: '絞り込む' }).click()
+    // 絞り込みは preserveState: false の再取得で、完了すると件名・本文の
+    // 入力がリセットされる。E2E-CUS の行は絞り込み前から見えているため
+    // 表示待ちでは完了を待てず、入力後に再取得が完了すると空のまま送信
+    // されて詳細画面へ遷移しない（CIで実際に発生）。URLの変化で待つ
+    await Promise.all([
+      page.waitForURL(/[?&]min_point_balance=50/),
+      page.getByRole('button', { name: '絞り込む' }).click(),
+    ])
     await expect(row(page, 'E2E-CUS')).toBeVisible()
     await expect(page.getByLabel('E2E-CUS を選択')).toBeChecked()
 

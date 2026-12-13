@@ -50,7 +50,8 @@ RSpec.describe AiAssistant::Tools do
     result = described_class.execute("order_detail", { "order_number" => "ORD-AI-1" })
     expect(result[:status_label]).to eq("未出荷")
     expect(result[:lines]).to eq([ { product_code: "AI-003", product_name: "商品AI-003", quantity: 2,
-                                     unit_price: nil, tax_rate: nil, amount: nil } ])
+                                     unit_price: nil, tax_rate: nil, amount: nil, coupon_code: nil,
+                                     coupon_discount_amount: 0 } ])
     expect(result[:total_amount]).to be_nil
 
     expect(described_class.execute("order_detail", { "order_number" => "NOPE" })[:error])

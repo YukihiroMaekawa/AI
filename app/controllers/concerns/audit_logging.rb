@@ -18,6 +18,7 @@ module AuditLogging
     "customers" => "customers",
     "customer_point_adjustments" => "customers",
     "products" => "products",
+    "coupons" => "coupons",
     "locations" => "locations",
     "shelves" => "shelves",
     "shelf_qr_labels" => "shelves",

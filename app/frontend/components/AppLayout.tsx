@@ -42,6 +42,7 @@ import {
   ScrollText,
   ShoppingCart,
   Sparkles,
+  Ticket,
   Trash2,
   Undo2,
   UserCog,
@@ -93,6 +94,7 @@ const NAV_GROUPS = [
         title: '商品マスター',
         icon: Package,
       },
+      { href: '/coupons', screen: 'coupons', label: 'クーポン', title: 'クーポン', icon: Ticket },
       {
         href: '/locations',
         screen: 'locations',

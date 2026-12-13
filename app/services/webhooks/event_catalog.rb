@@ -26,6 +26,9 @@ class Webhooks::EventCatalog
     Event.new(name: "customer.created", category: "顧客マスター", label: "顧客を作成"),
     Event.new(name: "customer.updated", category: "顧客マスター", label: "顧客を更新"),
     Event.new(name: "customer.deleted", category: "顧客マスター", label: "顧客を削除"),
+    Event.new(name: "coupon.created", category: "クーポン", label: "クーポンを発行"),
+    Event.new(name: "coupon.updated", category: "クーポン", label: "クーポンを更新"),
+    Event.new(name: "coupon.deleted", category: "クーポン", label: "クーポンを削除"),
     # 注文・在庫の CRUD（注文の削除は物理削除とキャンセルを区別する）
     Event.new(name: "order.created", category: "注文", label: "注文を登録"),
     Event.new(name: "order.updated", category: "注文", label: "注文を更新"),
@@ -52,7 +55,8 @@ class Webhooks::EventCatalog
     Event.new(name: "return.cancelled", category: "業務処理", label: "返品取消"),
     Event.new(name: "return.restocked", category: "業務処理", label: "返品の在庫戻し"),
     Event.new(name: "sale.recorded", category: "業務処理", label: "売上計上"),
-    Event.new(name: "point.expired", category: "業務処理", label: "ポイント失効")
+    Event.new(name: "point.expired", category: "業務処理", label: "ポイント失効"),
+    Event.new(name: "coupon.used", category: "業務処理", label: "クーポン利用")
   ].freeze
 
   def self.names

@@ -9,6 +9,7 @@ import {
   selectField,
   createOrder,
   gotoList,
+  selectAllocationWarehouse,
 } from './helpers'
 
 // 返品は出荷済みの箱が前提のため、各テストで自前の注文を
@@ -25,7 +26,7 @@ async function shipOwnBox(page: Page): Promise<{ orderNumber: string; slipNumber
   })
 
   await page.goto('/allocations')
-  await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+  await selectAllocationWarehouse(page)
   await row(page, orderNumber).getByRole('button', { name: '引当する' }).click()
   await expect(row(page, orderNumber).getByText('引当済')).toBeVisible()
 

@@ -9,6 +9,7 @@ import {
   row,
   selectField,
   dateAfter,
+  selectAllocationWarehouse,
 } from './helpers'
 
 // 業務フロー全体をブラウザ操作だけで通すシナリオ。
@@ -38,7 +39,7 @@ test.describe('業務フロー通し（ブラウザ経由）', () => {
 
     // 2. 在庫引当（メイン倉庫を指定して個別引当）
     await page.goto('/allocations')
-    await selectField(page, '引当倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
+    await selectAllocationWarehouse(page)
     await row(page, orderNumber).getByRole('button', { name: '引当する' }).click()
     await expect(row(page, orderNumber).getByText('引当済')).toBeVisible()
 

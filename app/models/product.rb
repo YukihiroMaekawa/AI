@@ -15,6 +15,9 @@ class Product < ApplicationRecord
   has_many :inbound_schedule_lines, dependent: :restrict_with_error
   has_many :purchase_order_lines, dependent: :restrict_with_error
   has_many :product_stocks, dependent: :destroy
+  # クーポン情報の紐付け（クーポンフラグのある商品だけ。期間重複は禁止）
+  has_many :product_coupons, dependent: :destroy, inverse_of: :product
+  has_many :coupons, through: :product_coupons
   # 売上データ（商品を削除しても計上済み売上はスナップショットで残す）
   has_many :sales_records, dependent: :nullify
 
@@ -54,6 +57,8 @@ class Product < ApplicationRecord
                                     greater_than_or_equal_to: 0 },
             allow_nil: true
   validates :tax_rate, presence: true, inclusion: { in: ->(_) { TaxCalculator::RATES } }
+
+  validate :coupon_flag_kept_while_linked
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_referenced, prepend: true
@@ -124,16 +129,17 @@ class Product < ApplicationRecord
   scope :ordered, -> { order(:code) }
 
   # 一覧共通の絞り込みキー（ListFilters が参照する正）
-  FILTER_KEYS = %i[code name category fragile hazardous].freeze
+  FILTER_KEYS = %i[code name category fragile hazardous coupon].freeze
 
   # 商品マスター一覧の検索（部分一致と取扱フラグ、いずれも任意）
-  def self.search(code: nil, name: nil, category: nil, fragile: nil, hazardous: nil)
+  def self.search(code: nil, name: nil, category: nil, fragile: nil, hazardous: nil, coupon: nil)
     scope = ordered
     scope = scope.where("code ILIKE ?", "%#{code}%") if code.present?
     scope = scope.where("name ILIKE ?", "%#{name}%") if name.present?
     scope = scope.where("category ILIKE ?", "%#{category}%") if category.present?
     scope = scope.where(fragile: true) if flag_param?(fragile)
     scope = scope.where(hazardous: true) if flag_param?(hazardous)
+    scope = scope.where(coupon: true) if flag_param?(coupon)
     scope
   end
 
@@ -144,6 +150,13 @@ class Product < ApplicationRecord
   private_class_method :flag_param?
 
   private
+
+  # クーポンが紐付いたままフラグを外すと紐付けの前提が崩れるため止める
+  def coupon_flag_kept_while_linked
+    return if coupon? || !persisted? || product_coupons.empty?
+
+    errors.add(:coupon, "はクーポンが紐付いている間は外せません")
+  end
 
   def ensure_not_referenced
     if stocks.exists? || order_lines.exists?

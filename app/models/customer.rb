@@ -27,6 +27,8 @@ class Customer < ApplicationRecord
            inverse_of: :customer
   # 売上データ（顧客別集計の軸のため、売上がある顧客は削除できない）
   has_many :sales_records, dependent: :restrict_with_error, inverse_of: :customer
+  # 対象顧客として選択されたクーポン（削除時は紐付けだけ外す）
+  has_many :coupon_customers, dependent: :destroy, inverse_of: :customer
 
   # 顧客詳細に表示する履歴の件数（全件は注文一覧・問い合わせ一覧で確認する）
   RECENT_ORDERS_LIMIT = 20

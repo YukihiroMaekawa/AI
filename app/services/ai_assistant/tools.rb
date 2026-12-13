@@ -32,6 +32,7 @@ class AiAssistant::Tools
     CustomerRanks,
     CustomerMails,
     SalesSummary,
+    Coupons,
     ManualSearch,
     ProposeOperation
   ].freeze

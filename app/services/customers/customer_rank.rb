@@ -4,7 +4,7 @@
 # ランクは累計購入金額で自動判定し、閾値と還元率はここでのみ定義する。
 #
 # 累計購入金額の定義:
-# - 出荷完了した注文（出荷済・一部返品・全返品）の税込合計の総和
+# - 出荷完了した注文（出荷済・一部返品・全返品）の税込合計（クーポン割引後）の総和
 # - 返品分は引かない（付与済みポイントを取り消さない方針と揃える）
 # - 価格未設定の明細を含む注文は金額未確定のため含めない
 # - キャンセル・未出荷・引当済・箱割り済・一部出荷済みの注文は含めない
@@ -29,7 +29,8 @@ class Customers::CustomerRank
     SELECT customer_id, SUM(total_amount) AS cumulative_amount
     FROM (
       SELECT orders.customer_id AS customer_id,
-             SUM(order_lines.quantity * order_lines.unit_price) + COALESCE((
+             GREATEST(SUM(order_lines.quantity * order_lines.unit_price)
+               - COALESCE(SUM(order_lines.coupon_discount_amount), 0) + COALESCE((
                SELECT SUM(taxable * tax_rate / 100)
                FROM (
                  SELECT SUM(lines.quantity * lines.unit_price) AS taxable,
@@ -38,7 +39,7 @@ class Customers::CustomerRank
                  WHERE lines.order_id = orders.id
                  GROUP BY lines.tax_rate
                ) AS tax_groups
-             ), 0) AS total_amount
+             ), 0), 0) AS total_amount
       FROM orders
       INNER JOIN order_lines ON order_lines.order_id = orders.id
       WHERE orders.customer_id IN (:customer_ids)
