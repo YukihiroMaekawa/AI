@@ -194,6 +194,44 @@ RSpec.describe Reports::DashboardStats do
       expect(last[:allocated_quantity]).to eq(2)
       expect(last[:expired_quantity]).to eq(0)
     end
+
+    it "reports the total and no hidden alerts when within the display limit" do
+      expect(@dashboard.expiry_alerts_total).to eq(2)
+      expect(@dashboard.expiry_alerts_hidden_count).to eq(0)
+    end
+  end
+
+  context "expiry_alerts beyond the display limit" do
+    around do |example|
+      travel_to(Time.zone.local(2026, 12, 12, 12, 0, 0)) { example.run }
+    end
+
+    before do
+      # 上限（20件）を超える25ロット。期限は作成順に遅くし、
+      # 表示に残るのが期限の早い20件であることを確認できるようにする
+      @stocks = (0...25).map do |i|
+        shelf = Shelf.create!(location: locations(:a001), code: format("E%03d", i), name: "期限棚")
+        Stock.create!(product: products(:one), shelf: shelf, quantity: 1,
+                      expiry_date: Date.new(2026, 12, 12) - (24 - i))
+      end
+    end
+
+    it "caps the list at the limit, keeping the earliest expiry first" do
+      alerts = @dashboard.expiry_alerts
+
+      expect(alerts.size).to eq(Reports::DashboardStats::EXPIRY_ALERT_LIMIT)
+      expect(alerts.map { |a| a[:id] }).to eq(@stocks.first(20).map(&:id))
+    end
+
+    it "reports the total and hidden counts beyond the limit" do
+      expect(@dashboard.expiry_alerts_total).to eq(25)
+      expect(@dashboard.expiry_alerts_hidden_count).to eq(5)
+
+      snapshot = @dashboard.snapshot
+      expect(snapshot[:expiry_alerts].size).to eq(20)
+      expect(snapshot[:expiry_alerts_total]).to eq(25)
+      expect(snapshot[:expiry_alerts_hidden_count]).to eq(5)
+    end
   end
 
   it "expiry_alerts is empty when no lot is near expiry" do

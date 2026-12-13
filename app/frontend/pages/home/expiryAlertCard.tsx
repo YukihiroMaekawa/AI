@@ -18,15 +18,24 @@ export type ExpiryAlert = {
 }
 
 // 期限接近アラート: 対象の判定と残り日数はサーバーが算出して渡し、
-// ここは表示だけ（期限切れは残り日数が負数で届く）
-export function ExpiryAlertCard({ expiryAlerts }: { expiryAlerts: ExpiryAlert[] }) {
+// ここは表示だけ（期限切れは残り日数が負数で届く）。
+// 一覧は期限の早い順に上限件数までで、バッジは対象の総件数を出す
+export function ExpiryAlertCard({
+  expiryAlerts,
+  expiryAlertsTotal,
+  expiryAlertsHiddenCount,
+}: {
+  expiryAlerts: ExpiryAlert[]
+  expiryAlertsTotal: number
+  expiryAlertsHiddenCount: number
+}) {
   return (
     <Card withBorder radius="lg" padding="lg" mb="lg">
       <Group justify="space-between" mb="sm">
         <Group gap="xs">
           <Text fw={600}>期限接近アラート</Text>
-          <Badge variant="light" color={expiryAlerts.length > 0 ? 'red' : 'gray'} radius="sm">
-            {expiryAlerts.length} 件
+          <Badge variant="light" color={expiryAlertsTotal > 0 ? 'red' : 'gray'} radius="sm">
+            {expiryAlertsTotal} 件
           </Badge>
         </Group>
         <Button
@@ -101,6 +110,12 @@ export function ExpiryAlertCard({ expiryAlerts }: { expiryAlerts: ExpiryAlert[] 
             ))}
           </Table.Tbody>
         </ScrollableTable>
+      )}
+      {expiryAlertsHiddenCount > 0 && (
+        <Text c="dimmed" size="sm" mt="sm">
+          期限の早い順に {expiryAlerts.length} 件を表示しています（他 {expiryAlertsHiddenCount}{' '}
+          件）。全件は在庫一覧で確認できます
+        </Text>
       )}
     </Card>
   )
