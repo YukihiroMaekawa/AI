@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -351,12 +351,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_150000) do
   create_table "point_transactions", force: :cascade do |t|
     t.bigint "customer_id", null: false
     t.bigint "order_id"
-    t.string "order_number", null: false
+    t.string "order_number"
     t.string "kind", null: false
     t.integer "points", null: false
     t.integer "balance_after", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "reason"
     t.index ["customer_id", "created_at"], name: "index_point_transactions_on_customer_id_and_created_at"
     t.index ["customer_id"], name: "index_point_transactions_on_customer_id"
     t.index ["order_id", "kind"], name: "index_point_transactions_on_order_id_and_kind", unique: true, where: "(order_id IS NOT NULL)"
@@ -462,7 +463,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_150000) do
     t.index ["shipment_return_id"], name: "index_sales_records_on_shipment_return_id"
     t.check_constraint "amount_including_tax = (amount_excluding_tax + tax_amount)", name: "sales_records_amount_consistency"
     t.check_constraint "kind::text = 'sale'::text AND quantity > 0 OR kind::text = 'return'::text AND quantity < 0", name: "sales_records_quantity_sign"
-    t.check_constraint "kind::text = ANY (ARRAY['sale'::character varying, 'return'::character varying]::text[])", name: "sales_records_kind_valid"
+    t.check_constraint "kind::text = ANY (ARRAY['sale'::character varying::text, 'return'::character varying::text])", name: "sales_records_kind_valid"
   end
 
   create_table "shelves", force: :cascade do |t|

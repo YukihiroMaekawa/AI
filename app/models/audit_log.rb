@@ -158,6 +158,7 @@ class AuditLog < ApplicationRecord
     "points_refunded_at" => "ポイント返還日時",
     "points" => "ポイント",
     "balance_after" => "処理後残高",
+    "reason" => "理由",
     "location_id" => "ロケーション",
     "disposal_reason_id" => "廃棄理由",
     "return_reason_id" => "返品理由",

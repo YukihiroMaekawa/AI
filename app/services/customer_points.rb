@@ -5,6 +5,14 @@
 # 残高を確認・更新し、台帳（PointTransaction）を同じトランザクションで残す。
 # 付与・返還は注文側の処理済み日時と台帳の一意制約で二重実行を防ぐ。
 class CustomerPoints
+  # 手動調整の入力エラー（画面ではメッセージをそのまま表示する）
+  class InvalidAdjustment < StandardError; end
+  # 手動削減が残高を超えた
+  class ExceedsBalance < StandardError; end
+
+  # 手動調整の方向（増やす・減らす）
+  ADJUST_DIRECTIONS = %w[increase decrease].freeze
+
   class << self
     # 注文登録時のポイント利用（注文保存の直前）。
     # 残高不足なら注文にエラーを付けて保存を止める（false を返す）。
@@ -81,7 +89,73 @@ class CustomerPoints
       order.points_earned_at = Time.current
     end
 
+    # 顧客詳細画面からの手動増減。理由付きで台帳に残し、作られた台帳行を返す。
+    # direction: "increase"（増やす）/ "decrease"（減らす）
+    # points: 1以上の整数（整数文字列も可）。残高がマイナスになる減算は不可。
+    def adjust!(customer, direction:, points:, reason: nil)
+      kind = adjustment_kind!(direction)
+      amount = adjustment_amount!(points)
+      normalized_reason = normalize_reason!(reason)
+
+      transaction = nil
+      Customer.transaction do
+        customer.lock!
+        new_balance = adjusted_balance!(customer, kind, amount)
+        customer.update!(point_balance: new_balance)
+        transaction = PointTransaction.create!(
+          customer: customer, kind: kind, points: amount,
+          balance_after: new_balance, reason: normalized_reason
+        )
+      end
+      transaction
+    end
+
     private
+
+    # 手動調整の方向を台帳の種別へ寄せる（不正な方向はエラー）
+    def adjustment_kind!(direction)
+      unless ADJUST_DIRECTIONS.include?(direction.to_s)
+        raise InvalidAdjustment, "増やす・減らすのどちらかを選択してください"
+      end
+
+      "manual_#{direction}"
+    end
+
+    # 手動調整のポイント数の検証（1以上の整数のみ受け付ける。
+    # 小数は切り捨てずにエラーにする）
+    def adjustment_amount!(points)
+      amount = case points
+      when Integer then points
+      when String then Integer(points, exception: false)
+      end
+      if amount.nil? || amount < 1
+        raise InvalidAdjustment, "ポイント数は1以上の整数で入力してください"
+      end
+
+      amount
+    end
+
+    # 理由は任意。前後の空白を除き、空なら nil（台帳には残さない）
+    def normalize_reason!(reason)
+      normalized = reason.to_s.strip.presence
+      if normalized && normalized.length > 255
+        raise InvalidAdjustment, "理由は255文字以内で入力してください"
+      end
+
+      normalized
+    end
+
+    # 調整後の残高。減算で残高を割り込む場合はロック後の最新残高で判定して止める
+    def adjusted_balance!(customer, kind, amount)
+      return customer.point_balance + amount if kind == "manual_increase"
+
+      if amount > customer.point_balance
+        raise ExceedsBalance,
+              "ポイント残高（#{customer.point_balance}pt）を超える減算はできません"
+      end
+
+      customer.point_balance - amount
+    end
 
     # 付与ポイント数（税込金額 × 還元率、切り捨て）。
     # 金額未確定（価格未設定）の注文は0

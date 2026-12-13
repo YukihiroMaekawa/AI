@@ -1,5 +1,14 @@
 import { test, expect } from '@playwright/test'
-import { clickLink, field, gotoList, row, selectField, uniqueSuffix, dateAfter } from './helpers'
+import {
+  acceptDialogs,
+  clickLink,
+  field,
+  gotoList,
+  row,
+  selectField,
+  uniqueSuffix,
+  dateAfter,
+} from './helpers'
 
 // 顧客マスターと注文への紐付けの E2E（登録〜詳細〜編集、注文登録で顧客を選択）
 test.describe('顧客管理', () => {
@@ -31,6 +40,24 @@ test.describe('顧客管理', () => {
     await expect(page.getByText('累計購入金額: 0円')).toBeVisible()
     await expect(page.getByText('ポイント履歴はまだありません')).toBeVisible()
 
+    // ポイントを手動で増やし、履歴に理由付きで残ることを確認する
+    acceptDialogs(page, /ポイントを\d+pt(増やし|減らし)ます/)
+    await field(page, 'ポイント数').fill('100')
+    await field(page, '理由').fill('キャンペーン特典')
+    await page.getByRole('button', { name: '調整する' }).click()
+    await expect(page.getByText('ポイント残高: 100pt')).toBeVisible()
+    await expect(row(page, '手動追加')).toContainText('+100pt')
+    await expect(row(page, '手動追加')).toContainText('キャンペーン特典')
+
+    // ポイントを手動で減らす
+    await page.getByText('減らす', { exact: true }).click()
+    await field(page, 'ポイント数').fill('30')
+    await field(page, '理由').fill('誤付与の取消')
+    await page.getByRole('button', { name: '調整する' }).click()
+    await expect(page.getByText('ポイント残高: 70pt')).toBeVisible()
+    await expect(row(page, '手動削減')).toContainText('-30pt')
+    await expect(row(page, '手動削減')).toContainText('誤付与の取消')
+
     // 編集で名称を変更する
     await clickLink(page.getByRole('link', { name: '編集' }), /\/customers\/\d+\/edit/)
     const renamed = `${name}改`
@@ -46,7 +73,7 @@ test.describe('顧客管理', () => {
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
     await field(page, '注文番号').fill(orderNumber)
     await selectField(page, '顧客').selectOption({
-      label: `${code} ${renamed}（ポイント残高 0pt）`,
+      label: `${code} ${renamed}（ポイント残高 70pt）`,
     })
     await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
     await field(page, '個数').fill('1')

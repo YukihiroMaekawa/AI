@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
-# ポイント台帳。付与・利用・返還のたびに1行残し、処理後の残高も持つ。
+# ポイント台帳。付与・利用・返還・手動調整のたびに1行残し、処理後の残高も持つ。
 # 注文を物理削除しても履歴が追えるよう、注文番号をスナップショットで保持する。
+# 手動調整（顧客詳細画面からの増減）は注文に紐付かず、理由を残す。
 class PointTransaction < ApplicationRecord
   include AuditLoggable
   include HasLabels
@@ -11,18 +12,35 @@ class PointTransaction < ApplicationRecord
   KINDS = {
     "earned" => "付与",
     "redeemed" => "利用",
-    "refunded" => "返還"
+    "refunded" => "返還",
+    "manual_increase" => "手動追加",
+    "manual_decrease" => "手動削減"
   }.freeze
 
-  enum :kind, { earned: "earned", redeemed: "redeemed", refunded: "refunded" },
+  # 残高が増える種別（符号付きポイント表示の正）
+  INCREASE_KINDS = %w[earned refunded manual_increase].freeze
+
+  enum :kind, { earned: "earned", redeemed: "redeemed", refunded: "refunded",
+                manual_increase: "manual_increase", manual_decrease: "manual_decrease" },
        validate: true
 
   belongs_to :customer
   belongs_to :order, optional: true
 
-  validates :order_number, presence: true
+  # 注文に紐付く種別は注文番号スナップショット必須。手動調整は注文を持たない
+  validates :order_number, presence: true, unless: :manual_adjustment?
   validates :points, numericality: { only_integer: true, greater_than: 0 }
   validates :balance_after, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :reason, length: { maximum: 255 }
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
+
+  def manual_adjustment?
+    manual_increase? || manual_decrease?
+  end
+
+  # 符号付きポイント（増える種別は正、減る種別は負）
+  def signed_points
+    INCREASE_KINDS.include?(kind) ? points : -points
+  end
 end
