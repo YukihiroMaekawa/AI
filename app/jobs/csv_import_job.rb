@@ -6,7 +6,7 @@
 class CsvImportJob < ApplicationJob
   queue_as :default
 
-  class_attribute :importer_class, default: OrderCsvImporter
+  class_attribute :importer_class, default: Orders::OrderCsvImporter
 
   private
 

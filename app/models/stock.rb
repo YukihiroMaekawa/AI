@@ -9,7 +9,7 @@ class Stock < ApplicationRecord
   has_many :allocations, dependent: :restrict_with_error
   has_many :stock_disposals, dependent: :restrict_with_error
 
-  # 廃棄（StockDisposer）と返品の在庫戻し（ReturnRestocker）だけが立てるフラグ。
+  # 廃棄（Inventory::StockDisposer）と返品の在庫戻し（Shipping::ReturnRestocker）だけが立てるフラグ。
   # 通常は在庫数が引当済み数を下回らないよう検証するが、引当済み分の廃棄では
   # 在庫数だけを減らし、廃棄後のロットへの在庫戻しでも下回ったままのことが
   # あるため、その経路に限って検証を外す（出庫時に在庫不足エラーとして表面化する）
@@ -21,7 +21,7 @@ class Stock < ApplicationRecord
   end
 
   # 引当可能数（マイナスは0に丸める）。引当プランの合計と一覧用集計で共有するルール。
-  # 期限切れ数（ExpiredStockRefresher が管理）は引当対象外として差し引く
+  # 期限切れ数（Inventory::ExpiredStockRefresher が管理）は引当対象外として差し引く
   def allocatable_quantity
     [ available_quantity - expired_quantity, 0 ].max
   end
@@ -120,7 +120,7 @@ class Stock < ApplicationRecord
   validate :quantity_not_below_allocated
 
   # 期限切れ数の即時同期。期限切れロットは残数全量が期限切れ数、
-  # そうでなければ0という定義（ExpiredStockRefresher と同じ）を、
+  # そうでなければ0という定義（Inventory::ExpiredStockRefresher と同じ）を、
   # 在庫数・賞味期限が変わる保存のたびに適用する。入庫・登録・移動・
   # 編集・取消・出庫など、経路によらず期限切れ数が即時反映され、
   # 日次ワーカーは「日付が過ぎて新たに期限切れになった分」の
@@ -134,7 +134,7 @@ class Stock < ApplicationRecord
   after_save :sync_product_stock
   after_destroy :sync_product_stock
 
-  # ロット番号はシステムが自動採番する（LotNumber が形式のSSOT）
+  # ロット番号はシステムが自動採番する（Inventory::LotNumber が形式のSSOT）
   after_create :assign_lot_number
 
   # 所属する倉庫（棚→ロケーション→倉庫）
@@ -192,7 +192,7 @@ class Stock < ApplicationRecord
   def assign_lot_number
     return if lot_number.present?
 
-    update!(lot_number: LotNumber.for_stock(self))
+    update!(lot_number: Inventory::LotNumber.for_stock(self))
   end
 
   def sync_product_stock

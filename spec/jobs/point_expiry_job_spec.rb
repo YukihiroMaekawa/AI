@@ -30,10 +30,10 @@ RSpec.describe PointExpiryJob do
     expect(entry[:cron]).to eq("0 2 * * *")
   end
 
-  # 委譲検証: 失効自体は PointExpirer のspecで担保し、ジョブは
+  # 委譲検証: 失効自体は Customers::PointExpirer のspecで担保し、ジョブは
   # 委譲と監査ログ記録だけを検証する
-  it "delegates expiry to PointExpirer and records the audit log" do
-    expirer_class = class_double(PointExpirer)
+  it "delegates expiry to Customers::PointExpirer and records the audit log" do
+    expirer_class = class_double(Customers::PointExpirer)
     allow(expirer_class).to receive(:call).and_return(customers: 2, points: 30)
     allow(described_class).to receive(:expirer_class).and_return(expirer_class)
 

@@ -34,7 +34,7 @@ class WebhookSerializer
   def detail
     form.merge(
       events_with_labels: @webhook.events.map do |name|
-        { name: name, label: WebhookEventCatalog.label_for(name) }
+        { name: name, label: Webhooks::EventCatalog.label_for(name) }
       end
     )
   end

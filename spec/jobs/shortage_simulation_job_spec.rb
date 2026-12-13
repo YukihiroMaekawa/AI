@@ -29,16 +29,16 @@ RSpec.describe ShortageSimulationJob do
     expect(ShortageSimulationRun.find_by!(batch_run: batch).trigger).to eq("auto")
   end
 
-  # 委譲検証: 判定自体は ShortageSimulator のspecで担保し、ジョブは
+  # 委譲検証: 判定自体は Orders::ShortageSimulator のspecで担保し、ジョブは
   # trigger の受け渡しとサマリー集計だけを検証する
-  it "delegates simulation to ShortageSimulator and summarizes the run" do
+  it "delegates simulation to Orders::ShortageSimulator and summarizes the run" do
     batch = BatchRun.create!(kind: "shortage_simulation", total_count: 4,
                              input: { "trigger" => "manual" })
     run = instance_double(ShortageSimulationRun, orders_count: 4, allocatable_count: 2,
                           inbound_covered_count: 1, shortage_count: 1)
-    simulator = instance_double(ShortageSimulator)
+    simulator = instance_double(Orders::ShortageSimulator)
     allow(simulator).to receive(:call).and_return(run)
-    simulator_class = class_double(ShortageSimulator)
+    simulator_class = class_double(Orders::ShortageSimulator)
     allow(simulator_class).to receive(:new).and_return(simulator)
     allow(described_class).to receive(:simulator_class).and_return(simulator_class)
 

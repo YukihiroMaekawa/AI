@@ -9,7 +9,7 @@ RSpec.describe BoxPackingJob do
       recipient_name: "一括太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 24), status: "pending"
     )
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     batch = BatchRun.create!(
       kind: "box_packing", total_count: 2,
       input: { order_ids: [ order.id, orders(:ord_001).id ] } # ord_001 は未引当なので対象外
@@ -49,16 +49,16 @@ RSpec.describe BoxPackingJob do
       recipient_name: "一括太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 24), status: "pending"
     )
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
     batch = BatchRun.create!(
       kind: "box_packing", total_count: 1,
       input: { order_ids: [ order.id ] }
     )
     # 想定外の例外（rescue 対象でないエラー）で箱割りが落ちる状況を再現する。
-    # 箱割り自体は BoxPacker のspecで担保済みなので、注入したダブルで失敗させる
-    packer = instance_double(BoxPacker)
+    # 箱割り自体は Shipping::BoxPacker のspecで担保済みなので、注入したダブルで失敗させる
+    packer = instance_double(Shipping::BoxPacker)
     allow(packer).to receive(:call).and_raise(RuntimeError, "想定外のエラー")
-    packer_class = class_double(BoxPacker)
+    packer_class = class_double(Shipping::BoxPacker)
     allow(packer_class).to receive(:new).and_return(packer)
     allow(BoxPackingJob).to receive(:packer_class).and_return(packer_class)
 
@@ -79,7 +79,7 @@ RSpec.describe BoxPackingJob do
         recipient_name: "一括太郎", recipient_address: "東京都",
         delivery_date: Date.new(2026, 12, 24), status: "pending"
       )
-      OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+      Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
       order
     end
     batch = BatchRun.create!(
@@ -153,15 +153,15 @@ RSpec.describe BoxPackingJob do
     # 失敗グループの注文を含むグループだけ InvalidStatus を上げるダブルを注入し、
     # 他グループは元の実装で箱割りさせる
     failing_numbers = failing.map(&:order_number)
-    packer_class = class_double(BoxPacker)
+    packer_class = class_double(Shipping::BoxPacker)
     allow(packer_class).to receive(:new) do |group|
       if (group.map(&:order_number) & failing_numbers).any?
-        failing_packer = instance_double(BoxPacker)
+        failing_packer = instance_double(Shipping::BoxPacker)
         allow(failing_packer).to receive(:call)
-          .and_raise(BoxPacker::InvalidStatus, "引当済みの注文のみ箱割りできます")
+          .and_raise(Shipping::BoxPacker::InvalidStatus, "引当済みの注文のみ箱割りできます")
         failing_packer
       else
-        BoxPacker.new(group)
+        Shipping::BoxPacker.new(group)
       end
     end
     allow(BoxPackingJob).to receive(:packer_class).and_return(packer_class)
@@ -189,8 +189,8 @@ RSpec.describe BoxPackingJob do
     expect(succeeding.shipment_boxes.count).to eq(1)
   end
 
-  # 委譲検証: ジョブはグループ化と結果集計だけを行い、箱割りは BoxPacker へ委譲する
-  it "delegates packing to BoxPacker with the group and the shared packing run" do
+  # 委譲検証: ジョブはグループ化と結果集計だけを行い、箱割りは Shipping::BoxPacker へ委譲する
+  it "delegates packing to Shipping::BoxPacker with the group and the shared packing run" do
     order = create_allocated_order(
       order_number: "ORD-JOB-810", product: products(:one), quantity: 2,
       recipient_name: "委譲太郎", recipient_address: "東京都",
@@ -199,9 +199,9 @@ RSpec.describe BoxPackingJob do
     batch = BatchRun.create!(
       kind: "box_packing", total_count: 1, input: { order_ids: [ order.id ] }
     )
-    packer = instance_double(BoxPacker)
+    packer = instance_double(Shipping::BoxPacker)
     allow(packer).to receive(:call).and_return(true)
-    packer_class = class_double(BoxPacker)
+    packer_class = class_double(Shipping::BoxPacker)
     allow(packer_class).to receive(:new).and_return(packer)
     allow(BoxPackingJob).to receive(:packer_class).and_return(packer_class)
 

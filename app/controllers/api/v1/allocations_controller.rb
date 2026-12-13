@@ -3,7 +3,7 @@
 module Api
   module V1
     # 外部システム連携用の在庫引当API。識別子は注文番号、倉庫は倉庫コードで指定する。
-    # 按分・業務ガードは画面・バッチと共通で、既存の OrderAllocator を使う
+    # 按分・業務ガードは画面・バッチと共通で、既存の Orders::OrderAllocator を使う
     # （単一倉庫内、ロケーション・棚コードの若い順に自動按分、部分引当はしない）。
     class AllocationsController < BaseController
       # ネストしたルートのため、注文番号は order_order_number で渡ってくる
@@ -17,15 +17,15 @@ module Api
         warehouse, errors = resolve_warehouse
         return render_unprocessable(errors) if errors.any?
 
-        allocator = OrderAllocator.new(@order, warehouse: warehouse)
+        allocator = Orders::OrderAllocator.new(@order, warehouse: warehouse)
         shortages = allocator.plans.reject { |plan| plan[:sufficient] }
         return render_unprocessable(shortage_errors(shortages)) if shortages.any?
 
         allocator.allocate!
         render json: AllocationSerializer.new(@order.reload).as_json, status: :created
-      rescue OrderAllocator::InvalidStatus => e
+      rescue Orders::OrderAllocator::InvalidStatus => e
         render_conflict_errors([ e.message ])
-      rescue OrderAllocator::InsufficientStock => e
+      rescue Orders::OrderAllocator::InsufficientStock => e
         render_unprocessable([ e.message ])
       end
 
@@ -34,9 +34,9 @@ module Api
       def destroy
         return render_destroy_conflict unless @order.allocated?
 
-        OrderAllocator.new(@order).release!
+        Orders::OrderAllocator.new(@order).release!
         render json: AllocationSerializer.new(@order.reload).as_json
-      rescue OrderAllocator::InvalidStatus => e
+      rescue Orders::OrderAllocator::InvalidStatus => e
         render_conflict_errors([ e.message ])
       end
 

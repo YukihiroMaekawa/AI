@@ -3,7 +3,7 @@
 require "rails_helper"
 
 # 顧客ポイントの手動増減（顧客詳細画面のフォーム）。
-# 残高増減・台帳記録は CustomerPoints が担い、ここは画面経路の
+# 残高増減・台帳記録は Customers::CustomerPoints が担い、ここは画面経路の
 # 成否・リダイレクト・エラー表示と監査ログを確認する。
 RSpec.describe "Customer point adjustments" do
   let(:customer) { customers(:cus_one) } # ポイント残高 91pt

@@ -90,7 +90,7 @@ class PurchaseOrdersController < ApplicationController
 
   # 発注書PDF（仕入先宛）
   def pdf
-    send_data PurchaseOrderPdf.new(@purchase_order).render,
+    send_data Inbound::PurchaseOrderPdf.new(@purchase_order).render,
               filename: "purchase_order_#{@purchase_order.order_number}.pdf",
               type: "application/pdf",
               disposition: "attachment"

@@ -129,7 +129,7 @@ curl -X POST http://localhost:3000/api/v1/inbound_schedules \
 ## 入庫確定・入庫取消API
 
 入庫予定に対する入庫確定と、その取消。確定・取消のルールや業務ガードは
-画面と共通で、実処理は画面と同じサービス（InboundReceiver）を使う
+画面と共通で、実処理は画面と同じサービス（Inbound::InboundReceiver）を使う
 （1注文ずつの処理で、一括入庫は対象外）。
 
 ### 入庫確定

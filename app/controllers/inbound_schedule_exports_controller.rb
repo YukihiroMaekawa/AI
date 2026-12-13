@@ -4,7 +4,7 @@
 class InboundScheduleExportsController < ApplicationController
   include CsvExport
 
-  self.csv_exporter_class = InboundScheduleCsvExporter
+  self.csv_exporter_class = Inbound::InboundScheduleCsvExporter
   self.csv_export_filename_prefix = "inbound_schedules"
 
   private

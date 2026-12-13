@@ -13,14 +13,14 @@ RSpec.describe "Order partially_shipped status" do
                                      shelf: shelves(:a001_001), volume_rate: volume_rate)[:product]
     order = create_order_with_line(order_number: number, product: product, quantity: quantity,
                                    delivery_date: delivery_date)
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).call
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Shipping::BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
     order.reload
   end
 
   def ship(box)
-    BoxShipper.new(ShipmentBox.find(box.id)).call
+    Shipping::BoxShipper.new(ShipmentBox.find(box.id)).call
   end
 
   def register_return(box)
@@ -40,7 +40,7 @@ RSpec.describe "Order partially_shipped status" do
     # ポイント付与・売上計上・累計購入金額は出荷完了時のみ（一部出荷済みでは数えない）
     expect(order.earned_points).to eq(0)
     expect(SalesRecord.where(order_number: order.order_number)).to be_empty
-    expect(CustomerRank.cumulative_amount(order.customer)).to eq(0)
+    expect(Customers::CustomerRank.cumulative_amount(order.customer)).to eq(0)
 
     ship(second)
 
@@ -51,7 +51,7 @@ RSpec.describe "Order partially_shipped status" do
     sales = SalesRecord.where(order_number: order.order_number, kind: "sale")
     expect(sales.count).to eq(1)
     expect(sales.sole.amount_including_tax).to eq(600)
-    expect(CustomerRank.cumulative_amount(order.customer)).to eq(600)
+    expect(Customers::CustomerRank.cumulative_amount(order.customer)).to eq(600)
   end
 
   it "a single-box order goes straight to shipped, never partially_shipped" do
@@ -105,7 +105,7 @@ RSpec.describe "Order partially_shipped status" do
     ship(order.shipment_boxes.ordered.first)
     expect(order.reload.status).to eq("partially_shipped")
 
-    expect { BoxUnpacker.new(order).call }.to raise_error(BoxPacker::AlreadyShipped)
+    expect { Shipping::BoxUnpacker.new(order).call }.to raise_error(Shipping::BoxPacker::AlreadyShipped)
     expect(order.reload.status).to eq("partially_shipped")
     expect(order.shipment_boxes.count).to eq(2)
   end
@@ -140,7 +140,7 @@ RSpec.describe "Order partially_shipped status" do
     ship(order.shipment_boxes.ordered.first)
     expect(order.reload.status).to eq("partially_shipped")
 
-    stats = DashboardStats.new
+    stats = Reports::DashboardStats.new
     breakdown = stats.status_breakdown.to_h { |row| [ row[:status], row[:value] ] }
     expect(breakdown["partially_shipped"]).to eq(1)
     # 一部出荷済みは出荷済の件数には数えない

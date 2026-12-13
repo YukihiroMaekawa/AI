@@ -23,7 +23,7 @@ class Shelf < ApplicationRecord
     "#{location.label} / 棚#{code}"
   end
 
-  # 棚QRコードの接頭辞（SSoT）。照合側（InspectionVerifier）もこれを参照する
+  # 棚QRコードの接頭辞（SSoT）。照合側（Shipping::InspectionVerifier）もこれを参照する
   QR_PREFIX = "SHELF1"
 
   # 棚QRコードの内容（倉庫コード・ロケーションコード・棚コード）。

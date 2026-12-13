@@ -4,7 +4,7 @@ require "rails_helper"
 
 # Webhook の入庫予定・仕入先イベントの発火テスト。
 # CRUD は WebhookNotifiable（モデルコールバック）、入庫確定・入庫取消は
-# InboundReceiver からの明示発火で、全経路（画面・API・CSV取込）から
+# Inbound::InboundReceiver からの明示発火で、全経路（画面・API・CSV取込）から
 # 発火することを実際の入口で検証する。
 RSpec.describe "Webhook inbound and supplier events" do
   include ApiKeyAuth
@@ -187,7 +187,7 @@ RSpec.describe "Webhook inbound and supplier events" do
   it "cancelling a receiving from the screen fires inbound_schedule.receiving_cancelled and not inbound_schedule.updated" do
     create_webhook(%w[inbound_schedule.receiving_cancelled inbound_schedule.updated])
     schedule = inbound_schedules(:inb_001)
-    InboundReceiver.new(schedule).receive!(
+    Inbound::InboundReceiver.new(schedule).receive!(
       line_of(schedule, products(:one)).id => shelves(:a001_001).id,
       line_of(schedule, products(:two)).id => shelves(:a002_001).id
     )

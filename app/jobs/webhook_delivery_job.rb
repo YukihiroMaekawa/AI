@@ -16,7 +16,7 @@ class WebhookDeliveryJob < ApplicationJob
     return if delivery.nil? || delivery.succeeded? || delivery.failed?
 
     attempt_number = delivery.attempts_count + 1
-    response_code, error_message = WebhookSender.new.call(delivery)
+    response_code, error_message = Webhooks::Sender.new.call(delivery)
     succeeded = error_message.nil?
 
     record_attempt!(delivery, attempt_number, response_code, error_message, succeeded)

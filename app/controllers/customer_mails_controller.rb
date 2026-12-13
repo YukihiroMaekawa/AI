@@ -5,13 +5,13 @@
 # 送信はバッチ化し、進捗はバッチ管理、結果は送信履歴で確認する。
 class CustomerMailsController < ApplicationController
   def index
-    segment = CustomerSegment.new(segment_params)
+    segment = Customers::CustomerSegment.new(segment_params)
     campaigns = CustomerMailCampaign.recent
                                     .includes(:customer_mail_deliveries)
                                     .limit(20)
 
     candidates = segment.candidates.to_a
-    rank_infos = CustomerRank.infos_for(candidates)
+    rank_infos = Customers::CustomerRank.infos_for(candidates)
     render inertia: "customer_mails/index", props: {
       candidates: candidates.map { |customer|
         CustomerMailSerializer.candidate(customer, rank_info: rank_infos[customer.id])
@@ -49,13 +49,13 @@ class CustomerMailsController < ApplicationController
   private
 
   def segment_params
-    params.permit(*CustomerSegment::CONDITIONS)
+    params.permit(*Customers::CustomerSegment::CONDITIONS)
   end
 
   # 宛先は画面で選ばれた顧客のうち、メール登録があるものだけに絞る
   # （メール未登録はサーバー側でも対象外にする）。
   def build_campaign
-    segment = CustomerSegment.new(params.permit(*CustomerSegment::CONDITIONS))
+    segment = Customers::CustomerSegment.new(params.permit(*Customers::CustomerSegment::CONDITIONS))
     campaign = CustomerMailCampaign.new(
       subject: params[:subject],
       body: params[:body],

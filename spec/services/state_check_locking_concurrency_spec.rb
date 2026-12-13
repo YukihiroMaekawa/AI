@@ -84,11 +84,11 @@ RSpec.describe "state check locking under concurrency" do
 
     results = run_concurrently(
       prepare: -> { Order.find(order.id) },
-      operation: ->(loaded) { OrderAllocator.new(loaded, warehouse: warehouses(:main)).allocate! }
+      operation: ->(loaded) { Orders::OrderAllocator.new(loaded, warehouse: warehouses(:main)).allocate! }
     )
 
     expect(results.count([ :ok ])).to eq(1)
-    expect(results).to include([ :error, OrderAllocator::InvalidStatus ])
+    expect(results).to include([ :error, Orders::OrderAllocator::InvalidStatus ])
     expect(order.reload).to be_allocated
     expect(Allocation.joins(:order_line).where(order_lines: { order_id: order.id }).sum(:quantity)).to eq(3)
     expect(stock.reload.allocated_quantity).to eq(3)
@@ -97,15 +97,15 @@ RSpec.describe "state check locking under concurrency" do
   it "packing the same order concurrently succeeds only once" do
     product, _stock = build_product
     order = build_order(product)
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
 
     results = run_concurrently(
       prepare: -> { Order.find(order.id) },
-      operation: ->(loaded) { BoxPacker.new(loaded).call }
+      operation: ->(loaded) { Shipping::BoxPacker.new(loaded).call }
     )
 
     expect(results.count([ :ok ])).to eq(1)
-    expect(results).to include([ :error, BoxPacker::InvalidStatus ])
+    expect(results).to include([ :error, Shipping::BoxPacker::InvalidStatus ])
     expect(order.reload).to be_packed
     expect(ShipmentBox.where(order_id: order.id).count).to eq(1)
   end
@@ -113,18 +113,18 @@ RSpec.describe "state check locking under concurrency" do
   it "shipping the same box concurrently decrements stock only once" do
     product, stock = build_product
     order = build_order(product)
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).call
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Shipping::BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
     box = ShipmentBox.find_by!(order_id: order.id)
 
     results = run_concurrently(
       prepare: -> { ShipmentBox.find(box.id) },
-      operation: ->(loaded) { BoxShipper.new(loaded).call }
+      operation: ->(loaded) { Shipping::BoxShipper.new(loaded).call }
     )
 
     expect(results.count([ :ok ])).to eq(1)
-    expect(results).to include([ :error, BoxShipper::NotPacked ])
+    expect(results).to include([ :error, Shipping::BoxShipper::NotPacked ])
     expect(box.reload.status).to eq("shipped")
     expect(stock.reload.quantity).to eq(97)
     expect(stock.allocated_quantity).to eq(0)
@@ -134,11 +134,11 @@ RSpec.describe "state check locking under concurrency" do
   it "registering a return for the same box concurrently succeeds only once" do
     product, _stock = build_product
     order = build_order(product)
-    OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
-    BoxPacker.new(order.reload).call
+    Orders::OrderAllocator.new(order, warehouse: warehouses(:main)).allocate!
+    Shipping::BoxPacker.new(order.reload).call
     order.allocations.update_all(inspected_at: Time.current)
     box = ShipmentBox.find_by!(order_id: order.id)
-    BoxShipper.new(box).call
+    Shipping::BoxShipper.new(box).call
     reason = ReturnReason.first || ReturnReason.create!(code: "conc", label: "並行テスト")
 
     results = run_concurrently(
@@ -167,12 +167,12 @@ RSpec.describe "state check locking under concurrency" do
     results = run_concurrently(
       prepare: -> { InboundSchedule.find(schedule.id) },
       operation: lambda { |loaded|
-        InboundReceiver.new(loaded).receive!(line_id => shelves(:a001_001).id)
+        Inbound::InboundReceiver.new(loaded).receive!(line_id => shelves(:a001_001).id)
       }
     )
 
     expect(results.count([ :ok ])).to eq(1)
-    expect(results).to include([ :error, InboundReceiver::InvalidStatus ])
+    expect(results).to include([ :error, Inbound::InboundReceiver::InvalidStatus ])
     expect(schedule.reload).to be_received
     expect(stock.reload.quantity).to eq(15)
   end
@@ -186,16 +186,16 @@ RSpec.describe "state check locking under concurrency" do
     schedule.inbound_schedule_lines.build(product: product, quantity: 5)
     schedule.save!
     line_id = schedule.inbound_schedule_lines.first.id
-    InboundReceiver.new(schedule).receive!(line_id => shelves(:a001_001).id)
+    Inbound::InboundReceiver.new(schedule).receive!(line_id => shelves(:a001_001).id)
     expect(stock.reload.quantity).to eq(15)
 
     results = run_concurrently(
       prepare: -> { InboundSchedule.find(schedule.id) },
-      operation: ->(loaded) { InboundReceiver.new(loaded).cancel! }
+      operation: ->(loaded) { Inbound::InboundReceiver.new(loaded).cancel! }
     )
 
     expect(results.count([ :ok ])).to eq(1)
-    expect(results).to include([ :error, InboundReceiver::InvalidStatus ])
+    expect(results).to include([ :error, Inbound::InboundReceiver::InvalidStatus ])
     expect(schedule.reload).to be_pending
     expect(stock.reload.quantity).to eq(10)
   end

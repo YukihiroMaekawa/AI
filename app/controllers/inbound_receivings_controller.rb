@@ -3,7 +3,7 @@
 # 入庫確定・入庫取消の画面と実行（入庫予定にネストした単一リソース）。
 # 「予定」のときは明細ごとに棚を選ぶ確定画面、「入庫済」のときは
 # 入庫実績の表示と取消ボタンを出す（注文の引当画面と同じパターン）。
-# 業務処理は InboundReceiver に委ね、ここはパラメータ解釈と応答だけを行う。
+# 業務処理は Inbound::InboundReceiver に委ね、ここはパラメータ解釈と応答だけを行う。
 class InboundReceivingsController < ApplicationController
   before_action :set_schedule
 
@@ -12,18 +12,18 @@ class InboundReceivingsController < ApplicationController
   end
 
   def create
-    InboundReceiver.new(@schedule).receive!(shelf_assignments, expiry_assignments)
+    Inbound::InboundReceiver.new(@schedule).receive!(shelf_assignments, expiry_assignments)
     redirect_to inbound_schedules_path
-  rescue InboundReceiver::InvalidStatus, InboundReceiver::ShelfNotSpecified,
-         InboundReceiver::ShelfOutOfWarehouse => e
+  rescue Inbound::InboundReceiver::InvalidStatus, Inbound::InboundReceiver::ShelfNotSpecified,
+         Inbound::InboundReceiver::ShelfOutOfWarehouse => e
     redirect_to inbound_schedule_receiving_path(@schedule),
                 inertia: { errors: { base: e.message } }
   end
 
   def destroy
-    InboundReceiver.new(@schedule).cancel!
+    Inbound::InboundReceiver.new(@schedule).cancel!
     redirect_to inbound_schedules_path
-  rescue InboundReceiver::InvalidStatus, InboundReceiver::CancellationBlocked => e
+  rescue Inbound::InboundReceiver::InvalidStatus, Inbound::InboundReceiver::CancellationBlocked => e
     redirect_to inbound_schedule_receiving_path(@schedule),
                 inertia: { errors: { base: e.message } }
   end

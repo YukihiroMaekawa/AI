@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # AIアシスタント照会チャット画面。会話履歴の一覧・新規会話・続きの質問を扱う。
-# 回答生成は AiAssistantResponder（Gemini function calling、読み取り専用）。
+# 回答生成は AiAssistant::Responder（Gemini function calling、読み取り専用）。
 # APIキー（GEMINI_API_KEY）未設定の環境では無効表示とし、送信も受け付けない。
 # 質問は回答生成の前に保存し、失敗しても履歴が壊れないようにする。
 # 送信はIPアドレスごとに毎分 RATE_LIMIT_PER_MINUTE 回まで
@@ -18,8 +18,8 @@ class AiAssistantController < ApplicationController
     conversations = AiConversation.recent.limit(HISTORY_LIMIT).to_a
     conversation = selected_conversation(conversations)
     render inertia: "ai_assistant/index", props: {
-      enabled: GeminiClient.enabled?,
-      model: GeminiClient.model,
+      enabled: AiAssistant::GeminiClient.enabled?,
+      model: AiAssistant::GeminiClient.model,
       conversations: conversations.map { |entry| serialize_conversation(entry) },
       conversation: conversation && serialize_conversation(conversation),
       messages: conversation ? conversation.ai_messages.map { |message| serialize_message(message) } : []
@@ -28,7 +28,7 @@ class AiAssistantController < ApplicationController
 
   # 新規会話（最初の質問つき）
   def create
-    return redirect_disabled unless GeminiClient.enabled?
+    return redirect_disabled unless AiAssistant::GeminiClient.enabled?
 
     question = normalized_question
     return redirect_blank_question if question.blank?
@@ -43,7 +43,7 @@ class AiAssistantController < ApplicationController
 
   # 既存会話への続きの質問
   def ask
-    return redirect_disabled unless GeminiClient.enabled?
+    return redirect_disabled unless AiAssistant::GeminiClient.enabled?
 
     conversation = AiConversation.find(params[:id])
     question = normalized_question
@@ -69,11 +69,11 @@ class AiAssistantController < ApplicationController
   # 質問を保存して回答を生成し、回答（または失敗理由）を保存する
   def answer(conversation, question)
     conversation.ai_messages.create!(role: "user", body: question)
-    result = AiAssistantResponder.new.call(conversation)
+    result = AiAssistant::Responder.new.call(conversation)
     conversation.ai_messages.create!(
       role: "assistant", body: result[:body], tool_names: result[:tool_names]
     )
-  rescue GeminiClient::Error => e
+  rescue AiAssistant::GeminiClient::Error => e
     conversation.ai_messages.create!(
       role: "assistant",
       body: "回答を生成できませんでした。",

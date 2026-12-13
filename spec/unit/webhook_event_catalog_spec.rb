@@ -2,13 +2,13 @@
 
 require_relative "unit_helper"
 
-RSpec.describe WebhookEventCatalog do
+RSpec.describe Webhooks::EventCatalog do
   it "label_for returns the catalog label for a known event" do
-    expect(WebhookEventCatalog.label_for("product.created")).to eq("商品を作成")
+    expect(Webhooks::EventCatalog.label_for("product.created")).to eq("商品を作成")
   end
 
   it "label_for returns the name itself for an unknown event" do
-    expect(WebhookEventCatalog.label_for("unknown.event")).to eq("unknown.event")
+    expect(Webhooks::EventCatalog.label_for("unknown.event")).to eq("unknown.event")
   end
 
   # 仕様書（docs/specs/warehouse-system/webhooks.md）に定めた42イベントが
@@ -33,11 +33,11 @@ RSpec.describe WebhookEventCatalog do
       return.created return.cancelled return.restocked
       sale.recorded point.expired
     ]
-    expect(WebhookEventCatalog.names).to eq(expected)
+    expect(Webhooks::EventCatalog.names).to eq(expected)
   end
 
   it "grouped returns categories with name and label pairs for the admin checkboxes" do
-    grouped = WebhookEventCatalog.grouped
+    grouped = Webhooks::EventCatalog.grouped
 
     expect(grouped.map { |group| group[:category] }).to eq(
       %w[商品マスター 倉庫マスター ロケーションマスター 棚マスター 仕入先マスター 顧客マスター 注文 在庫 入庫予定 業務処理]
@@ -49,6 +49,6 @@ RSpec.describe WebhookEventCatalog do
         { name: "product.deleted", label: "商品を削除" }
       ]
     )
-    expect(grouped.sum { |group| group[:events].size }).to eq(WebhookEventCatalog::EVENTS.size)
+    expect(grouped.sum { |group| group[:events].size }).to eq(Webhooks::EventCatalog::EVENTS.size)
   end
 end

@@ -30,9 +30,9 @@ class ShipmentsController < ApplicationController
 
   def create
     box = ShipmentBox.find(params[:id])
-    BoxShipper.new(box).call
+    Shipping::BoxShipper.new(box).call
     redirect_to shipments_path
-  rescue BoxShipper::Error => e
+  rescue Shipping::BoxShipper::Error => e
     redirect_to shipment_shipment_box_path(box), inertia: { errors: { base: e.message } }
   end
 
@@ -71,7 +71,7 @@ class ShipmentsController < ApplicationController
       # 返品済みの箱はバッジを出し、登録導線を隠す
       returned: box.returned?,
       # 追跡リンクは出庫済み・返品済みの箱だけに出す（伝票番号で業者の問い合わせページを検索する）
-      tracking_url: box.status == "packed" ? nil : CarrierTracking.url_for(order.effective_carrier, box.slip_number)
+      tracking_url: box.status == "packed" ? nil : Shipping::CarrierTracking.url_for(order.effective_carrier, box.slip_number)
     }
   end
 

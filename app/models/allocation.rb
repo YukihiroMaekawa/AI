@@ -25,7 +25,7 @@ class Allocation < ApplicationRecord
     inspected_at.present?
   end
 
-  # 検品用QRコードの接頭辞（SSoT）。照合側（InspectionVerifier）もこれを参照する
+  # 検品用QRコードの接頭辞（SSoT）。照合側（Shipping::InspectionVerifier）もこれを参照する
   QR_PREFIX = "CHK1"
 
   # 検品用QRコードの内容（注文番号・商品コード・ロケーション・棚・引当ID）

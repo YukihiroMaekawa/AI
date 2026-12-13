@@ -8,7 +8,7 @@ RSpec.describe "Stock lot and expiry" do
   it "assigns a lot number automatically on create" do
     stock = Stock.create!(product: products(:one), shelf: shelves(:a002_001), quantity: 3)
 
-    expect(stock.lot_number).to eq(LotNumber.for_stock(stock))
+    expect(stock.lot_number).to eq(Inventory::LotNumber.for_stock(stock))
     expect(stock.lot_number).to be_present
   end
 

@@ -3,7 +3,7 @@
 # 顧客マスター。注文は顧客コードで必須参照し、ポイント残高は
 # 注文登録時の利用・キャンセル時の返還・出荷完了時の付与と、
 # 顧客詳細画面からの手動増減で増減する。
-# 残高の増減は CustomerPoints が台帳（PointTransaction）とセットで行い、
+# 残高の増減は Customers::CustomerPoints が台帳（PointTransaction）とセットで行い、
 # マスターの編集フォーム・APIからは直接変更できない。
 class Customer < ApplicationRecord
   include LabeledOptions
@@ -48,9 +48,9 @@ class Customer < ApplicationRecord
     "#{label}（ポイント残高 #{point_balance}pt）"
   end
 
-  # ランク情報（判定は CustomerRank が正）。累計購入金額・ランク・還元率
+  # ランク情報（判定は Customers::CustomerRank が正）。累計購入金額・ランク・還元率
   def rank_info
-    CustomerRank.info_for(self)
+    Customers::CustomerRank.info_for(self)
   end
 
   def rank

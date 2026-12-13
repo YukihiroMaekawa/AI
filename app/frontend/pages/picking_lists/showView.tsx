@@ -26,7 +26,7 @@ export type PickingListRow = {
 }
 
 // プレゼンテーションコンポーネント: props だけで描画し、集計や並び替えはしない
-// （棚順の並びと合計はサーバー側の PickingListBuilder が決める）
+// （棚順の並びと合計はサーバー側の Shipping::PickingListBuilder が決める）
 export default function PickingListView({
   packingRun,
   rows,

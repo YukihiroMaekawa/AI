@@ -17,7 +17,7 @@ export type StockDaysRow = {
   warning_label: string
 }
 
-// 警告区分の色付け（区分の判定はサーバー側の StockDaysReport が決める）
+// 警告区分の色付け（区分の判定はサーバー側の Reports::StockDaysReport が決める）
 const WARNING_COLORS: Record<string, string> = {
   critical: 'red',
   warning: 'orange',

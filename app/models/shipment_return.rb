@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # 返品の記録。対象は出荷済みの箱（伝票）単位で、数量は箱の全量のみ。
-# 登録時点では在庫を変更せず、別操作の在庫戻し（ReturnRestocker）で
+# 登録時点では在庫を変更せず、別操作の在庫戻し（Shipping::ReturnRestocker）で
 # 元の棚・ロットへ全量を戻す。ステータスは連動する:
 # 登録で箱が出庫済→返品済になり、取消で返品済→出庫済へ戻る。
 # 注文ステータスは箱の状態から再計算する（一部返品／全返品／出荷済）。
@@ -35,7 +35,7 @@ class ShipmentReturn < ApplicationRecord
   after_create :record_return_sales
   after_destroy :mark_box_shipped
   # Webhook 通知はコミット後に発火する（WebhookNotifiable と同じ流儀。
-  # 在庫戻しの return.restocked は ReturnRestocker が発火する）
+  # 在庫戻しの return.restocked は Shipping::ReturnRestocker が発火する）
   after_commit :dispatch_webhook_created, on: :create
   after_commit :dispatch_webhook_cancelled, on: :destroy
 
@@ -90,7 +90,7 @@ class ShipmentReturn < ApplicationRecord
   end
 
   def record_return_sales
-    SalesRecorder.record_return!(self)
+    Sales::SalesRecorder.record_return!(self)
   end
 
   # 取消時は箱を出庫済へ戻し、注文ステータスも再計算する。
@@ -105,16 +105,16 @@ class ShipmentReturn < ApplicationRecord
   end
 
   def dispatch_webhook_created
-    WebhookDispatcher.dispatch_event("return.created", self)
+    Webhooks::Dispatcher.dispatch_event("return.created", self)
   end
 
   def capture_webhook_cancelled_payload
-    @webhook_cancelled_data = WebhookPayload.data_for("return.cancelled", self)
-    @webhook_cancelled_label = WebhookPayload.subject_label(self)
+    @webhook_cancelled_data = Webhooks::Payload.data_for("return.cancelled", self)
+    @webhook_cancelled_label = Webhooks::Payload.subject_label(self)
   end
 
   def dispatch_webhook_cancelled
-    WebhookDispatcher.call(
+    Webhooks::Dispatcher.call(
       event: "return.cancelled",
       data: @webhook_cancelled_data,
       subject_label: @webhook_cancelled_label

@@ -4,9 +4,9 @@
 # （商品×個数、単価・税率は注文時点のスナップショット）を持つ。
 #
 # 責務の分割:
-# - 金額計算: OrderAmount（明細だけから決まる純粋な計算）
+# - 金額計算: Orders::OrderAmount（明細だけから決まる純粋な計算）
 # - 箱の状態からのステータス導出: OrderBoxStatus
-# - ポイントの配線と検証: OrderPointHandling（残高増減は CustomerPoints）
+# - ポイントの配線と検証: OrderPointHandling（残高増減は Customers::CustomerPoints）
 # - 検索・並び順・遅延判定: OrderSearch
 # ここには関連・定数・基本検証と、注文そのものの状態判定・明細の
 # 組み立て（単価スナップショットの引き継ぎ）だけを残す。
@@ -118,9 +118,9 @@ class Order < ApplicationRecord
     end
   end
 
-  # 金額計算（OrderAmount へ委譲。金額未確定の扱いもそちらが正）
+  # 金額計算（Orders::OrderAmount へ委譲。金額未確定の扱いもそちらが正）
   def amount_calculation
-    OrderAmount.new(order_lines)
+    Orders::OrderAmount.new(order_lines)
   end
 
   delegate :priced?, :subtotal, :tax_breakdown, :tax_total, :total_amount,

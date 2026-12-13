@@ -7,7 +7,7 @@ class ExpiredStockJob < ApplicationJob
   queue_as :default
 
   # 期限切れ数再計算サービスの差し替え口（テストで委譲を検証するため）
-  class_attribute :refresher_class, default: ExpiredStockRefresher
+  class_attribute :refresher_class, default: Inventory::ExpiredStockRefresher
 
   def perform
     AuditContext.set(channel: "batch", feature: "stocks", action: "refresh") do

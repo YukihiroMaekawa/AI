@@ -31,14 +31,14 @@ module WebhookNotifiable
   end
 
   def dispatch_webhook_created
-    WebhookDispatcher.dispatch_event("#{webhook_event_prefix}.created", self)
+    Webhooks::Dispatcher.dispatch_event("#{webhook_event_prefix}.created", self)
   end
 
   def dispatch_webhook_updated
     event = webhook_update_event
     return if event.nil?
 
-    WebhookDispatcher.dispatch_event(event, self)
+    Webhooks::Dispatcher.dispatch_event(event, self)
   end
 
   # 更新時に発火するイベント名。既定は "<prefix>.updated"。
@@ -48,12 +48,12 @@ module WebhookNotifiable
 
   def capture_webhook_deleted_payload
     event = "#{webhook_event_prefix}.deleted"
-    @webhook_deleted_data = WebhookPayload.data_for(event, self)
-    @webhook_deleted_label = WebhookPayload.subject_label(self)
+    @webhook_deleted_data = Webhooks::Payload.data_for(event, self)
+    @webhook_deleted_label = Webhooks::Payload.subject_label(self)
   end
 
   def dispatch_webhook_deleted
-    WebhookDispatcher.call(
+    Webhooks::Dispatcher.call(
       event: "#{webhook_event_prefix}.deleted",
       data: @webhook_deleted_data,
       subject_label: @webhook_deleted_label

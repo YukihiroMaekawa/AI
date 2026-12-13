@@ -19,9 +19,9 @@ class PackingListController < ApplicationController
   # 個別箱割り（1件だけその場で箱割りする）
   def pack
     order = Order.find(params[:id])
-    BoxPacker.new(order).call
+    Shipping::BoxPacker.new(order).call
     store_result(packed: [ order.order_number ], failed: [])
-  rescue BoxPacker::InvalidStatus => e
+  rescue Shipping::BoxPacker::InvalidStatus => e
     store_result(packed: [], failed: [ { order_number: order&.order_number, reason: e.message } ])
   ensure
     redirect_to packings_path
@@ -31,10 +31,10 @@ class PackingListController < ApplicationController
   def unpack
     order = Order.find(params[:id])
     # まとめ出荷の箱では同梱注文も一緒に引当済みへ戻るため、戻した注文をすべて知らせる
-    unpacked = BoxUnpacker.new(order).call
+    unpacked = Shipping::BoxUnpacker.new(order).call
     redirect_to packings_path,
                 notice: "#{unpacked.map(&:order_number).join('、')} の箱割りを取り消しました"
-  rescue BoxPacker::InvalidStatus, BoxPacker::AlreadyShipped => e
+  rescue Shipping::BoxPacker::InvalidStatus, Shipping::BoxPacker::AlreadyShipped => e
     redirect_to packings_path, inertia: { errors: { base: e.message } }
   end
 

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # 返品の登録（箱にネストした単一リソース）と返品履歴・在庫戻し。
-# 登録時点では在庫を変更せず、在庫戻しは ReturnRestocker が行う。
+# 登録時点では在庫を変更せず、在庫戻しは Shipping::ReturnRestocker が行う。
 # 箱・注文のステータス連動と業務ルール（出庫済みの箱のみ・1箱1回・
 # 在庫戻し後は取消不可）は ShipmentReturn モデルが担保する。
 class ShipmentReturnsController < ApplicationController
@@ -53,9 +53,9 @@ class ShipmentReturnsController < ApplicationController
 
   # 在庫戻し（箱の全量を元の棚・ロットへ戻す。1回までで、戻し後は取消不可）
   def restock
-    ReturnRestocker.new(ShipmentReturn.find(params[:id])).call
+    Shipping::ReturnRestocker.new(ShipmentReturn.find(params[:id])).call
     redirect_to shipment_returns_path
-  rescue ReturnRestocker::Error => e
+  rescue Shipping::ReturnRestocker::Error => e
     redirect_to shipment_returns_path, inertia: { errors: { base: e.message } }
   end
 
