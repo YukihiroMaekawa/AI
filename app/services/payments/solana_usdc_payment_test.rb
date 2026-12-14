@@ -7,7 +7,7 @@
 # 秘密鍵は環境変数 SOLANA_DEVNET_PRIVATE_KEY から読む
 # （コードやリポジトリには書かない。未設定なら送金せず失敗を返す）。
 # 宛先はアドレス文字列だけを受け取り、仕入先オブジェクトには依存しない。
-class Payments::UsdcPaymentTest
+class Payments::SolanaUsdcPaymentTest
   # devnet のテスト用 USDC（Circle 発行）ミント。価値はない
   USDC_MINT_ADDRESS = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
   AMOUNT_USDC = 1
@@ -16,12 +16,6 @@ class Payments::UsdcPaymentTest
   SYSTEM_PROGRAM_ID = "11111111111111111111111111111111"
   CONFIRMATION_ATTEMPTS = 15
   CONFIRMATION_INTERVAL_SECONDS = 1
-
-  Result = Struct.new(:success, :signature, :message, keyword_init: true) do
-    def success?
-      success
-    end
-  end
 
   AccountMeta = Struct.new(:address, :signer, :writable)
   Instruction = Struct.new(:program_id, :accounts, :data)
@@ -40,8 +34,8 @@ class Payments::UsdcPaymentTest
   end
 
   def call
-    return failure("Solana支払いアドレスが登録されていません") if @address.blank?
-    return failure("Solana支払いアドレスの形式が不正です") unless Payments::SolanaAddress.valid?(@address)
+    return failure("支払いアドレスが登録されていません") if @address.blank?
+    return failure("支払いアドレスの形式が不正です") unless Payments::SolanaAddress.valid?(@address)
     return failure("SOLANA_DEVNET_PRIVATE_KEY が設定されていません") if @private_key.blank?
 
     signer = Payments::SolanaSigner.new(@private_key)
@@ -173,10 +167,10 @@ class Payments::UsdcPaymentTest
   end
 
   def success(signature, message)
-    Result.new(success: true, signature: signature, message: message)
+    Payments::PaymentTest::Result.new(success: true, tx_id: signature, message: message)
   end
 
   def failure(message)
-    Result.new(success: false, signature: nil, message: message)
+    Payments::PaymentTest::Result.new(success: false, tx_id: nil, message: message)
   end
 end

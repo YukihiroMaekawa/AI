@@ -23,12 +23,6 @@ class Payments::EthereumPaymentTest
     "USDC" => "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238"
   }.freeze
 
-  Result = Struct.new(:success, :tx_hash, :message, keyword_init: true) do
-    def success?
-      success
-    end
-  end
-
   def self.call(address:, token:, client: Payments::EthereumSepoliaClient.new,
                 private_key: ENV["ETHEREUM_SEPOLIA_PRIVATE_KEY"],
                 receipt_poll_interval: RECEIPT_POLL_INTERVAL_SECONDS)
@@ -45,8 +39,8 @@ class Payments::EthereumPaymentTest
   end
 
   def call
-    return failure("仕入先にEthereum支払いアドレスが登録されていません") if @address.blank?
-    return failure("Ethereum支払いアドレスの形式が不正です") unless Payments::EthereumAddress.valid?(@address)
+    return failure("支払いアドレスが登録されていません") if @address.blank?
+    return failure("支払いアドレスの形式が不正です") unless Payments::EthereumAddress.valid?(@address)
     return failure("対応していないトークンです") unless TOKENS.key?(@token)
     return failure("ETHEREUM_SEPOLIA_PRIVATE_KEY が設定されていません") if @private_key.blank?
 
@@ -99,21 +93,21 @@ class Payments::EthereumPaymentTest
 
       sleep(@receipt_poll_interval) if attempt < RECEIPT_POLL_ATTEMPTS - 1
     end
-    Result.new(success: true, tx_hash: tx_hash,
+    Payments::PaymentTest::Result.new(success: true, tx_id: tx_hash,
                message: "Sepoliaテストネットへ #{AMOUNT} #{@token} を送信しました（着金確認中）")
   end
 
   def receipt_result(tx_hash, receipt)
     if receipt["status"] == "0x1"
-      Result.new(success: true, tx_hash: tx_hash,
+      Payments::PaymentTest::Result.new(success: true, tx_id: tx_hash,
                  message: "Sepoliaテストネットへ #{AMOUNT} #{@token} を送金しました")
     else
-      Result.new(success: false, tx_hash: tx_hash,
+      Payments::PaymentTest::Result.new(success: false, tx_id: tx_hash,
                  message: "送金トランザクションが失敗しました（残高不足などの可能性があります）")
     end
   end
 
   def failure(message)
-    Result.new(success: false, tx_hash: nil, message: message)
+    Payments::PaymentTest::Result.new(success: false, tx_id: nil, message: message)
   end
 end

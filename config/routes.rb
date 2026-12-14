@@ -22,14 +22,12 @@ Rails.application.routes.draw do
   resources :roles, only: %i[index new create edit update destroy]
   resources :warehouses, only: %i[index new create edit update destroy]
   resources :suppliers, only: %i[index new create edit update destroy] do
-    member do
-      # USDT支払いテスト（テストネットへ少額送金して結果を表示）
-      post :payment_test
-      # Ethereum USDT/USDC支払いテスト（Sepoliaテストネット）
-      post :ethereum_usdt_payment_test
-      post :ethereum_usdc_payment_test
-      # USDC支払いテスト（Solana devnetへ少額送金して結果を表示）
-      post :usdc_payment_test
+    # 支払い先への支払いテスト（テスト用ネットワークへ少額送金）
+    resources :payment_destinations, only: [],
+              controller: "supplier_payment_destinations" do
+      member do
+        post :payment_test
+      end
     end
   end
   resources :customers, only: %i[index show new create edit update destroy] do

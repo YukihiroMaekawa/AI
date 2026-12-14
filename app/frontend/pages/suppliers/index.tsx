@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { Head, router } from '@inertiajs/react'
-import SuppliersIndexView, { Supplier, SupplierFilters } from './indexView'
+import SuppliersIndexView, { PaymentDestination, Supplier, SupplierFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useListSearch } from '../../lib/useListSearch'
 import type { Pagination } from '../../types'
@@ -15,23 +16,20 @@ export default function SuppliersIndex({
   filters: SupplierFilters
 }) {
   const { form, setForm, search, movePage } = useListSearch('/suppliers', filters)
+  // 支払いテスト送信中の支払い先（連打防止にボタンを無効化する）
+  const [sendingDestinationId, setSendingDestinationId] = useState<number | null>(null)
 
-  const paymentTest = (supplier: Supplier) => {
-    confirmAction(`仕入先「${supplier.name}」へTRONテストネットで1 USDTを送金しますか？`, () =>
-      router.post(`/suppliers/${supplier.id}/payment_test`),
-    )
-  }
-
-  const usdcPaymentTest = (supplier: Supplier) => {
-    confirmAction(`仕入先「${supplier.name}」へSolana devnetで1 USDCを送金しますか？`, () =>
-      router.post(`/suppliers/${supplier.id}/usdc_payment_test`),
-    )
-  }
-
-  const ethereumPaymentTest = (supplier: Supplier, token: 'USDT' | 'USDC') => {
+  const paymentTest = (supplier: Supplier, destination: PaymentDestination) => {
     confirmAction(
-      `仕入先「${supplier.name}」へSepoliaテストネットで1 ${token}を送金しますか？`,
-      () => router.post(`/suppliers/${supplier.id}/ethereum_${token.toLowerCase()}_payment_test`),
+      `仕入先「${supplier.name}」の支払い先（${destination.label}）へ1 ${destination.currency}を送金しますか？`,
+      () => {
+        setSendingDestinationId(destination.id)
+        router.post(
+          `/suppliers/${supplier.id}/payment_destinations/${destination.id}/payment_test`,
+          {},
+          { onFinish: () => setSendingDestinationId(null) },
+        )
+      },
     )
   }
 
@@ -48,12 +46,11 @@ export default function SuppliersIndex({
         suppliers={suppliers}
         pagination={pagination}
         form={form}
+        sendingDestinationId={sendingDestinationId}
         onFormChange={setForm}
         onSearch={search}
         onDelete={destroy}
         onPaymentTest={paymentTest}
-        onEthereumPaymentTest={ethereumPaymentTest}
-        onUsdcPaymentTest={usdcPaymentTest}
         onPageChange={movePage}
       />
     </>

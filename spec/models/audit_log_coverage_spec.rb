@@ -124,6 +124,10 @@ RSpec.describe "audit log coverage" do
       ],
       "StockDisposal" => [ StockDisposal.new(id: 1), "在庫廃棄 #1" ],
       "Supplier" => [ Supplier.new(code: "SUP-1"), "仕入先 SUP-1" ],
+      "SupplierPaymentDestination" => [
+        SupplierPaymentDestination.new(supplier: Supplier.new(code: "SUP-1"), currency: "USDT"),
+        "支払い先 SUP-1 USDT"
+      ],
       "Customer" => [ Customer.new(code: "CUS-1"), "顧客 CUS-1" ],
       "PointTransaction" => [
         PointTransaction.new(order_number: "ORD-1"), "ポイント履歴 ORD-1"

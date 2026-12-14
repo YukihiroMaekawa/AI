@@ -2,15 +2,12 @@
 
 require "rails_helper"
 
-RSpec.describe Payments::UsdtPaymentTest do
+RSpec.describe Payments::TronUsdtPaymentTest do
   let(:client) { instance_double(Payments::TronTestnetClient) }
   let(:private_key) { "#{'0' * 63}1" }
-  let(:supplier) do
-    Supplier.new(code: "SUP-USDT", name: "USDT仕入先",
-                 usdt_payment_address: "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf")
-  end
+  let(:address) { "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf" }
   let(:transaction) do
-    payload = Payments::TronAddress.decode(supplier.usdt_payment_address)
+    payload = Payments::TronAddress.decode(address)
     data_hex = described_class::TRANSFER_SELECTOR +
                ("0" * 24) + payload[1..].unpack1("H*") + format("%064x", 1_000_000)
     TronTransactionBuilder.build(
@@ -21,8 +18,8 @@ RSpec.describe Payments::UsdtPaymentTest do
     )
   end
 
-  def call(private_key: self.private_key)
-    described_class.call(supplier: supplier, client: client, private_key: private_key)
+  def call(address: self.address, private_key: self.private_key)
+    described_class.call(address: address, client: client, private_key: private_key)
   end
 
   it "送金に成功したらトランザクションハッシュを返す" do
@@ -35,7 +32,7 @@ RSpec.describe Payments::UsdtPaymentTest do
 
     result = call
     expect(result.success?).to be(true)
-    expect(result.tx_hash).to eq("ab" * 32)
+    expect(result.tx_id).to eq("ab" * 32)
     expect(client).to have_received(:trigger_transfer).with(
       hash_including(
         owner_address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC",
@@ -57,10 +54,15 @@ RSpec.describe Payments::UsdtPaymentTest do
   end
 
   it "アドレス未登録なら送金せず失敗を返す" do
-    supplier.usdt_payment_address = nil
-    result = call
+    result = call(address: nil)
     expect(result.success?).to be(false)
     expect(result.message).to include("登録されていません")
+  end
+
+  it "形式が不正なアドレスは送金せず失敗を返す" do
+    result = call(address: "invalid")
+    expect(result.success?).to be(false)
+    expect(result.message).to include("形式が不正")
   end
 
   it "秘密鍵が未設定なら送金せず失敗を返す" do

@@ -62,7 +62,7 @@ RSpec.describe "Solana暗号まわり（Base58・アドレス・署名・ATA導�
 
   it "Associated Token Account アドレスを導出する" do
     ata = Payments::SolanaAddress.associated_token_address(
-      owner: known_address, mint: Payments::UsdcPaymentTest::USDC_MINT_ADDRESS
+      owner: known_address, mint: Payments::SolanaUsdcPaymentTest::USDC_MINT_ADDRESS
     )
     # 公式ライブラリ（@solana/spl-token）の導出結果と一致する値
     expect(ata).to eq("rzt9oAGrec4hCEWFF3dDdme1kcuxX6UHPfLgAD6wf3a")

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_235000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -698,15 +698,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_235000) do
     t.index ["shelf_id"], name: "index_stocks_on_shelf_id"
   end
 
+  create_table "supplier_payment_destinations", force: :cascade do |t|
+    t.bigint "supplier_id", null: false
+    t.string "currency", null: false
+    t.string "address", null: false
+    t.string "network", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["supplier_id", "currency", "address"], name: "index_payment_destinations_on_supplier_currency_address", unique: true
+    t.index ["supplier_id"], name: "index_supplier_payment_destinations_on_supplier_id"
+  end
+
   create_table "suppliers", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
     t.text "address"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "usdt_payment_address"
-    t.string "ethereum_payment_address"
-    t.string "solana_payment_address"
     t.index ["code"], name: "index_suppliers_on_code", unique: true
   end
 
@@ -837,6 +845,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_235000) do
   add_foreign_key "stock_disposals", "stocks"
   add_foreign_key "stocks", "products"
   add_foreign_key "stocks", "shelves"
+  add_foreign_key "supplier_payment_destinations", "suppliers"
   add_foreign_key "users", "roles"
   add_foreign_key "webhook_deliveries", "webhooks"
   add_foreign_key "webhook_delivery_attempts", "webhook_deliveries"

@@ -17,6 +17,7 @@ module AuditLoggable
     "Shelf" => "shelves",
     "Product" => "products",
     "Supplier" => "suppliers",
+    "SupplierPaymentDestination" => "suppliers",
     "Customer" => "customers",
     "PointTransaction" => "customers",
     "PointLot" => "customers",

@@ -52,6 +52,7 @@ class ScreenCatalog
     "home" => "dashboard",
     "warehouses" => "warehouses",
     "suppliers" => "suppliers",
+    "supplier_payment_destinations" => "suppliers",
     "customers" => "customers",
     "customer_point_adjustments" => "customers",
     "products" => "products",
