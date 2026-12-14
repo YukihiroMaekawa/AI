@@ -21,6 +21,18 @@ RSpec.describe ScreenCatalog do
     expect(grouped.flat_map { |g| g[:screens].map { |sc| sc[:key] } }).to eq(described_class.keys)
   end
 
+  it "builds the sidebar menu from accessible screens only" do
+    menu = described_class.menu_for(%w[dashboard orders users])
+    expect(menu.map { |g| g[:group] }).to eq(%w[概要 業務 システム])
+    items = menu.flat_map { |g| g[:items] }
+    expect(items.map { |i| i[:screen] }).to eq(%w[dashboard orders users])
+    # サイドバー表示名・ヘッダー見出しはカタログ側の定義を使う
+    expect(items.first).to eq(screen: "dashboard", label: "トップ",
+                              title: "ダッシュボード", href: "/")
+    expect(items.second[:title]).to eq("注文管理")
+    expect(described_class.menu_for([])).to eq([])
+  end
+
   it "maps every routed screen controller to a known screen key" do
     controllers = Rails.application.routes.routes.filter_map { |route|
       route.defaults[:controller]
