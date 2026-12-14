@@ -10,10 +10,12 @@ export default function SuppliersIndex({
   suppliers,
   pagination,
   filters,
+  payment_test_amount,
 }: {
   suppliers: Supplier[]
   pagination: Pagination
   filters: SupplierFilters
+  payment_test_amount: number
 }) {
   const { form, setForm, search, movePage } = useListSearch('/suppliers', filters)
   // 支払いテスト送信中の支払い先（連打防止にボタンを無効化する）
@@ -21,7 +23,7 @@ export default function SuppliersIndex({
 
   const paymentTest = (supplier: Supplier, destination: PaymentDestination) => {
     confirmAction(
-      `仕入先「${supplier.name}」の支払い先（${destination.label}）へ1 ${destination.currency}を送金しますか？`,
+      `仕入先「${supplier.name}」の支払い先（${destination.label}）へ${payment_test_amount} ${destination.currency}を送金しますか？`,
       () => {
         setSendingDestinationId(destination.id)
         router.post(

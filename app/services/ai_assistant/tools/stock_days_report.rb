@@ -9,7 +9,8 @@ class AiAssistant::Tools::StockDaysReport < AiAssistant::Tools::Base
       parameters: {
         type: "OBJECT",
         properties: {
-          period_days: { type: "INTEGER", description: "集計期間（30 / 90 / 180 日、既定30日）" }
+          period_days: { type: "INTEGER", description: "集計期間（#{Reports::StockDaysReport::PERIOD_DAYS_OPTIONS.join(' / ')} 日、" \
+                         "既定#{Reports::StockDaysReport::DEFAULT_PERIOD_DAYS}日）" }
         }
       }
     }

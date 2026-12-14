@@ -10,7 +10,7 @@
 # （コードやリポジトリには書かない。未設定なら送金せず失敗を返す）。
 class Payments::EthereumPaymentTest
   CHAIN_ID = 11_155_111 # Sepolia
-  AMOUNT = 1
+  AMOUNT = Payments::PaymentTest::AMOUNT
   AMOUNT_UNITS = AMOUNT * 1_000_000 # USDT / USDC とも小数6桁
   GAS_LIMIT = 100_000 # ERC-20 transfer の上限（実際は使った分だけ）
   RECEIPT_POLL_ATTEMPTS = 5

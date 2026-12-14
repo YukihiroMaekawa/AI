@@ -11,7 +11,8 @@ class AiAssistant::Tools::StagnantStock < AiAssistant::Tools::Base
         properties: {
           threshold_days: {
             type: "INTEGER",
-            description: "滞留とみなす日数（30 / 60 / 90 日、既定30日）"
+            description: "滞留とみなす日数（#{Reports::StagnantStockReport::THRESHOLD_DAYS_OPTIONS.join(' / ')} 日、" \
+                         "既定#{Reports::StagnantStockReport::DEFAULT_THRESHOLD_DAYS}日）"
           }
         }
       }
