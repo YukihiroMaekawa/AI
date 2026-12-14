@@ -10,6 +10,7 @@ import FormPaper from './FormPaper'
 export default function CsvImportView({
   title,
   columnsText,
+  limitsText,
   templateUrl,
   backUrl,
   backLabel,
@@ -21,6 +22,7 @@ export default function CsvImportView({
 }: {
   title: string
   columnsText: string
+  limitsText: string
   templateUrl: string
   backUrl: string
   backLabel: string
@@ -36,6 +38,9 @@ export default function CsvImportView({
 
       <Text size="sm" c="dimmed" mb="sm">
         {columnsText}
+      </Text>
+      <Text size="sm" c="dimmed" mb="sm">
+        {limitsText}
       </Text>
       <Text size="sm" mb="lg">
         <Anchor href={templateUrl} underline="always">
