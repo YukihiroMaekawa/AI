@@ -17,13 +17,31 @@ class ProductStock < ApplicationRecord
     quantity - allocated_quantity
   end
 
-  # その倉庫にある棚別在庫の合計に合わせて集計し直す
+  # その倉庫にある棚別在庫の合計に合わせて集計し直す。
+  # 同時更新で集計がずれないよう、合計を数える前に集計行をロックする
+  # （ロック待ちの間に相手がコミットした分も、ロック取得後の合計に
+  # 含まれる。相手の在庫変更が未コミットなら、相手側の sync が
+  # ロック取得後に数え直すため、最後に書く側が正しい合計になる）。
+  # 集計行がまだ無い場合の同時作成は一意制約で競合するため、
+  # セーブポイントで受けて既存行を引き直す
   def self.sync_for!(product, warehouse)
-    record = find_or_initialize_by(product: product, warehouse: warehouse)
-    stocks = product.stocks.in_warehouse(warehouse.id)
-    record.quantity = stocks.sum(:quantity)
-    record.allocated_quantity = stocks.sum(:allocated_quantity)
-    record.save!
-    record
+    transaction do
+      record = lock.find_by(product_id: product.id, warehouse_id: warehouse.id) ||
+               create_record!(product, warehouse)
+      stocks = Stock.where(product_id: product.id).in_warehouse(warehouse.id)
+      record.update!(quantity: stocks.sum(:quantity),
+                     allocated_quantity: stocks.sum(:allocated_quantity))
+      record
+    end
   end
+
+  def self.create_record!(product, warehouse)
+    transaction(requires_new: true) do
+      create!(product_id: product.id, warehouse_id: warehouse.id,
+              quantity: 0, allocated_quantity: 0)
+    end
+  rescue ActiveRecord::RecordNotUnique
+    lock.find_by!(product_id: product.id, warehouse_id: warehouse.id)
+  end
+  private_class_method :create_record!
 end

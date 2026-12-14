@@ -78,20 +78,40 @@ class Stock < ApplicationRecord
   # 返品の在庫戻し・在庫登録の加算経路はここを共有する。
   # ロック順序の調整（複数行を id 順にロックする等）は呼び出し側の責務で、
   # 既にロック済みの行をここで再度ロックしても問題ない。
-  # 期限切れ数は保存時の同期（sync_expired_quantity）で即時反映される
+  # 期限切れ数は保存時の同期（sync_expired_quantity）で即時反映される。
+  # 同じロットを同時に新規作成した場合は一意制約（または一意性検証）で
+  # 競合するため、セーブポイントで受けて既存ロットへ合算し直す
   def self.add_to_lot!(product_id:, shelf_id:, expiry_date:, quantity:,
                        allow_quantity_below_allocated: false)
     stock = lot_for(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date)
-    if stock
-      stock.lock!
-      stock.allow_quantity_below_allocated = allow_quantity_below_allocated
-      stock.update!(quantity: stock.quantity + quantity.to_i)
-    else
-      stock = create!(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date,
-                      quantity: quantity)
+    return add_to_existing_lot!(stock, quantity, allow_quantity_below_allocated) if stock
+
+    begin
+      transaction(requires_new: true) do
+        create!(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date,
+                quantity: quantity)
+      end
+    rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => e
+      # 一意性以外の検証エラー（数量不正など）は競合ではないのでそのまま出す
+      if e.is_a?(ActiveRecord::RecordInvalid) &&
+         !e.record.errors.of_kind?(:shelf_id, :taken)
+        raise
+      end
+
+      stock = lot_for(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date)
+      raise unless stock
+
+      add_to_existing_lot!(stock, quantity, allow_quantity_below_allocated)
     end
+  end
+
+  def self.add_to_existing_lot!(stock, quantity, allow_quantity_below_allocated)
+    stock.lock!
+    stock.allow_quantity_below_allocated = allow_quantity_below_allocated
+    stock.update!(quantity: stock.quantity + quantity.to_i)
     stock
   end
+  private_class_method :add_to_existing_lot!
 
   # 商品ごとの全倉庫合計の引当可能数（{ product_id => 数量 }）。
   # ロットごとに #allocatable_quantity で丸めてから合計するのが定義で、
