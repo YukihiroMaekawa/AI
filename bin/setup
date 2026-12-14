@@ -14,10 +14,8 @@ FileUtils.chdir APP_ROOT do
 
   puts "== Installing dependencies =="
   system("bundle check") || system!("bundle install")
-  system! "npm install"
-
   # Install JavaScript dependencies
-  system("yarn install --check-files")
+  system! "npm install"
 
   # puts "\n== Copying sample files =="
   # unless File.exist?("config/database.yml")
