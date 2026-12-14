@@ -138,22 +138,35 @@ class Product < ApplicationRecord
   end
 
   # 在庫アラート対象の商品一覧を商品コード順で返す。
-  # 戻り値は [{ product:, unallocated_quantity: }]（unallocated_quantity は全倉庫合計の未引当数）
-  def self.low_stock_alerts
-    # 下限設定のある全商品を読み込まず、対象の絞り込みをSQLで行う
+  # 戻り値は [{ product:, unallocated_quantity: }]（unallocated_quantity は全倉庫合計の未引当数）。
+  # limit を渡すと先頭からその件数だけに絞る（総件数は low_stock_alerts_count）
+  def self.low_stock_alerts(limit: nil)
+    scope = low_stock_alert_scope
+              .select("products.*",
+                      "COALESCE(SUM(product_stocks.quantity - " \
+                      "product_stocks.allocated_quantity), 0) AS unallocated_quantity_value")
+              .ordered
+    scope = scope.limit(limit) if limit
+    scope.map do |product|
+      { product: product, unallocated_quantity: product.unallocated_quantity_value.to_i }
+    end
+  end
+
+  # 在庫アラート対象の総件数。group / having 付きの count は
+  # グループごとのハッシュになるため、サブクエリにして数える
+  def self.low_stock_alerts_count
+    from(low_stock_alert_scope.select("products.id"), :products).count
+  end
+
+  # 在庫アラート対象の絞り込み（下限設定のある全商品を読み込まずSQLで行う）
+  def self.low_stock_alert_scope
     where.not(low_stock_threshold: nil)
          .left_joins(:product_stocks)
          .group("products.id")
          .having("COALESCE(SUM(product_stocks.quantity - " \
                  "product_stocks.allocated_quantity), 0) < products.low_stock_threshold")
-         .select("products.*",
-                 "COALESCE(SUM(product_stocks.quantity - " \
-                 "product_stocks.allocated_quantity), 0) AS unallocated_quantity_value")
-         .ordered
-         .map do |product|
-           { product: product, unallocated_quantity: product.unallocated_quantity_value.to_i }
-         end
   end
+  private_class_method :low_stock_alert_scope
 
   def self.packing_type_options
     hash_options(PACKING_TYPES)

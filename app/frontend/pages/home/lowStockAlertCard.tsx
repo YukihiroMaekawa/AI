@@ -10,15 +10,24 @@ export type LowStockAlert = {
   low_stock_threshold: number
 }
 
-// 在庫アラート: 低在庫の判定はサーバーが行い、ここは表示だけ
-export function LowStockAlertCard({ lowStockAlerts }: { lowStockAlerts: LowStockAlert[] }) {
+// 在庫アラート: 低在庫の判定はサーバーが行い、ここは表示だけ。
+// 一覧は商品コード順に上限件数までで、バッジは対象の総件数を出す
+export function LowStockAlertCard({
+  lowStockAlerts,
+  lowStockAlertsTotal,
+  lowStockAlertsHiddenCount,
+}: {
+  lowStockAlerts: LowStockAlert[]
+  lowStockAlertsTotal: number
+  lowStockAlertsHiddenCount: number
+}) {
   return (
     <Card withBorder radius="lg" padding="lg" mb="lg">
       <Group justify="space-between" mb="sm">
         <Group gap="xs">
           <Text fw={600}>在庫アラート</Text>
-          <Badge variant="light" color={lowStockAlerts.length > 0 ? 'red' : 'gray'} radius="sm">
-            {lowStockAlerts.length} 件
+          <Badge variant="light" color={lowStockAlertsTotal > 0 ? 'red' : 'gray'} radius="sm">
+            {lowStockAlertsTotal} 件
           </Badge>
         </Group>
         <Button
@@ -58,6 +67,12 @@ export function LowStockAlertCard({ lowStockAlerts }: { lowStockAlerts: LowStock
             ))}
           </Table.Tbody>
         </ScrollableTable>
+      )}
+      {lowStockAlertsHiddenCount > 0 && (
+        <Text c="dimmed" size="sm" mt="sm">
+          商品コード順に {lowStockAlerts.length} 件を表示しています（他 {lowStockAlertsHiddenCount}{' '}
+          件）。全件は在庫一覧で確認できます
+        </Text>
       )}
     </Card>
   )

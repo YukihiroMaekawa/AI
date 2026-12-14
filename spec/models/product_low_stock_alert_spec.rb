@@ -80,4 +80,18 @@ RSpec.describe "Product low stock alert" do
     alerts = Product.low_stock_alerts
     expect(alerts.map { |a| a[:product].code }).to eq(%w[LS-A LS-B])
   end
+
+  it "limit caps the alerts from the head and count reports the total" do
+    create_stocked_product(code: "LS-B", quantity: 1, low_stock_threshold: 2)
+    create_stocked_product(code: "LS-A", quantity: 0, low_stock_threshold: 2)
+    create_stocked_product(code: "LS-C", quantity: 10, low_stock_threshold: 2)
+
+    alerts = Product.low_stock_alerts(limit: 1)
+    expect(alerts.map { |a| a[:product].code }).to eq(%w[LS-A])
+    expect(Product.low_stock_alerts_count).to eq(2)
+  end
+
+  it "count is zero when nothing alerts" do
+    expect(Product.low_stock_alerts_count).to eq(0)
+  end
 end

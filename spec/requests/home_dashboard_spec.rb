@@ -54,6 +54,8 @@ RSpec.describe "Home dashboard" do
       "unallocated_quantity" => 2,
       "low_stock_threshold" => 5
     } ])
+    expect(inertia_props.fetch("low_stock_alerts_total")).to eq(1)
+    expect(inertia_props.fetch("low_stock_alerts_hidden_count")).to eq(0)
   end
 
   it "overdue props are empty when nothing is overdue" do
@@ -71,12 +73,12 @@ RSpec.describe "Home dashboard" do
       get root_path
       # フィクスチャの ORD-2026-001（2026-12-01・未出荷）が4日遅延で載る。
       # 当日期限の注文は遅延に含めない
-      segment = response.body[/"overdue_orders":\[(.*?)\],"overdue_inbound_schedules"/m, 1]
-      expect(segment).to include('"order_number":"ORD-2026-001"')
-      expect(segment).to include('"delivery_date":"2026-12-01","days_overdue":4')
-      expect(segment).not_to include("ORD-HD-TODAY")
-      expect(segment).not_to include("ORD-2026-002") # 出荷済
-      expect(segment).not_to include("ORD-2026-003") # キャンセル
+      overdue = inertia_props.fetch("overdue_orders")
+      expect(overdue.map { |o| o["order_number"] }).to eq(%w[ORD-2026-001])
+      expect(overdue.first["delivery_date"]).to eq("2026-12-01")
+      expect(overdue.first["days_overdue"]).to eq(4)
+      expect(inertia_props.fetch("overdue_orders_total")).to eq(1)
+      expect(inertia_props.fetch("overdue_orders_hidden_count")).to eq(0)
     end
   end
 
@@ -90,11 +92,12 @@ RSpec.describe "Home dashboard" do
       schedule.save!
 
       get root_path
-      segment = response.body[/"overdue_inbound_schedules":\[(.*?)\](?=,"url"|\})/m, 1]
-      expect(segment).to include('"schedule_number":"INB-HD-LATE"')
-      expect(segment).to include('"scheduled_date":"2026-12-03","days_overdue":2')
-      expect(segment).not_to include("INB-2026-001") # 予定日が未来
-      expect(segment).not_to include("INB-2026-002") # 入庫済
+      overdue = inertia_props.fetch("overdue_inbound_schedules")
+      expect(overdue.map { |s| s["schedule_number"] }).to eq(%w[INB-HD-LATE])
+      expect(overdue.first["scheduled_date"]).to eq("2026-12-03")
+      expect(overdue.first["days_overdue"]).to eq(2)
+      expect(inertia_props.fetch("overdue_inbound_schedules_total")).to eq(1)
+      expect(inertia_props.fetch("overdue_inbound_schedules_hidden_count")).to eq(0)
     end
   end
 end

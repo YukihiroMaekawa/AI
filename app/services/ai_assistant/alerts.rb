@@ -56,7 +56,7 @@ class AiAssistant::Alerts
   end
 
   def low_stock_alert
-    count = Product.low_stock_alerts.size
+    count = Product.low_stock_alerts_count
     return nil unless count.positive?
 
     alert("yellow", "在庫下限数を下回る商品が#{count}件あります", nil,

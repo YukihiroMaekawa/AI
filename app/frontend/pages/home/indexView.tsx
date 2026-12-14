@@ -34,11 +34,17 @@ export default function HomeView({
   monthlyOrders,
   recentOrders,
   lowStockAlerts,
+  lowStockAlertsTotal,
+  lowStockAlertsHiddenCount,
   expiryAlerts,
   expiryAlertsTotal,
   expiryAlertsHiddenCount,
   overdueOrders,
+  overdueOrdersTotal,
+  overdueOrdersHiddenCount,
   overdueInboundSchedules,
+  overdueInboundSchedulesTotal,
+  overdueInboundSchedulesHiddenCount,
 }: {
   stats: HomeStats
   dailyOrders: DailyOrder[]
@@ -46,11 +52,17 @@ export default function HomeView({
   monthlyOrders: MonthlyOrder[]
   recentOrders: RecentOrder[]
   lowStockAlerts: LowStockAlert[]
+  lowStockAlertsTotal: number
+  lowStockAlertsHiddenCount: number
   expiryAlerts: ExpiryAlert[]
   expiryAlertsTotal: number
   expiryAlertsHiddenCount: number
   overdueOrders: OverdueOrder[]
+  overdueOrdersTotal: number
+  overdueOrdersHiddenCount: number
   overdueInboundSchedules: OverdueInboundSchedule[]
+  overdueInboundSchedulesTotal: number
+  overdueInboundSchedulesHiddenCount: number
 }) {
   const today = new Date().toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' })
 
@@ -75,7 +87,11 @@ export default function HomeView({
 
       <StatCards stats={stats} />
 
-      <LowStockAlertCard lowStockAlerts={lowStockAlerts} />
+      <LowStockAlertCard
+        lowStockAlerts={lowStockAlerts}
+        lowStockAlertsTotal={lowStockAlertsTotal}
+        lowStockAlertsHiddenCount={lowStockAlertsHiddenCount}
+      />
 
       <ExpiryAlertCard
         expiryAlerts={expiryAlerts}
@@ -85,7 +101,11 @@ export default function HomeView({
 
       <OverdueAlerts
         overdueOrders={overdueOrders}
+        overdueOrdersTotal={overdueOrdersTotal}
+        overdueOrdersHiddenCount={overdueOrdersHiddenCount}
         overdueInboundSchedules={overdueInboundSchedules}
+        overdueInboundSchedulesTotal={overdueInboundSchedulesTotal}
+        overdueInboundSchedulesHiddenCount={overdueInboundSchedulesHiddenCount}
       />
 
       <DailyAndStatusCharts
