@@ -14,7 +14,8 @@ import {
 } from '@mantine/core'
 import { LogOut, Moon, Search, Sun } from 'lucide-react'
 import AppSidebarView, { isActivePath } from './AppSidebarView'
-import type { AuthProps } from '../types'
+import FlashMessagesView from './FlashMessagesView'
+import type { AuthProps, FlashData } from '../types'
 
 function ColorSchemeToggle() {
   const { setColorScheme } = useMantineColorScheme()
@@ -57,13 +58,18 @@ function HeaderSearch() {
 export default function AppLayout({
   children,
   initialAuth,
+  initialFlash,
 }: {
   children: ReactNode
   initialAuth?: AuthProps
+  initialFlash?: FlashData
 }) {
   // AppLayout は Inertia コンポーネントの外側にあるため usePage は使えない。
   // 初期表示は entrypoint から受け取り、画面遷移のたびに共有 props で更新する
   const [auth, setAuth] = useState<AuthProps>(initialAuth ?? null)
+  // redirect の notice / alert。遷移のたびに page.flash で置き換えるので、
+  // 次の画面へ移動すれば消える。閉じるボタンでも消せる
+  const [flash, setFlash] = useState<FlashData>(initialFlash ?? {})
   const [mobileNavOpened, setMobileNavOpened] = useState(false)
   const [pathname, setPathname] = useState(() =>
     typeof window === 'undefined' ? '/' : window.location.pathname,
@@ -73,15 +79,20 @@ export default function AppLayout({
     const remove = router.on('navigate', (event) => {
       setPathname(new URL(event.detail.page.url, window.location.origin).pathname)
       setAuth((event.detail.page.props as { auth?: AuthProps }).auth ?? null)
+      setFlash(event.detail.page.flash ?? {})
       setMobileNavOpened(false)
     })
     return () => remove()
   }, [])
 
+  const closeFlash = (key: keyof FlashData) =>
+    setFlash((current) => ({ ...current, [key]: undefined }))
+
   // 未ログイン時（ログイン画面）はサイドバーなしで表示する
   if (!auth) {
     return (
       <Container size="sm" px="md" py="xl">
+        <FlashMessagesView flash={flash} onClose={closeFlash} />
         {children}
       </Container>
     )
@@ -164,6 +175,7 @@ export default function AppLayout({
         }}
       >
         <Container size="xl" px={0}>
+          <FlashMessagesView flash={flash} onClose={closeFlash} />
           {children}
         </Container>
       </AppShell.Main>

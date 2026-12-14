@@ -35,6 +35,12 @@ module InertiaProps
     inertia_page.fetch("props")
   end
 
+  # redirect の notice / alert は props ではなく page の flash に入る。
+  # AppLayout がこれを表示するので、文言が届いていることをここで固定する
+  def inertia_flash
+    inertia_page.fetch("flash", {})
+  end
+
   # 一覧系 props（ハッシュの配列）から指定フィールドの値だけを並び順どおりに
   # 取り出す。絞り込み結果の検証で「対象行だけが残っていること」を固定する用
   def inertia_prop_values(prop, field)
