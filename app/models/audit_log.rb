@@ -115,7 +115,8 @@ class AuditLog < ApplicationRecord
     "reissue_confirmation" => "認証リンク再発行",
     "issue_confirmation_code" => "確認コード発行",
     "confirm_account" => "アカウント認証",
-    "resend_code" => "確認コード再送"
+    "resend_code" => "確認コード再送",
+    "session_expired" => "セッション期限切れログアウト"
   }.freeze
 
   RESULTS = {
