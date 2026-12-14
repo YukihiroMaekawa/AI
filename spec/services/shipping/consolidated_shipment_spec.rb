@@ -283,7 +283,7 @@ RSpec.describe "consolidated shipment" do
     expect(result[:message]).to include("別の注文")
   end
 
-  it "an order with a consolidated box cannot be destroyed until unpacked" do
+  it "an order with a consolidated box cannot be destroyed until unpacked and released" do
     product = build_product(code: "CS-DEL")
     order_a = create_allocated_order_with_lines(order_number: "ORD-CS-141", lines: [ [ product, 1 ] ])
     order_b = create_allocated_order_with_lines(order_number: "ORD-CS-142", lines: [ [ product, 1 ] ])
@@ -294,6 +294,9 @@ RSpec.describe "consolidated shipment" do
     expect(ShipmentBox.count).to eq(1)
 
     Shipping::BoxUnpacker.new(order_b.reload).call
+    # 箱割り取消後は引当済みのため、引当も取り消して未出荷に戻すまで削除できない
+    expect(order_b.reload.destroy).to be_falsey
+    Orders::OrderAllocator::Release.new(order_b.reload).call
     expect(order_b.reload.destroy).to be_truthy
   end
 

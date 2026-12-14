@@ -29,8 +29,13 @@ class Order < ApplicationRecord
 
   # HasLines の差分宣言（明細の関連名と、変更を禁止するステータス・文言）
   self.lines_association = :order_lines
-  self.locked_statuses = %w[allocated packed partially_shipped]
-  self.locked_message = "引当済みの注文は変更できません。先に引当を取り消してください"
+  # 編集できるのは未出荷のみ（APIの変更可否と共通）。引当以降は明細・
+  # 引当・箱・売上・返品履歴が連動するため、内容変更は一切受け付けない
+  self.locked_statuses = %w[allocated packed partially_shipped shipped
+                            partially_returned fully_returned cancelled]
+  self.locked_message = "未出荷以外の注文は変更できません。引当済みの場合は先に引当を取り消してください"
+  # 引当・引当取消の遷移では倉庫も、出荷完了では付与ポイントもシステム側で付け替える
+  self.locked_exempt_attributes = %w[status warehouse_id earned_points points_earned_at updated_at]
   # 顧客は必須（画面・CSV・APIの全経路で顧客コードを指定する）
   belongs_to :customer
   has_many :point_transactions, dependent: :nullify
@@ -99,6 +104,17 @@ class Order < ApplicationRecord
   # フロントはステータス文字列で判定しない
   def awaiting_allocation?
     pending?
+  end
+
+  # 内容を編集できる状態か（未出荷のみ。画面の操作出し分けとAPIで共通）
+  def editable?
+    pending?
+  end
+
+  # 物理削除できる状態か（未出荷・キャンセルのみ。引当以降は引当済み数・
+  # 箱・履歴を壊すため、引当取消などで未出荷に戻してから削除する）
+  def deletable?
+    pending? || cancelled?
   end
 
   # 箱割りできる状態か（引当済）

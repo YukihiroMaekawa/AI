@@ -337,18 +337,20 @@ RSpec.describe Sales::SalesRecorder do
     end
   end
 
-  it "keeps the recorded sale unchanged when order lines are rebuilt after shipment" do
+  it "keeps the recorded sale unchanged because shipped order lines cannot be rebuilt" do
     product = build_priced_product(code: "SR-13", price: 1000)
     order = build_packed_order(number: "ORD-SR-013", lines: [ [ product, 2 ] ])
     ship_all(order)
     record = sale_records(order).sole
 
-    order.update_with_lines({}, [ { product_id: product.id, quantity: 9 } ])
+    expect {
+      order.update_with_lines({}, [ { product_id: product.id, quantity: 9 } ])
+    }.to raise_error(ActiveRecord::RecordInvalid)
 
     record.reload
     expect(record.quantity).to eq(2)
     expect(record.amount_including_tax).to eq(2200)
-    expect(record.order_line_id).to be_nil
+    expect(record.order_line_id).to eq(order.order_lines.sole.id)
     expect(record.product_code).to eq("SR-13")
   end
 end

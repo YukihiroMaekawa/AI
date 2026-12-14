@@ -90,7 +90,7 @@ RSpec.describe "Orders CRUD" do
     expect(order.order_number).to eq("ORD-2026-001")
     expect(order.total_quantity).to eq(9)
     expect(order.order_lines.first.product).to eq(products(:two))
-    expect(order.status).to eq("shipped")
+    expect(order.status).to eq("pending") # status は編集画面から変更できない
 
     expect {
       delete product_path(products(:one))
@@ -131,6 +131,33 @@ RSpec.describe "Orders CRUD" do
     expect {
       delete order_path(order)
     }.to change { Order.count }.by(-1)
+    expect(response).to redirect_to(orders_path)
+  end
+  it "update of an allocated order is rejected even with a status change" do
+    order = create_allocated_order(order_number: "ORD-2026-110", product: products(:one), quantity: 2)
+    stock = order.allocations.first.stock
+    allocated_before = stock.allocated_quantity
+
+    patch order_path(order), params: { order: {
+      lines: [ { product_id: products(:one).id, quantity: 2 } ],
+      recipient_name: "変更名", recipient_address: "変更住所",
+      delivery_date: "2026-12-25", status: "pending"
+    } }
+
+    expect(response).to redirect_to(edit_order_path(order))
+    order.reload
+    expect(order.status).to eq("allocated")
+    expect(order.recipient_name).to eq("テスト太郎")
+    expect(order.allocations.count).to eq(1)
+    expect(stock.reload.allocated_quantity).to eq(allocated_before)
+  end
+
+  it "destroy of an allocated order is rejected" do
+    order = create_allocated_order(order_number: "ORD-2026-111", product: products(:one), quantity: 2)
+
+    expect {
+      delete order_path(order)
+    }.not_to change { Order.count }
     expect(response).to redirect_to(orders_path)
   end
 end

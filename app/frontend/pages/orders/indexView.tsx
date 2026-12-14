@@ -32,6 +32,8 @@ export type Order = {
   awaiting_allocation: boolean
   packable: boolean
   boxed: boolean
+  editable: boolean
+  deletable: boolean
   overdue: boolean
   days_overdue: number | null
 } & StatusInfo
@@ -261,10 +263,12 @@ function OrdersTable({ orders, onDelete }: { orders: Order[]; onDelete: (order: 
                       {actionBtn(`/shipments`, '出庫')}
                     </>
                   )}
-                  {actionBtn(`/orders/${order.id}/edit`, '編集')}
-                  <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(order)}>
-                    削除
-                  </Button>
+                  {order.editable && actionBtn(`/orders/${order.id}/edit`, '編集')}
+                  {order.deletable && (
+                    <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(order)}>
+                      削除
+                    </Button>
+                  )}
                 </Group>
               </Table.Td>
             </Table.Tr>

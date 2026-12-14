@@ -7,13 +7,11 @@ export default function OrderNew({
   order,
   products,
   customers,
-  statuses,
   carriers,
 }: {
   order: OrderFormData
   products: LabeledOption[]
   customers: LabeledOption[]
-  statuses: ValueOption[]
   carriers: ValueOption[]
 }) {
   return (
@@ -24,7 +22,6 @@ export default function OrderNew({
         initial={order}
         products={products}
         customers={customers}
-        statuses={statuses}
         carriers={carriers}
         url="/orders"
         method="post"
