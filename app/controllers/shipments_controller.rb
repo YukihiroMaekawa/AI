@@ -4,19 +4,24 @@
 class ShipmentsController < ApplicationController
   def index
     # summary が使う注文の明細・商品・倉庫まで一括で読み込み、箱ごとのクエリを防ぐ
-    waiting = ShipmentBox.where(status: "packed").ordered
-              .includes(:shipment_return, :allocations,
-                        items: { allocation: [ { stock: :product }, { order_line: :order } ] },
-                        order: [ :warehouse, { order_lines: :product } ])
-              .order("orders.delivery_date", :id)
-              .joins(:order).map { |box| ShipmentBoxSerializer.new(box).summary }
+    # 出庫待ちもページングする（配送予定日の早い順に1ページ20件）。
+    # 一括出庫の選択はページを跨いで保持され、対象は選択した箱のみ
+    waiting_scope = ShipmentBox.where(status: "packed").ordered
+                    .includes(:shipment_return, :allocations,
+                              items: { allocation: [ { stock: :product }, { order_line: :order } ] },
+                              order: [ :warehouse, { order_lines: :product } ])
+                    .order("orders.delivery_date", :id)
+                    .joins(:order)
+    page_waiting, pagination = paginate(waiting_scope)
+    waiting = page_waiting.map { |box| ShipmentBoxSerializer.new(box).summary }
     # 出庫済みに加えて返品済みの箱も同じ一覧に出す（返品バッジで区別する）
     shipped = ShipmentBox.where(status: %w[shipped returned])
               .includes(:shipment_return, :allocations,
                         items: { allocation: [ { stock: :product }, { order_line: :order } ] },
                         order: [ :warehouse, { order_lines: :product } ])
               .order(shipped_at: :desc).limit(20).map { |box| ShipmentBoxSerializer.new(box).summary }
-    render inertia: "shipments/index", props: { waiting: waiting, shipped: shipped }
+    render inertia: "shipments/index",
+           props: { waiting: waiting, pagination: pagination, shipped: shipped }
   end
 
   def show

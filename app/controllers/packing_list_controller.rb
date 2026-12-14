@@ -6,12 +6,17 @@ class PackingListController < ApplicationController
     # 箱とその明細、倉庫ラベルまで一括で読み込み、注文・箱ごとのクエリ（N+1）を
     # 発生させない（箱の items は件数と合計個数の算出に使う）
     # 一部出荷済みも残りの箱を確認できるよう一覧に残す（箱割り取消は出せない）
-    orders = Order.where(status: %w[allocated packed partially_shipped])
-             .includes(:customer, :warehouse, order_lines: :product,
-                       shipment_boxes: { items: { allocation: { order_line: :order } } })
-             .in_delivery_order.map { |order| order_row(order) }
+    # 業務リストもページングする（配送予定日の早い順に1ページ20件）。
+    # 一括箱割りの選択はページを跨いで保持され、対象は選択した注文のみ
+    scope = Order.where(status: %w[allocated packed partially_shipped])
+            .includes(:customer, :warehouse, order_lines: :product,
+                      shipment_boxes: { items: { allocation: { order_line: :order } } })
+            .in_delivery_order
+    page_orders, pagination = paginate(scope)
+    orders = page_orders.map { |order| order_row(order) }
     render inertia: "packings/index", props: {
       orders: orders,
+      pagination: pagination,
       result: session.delete(:packing_result)
     }
   end

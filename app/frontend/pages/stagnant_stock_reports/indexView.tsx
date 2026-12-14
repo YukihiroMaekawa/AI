@@ -1,6 +1,8 @@
 import { Badge, Button, Card, Group, SegmentedControl, Table, Text } from '@mantine/core'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
+import Pager from '../../components/Pager'
+import type { Pagination } from '../../types'
 import { Download } from 'lucide-react'
 
 export type StagnantStockRow = {
@@ -19,12 +21,16 @@ export default function StagnantStockReportsIndexView({
   rows,
   exportHref,
   onChangeThreshold,
+  pagination,
+  onPageChange,
 }: {
   thresholdDays: number
   thresholdOptions: number[]
   rows: StagnantStockRow[]
   exportHref: string
   onChangeThreshold: (value: string) => void
+  pagination: Pagination
+  onPageChange: (page: number) => void
 }) {
   return (
     <div>
@@ -92,6 +98,7 @@ export default function StagnantStockReportsIndexView({
           </ScrollableTable>
         )}
       </Card>
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }

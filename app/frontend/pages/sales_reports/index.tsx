@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react'
 import { useState } from 'react'
 import SalesReportsIndexView, { SalesRow } from './indexView'
-import type { ValueOption } from '../../types'
+import type { Pagination, ValueOption } from '../../types'
 
 // コンテナコンポーネント: 集計条件の変更を担当し、描画は View に委ねる。
 // 集計と条件の正規化はサーバー側（Sales::SalesReport）が行う
@@ -15,6 +15,7 @@ export default function SalesReportsIndex({
   grouping_options,
   granularity_options,
   rows,
+  pagination,
   total,
   unpriced_line_count,
 }: {
@@ -27,6 +28,7 @@ export default function SalesReportsIndex({
   grouping_options: ValueOption[]
   granularity_options: ValueOption[]
   rows: SalesRow[]
+  pagination: Pagination
   total: SalesRow
   unpriced_line_count: number
 }) {
@@ -53,6 +55,7 @@ export default function SalesReportsIndex({
         groupingOptions={grouping_options}
         granularityOptions={granularity_options}
         rows={rows}
+        pagination={pagination}
         total={total}
         unpricedLineCount={unpriced_line_count}
         exportHref={exportHref}
@@ -61,6 +64,7 @@ export default function SalesReportsIndex({
         onApplyPeriod={() => apply({ from: formFrom, to: formTo })}
         onChangeGroupBy={(value) => apply({ group_by: value })}
         onChangeGranularity={(value) => apply({ granularity: value })}
+        onPageChange={(page) => apply({ page: String(page) })}
       />
     </>
   )

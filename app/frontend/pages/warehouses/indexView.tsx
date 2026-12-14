@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
+import Pager from '../../components/Pager'
+import type { Pagination } from '../../types'
 import { Button, Group, Paper, Table, Text } from '@mantine/core'
 import { Plus } from 'lucide-react'
 
@@ -10,9 +12,13 @@ export type Warehouse = { id: number; code: string; name: string; locations_coun
 export default function WarehousesIndexView({
   warehouses,
   onDelete,
+  pagination,
+  onPageChange,
 }: {
   warehouses: Warehouse[]
   onDelete: (warehouse: Warehouse) => void
+  pagination: Pagination
+  onPageChange: (page: number) => void
 }) {
   return (
     <div>
@@ -67,6 +73,7 @@ export default function WarehousesIndexView({
           </ScrollableTable>
         </Paper>
       )}
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }

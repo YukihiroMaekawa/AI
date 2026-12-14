@@ -1,9 +1,10 @@
 import { Alert, Button, Card, Group, SegmentedControl, Table, Text, TextInput } from '@mantine/core'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
+import Pager from '../../components/Pager'
 import { formatNumber } from '../../lib/format'
 import { Download, TriangleAlert } from 'lucide-react'
-import type { ValueOption } from '../../types'
+import type { Pagination, ValueOption } from '../../types'
 
 export type SalesRow = {
   key: string
@@ -40,6 +41,8 @@ export default function SalesReportsIndexView({
   onApplyPeriod,
   onChangeGroupBy,
   onChangeGranularity,
+  pagination,
+  onPageChange,
 }: {
   formFrom: string
   formTo: string
@@ -58,6 +61,8 @@ export default function SalesReportsIndexView({
   onApplyPeriod: () => void
   onChangeGroupBy: (value: string) => void
   onChangeGranularity: (value: string) => void
+  pagination: Pagination
+  onPageChange: (page: number) => void
 }) {
   return (
     <div>
@@ -174,6 +179,7 @@ export default function SalesReportsIndexView({
           </ScrollableTable>
         )}
       </Card>
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }
