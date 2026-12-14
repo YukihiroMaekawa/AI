@@ -1,8 +1,19 @@
 import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
-import { Badge, Button, Checkbox, Group, Paper, Table, Text, TextInput } from '@mantine/core'
-import { Plus } from 'lucide-react'
+import {
+  Badge,
+  Box,
+  Button,
+  Checkbox,
+  Group,
+  Image,
+  Paper,
+  Table,
+  Text,
+  TextInput,
+} from '@mantine/core'
+import { ImageOff, Plus } from 'lucide-react'
 import HandlingBadges from '../../components/HandlingBadges'
 import Pager from '../../components/Pager'
 import { formatNumber } from '../../lib/format'
@@ -28,6 +39,7 @@ export type Product = {
   default_supplier_label: string | null
   units_per_box: number | null
   coupon: boolean
+  image_url: string | null
 }
 
 export type ProductFilters = {
@@ -106,6 +118,7 @@ export default function ProductsIndexView({
           <ScrollableTable striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
+                <Table.Th>画像</Table.Th>
                 <Table.Th>商品コード</Table.Th>
                 <Table.Th>商品名</Table.Th>
                 <Table.Th>カテゴリ</Table.Th>
@@ -122,6 +135,33 @@ export default function ProductsIndexView({
             <Table.Tbody>
               {products.map((product) => (
                 <Table.Tr key={product.id}>
+                  <Table.Td>
+                    {product.image_url ? (
+                      <Image
+                        src={product.image_url}
+                        alt={`${product.name}の画像`}
+                        w={48}
+                        h={48}
+                        fit="cover"
+                        radius="sm"
+                      />
+                    ) : (
+                      <Box
+                        w={48}
+                        h={48}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          border: '1px dashed var(--mantine-color-gray-4)',
+                          borderRadius: 'var(--mantine-radius-sm)',
+                          color: 'var(--mantine-color-dimmed)',
+                        }}
+                      >
+                        <ImageOff size={18} />
+                      </Box>
+                    )}
+                  </Table.Td>
                   <Table.Td>{product.code}</Table.Td>
                   <Table.Td>{product.name}</Table.Td>
                   <Table.Td>{product.category}</Table.Td>

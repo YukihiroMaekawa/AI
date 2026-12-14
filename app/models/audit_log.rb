@@ -138,6 +138,8 @@ class AuditLog < ApplicationRecord
     "fragile" => "割れ物",
     "hazardous" => "危険物",
     "coupon" => "クーポン商品",
+    "image_filename" => "商品画像",
+    "remove_image" => "商品画像の削除",
     "discount_type" => "割引種別",
     "discount_value" => "割引値",
     "starts_on" => "開始日",

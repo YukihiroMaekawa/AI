@@ -68,3 +68,6 @@ gem "good_job", ">= 4.24"
 
 # Action Cable の Redis アダプタ用（バッチ進捗のリアルタイム配信）
 gem "redis", ">= 5.0"
+
+# 商品画像（Active Storage）の本番保存先 GCS 用
+gem "google-cloud-storage", ">= 1.63"

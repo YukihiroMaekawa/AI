@@ -1,3 +1,4 @@
+import { useEffect, useMemo } from 'react'
 import { useMasterForm } from '../../lib/useMasterForm'
 import ProductFormView, { ProductFormData } from './formView'
 import type { LabeledOption, ValueOption } from '../../types'
@@ -11,6 +12,7 @@ export default function ProductForm({
   taxRates,
   suppliers,
   unitsPerBox,
+  imageAccept,
   url,
   method,
   submitLabel,
@@ -21,12 +23,24 @@ export default function ProductForm({
   taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
   unitsPerBox: number | null
+  imageAccept: string
   url: string
   method: 'post' | 'patch'
   submitLabel: string
   codeReadOnly?: boolean
 }) {
   const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
+
+  // 選択中の画像ファイルのプレビュー（未選択なら保存済み画像を表示する）
+  const selectedImageUrl = useMemo(
+    () => (data.image ? URL.createObjectURL(data.image) : null),
+    [data.image],
+  )
+  useEffect(() => {
+    return () => {
+      if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl)
+    }
+  }, [selectedImageUrl])
 
   return (
     <ProductFormView
@@ -37,6 +51,8 @@ export default function ProductForm({
       taxRates={taxRates}
       suppliers={suppliers}
       unitsPerBox={unitsPerBox}
+      imageAccept={imageAccept}
+      imagePreviewUrl={selectedImageUrl ?? data.image_url}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
       onFieldChange={onFieldChange}
