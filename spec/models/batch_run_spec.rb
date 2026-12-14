@@ -74,6 +74,33 @@ RSpec.describe BatchRun do
     expect(run.kind_label).to eq("入庫予定CSV取り込み")
   end
 
+  it "does not copy payload/details/input/error_message into audit logs" do
+    secret_csv = "order_number,recipient_name,recipient_address\nORD-1,秘密の氏名,秘密の住所"
+    run = nil
+    AuditContext.set(channel: "screen", feature: "orders", action: "import_csv") do
+      run = BatchRun.create!(
+        kind: "csv_import", total_count: 1,
+        payload: secret_csv, input: { "note" => "秘密の入力" }
+      )
+      run.finish!(
+        success_count: 0, failure_count: 1,
+        details: [ { "label" => "ORD-1", "ok" => false, "reason" => "秘密の理由" } ]
+      )
+      run.fail!(RuntimeError.new("秘密のエラー"))
+    end
+
+    logs = AuditLog.where(subject_type: "BatchRun", subject_id: run.id)
+    expect(logs).to be_present
+    logs.each do |log|
+      expect(log.field_changes.keys)
+        .not_to include("payload", "details", "input", "error_message")
+      expect(log.field_changes.to_s).not_to include("秘密")
+    end
+    # 種別・状態・件数は従来どおり残る
+    expect(logs.map { |log| log.field_changes["status"]&.last })
+      .to include("queued", "completed", "failed")
+  end
+
   it "duration_seconds is nil until the run has both timestamps" do
     run = BatchRun.create!(kind: "slip_export")
     expect(run.duration_seconds).to be_nil

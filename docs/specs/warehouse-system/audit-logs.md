@@ -29,6 +29,7 @@
 ### 変更前後の値に含めないもの
 
 - 機微な値: Webhook シークレット、API キーなど（名前が secret / token / password / api_key を含む項目は一律除外する）
+- 個人情報・本文・入力内容: 顧客・配送先の氏名/住所/電話/メール、問い合わせ本文、メール件名/本文、AIの質問・回答、バッチの payload（CSV本文全体）/ details / input / error_message、仕入先住所、Webhook URL（認証情報を含み得るため）など、モデルごとの除外宣言（audit_excluded_attributes）で落とす。詳細は各履歴画面（バッチ管理など）が正で、監査ログへ複製しない
 - タイムスタンプ（created_at / updated_at）と ID
 
 ## 記録の仕組み（集約先）

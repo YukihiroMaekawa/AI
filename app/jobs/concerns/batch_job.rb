@@ -38,14 +38,15 @@ module BatchJob
     @batch_run_broadcaster ||= BatchRunBroadcaster.new
   end
 
-  # バッチ全体の失敗を監査ログにも残す（詳細は BatchRun 側の履歴へ辿る）
+  # バッチ全体の失敗を監査ログにも残す（詳細は BatchRun 側の履歴へ辿る。
+  # エラーメッセージは入力内容を含み得るため監査ログへは複製しない）
   def record_audit_failure(batch, error)
     return if batch.nil?
 
     AuditLog.record!(
       channel: "batch", feature: "batch_runs", action: "execute", result: "failure",
       subject: batch,
-      details: { "batch_run_id" => batch.id, "error" => "#{error.class}: #{error.message}" }
+      details: { "batch_run_id" => batch.id, "error_class" => error.class.name }
     )
   rescue => audit_error
     Rails.logger.error("監査ログの記録に失敗しました: #{audit_error.class}: #{audit_error.message}")
