@@ -140,4 +140,15 @@ RSpec.describe WebhookDeliveryJob do
     }.not_to have_enqueued_job(WebhookDeliveryJob)
     expect(@delivery.reload.attempts_count).to eq(0)
   end
+
+  it "does not resend when performed again after a successful delivery" do
+    perform_with_stubbed_sender(result: [ 200, nil ])
+    second_sender = perform_with_stubbed_sender(result: [ 200, nil ])
+
+    expect(second_sender).not_to have_received(:call)
+    @delivery.reload
+    expect(@delivery.status).to eq("succeeded")
+    expect(@delivery.attempts_count).to eq(1)
+    expect(@delivery.webhook_delivery_attempts.count).to eq(1)
+  end
 end

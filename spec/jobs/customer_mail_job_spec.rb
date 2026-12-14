@@ -58,4 +58,26 @@ RSpec.describe CustomerMailJob do
     expect(batch.success_count).to eq(1)
     expect(batch.failure_count).to eq(1)
   end
+
+  it "sends only to queued recipients and does not resend sent or failed ones" do
+    third = Customer.create!(code: "CUS-THIRD", name: "顧客C", email: "customer-c@example.com")
+    campaign, batch = start_campaign([ customers(:cus_one), customers(:cus_two), third ])
+    sent = campaign.customer_mail_deliveries.find_by!(customer: customers(:cus_one))
+    sent.mark_sent!
+    failed = campaign.customer_mail_deliveries.find_by!(customer: customers(:cus_two))
+    failed.mark_failed!(StandardError.new("前回の送信エラー"))
+
+    expect {
+      described_class.perform_now(batch.id)
+    }.to change { ActionMailer::Base.deliveries.size }.by(1)
+
+    expect(ActionMailer::Base.deliveries.last.to).to eq([ "customer-c@example.com" ])
+    expect(sent.reload.status).to eq("sent")
+    expect(failed.reload.status).to eq("failed")
+    expect(failed.error_message).to include("前回の送信エラー")
+    batch.reload
+    expect(batch.status).to eq("completed")
+    expect(batch.success_count).to eq(1)
+    expect(batch.failure_count).to eq(0)
+  end
 end
