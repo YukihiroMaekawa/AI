@@ -30,15 +30,19 @@ class ProductSerializer
       price: @product.price,
       tax_rate: @product.tax_rate,
       coupon: @product.coupon,
-      units_per_box: @product.units_per_box
+      units_per_box: @product.units_per_box,
+      image_url: @product.image_path
     }
   end
 
-  # 編集フォーム用。未設定の任意項目は入力欄の空文字として渡す
+  # 編集フォーム用。未設定の任意項目は入力欄の空文字として渡す。
+  # 画像は現在の表示用URL（image_url）と、新規アップロード用の空欄を分ける
   def form
     base.merge(volume_rate: @product.volume_rate || "",
                low_stock_threshold: @product.low_stock_threshold || "",
                default_supplier_id: @product.default_supplier_id || "",
-               price: @product.price || "")
+               price: @product.price || "",
+               image: nil,
+               remove_image: false)
   end
 end

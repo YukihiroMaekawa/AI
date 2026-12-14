@@ -182,10 +182,12 @@
   "default_supplier_code": "SUP-001",
   "price": 1000,
   "tax_rate": 10,
-  "units_per_box": 5
+  "units_per_box": 5,
+  "image_url": "/rails/active_storage/blobs/redirect/.../product.png"
 }
 ```
 
+- 商品の `image_url` は商品画像の表示用パス（未登録なら null）。API からの画像アップロードは受け付けない
 - 商品の `units_per_box` は容積率から導く値（1箱に入る個数）で、
   計算ルールはサーバー側（Shipping::BoxCapacity）が持つ。volume_rate 未設定なら null
 - 倉庫は `{ "code", "name" }`、仕入先は `{ "code", "name", "address", "usdt_payment_address" }`、顧客は `{ "code", "name", "address", "phone", "email", "point_balance", "rank", "point_rate_percent", "cumulative_purchase_amount" }`、

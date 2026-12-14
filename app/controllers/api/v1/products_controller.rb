@@ -9,7 +9,7 @@ module Api
 
       # GET /api/v1/products
       def index
-        products, pagination = paginate(Product.ordered)
+        products, pagination = paginate(Product.with_attached_image.ordered)
         render json: { products: products.map { |product| ProductSerializer.new(product).as_json },
                        pagination: pagination }
       end

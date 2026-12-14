@@ -21,8 +21,10 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :local
+  # 商品画像は GCS に保存する（config/storage.yml の google）。
+  # GCS_PROJECT / GCS_BUCKET / GOOGLE_APPLICATION_CREDENTIALS が必要。
+  # 検証用にローカルへ戻す場合は ACTIVE_STORAGE_SERVICE=local を指定する。
+  config.active_storage.service = ENV.fetch("ACTIVE_STORAGE_SERVICE", "google").to_sym
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
   # config.assume_ssl = true

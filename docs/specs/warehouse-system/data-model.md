@@ -37,6 +37,8 @@
 | coupon | boolean | NOT NULL, 既定 false | クーポンフラグ。クーポン情報はこのフラグのある商品にだけ紐付けでき、紐付いている間は外せない（coupons.md） |
 | created_at / updated_at | datetime | NOT NULL | |
 
+商品画像は Active Storage で1枚添付する（`active_storage_blobs` / `active_storage_attachments` / `active_storage_variant_records`）。形式は PNG / JPEG / GIF / WebP、5MBまで。保存先は開発・テストがローカル（`storage/`）、本番が GCS（`config/storage.yml` の `google`、`GCS_PROJECT` / `GCS_BUCKET` / `GOOGLE_APPLICATION_CREDENTIALS` で指定）。サムネイルは元画像を CSS で縮小表示し、バリアント生成はしない
+
 ### packing_type（梱包区分）
 
 | 値 | 表示 |

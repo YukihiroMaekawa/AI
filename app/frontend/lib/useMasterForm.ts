@@ -15,7 +15,7 @@ export function useMasterForm<T extends FormDataType<T>>(
     else patch(url)
   }
 
-  const onFieldChange = (field: keyof T, value: string | number | boolean) => {
+  const onFieldChange = (field: keyof T, value: string | number | boolean | File | null) => {
     setData(field as FormDataKeys<T>, value as T[keyof T])
   }
 
