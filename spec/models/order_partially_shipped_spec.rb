@@ -28,30 +28,48 @@ RSpec.describe "Order partially_shipped status" do
                            return_reason: return_reasons(:defective))
   end
 
-  it "shipping one of two boxes makes the order partially_shipped without earning points" do
-    order = build_packed_order(number: "ORD-PS-001")
-    first, second = order.shipment_boxes.ordered
-    expect(order.status).to eq("packed")
+  context "shipping one of two boxes" do
+    let(:order) { build_packed_order(number: "ORD-PS-001") }
+    let(:first) { order.shipment_boxes.ordered.first }
+    let(:second) { order.shipment_boxes.ordered.second }
 
-    ship(first)
+    it "makes the order partially_shipped" do
+      expect(order.status).to eq("packed")
 
-    expect(order.reload.status).to eq("partially_shipped")
-    expect(order.status_label).to eq("一部出荷済み")
-    # ポイント付与・売上計上・累計購入金額は出荷完了時のみ（一部出荷済みでは数えない）
-    expect(order.earned_points).to eq(0)
-    expect(SalesRecord.where(order_number: order.order_number)).to be_empty
-    expect(Customers::CustomerRank.cumulative_amount(order.customer)).to eq(0)
+      ship(first)
 
-    ship(second)
+      expect(order.reload.status).to eq("partially_shipped")
+      expect(order.status_label).to eq("一部出荷済み")
+    end
 
-    expect(order.reload.status).to eq("shipped")
-    # 税込600円 × ランク1の1% = 6pt を完了時に1回だけ付与する
-    expect(order.earned_points).to eq(6)
-    # 売上も完了時に明細単位で1件だけ計上する
-    sales = SalesRecord.where(order_number: order.order_number, kind: "sale")
-    expect(sales.count).to eq(1)
-    expect(sales.sole.amount_including_tax).to eq(600)
-    expect(Customers::CustomerRank.cumulative_amount(order.customer)).to eq(600)
+    it "does not earn points, record sales or count cumulative amount yet" do
+      ship(first)
+
+      # ポイント付与・売上計上・累計購入金額は出荷完了時のみ（一部出荷済みでは数えない）
+      expect(order.reload.earned_points).to eq(0)
+      expect(SalesRecord.where(order_number: order.order_number)).to be_empty
+      expect(Customers::CustomerRank.cumulative_amount(order.customer)).to eq(0)
+    end
+
+    it "earns points once when the last box ships" do
+      ship(first)
+      ship(second)
+
+      expect(order.reload.status).to eq("shipped")
+      # 税込600円 × ランク1の1% = 6pt を完了時に1回だけ付与する
+      expect(order.earned_points).to eq(6)
+    end
+
+    it "records the sale and cumulative amount when the last box ships" do
+      ship(first)
+      ship(second)
+
+      # 売上も完了時に明細単位で1件だけ計上する
+      sales = SalesRecord.where(order_number: order.order_number, kind: "sale")
+      expect(sales.count).to eq(1)
+      expect(sales.sole.amount_including_tax).to eq(600)
+      expect(Customers::CustomerRank.cumulative_amount(order.customer)).to eq(600)
+    end
   end
 
   it "a single-box order goes straight to shipped, never partially_shipped" do
