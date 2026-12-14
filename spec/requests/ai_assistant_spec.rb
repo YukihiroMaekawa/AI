@@ -157,6 +157,15 @@ RSpec.describe "AI assistant" do
     }.to change(AiConversation, :count).by(-1).and change(AiMessage, :count).by(-1)
   end
 
+  it "destroy sends the result message as flash for the layout to show" do
+    conversation = AiConversation.create!(title: "消す会話", user: ai_admin)
+
+    delete ai_assistant_conversation_path(conversation)
+    follow_redirect!
+
+    expect(inertia_flash).to eq("notice" => "会話を削除しました")
+  end
+
   it "records audit logs for viewing and asking without message bodies" do
     ENV["GEMINI_API_KEY"] = "test-key"
     stub_answer

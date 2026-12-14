@@ -1,0 +1,47 @@
+name: Docker
+
+# 本番 Dockerfile がビルドできることを確認する。
+# 毎回回すと重いため、関係するファイルの変更時と週次だけ実行する。
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - Gemfile
+      - Gemfile.lock
+      - package.json
+      - package-lock.json
+      - .github/workflows/docker.yml
+  push:
+    branches: [ main ]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - Gemfile
+      - Gemfile.lock
+      - package.json
+      - package-lock.json
+      - .github/workflows/docker.yml
+  schedule:
+    # 毎週月曜 03:00 JST（日曜 18:00 UTC）
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Build production image
+        run: docker build -t ai:ci .

@@ -32,13 +32,23 @@ class CustomerMailsController < ApplicationController
 
   def create
     campaign = build_campaign
-    if campaign.save
-      batch = BatchStarter.call(
-        kind: "customer_mail", job: CustomerMailJob,
-        total_count: campaign.recipients_count,
-        input: { customer_mail_campaign_id: campaign.id }
-      )
-      campaign.update!(batch_run: batch)
+    # campaign 保存・バッチ開始（ジョブ投入）・batch_run 紐付けを
+    # 1トランザクションにし、途中で失敗して送信されない孤児 campaign や、
+    # 紐付け前にワーカーが拾う競合を防ぐ（GoodJob は同一DB書き込みのため
+    # ジョブはコミット後に見える）。
+    started = false
+    CustomerMailCampaign.transaction do
+      if campaign.save
+        batch = BatchStarter.call(
+          kind: "customer_mail", job: CustomerMailJob,
+          total_count: campaign.recipients_count,
+          input: { customer_mail_campaign_id: campaign.id }
+        )
+        campaign.update!(batch_run: batch)
+        started = true
+      end
+    end
+    if started
       redirect_to customer_mail_path(campaign),
                   notice: "メール通知をバッチで開始しました"
     else

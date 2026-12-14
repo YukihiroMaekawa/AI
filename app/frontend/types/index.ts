@@ -1,9 +1,14 @@
+// redirect の notice / alert。AppLayout が page.flash を受けて表示する
 export type FlashData = {
   notice?: string
   alert?: string
 }
 
-export type SharedProps = Record<string, never>
+// 全画面に共有される props（ApplicationController の inertia_share）。
+// flash は props ではなく page.flash で別に届く
+export type SharedProps = {
+  auth: AuthProps
+}
 
 // サーバーの labeled_options（セレクトボックス等の選択肢）の共通型
 export type LabeledOption = {

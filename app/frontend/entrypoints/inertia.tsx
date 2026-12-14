@@ -37,7 +37,10 @@ void createInertiaApp({
   setup({ el, App, props }) {
     createRoot(el!).render(
       <MantineProvider theme={theme} defaultColorScheme="auto">
-        <AppLayout initialAuth={(props.initialPage.props as { auth?: AuthProps }).auth}>
+        <AppLayout
+          initialAuth={(props.initialPage.props as { auth?: AuthProps }).auth}
+          initialFlash={props.initialPage.flash}
+        >
           <App {...props} />
         </AppLayout>
       </MantineProvider>,
