@@ -1,5 +1,5 @@
 import { useMasterForm } from '../../lib/useMasterForm'
-import SupplierFormView, { SupplierFormData } from './formView'
+import SupplierFormView, { PaymentDestinationForm, SupplierFormData } from './formView'
 
 export type { SupplierFormData } from './formView'
 
@@ -19,6 +19,10 @@ export default function SupplierForm({
 }) {
   const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
 
+  const onDestinationsChange = (destinations: PaymentDestinationForm[]) => {
+    onFieldChange('payment_destinations_attributes', destinations as never)
+  }
+
   return (
     <SupplierFormView
       data={data}
@@ -27,6 +31,7 @@ export default function SupplierForm({
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
       onFieldChange={onFieldChange}
+      onDestinationsChange={onDestinationsChange}
       onSubmit={submit}
     />
   )

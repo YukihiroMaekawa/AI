@@ -107,10 +107,7 @@ class AuditLog < ApplicationRecord
     "expire_points" => "ポイント失効",
     "deliver" => "Webhook送信",
     "resend" => "再送",
-    "payment_test" => "USDT支払いテスト",
-    "ethereum_usdt_payment_test" => "Ethereum USDT支払いテスト",
-    "ethereum_usdc_payment_test" => "Ethereum USDC支払いテスト",
-    "usdc_payment_test" => "USDC支払いテスト",
+    "payment_test" => "支払いテスト",
     "execute_operation" => "AI提案操作の実行",
     "reject_operation" => "AI提案操作の却下",
     "login" => "ログイン",
@@ -313,6 +310,8 @@ class AuditLog < ApplicationRecord
     when User then "ユーザー #{record.label}"
     when Role then "ロール #{record.name}"
     when RolePermission then "ロール権限 #{record.role&.name} / #{record.screen_label}"
+    when SupplierPaymentDestination
+      "支払い先 #{record.supplier.code} #{record.currency}"
     when Coupon then "クーポン #{record.code}"
     when CouponCustomer then "クーポン対象顧客 #{record.coupon.code} #{record.customer.code}"
     when ProductCoupon then "クーポン紐付け #{record.product.code} #{record.coupon.code}"

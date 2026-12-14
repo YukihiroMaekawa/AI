@@ -6,7 +6,7 @@
 # 支払い予定・台帳は作らない。送金元は全仕入先共通の擬似アドレスで、
 # 秘密鍵は環境変数 TRON_TESTNET_PRIVATE_KEY から読む
 # （コードやリポジトリには書かない。未設定なら送金せず失敗を返す）。
-class Payments::UsdtPaymentTest
+class Payments::TronUsdtPaymentTest
   # Nile テストネットのテスト用 USDT（TRC-20）コントラクト。
   # メインネットの USDT とは別物で、価値はない
   USDT_CONTRACT_ADDRESS = "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf"
@@ -15,27 +15,21 @@ class Payments::UsdtPaymentTest
   FEE_LIMIT_SUN = 100_000_000 # 100 TRX（手数料上限。実際は使った分だけ）
   TRANSFER_SELECTOR = "a9059cbb" # transfer(address,uint256) のセレクタ
 
-  Result = Struct.new(:success, :tx_hash, :message, keyword_init: true) do
-    def success?
-      success
-    end
-  end
-
-  def self.call(supplier:, client: Payments::TronTestnetClient.new,
+  def self.call(address:, client: Payments::TronTestnetClient.new,
                 private_key: ENV["TRON_TESTNET_PRIVATE_KEY"])
-    new(supplier: supplier, client: client, private_key: private_key).call
+    new(address: address, client: client, private_key: private_key).call
   end
 
-  def initialize(supplier:, client:, private_key:)
-    @supplier = supplier
+  def initialize(address:, client:, private_key:)
+    @address = address.to_s.strip
     @client = client
     @private_key = private_key
   end
 
   def call
-    return failure("仕入先にUSDT支払いアドレスが登録されていません") if @supplier.usdt_payment_address.blank?
-    unless Payments::TronAddress.valid?(@supplier.usdt_payment_address)
-      return failure("USDT支払いアドレスの形式が不正です")
+    return failure("支払いアドレスが登録されていません") if @address.blank?
+    unless Payments::TronAddress.valid?(@address)
+      return failure("支払いアドレスの形式が不正です")
     end
     return failure("TRON_TESTNET_PRIVATE_KEY が設定されていません") if @private_key.blank?
 
@@ -84,7 +78,7 @@ class Payments::UsdtPaymentTest
     signed = transaction.merge("signature" => [ signer.sign(transaction["txID"]) ])
     response = @client.broadcast(signed)
     if response["result"]
-      Result.new(success: true, tx_hash: response["txid"] || transaction["txID"],
+      Payments::PaymentTest::Result.new(success: true, tx_id: response["txid"] || transaction["txID"],
                  message: "テストネットへ #{AMOUNT_USDT} USDT を送金しました")
     else
       failure(node_error_message(response, "送金が拒否されました"))
@@ -94,7 +88,7 @@ class Payments::UsdtPaymentTest
   # transfer(address,uint256) の ABI パラメータ
   # （宛先20バイトを32バイトへ右寄せ＋金額32バイト）
   def transfer_parameter
-    payload = Payments::TronAddress.decode(@supplier.usdt_payment_address)
+    payload = Payments::TronAddress.decode(@address)
     address_hex = payload[1..].unpack1("H*")
     ("0" * 24) + address_hex + format("%064x", AMOUNT_UNITS)
   end
@@ -118,6 +112,6 @@ class Payments::UsdtPaymentTest
   end
 
   def failure(message)
-    Result.new(success: false, tx_hash: nil, message: message)
+    Payments::PaymentTest::Result.new(success: false, tx_id: nil, message: message)
   end
 end

@@ -1,15 +1,21 @@
-import { Stack, Textarea, TextInput } from '@mantine/core'
+import { Button, Group, Select, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { Plus, Trash2 } from 'lucide-react'
 import FormActions from '../../components/FormActions'
 import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
+
+export type PaymentDestinationForm = {
+  id?: number
+  currency: string
+  address: string
+  _destroy?: boolean
+}
 
 export type SupplierFormData = {
   code: string
   name: string
   address: string
-  usdt_payment_address: string
-  ethereum_payment_address: string
-  solana_payment_address: string
+  payment_destinations_attributes: PaymentDestinationForm[]
 }
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
@@ -20,18 +26,39 @@ export default function SupplierFormView({
   submitLabel,
   codeReadOnly,
   onFieldChange,
+  onDestinationsChange,
   onSubmit,
 }: {
   data: SupplierFormData
-  errors: Partial<Record<keyof SupplierFormData, string | string[]>>
+  errors: Record<string, string | string[] | undefined>
   processing: boolean
   submitLabel: string
   codeReadOnly?: boolean
   onFieldChange: (field: keyof SupplierFormData, value: string) => void
+  onDestinationsChange: (destinations: PaymentDestinationForm[]) => void
   onSubmit: () => void
 }) {
+  const destinations = data.payment_destinations_attributes
+
+  const updateDestination = (index: number, patch: Partial<PaymentDestinationForm>) => {
+    onDestinationsChange(
+      destinations.map((destination, i) =>
+        i === index ? { ...destination, ...patch } : destination,
+      ),
+    )
+  }
+
+  const removeDestination = (index: number) => {
+    const destination = destinations[index]
+    if (destination.id) {
+      updateDestination(index, { _destroy: true })
+    } else {
+      onDestinationsChange(destinations.filter((_, i) => i !== index))
+    }
+  }
+
   return (
-    <FormPaper onSubmit={onSubmit} maw={600}>
+    <FormPaper onSubmit={onSubmit} maw={720}>
       <Stack>
         <TextInput
           label="仕入先コード"
@@ -53,27 +80,63 @@ export default function SupplierFormView({
           onChange={(e) => onFieldChange('address', e.target.value)}
           error={errText(errors.address)}
         />
-        <TextInput
-          label="USDT支払いアドレス（TRON）"
-          description="TRONアドレス（Tで始まる34文字）。支払いテストの送金先になります"
-          value={data.usdt_payment_address}
-          onChange={(e) => onFieldChange('usdt_payment_address', e.target.value)}
-          error={errText(errors.usdt_payment_address)}
-        />
-        <TextInput
-          label="Solana支払いアドレス"
-          description="Solanaアドレス（Base58）。USDC支払いテストの送金先になります"
-          value={data.solana_payment_address}
-          onChange={(e) => onFieldChange('solana_payment_address', e.target.value)}
-          error={errText(errors.solana_payment_address)}
-        />
-        <TextInput
-          label="Ethereum支払いアドレス"
-          description="Ethereumアドレス（0xで始まる42文字）。USDT/USDC支払いテストの送金先になります"
-          value={data.ethereum_payment_address}
-          onChange={(e) => onFieldChange('ethereum_payment_address', e.target.value)}
-          error={errText(errors.ethereum_payment_address)}
-        />
+        <Stack gap="xs">
+          <Text fw={500} size="sm">
+            支払い先
+          </Text>
+          <Text size="xs" c="dimmed">
+            通貨とアドレスを登録します。支払いテストの送金先になります
+          </Text>
+          {destinations.map((destination, index) =>
+            destination._destroy ? null : (
+              <Group key={destination.id ?? `new-${index}`} align="flex-start" wrap="nowrap">
+                <Select
+                  label="通貨"
+                  data={['USDT', 'USDC']}
+                  value={destination.currency}
+                  onChange={(value) => updateDestination(index, { currency: value ?? 'USDT' })}
+                  w={110}
+                />
+                <TextInput
+                  label="アドレス"
+                  value={destination.address}
+                  onChange={(e) => updateDestination(index, { address: e.target.value })}
+                  style={{ flex: 1 }}
+                />
+                <Button
+                  variant="subtle"
+                  color="red"
+                  mt={26}
+                  leftSection={<Trash2 size={14} />}
+                  onClick={() => removeDestination(index)}
+                >
+                  削除
+                </Button>
+              </Group>
+            ),
+          )}
+          {errText(errors['payment_destinations.address']) && (
+            <Text size="xs" c="red">
+              {errText(errors['payment_destinations.address'])}
+            </Text>
+          )}
+          {errText(errors['payment_destinations.currency']) && (
+            <Text size="xs" c="red">
+              {errText(errors['payment_destinations.currency'])}
+            </Text>
+          )}
+          <Group>
+            <Button
+              variant="light"
+              leftSection={<Plus size={14} />}
+              onClick={() =>
+                onDestinationsChange([...destinations, { currency: 'USDT', address: '' }])
+              }
+            >
+              支払い先を追加
+            </Button>
+          </Group>
+        </Stack>
         <FormActions submitLabel={submitLabel} processing={processing} backHref="/suppliers" />
       </Stack>
     </FormPaper>

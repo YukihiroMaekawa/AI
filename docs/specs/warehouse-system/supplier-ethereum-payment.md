@@ -1,5 +1,16 @@
 # 仕入先Ethereum USDT/USDC支払いテスト仕様（ミニマム版）
 
+# 支払い先リスト（共通）
+
+仕入先の支払い先は「通貨（USDT/USDC）＋アドレス」のリストで登録する。
+ネットワークはアドレス形式から判定して内部にだけ持ち、画面にはチェーン名を出さない。
+支払いテストは支払い先ごとのボタン1つで、共通入口
+`Payments::PaymentTest.call(currency:, address:)` がネットワークごとの実装へ振り分ける。
+公開API・Webhookでは `payment_destinations`（`[{ currency, address }]`）として読み書きする。
+支払いアドレスの変更は監査ログに残り、支払いテストは連打防止のレート制限付き。
+
+---
+
 仕入先への Ethereum USDT / USDC 支払いの第一歩として、Sepolia テストネットへ
 実際に少額送金できるかを確認する機能。支払い予定・台帳は持たない。
 TRON USDT（[supplier-usdt-payment.md](./supplier-usdt-payment.md)）と同じ形。
@@ -11,7 +22,7 @@ TRON USDT（[supplier-usdt-payment.md](./supplier-usdt-payment.md)）と同じ�
   EIP-55 チェックサム形式）のみ
 - 一覧にアドレスと「Ethereum USDT」「Ethereum USDC」ボタンを表示する。
   アドレス未登録の仕入先ではボタンを押せない
-- 公開API（`/api/v1/suppliers`）でも `ethereum_payment_address` を読み書きできる。
+- 公開API（`/api/v1/suppliers`）でも `payment_destinations` として読み書きできる。
   Webhook の仕入先ペイロードにも含まれる
 
 ## 支払いテスト

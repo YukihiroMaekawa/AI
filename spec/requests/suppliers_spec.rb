@@ -46,142 +46,106 @@ RSpec.describe "Suppliers CRUD" do
     expect(supplier.address).to eq("変更住所")
   end
 
-  it "create and update accept usdt_payment_address" do
+  it "create and update accept payment destinations (currency + address)" do
     post suppliers_path, params: { supplier: {
-      code: "SUP-101", name: "USDT仕入先",
-      usdt_payment_address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
+      code: "SUP-101", name: "支払い先仕入先",
+      payment_destinations_attributes: [
+        { currency: "USDT", address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC" },
+        { currency: "USDC", address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z" },
+        { currency: "USDT", address: "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf" }
+      ]
     } }
     supplier = Supplier.find_by!(code: "SUP-101")
-    expect(supplier.usdt_payment_address).to eq("TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
+    expect(supplier.payment_destinations.ordered.map { |d| [ d.currency, d.network ] })
+      .to eq([ %w[USDC solana], %w[USDT tron], %w[USDT ethereum] ])
 
-    patch supplier_path(supplier), params: { supplier: { usdt_payment_address: "invalid" } }
-    expect(supplier.reload.usdt_payment_address).to eq("TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
+    destination = supplier.payment_destinations.find_by!(network: "tron")
+    patch supplier_path(supplier), params: { supplier: {
+      payment_destinations_attributes: [ { id: destination.id, currency: "USDT",
+                                           address: "invalid" } ]
+    } }
+    expect(destination.reload.address).to eq("TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
+  end
+
+  it "payment destination address changes are recorded in the audit log" do
+    supplier = suppliers(:sup_one)
+    destination = supplier.payment_destinations.create!(
+      currency: "USDT", address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
+    )
+
+    expect {
+      patch supplier_path(supplier), params: { supplier: {
+        payment_destinations_attributes: [
+          { id: destination.id, currency: "USDT",
+            address: "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf" }
+        ]
+      } }
+    }.to change {
+      AuditLog.where(subject_type: "SupplierPaymentDestination", action: "updated").count
+    }.by(1)
+    audit = AuditLog.where(subject_type: "SupplierPaymentDestination").last
+    expect(audit.field_changes["address"])
+      .to eq([ "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC",
+               "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf" ])
   end
 
   it "payment_test redirects with notice and records an audit log on success" do
     supplier = suppliers(:sup_one)
-    result = Payments::UsdtPaymentTest::Result.new(
-      success: true, tx_hash: "ab" * 32, message: "送金しました"
+    destination = supplier.payment_destinations.create!(
+      currency: "USDT", address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
     )
-    allow(Payments::UsdtPaymentTest).to receive(:call).and_return(result)
+    result = Payments::PaymentTest::Result.new(
+      success: true, tx_id: "ab" * 32, message: "送金しました"
+    )
+    allow(Payments::PaymentTest).to receive(:call).and_return(result)
+    allow(ApiRateLimiter).to receive(:check)
+      .and_return(ApiRateLimiter::Result.new(allowed: true))
 
     expect {
-      post payment_test_supplier_path(supplier)
+      post payment_test_supplier_payment_destination_path(supplier, destination)
     }.to change { AuditLog.where(action: "payment_test", result: "success").count }.by(1)
     expect(response).to redirect_to(suppliers_path)
     expect(flash[:notice]).to include("ab" * 32)
+    expect(Payments::PaymentTest).to have_received(:call)
+      .with(currency: "USDT", address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
     audit = AuditLog.where(action: "payment_test").last
-    expect(audit.details["tx_hash"]).to eq("ab" * 32)
+    expect(audit.details["tx_id"]).to eq("ab" * 32)
+    expect(audit.details["currency"]).to eq("USDT")
     expect(audit.details.to_s).not_to include("TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
   end
 
   it "payment_test redirects with alert and records a failure audit log" do
     supplier = suppliers(:sup_one)
-    result = Payments::UsdtPaymentTest::Result.new(
-      success: false, tx_hash: nil, message: "残高不足です"
+    destination = supplier.payment_destinations.create!(
+      currency: "USDC", address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z"
     )
-    allow(Payments::UsdtPaymentTest).to receive(:call).and_return(result)
+    result = Payments::PaymentTest::Result.new(
+      success: false, tx_id: nil, message: "残高不足です"
+    )
+    allow(Payments::PaymentTest).to receive(:call).and_return(result)
+    allow(ApiRateLimiter).to receive(:check)
+      .and_return(ApiRateLimiter::Result.new(allowed: true))
 
     expect {
-      post payment_test_supplier_path(supplier)
+      post payment_test_supplier_payment_destination_path(supplier, destination)
     }.to change { AuditLog.where(action: "payment_test", result: "failure").count }.by(1)
     expect(response).to redirect_to(suppliers_path)
     expect(flash[:alert]).to include("残高不足です")
   end
 
-  it "create and update accept ethereum_payment_address" do
-    post suppliers_path, params: { supplier: {
-      code: "SUP-102", name: "Ethereum仕入先",
-      ethereum_payment_address: "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf"
-    } }
-    supplier = Supplier.find_by!(code: "SUP-102")
-    expect(supplier.ethereum_payment_address).to eq("0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf")
-
-    patch supplier_path(supplier), params: { supplier: { ethereum_payment_address: "invalid" } }
-    expect(supplier.reload.ethereum_payment_address)
-      .to eq("0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf")
-  end
-
-  it "ethereum_usdc_payment_test redirects with notice and records an audit log" do
+  it "payment_test is rate limited" do
     supplier = suppliers(:sup_one)
-    result = Payments::EthereumPaymentTest::Result.new(
-      success: true, tx_hash: "0x#{"cd" * 32}", message: "送金しました"
+    destination = supplier.payment_destinations.create!(
+      currency: "USDT", address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
     )
-    allow(Payments::EthereumPaymentTest).to receive(:call).and_return(result)
+    allow(Payments::PaymentTest).to receive(:call)
+    allow(ApiRateLimiter).to receive(:check)
+      .and_return(ApiRateLimiter::Result.new(allowed: false, retry_after: 30))
 
-    expect {
-      post ethereum_usdc_payment_test_supplier_path(supplier)
-    }.to change {
-      AuditLog.where(action: "ethereum_usdc_payment_test", result: "success").count
-    }.by(1)
+    post payment_test_supplier_payment_destination_path(supplier, destination)
     expect(response).to redirect_to(suppliers_path)
-    expect(flash[:notice]).to include("0x#{"cd" * 32}")
-    expect(Payments::EthereumPaymentTest).to have_received(:call)
-      .with(address: supplier.ethereum_payment_address, token: "USDC")
-    audit = AuditLog.where(action: "ethereum_usdc_payment_test").last
-    expect(audit.details["token"]).to eq("USDC")
-    expect(audit.details["network"]).to eq("ethereum_sepolia_testnet")
-  end
-
-  it "ethereum_usdt_payment_test redirects with alert and records a failure audit log" do
-    supplier = suppliers(:sup_one)
-    result = Payments::EthereumPaymentTest::Result.new(
-      success: false, tx_hash: nil, message: "残高不足です"
-    )
-    allow(Payments::EthereumPaymentTest).to receive(:call).and_return(result)
-
-    expect {
-      post ethereum_usdt_payment_test_supplier_path(supplier)
-    }.to change {
-      AuditLog.where(action: "ethereum_usdt_payment_test", result: "failure").count
-    }.by(1)
-    expect(response).to redirect_to(suppliers_path)
-    expect(flash[:alert]).to include("残高不足です")
-  end
-
-  it "create and update accept solana_payment_address" do
-    post suppliers_path, params: { supplier: {
-      code: "SUP-102", name: "USDC仕入先",
-      solana_payment_address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z"
-    } }
-    supplier = Supplier.find_by!(code: "SUP-102")
-    expect(supplier.solana_payment_address).to eq("FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z")
-
-    patch supplier_path(supplier), params: { supplier: { solana_payment_address: "invalid" } }
-    expect(supplier.reload.solana_payment_address).to eq("FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z")
-  end
-
-  it "usdc_payment_test redirects with notice and records an audit log on success" do
-    supplier = suppliers(:sup_one)
-    supplier.update!(solana_payment_address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z")
-    result = Payments::UsdcPaymentTest::Result.new(
-      success: true, signature: "sig123", message: "送金しました"
-    )
-    allow(Payments::UsdcPaymentTest).to receive(:call)
-      .with(address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z").and_return(result)
-
-    expect {
-      post usdc_payment_test_supplier_path(supplier)
-    }.to change { AuditLog.where(action: "usdc_payment_test", result: "success").count }.by(1)
-    expect(response).to redirect_to(suppliers_path)
-    expect(flash[:notice]).to include("sig123")
-    audit = AuditLog.where(action: "usdc_payment_test").last
-    expect(audit.details["signature"]).to eq("sig123")
-    expect(audit.details.to_s).not_to include("FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z")
-  end
-
-  it "usdc_payment_test redirects with alert and records a failure audit log" do
-    supplier = suppliers(:sup_one)
-    result = Payments::UsdcPaymentTest::Result.new(
-      success: false, signature: nil, message: "残高不足です"
-    )
-    allow(Payments::UsdcPaymentTest).to receive(:call).and_return(result)
-
-    expect {
-      post usdc_payment_test_supplier_path(supplier)
-    }.to change { AuditLog.where(action: "usdc_payment_test", result: "failure").count }.by(1)
-    expect(response).to redirect_to(suppliers_path)
-    expect(flash[:alert]).to include("残高不足です")
+    expect(flash[:alert]).to include("多すぎます")
+    expect(Payments::PaymentTest).not_to have_received(:call)
   end
 
   it "destroy removes the supplier" do

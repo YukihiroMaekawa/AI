@@ -5,12 +5,12 @@ require "digest"
 
 RSpec.describe Payments::TronTransactionVerifier do
   let(:owner_address) { "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC" }
-  let(:contract_address) { Payments::UsdtPaymentTest::USDT_CONTRACT_ADDRESS }
+  let(:contract_address) { Payments::TronUsdtPaymentTest::USDT_CONTRACT_ADDRESS }
   let(:recipient_address) { contract_address }
-  let(:fee_limit) { Payments::UsdtPaymentTest::FEE_LIMIT_SUN }
+  let(:fee_limit) { Payments::TronUsdtPaymentTest::FEE_LIMIT_SUN }
   let(:data_hex) do
     payload = Payments::TronAddress.decode(recipient_address)
-    Payments::UsdtPaymentTest::TRANSFER_SELECTOR +
+    Payments::TronUsdtPaymentTest::TRANSFER_SELECTOR +
       ("0" * 24) + payload[1..].unpack1("H*") + format("%064x", 1_000_000)
   end
 
@@ -36,7 +36,7 @@ RSpec.describe Payments::TronTransactionVerifier do
   it "宛先が違うトランザクションを拒否する" do
     other = Payments::TronAddress.encode("\x41".b + ("\x11".b * 20))
     payload = Payments::TronAddress.decode(other)
-    tampered_data = Payments::UsdtPaymentTest::TRANSFER_SELECTOR +
+    tampered_data = Payments::TronUsdtPaymentTest::TRANSFER_SELECTOR +
                     ("0" * 24) + payload[1..].unpack1("H*") + format("%064x", 1_000_000)
     expect { verify(build_transaction(data: tampered_data)) }
       .to raise_error(described_class::Error, /一致しない/)
@@ -44,7 +44,7 @@ RSpec.describe Payments::TronTransactionVerifier do
 
   it "金額が違うトランザクションを拒否する" do
     payload = Payments::TronAddress.decode(recipient_address)
-    tampered_data = Payments::UsdtPaymentTest::TRANSFER_SELECTOR +
+    tampered_data = Payments::TronUsdtPaymentTest::TRANSFER_SELECTOR +
                     ("0" * 24) + payload[1..].unpack1("H*") + format("%064x", 999_000_000)
     expect { verify(build_transaction(data: tampered_data)) }
       .to raise_error(described_class::Error, /一致しない/)

@@ -559,13 +559,9 @@ PDFは保存先フォルダ（標準ではシステムの `storage/slip_exports`
 
 ### 仕入先マスター
 
-サイドバーの「マスター > 仕入先マスター」から、仕入先コード・名称・住所・USDT支払いアドレス（TRON）・Solana支払いアドレス・Ethereum支払いアドレスを登録します。仕入先コードは重複できず、登録後に変更もできません。入庫予定・発注で使われている仕入先や、商品の既定仕入先に設定されている仕入先は削除できません。
+サイドバーの「マスター > 仕入先マスター」から、仕入先コード・名称・住所と、支払い先（通貨とアドレスの組み合わせ）を複数登録します。どのネットワークのアドレスかは形式から自動で判定され、画面には表示されません。仕入先コードは重複できず、登録後に変更もできません。入庫予定・発注で使われている仕入先や、商品の既定仕入先に設定されている仕入先は削除できません。
 
-USDT支払いアドレス（TRONアドレス）を登録した仕入先では、一覧の「TRON USDT」ボタンから、TRONテストネット（Nile）へ1 USDTを送金して確認できます。結果は画面上部に表示され、成功時はトランザクションハッシュが付きます。送金元は全仕入先共通のテスト用アドレスで、秘密鍵はサーバーの環境変数 `TRON_TESTNET_PRIVATE_KEY` で設定します（未設定の場合は送金できません）。テスト用ウォレットへのテスト用TRX・USDTの受け取りは Nile faucet（https://nileex.io/join/getJoinPage）で行います。
-
-Solana支払いアドレスを登録した仕入先では、一覧の「Solana USDC」ボタンから、Solana devnetへ1 USDCを送金して確認できます。結果は画面上部に表示され、成功時はトランザクション署名が付きます。送金元は全仕入先共通のテスト用アドレスで、秘密鍵はサーバーの環境変数 `SOLANA_DEVNET_PRIVATE_KEY` で設定します（未設定の場合は送金できません）。テスト用SOLは devnet faucet（https://faucet.solana.com）、テスト用USDCは Circle の devnet faucet（https://faucet.circle.com）で受け取ります。
-
-Ethereum支払いアドレスを登録した仕入先では、一覧の「Ethereum USDT」「Ethereum USDC」ボタンから、Sepoliaテストネットへ1 USDT／1 USDCを送金して確認できます。秘密鍵はサーバーの環境変数 `ETHEREUM_SEPOLIA_PRIVATE_KEY` で設定します（未設定の場合は送金できません）。テスト用ETHはSepolia faucet、テスト用USDTはAave faucet、テスト用USDCはCircle faucet（https://faucet.circle.com）で受け取ります。
+支払い先を登録した仕入先では、一覧の支払い先ごとの「支払いテスト」ボタンから、テスト用ネットワークへ1 USDT／1 USDCを送金して確認できます。結果は画面上部に表示され、成功時は取引IDが付きます。送金元は全仕入先共通のテスト用アドレスで、秘密鍵はサーバーの環境変数（`TRON_TESTNET_PRIVATE_KEY`／`SOLANA_DEVNET_PRIVATE_KEY`／`ETHEREUM_SEPOLIA_PRIVATE_KEY`）で設定します（未設定の場合は送金できません）。テスト用トークンの受け取りは各ネットワークの faucet で行います（Nile: https://nileex.io/join/getJoinPage 、Solana devnet: https://faucet.solana.com 、Circle: https://faucet.circle.com ）。
 
 ![仕入先一覧](images/25-suppliers.png)
 

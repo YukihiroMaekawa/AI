@@ -141,9 +141,7 @@
 | code | ○ | 仕入先コード（一意）。更新では変更不可（ボディの値は無視する） |
 | name | ○ | 仕入先名 |
 | address | | 住所（任意） |
-| usdt_payment_address | | USDT支払いアドレス（任意。TRONアドレス形式のみ） |
-| ethereum_payment_address | | Ethereum支払いアドレス（任意。Ethereumアドレス形式のみ） |
-| solana_payment_address | | Solana支払いアドレス（任意。Solanaアドレス形式のみ） |
+| payment_destinations | | 支払い先のリスト（`[{ currency, address }]`。登録・更新は `payment_destinations_attributes`） |
 
 ### 顧客
 
@@ -192,7 +190,7 @@
 - 商品の `image_url` は商品画像の表示用パス（未登録なら null）。API からの画像アップロードは受け付けない
 - 商品の `units_per_box` は容積率から導く値（1箱に入る個数）で、
   計算ルールはサーバー側（Shipping::BoxCapacity）が持つ。volume_rate 未設定なら null
-- 倉庫は `{ "code", "name" }`、仕入先は `{ "code", "name", "address", "usdt_payment_address", "solana_payment_address", "ethereum_payment_address" }`、顧客は `{ "code", "name", "address", "phone", "email", "point_balance", "rank", "point_rate_percent", "cumulative_purchase_amount" }`、
+- 倉庫は `{ "code", "name" }`、仕入先は `{ "code", "name", "address", "payment_destinations" }`、顧客は `{ "code", "name", "address", "phone", "email", "point_balance", "rank", "point_rate_percent", "cumulative_purchase_amount" }`、
   ロケーションは親の `warehouse_code` と `priority` を、
   棚は親の `warehouse_code` と `location_code` を含めて返す
 - 削除成功時は、削除したマスターの JSON 表現を `200` で返す
