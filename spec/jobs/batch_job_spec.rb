@@ -34,6 +34,26 @@ RSpec.describe BatchJob do
     expect(batch.finished_at).to be_present
   end
 
+  %w[processing completed failed].each do |status|
+    it "does not rerun a #{status} batch" do
+      started_at = 1.hour.ago
+      batch = BatchRun.create!(
+        kind: "bulk_allocation", total_count: 1, status: status,
+        started_at: started_at, finished_at: 30.minutes.ago, success_count: 7
+      )
+
+      # run_batch が走れば success_count が1に上書きされ、例外も上がる
+      expect {
+        TestJobs::ExplodingJob.perform_now(batch.id)
+      }.not_to raise_error
+
+      batch.reload
+      expect(batch.status).to eq(status)
+      expect(batch.success_count).to eq(7)
+      expect(batch.started_at).to be_within(1.second).of(started_at)
+    end
+  end
+
   it "a missing batch run raises and records nothing" do
     expect {
       TestJobs::FinishingJob.perform_now(999_999)

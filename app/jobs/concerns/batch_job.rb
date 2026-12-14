@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 # バッチジョブ共通の外枠。
-# BatchRun を取得して start! し、サブクラスの run_batch を実行する。
+# BatchRun を行ロックして queued のときだけ start! し、サブクラスの
+# run_batch を実行する。処理中・完了・失敗のバッチを再実行しても
+# 何もしない（ジョブの二重投入・再実行で処理が二重に走らない冪等性）。
 # 途中で例外が上がったら fail! してから再 raise する。
 # 各ジョブは run_batch(batch) の実装だけを書く。
 module BatchJob
@@ -16,22 +18,41 @@ module BatchJob
   # 状態遷移（処理中・完了・失敗）はバッチ管理画面へリアルタイム配信する。
   def perform(batch_run_id)
     batch = nil
+    claimed = false
     AuditContext.set(channel: "batch", action: "execute",
                      details: { "batch_run_id" => batch_run_id }) do
       batch = BatchRun.find(batch_run_id)
-      batch.start!
+      claimed = claim(batch)
+      # queued 以外（処理中・完了・失敗）は再実行せず、そのまま戻る
+      return unless claimed
+
       batch_run_broadcaster.call(batch)
       run_batch(batch)
       batch_run_broadcaster.call(batch.reload)
     end
   rescue => e
-    batch&.fail!(e)
-    batch_run_broadcaster.call(batch) if batch
-    record_audit_failure(batch, e)
+    # 開始を確保できていないバッチは、他の実行の結果を上書きしない
+    if claimed && batch
+      batch.fail!(e)
+      batch_run_broadcaster.call(batch)
+      record_audit_failure(batch, e)
+    end
     raise
   end
 
   private
+
+  # 行ロックして状態を再確認し、queued のときだけ処理中へ遷移させる。
+  # 同じバッチのジョブが同時に走っても、開始できるのは1件だけ。
+  # ロックは遷移の間だけ持ち、run_batch の実行中は保持しない
+  def claim(batch)
+    batch.with_lock do
+      return false unless batch.status == "queued"
+
+      batch.start!
+      true
+    end
+  end
 
   # 配信者は差し替え可能にしておく（テストではダブルを注入できる）
   def batch_run_broadcaster

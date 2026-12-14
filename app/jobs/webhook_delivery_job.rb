@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 # Webhook 配送ジョブ。配送レコード1件を送信し、試行履歴を残す。
+# 配送行をロックしたまま状態を再確認して送信するため、同じ配送の
+# ジョブが同時に走っても二重送信や試行番号の衝突は起きない。
 # 失敗した場合は間隔を広げながら最大3回まで再送する（1分 → 5分 → 30分）。
 # ApplicationJob の BatchJob 外枠（BatchRun 前提）は使わないため、
 # perform を直接定義して差し替えている。
@@ -13,15 +15,22 @@ class WebhookDeliveryJob < ApplicationJob
 
   def perform(delivery_id)
     delivery = WebhookDelivery.find_by(id: delivery_id)
-    return if delivery.nil? || delivery.succeeded? || delivery.failed?
+    return if delivery.nil?
 
-    attempt_number = delivery.attempts_count + 1
-    response_code, error_message = Webhooks::Sender.new.call(delivery)
-    succeeded = error_message.nil?
+    # 送信と試行記録まで行ロックを保持する。ロック待ちの後発ジョブは
+    # 再読み込みした状態（成功・失敗・試行回数）を見て判断するため、
+    # 二重送信と試行番号の一意制約違反を防げる
+    delivery.with_lock do
+      return if delivery.succeeded? || delivery.failed?
 
-    record_attempt!(delivery, attempt_number, response_code, error_message, succeeded)
-    record_audit_log(delivery, attempt_number, response_code, error_message, succeeded)
-    handle_result(delivery, attempt_number, succeeded)
+      attempt_number = delivery.attempts_count + 1
+      response_code, error_message = Webhooks::Sender.new.call(delivery)
+      succeeded = error_message.nil?
+
+      record_attempt!(delivery, attempt_number, response_code, error_message, succeeded)
+      record_audit_log(delivery, attempt_number, response_code, error_message, succeeded)
+      handle_result(delivery, attempt_number, succeeded)
+    end
   end
 
   private
