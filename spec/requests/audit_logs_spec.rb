@@ -167,7 +167,6 @@ RSpec.describe "Audit logs" do
     end
 
     # 件数ではなく IP（レコードごとの目印）の有無で照合する
-    # （監査ログは fixtures が無く、E2E 実行時の残存行が混ざり得るため）
     it "filters by feature" do
       get audit_logs_path, params: { feature: "products" }
       expect(inertia_prop_values("logs", "ip_address")).to include("192.0.2.1")

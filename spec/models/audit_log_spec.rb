@@ -36,8 +36,8 @@ RSpec.describe AuditLog do
     expect(record_log(action: "something_new").action_label).to eq("something_new")
   end
 
-  # 件数ではなく作ったレコードのID集合で照合する（監査ログは fixtures が無く、
-  # E2E 実行時の残存行が混ざり得るため、テーブル全体の件数には依存しない）
+  # 件数ではなく作ったレコードのID集合で照合する
+  # （テーブル全体の件数には依存しない）
   it "filtered narrows by feature and channel" do
     product_log = record_log
     order_log = record_log(feature: "orders", action: "update")
