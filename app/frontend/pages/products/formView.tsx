@@ -1,4 +1,15 @@
-import { Checkbox, NativeSelect, NumberInput, Stack, Text, TextInput } from '@mantine/core'
+import {
+  Box,
+  Checkbox,
+  FileInput,
+  Image,
+  NativeSelect,
+  NumberInput,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core'
+import { ImageOff } from 'lucide-react'
 import FormActions from '../../components/FormActions'
 import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
@@ -21,6 +32,9 @@ export type ProductFormData = {
   price: number | string
   tax_rate: number
   coupon: boolean
+  image_url: string | null
+  image: File | null
+  remove_image: boolean
 }
 
 type FormErrors = Partial<Record<keyof ProductFormData, string | string[]>>
@@ -36,6 +50,8 @@ export default function ProductFormView({
   taxRates,
   suppliers,
   unitsPerBox,
+  imageAccept,
+  imagePreviewUrl,
   submitLabel,
   codeReadOnly,
   onFieldChange,
@@ -48,9 +64,14 @@ export default function ProductFormView({
   taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
   unitsPerBox: number | null
+  imageAccept: string
+  imagePreviewUrl: string | null
   submitLabel: string
   codeReadOnly?: boolean
-  onFieldChange: (field: keyof ProductFormData, value: string | number | boolean) => void
+  onFieldChange: (
+    field: keyof ProductFormData,
+    value: string | number | boolean | File | null,
+  ) => void
   onSubmit: () => void
 }) {
   return (
@@ -139,6 +160,55 @@ export default function ProductFormView({
           data={selectOptions(suppliers, '未設定')}
           error={errText(errors.default_supplier_id)}
         />
+        <Stack gap="xs">
+          <Text size="sm" fw={500}>
+            商品画像
+          </Text>
+          {imagePreviewUrl ? (
+            <Image
+              src={imagePreviewUrl}
+              alt="商品画像"
+              maw={320}
+              mah={320}
+              fit="contain"
+              radius="md"
+            />
+          ) : (
+            <Box
+              w={160}
+              h={120}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 4,
+                border: '1px dashed var(--mantine-color-gray-4)',
+                borderRadius: 'var(--mantine-radius-md)',
+                color: 'var(--mantine-color-dimmed)',
+              }}
+            >
+              <ImageOff size={24} />
+              <Text size="xs">画像なし</Text>
+            </Box>
+          )}
+          <FileInput
+            label="画像をアップロード"
+            description="PNG / JPEG / GIF / WebP、5MBまで。1枚だけ登録でき、選び直すと差し替わります"
+            accept={imageAccept}
+            value={data.image}
+            onChange={(file) => onFieldChange('image', file)}
+            error={errText(errors.image)}
+            clearable
+          />
+          {data.image_url && !data.image && (
+            <Checkbox
+              label="画像を削除する"
+              checked={data.remove_image}
+              onChange={(e) => onFieldChange('remove_image', e.currentTarget.checked)}
+            />
+          )}
+        </Stack>
         <Checkbox
           label="クーポン商品"
           description="クーポン情報を紐付けできる商品です。注文登録時に指定すると、有効なクーポンが確定して割引が適用されます"

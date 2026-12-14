@@ -20,6 +20,17 @@ class Product < ApplicationRecord
   has_many :coupons, through: :product_coupons
   # 売上データ（商品を削除しても計上済み売上はスナップショットで残す）
   has_many :sales_records, dependent: :nullify
+  # 商品画像（1枚）。保存先は開発・テストがローカル、本番が GCS
+  has_one_attached :image
+
+  # 画像の形式・サイズ上限（SSoT。画面の accept 表示もここから渡す）
+  IMAGE_CONTENT_TYPES = %w[image/png image/jpeg image/gif image/webp].freeze
+  IMAGE_MAX_BYTE_SIZE = 5.megabytes
+
+  # 編集画面の「画像を削除する」チェック（保存はしない入力用）
+  attribute :remove_image, :boolean, default: false
+  # 監査ログに画像の変更前後のファイル名を残すための記録用（保存はしない）
+  attribute :image_filename, :string
 
   PACKING_TYPES = {
     "small" => "小箱",
@@ -59,6 +70,11 @@ class Product < ApplicationRecord
   validates :tax_rate, presence: true, inclusion: { in: ->(_) { TaxCalculator::RATES } }
 
   validate :coupon_flag_kept_while_linked
+  validate :image_format_and_size
+
+  before_validation :touch_for_image_removal
+  before_save :remember_image_replacement
+  after_commit :purge_image_if_requested, on: :update
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_referenced, prepend: true
@@ -67,6 +83,27 @@ class Product < ApplicationRecord
   # 計算ルールは Shipping::BoxCapacity に一元化されている
   def units_per_box
     Shipping::BoxCapacity.units_per_box(volume_rate)
+  end
+
+  # 商品画像の表示用パス（未登録なら nil）。一覧のサムネイルと
+  # 編集画面の大きな表示は同じ画像を CSS で縮小して使う
+  def image_path
+    return nil unless image.attached?
+
+    Rails.application.routes.url_helpers.rails_blob_path(image, only_path: true)
+  end
+
+  # 画像の差し替えを監査ログへ残すため、変更前後のファイル名を記録する
+  def image=(attachable)
+    previous_filename = image.attached? ? image.filename.to_s : nil
+    super
+    record_image_filename_change(previous_filename)
+  end
+
+  def remove_image=(value)
+    previous_filename = image.attached? ? image.filename.to_s : nil
+    super
+    record_image_filename_change(previous_filename, removed: remove_image) if remove_image
   end
 
   # この商品の配送種別（箱割りで伝票を分ける単位）。
@@ -150,6 +187,49 @@ class Product < ApplicationRecord
   private_class_method :flag_param?
 
   private
+
+  # 画像は PNG / JPEG / GIF / WebP のみ、5MB まで
+  def image_format_and_size
+    return unless image.attached?
+
+    unless IMAGE_CONTENT_TYPES.include?(image.blob.content_type)
+      errors.add(:image, "は PNG / JPEG / GIF / WebP 形式の画像を指定してください")
+    end
+    return unless image.blob.byte_size > IMAGE_MAX_BYTE_SIZE
+
+    errors.add(:image, "は #{IMAGE_MAX_BYTE_SIZE / 1.megabyte}MB 以下の画像を指定してください")
+  end
+
+  # 削除指定だけの更新でも保存と after_commit が走るよう更新時刻を進める
+  # （remove_image は保存しない入力用のため、そのままでは変更なし扱いになる）
+  def touch_for_image_removal
+    self.updated_at = Time.zone.now if remove_image && persisted?
+  end
+
+  # この保存で画像が差し替えられたかを覚える（削除指定より差し替えを優先するため）
+  def remember_image_replacement
+    @image_replaced = attachment_changes.key?("image")
+  end
+
+  # 「画像を削除する」が指定された更新の確定後に実ファイルを消す。
+  # 同じ更新で新しい画像が指定された場合は差し替えを優先して消さない
+  def purge_image_if_requested
+    return unless remove_image && image.attached?
+    return if @image_replaced
+
+    # purge は添付の削除で商品を touch し after_commit が再び走るため、
+    # 先に削除指定を落として再帰を止める
+    self.remove_image = false
+    image.purge
+  end
+
+  # 監査ログ用のファイル名変更記録（変更前 → 変更後）
+  def record_image_filename_change(previous_filename, removed: false)
+    current_filename = removed ? nil : (image.attached? ? image.filename.to_s : nil)
+    self.image_filename = previous_filename
+    clear_attribute_changes([ :image_filename ])
+    self.image_filename = current_filename
+  end
 
   # クーポンが紐付いたままフラグを外すと紐付けの前提が崩れるため止める
   def coupon_flag_kept_while_linked

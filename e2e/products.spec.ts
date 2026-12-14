@@ -51,6 +51,22 @@ test.describe('商品マスター', () => {
     await expect(page.getByText('E2E-001')).toHaveCount(0)
   })
 
+  test('商品画像をアップロードすると一覧にサムネイルが表示される', async ({ page }) => {
+    const code = `E2E-IMG-${Date.now()}`
+    await page.goto('/products')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
+    await field(page, '商品コード').fill(code)
+    await field(page, '商品名').fill('E2E画像テスト商品')
+    await field(page, 'カテゴリ').fill('食品')
+    await field(page, '重量（g）').fill('100')
+    await page.locator('input[type="file"]').setInputFiles('spec/fixtures/files/product.png')
+    await page.getByRole('button', { name: '登録する' }).click()
+
+    await expect(
+      row(page, code).getByRole('img', { name: 'E2E画像テスト商品の画像' }),
+    ).toBeVisible()
+  })
+
   test('商品コードで検索できる', async ({ page }) => {
     await page.goto('/products')
     await field(page, '商品コード').fill('E2E-MAIL')

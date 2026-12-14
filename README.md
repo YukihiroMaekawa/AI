@@ -59,6 +59,8 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 | `TRON_TESTNET_API_URL` | TRONテストネット（Nile）の接続先 | `https://nile.trongrid.io` |
 | `SOLANA_DEVNET_PRIVATE_KEY` | 仕入先USDC支払いテストの送金元秘密鍵（devnet専用）。未設定では送金不可 | （なし） |
 | `SOLANA_DEVNET_RPC_URL` | Solana devnet の接続先 | `https://api.devnet.solana.com` |
+| `GCS_PROJECT` / `GCS_BUCKET` / `GOOGLE_APPLICATION_CREDENTIALS` | 本番の商品画像保存先 GCS（プロジェクト／バケット／サービスアカウント鍵ファイルのパス） | （なし） |
+| `ACTIVE_STORAGE_SERVICE` | 本番の画像保存先の上書き（検証用に `local` へ戻す場合） | `google` |
 | `WEBHOOK_ALLOW_PRIVATE_URLS` | Webhook 送信先に内部アドレス（localhost 等）を許可する。開発用 | （なし） |
 
 ## テスト・CI
