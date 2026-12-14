@@ -8,9 +8,9 @@ module OrderBoxStatus
   extend ActiveSupport::Concern
 
   included do
-    # 箱（伝票）がある注文は削除できない。まとめ出荷の共通箱を
-    # 1注文の削除で壊さないためで、出荷履歴の保全も兼ねる
-    before_destroy :ensure_no_shipment_boxes, prepend: true
+    # 引当以降の注文は削除できない。引当済み数・箱（まとめ出荷の共通箱
+    # 含む）・出荷履歴を1注文の削除で壊さないため
+    before_destroy :ensure_deletable, prepend: true
   end
 
   # 箱（伝票）が存在する状態か（箱割り済以降）
@@ -94,10 +94,17 @@ module OrderBoxStatus
     Customers::CustomerPoints::Earn.call(self)
   end
 
-  def ensure_no_shipment_boxes
-    return unless containing_boxes.exists? || ShipmentBox.where(order_id: id).exists?
+  def ensure_deletable
+    # 注文行をロックしてから状態を確認し直す。引当との同時実行でも
+    # 引当済みになった注文を削除して引当済み数を残すことがない
+    lock!
+    if containing_boxes.exists? || ShipmentBox.where(order_id: id).exists?
+      errors.add(:base, "箱割り済みの注文は削除できません。先に箱割りを取り消してください")
+      throw(:abort)
+    end
+    return if deletable? && !allocations.exists?
 
-    errors.add(:base, "箱割り済みの注文は削除できません。先に箱割りを取り消してください")
+    errors.add(:base, "引当済みの注文は削除できません。先に引当を取り消してください")
     throw(:abort)
   end
 end

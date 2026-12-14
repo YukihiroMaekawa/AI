@@ -14,6 +14,9 @@ module HasLines
 
   included do
     class_attribute :lines_association, :locked_statuses, :locked_message
+    # ロック中でも業務フロー側の遷移として許可する属性（ステータス自体と
+    # 遷移に伴うシステム管理項目）。モデルごとに上書きできる
+    class_attribute :locked_exempt_attributes, default: %w[status updated_at]
 
     validate :must_have_lines
     validate :not_editable_when_locked, on: :update
@@ -29,6 +32,14 @@ module HasLines
   # 検証エラー時は ActiveRecord::RecordInvalid を raise する
   def update_with_lines(attributes, lines)
     transaction do
+      # 親行をロックしてから状態を確認し直す。引当などの同時実行と
+      # 競合しても、ロック対象になっていたら明細を壊す前に止める
+      lock!
+      if self.class.locked_statuses.include?(status)
+        errors.add(:base, self.class.locked_message)
+        raise ActiveRecord::RecordInvalid, self
+      end
+
       assign_attributes(attributes)
       lines_collection.destroy_all
       build_lines(lines)
@@ -56,12 +67,13 @@ module HasLines
     errors.add(self.class.lines_association, "を1件以上入力してください") if lines_collection.empty?
   end
 
-  # ロック対象ステータスの間は内容を変更できない（ステータス遷移は除く）。
-  # 変更したい場合は先に状態を戻す操作（引当取消・入庫取消など）を行う。
+  # ロック対象ステータスの間は内容を変更できない。ステータスを同時に
+  # 変えても素通りさせない（業務フローの遷移だけは exempt 属性のみの
+  # 変更として通す）。変更したい場合は先に状態を戻す操作を行う。
   def not_editable_when_locked
-    return unless self.class.locked_statuses.include?(status_was) && status == status_was
+    return unless self.class.locked_statuses.include?(status_was)
 
-    header_changed = (changes.keys - %w[updated_at]).any?
+    header_changed = (changes.keys - self.class.locked_exempt_attributes).any?
     lines_changed = lines_collection.any? { |line| line.new_record? || line.marked_for_destruction? }
     return unless header_changed || lines_changed
 

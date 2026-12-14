@@ -6,7 +6,7 @@ class OrdersController < ApplicationController
   # params[:order] から明細が落ちてしまう
   wrap_parameters :order, include: [ :order_number, :customer_id, :used_points,
                                      :recipient_name, :recipient_address, :recipient_phone,
-                                     :delivery_date, :status, :carrier, :lines ]
+                                     :delivery_date, :carrier, :lines ]
 
   def index
     page_orders, pagination = paginate(filtered_orders.order(:delivery_date, :order_number))
@@ -25,13 +25,12 @@ class OrdersController < ApplicationController
     render inertia: "orders/new", props: {
       order: {
         order_number: "", customer_id: "", used_points: 0, recipient_name: "",
-        recipient_address: "", recipient_phone: "", delivery_date: "", status: "pending",
+        recipient_address: "", recipient_phone: "", delivery_date: "", status_label: Order::STATUSES["pending"],
         carrier: Order::DEFAULT_CARRIER,
         lines: [ { product_id: "", quantity: 1 } ]
       },
       products: Product.labeled_options,
       customers: Customer.labeled_options,
-      statuses: Order.status_options,
       carriers: Order.carrier_options
     }
   end
@@ -55,8 +54,8 @@ class OrdersController < ApplicationController
       ),
       products: Product.labeled_options,
       customers: Customer.labeled_options,
-      statuses: Order.status_options,
       carriers: Order.carrier_options,
+      editable: order.editable?,
       # 金額表示用（明細の単価スナップショットと税込合計。計算はサーバー側）
       amounts: serialize(order).slice(:lines, :subtotal, :tax_breakdown, :tax_total, :discount_total, :total_amount)
     }
@@ -77,8 +76,10 @@ class OrdersController < ApplicationController
   private
 
   def header_params
+    # status は業務フローで遷移させるため受け付けない（直接変更で
+    # 引当・箱・在庫の整合を壊さない）
     params.require(:order).permit(:order_number, :customer_id, :used_points, :recipient_name,
-                                  :recipient_address, :recipient_phone, :delivery_date, :status, :carrier)
+                                  :recipient_address, :recipient_phone, :delivery_date, :carrier)
   end
 
   # 明細パラメータ [{ product_id:, quantity: }, ...]（正規化は Order.normalize_lines）

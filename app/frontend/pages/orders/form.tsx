@@ -10,7 +10,6 @@ export default function OrderForm({
   initial,
   products,
   customers,
-  statuses,
   carriers,
   url,
   method,
@@ -18,11 +17,11 @@ export default function OrderForm({
   numberReadOnly,
   amounts,
   customerReadOnly,
+  readOnly,
 }: {
   initial: OrderFormData
   products: LabeledOption[]
   customers: LabeledOption[]
-  statuses: ValueOption[]
   carriers: ValueOption[]
   url: string
   method: 'post' | 'patch'
@@ -30,6 +29,7 @@ export default function OrderForm({
   numberReadOnly?: boolean
   amounts?: OrderAmounts
   customerReadOnly?: boolean
+  readOnly?: boolean
 }) {
   const { data, setData, post, patch, processing, errors } = useForm<OrderFormData>(initial)
 
@@ -49,12 +49,12 @@ export default function OrderForm({
       processing={processing}
       products={products}
       customers={customers}
-      statuses={statuses}
       carriers={carriers}
       submitLabel={submitLabel}
       numberReadOnly={numberReadOnly}
       amounts={amounts}
       customerReadOnly={customerReadOnly}
+      readOnly={readOnly}
       onFieldChange={(field, value) => setData(field as keyof OrderFormData, value as never)}
       onLineChange={onLineChange}
       onAddLine={onAddLine}

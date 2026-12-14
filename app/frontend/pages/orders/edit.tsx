@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
+import { Alert } from '@mantine/core'
 import OrderForm, { OrderAmounts, OrderFormData } from './form'
 import type { LabeledOption, ValueOption } from '../../types'
 
@@ -7,26 +8,30 @@ export default function OrderEdit({
   order,
   products,
   customers,
-  statuses,
   carriers,
   amounts,
+  editable,
 }: {
   order: OrderFormData & { id: number }
   amounts: OrderAmounts
   products: LabeledOption[]
   customers: LabeledOption[]
-  statuses: ValueOption[]
   carriers: ValueOption[]
+  editable: boolean
 }) {
   return (
     <div>
       <Head title="注文編集" />
       <PageTitle mb="lg">注文編集</PageTitle>
+      {!editable && (
+        <Alert color="yellow" mb="md">
+          未出荷以外の注文は変更できません。引当済みの場合は先に引当を取り消してください。
+        </Alert>
+      )}
       <OrderForm
         initial={order}
         products={products}
         customers={customers}
-        statuses={statuses}
         carriers={carriers}
         url={`/orders/${order.id}`}
         method="patch"
@@ -34,6 +39,7 @@ export default function OrderEdit({
         numberReadOnly
         amounts={amounts}
         customerReadOnly
+        readOnly={!editable}
       />
     </div>
   )
