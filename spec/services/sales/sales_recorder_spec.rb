@@ -48,29 +48,47 @@ RSpec.describe Sales::SalesRecorder do
     SalesRecord.where(order_number: order.order_number, kind: "return").order(:id)
   end
 
-  it "records a sale per order line when shipment completes" do
-    product = build_priced_product(code: "SR-1", price: 1000, tax_rate: 10)
-    order = build_packed_order(number: "ORD-SR-001", lines: [ [ product, 3 ] ])
+  context "when shipment completes" do
+    let(:product) { build_priced_product(code: "SR-1", price: 1000, tax_rate: 10) }
+    let(:order) { build_packed_order(number: "ORD-SR-001", lines: [ [ product, 3 ] ]) }
 
-    travel_to Time.zone.local(2026, 12, 13, 10, 0, 0) do
-      ship_all(order)
+    before do
+      travel_to Time.zone.local(2026, 12, 13, 10, 0, 0) do
+        ship_all(order)
+      end
     end
 
-    expect(order.status).to eq("shipped")
-    record = sale_records(order).sole
-    expect(record.sale_date).to eq(Date.new(2026, 12, 13))
-    expect(record.customer).to eq(order.customer)
-    expect(record.order).to eq(order)
-    expect(record.order_line).to eq(order.order_lines.sole)
-    expect(record.product).to eq(product)
-    expect(record.product_code).to eq("SR-1")
-    expect(record.product_name).to eq("商品SR-1")
-    expect(record.quantity).to eq(3)
-    expect(record.unit_price).to eq(1000)
-    expect(record.tax_rate).to eq(10)
-    expect(record.amount_excluding_tax).to eq(3000)
-    expect(record.tax_amount).to eq(300)
-    expect(record.amount_including_tax).to eq(3300)
+    it "marks the order shipped and dates the sale on the completion day" do
+      expect(order.status).to eq("shipped")
+      expect(sale_records(order).sole.sale_date).to eq(Date.new(2026, 12, 13))
+    end
+
+    it "links the sale record to the customer, order, line and product" do
+      record = sale_records(order).sole
+
+      expect(record.customer).to eq(order.customer)
+      expect(record.order).to eq(order)
+      expect(record.order_line).to eq(order.order_lines.sole)
+      expect(record.product).to eq(product)
+    end
+
+    it "snapshots the product code, name, quantity, price and tax rate" do
+      record = sale_records(order).sole
+
+      expect(record.product_code).to eq("SR-1")
+      expect(record.product_name).to eq("商品SR-1")
+      expect(record.quantity).to eq(3)
+      expect(record.unit_price).to eq(1000)
+      expect(record.tax_rate).to eq(10)
+    end
+
+    it "records the tax-excluded amount, tax and tax-inclusive amount" do
+      record = sale_records(order).sole
+
+      expect(record.amount_excluding_tax).to eq(3000)
+      expect(record.tax_amount).to eq(300)
+      expect(record.amount_including_tax).to eq(3300)
+    end
   end
 
   it "allocates group tax across lines so line tax sums to the order tax" do
@@ -155,32 +173,56 @@ RSpec.describe Sales::SalesRecorder do
   end
 
   context "returns" do
-    it "records a negative sale on return and removes it on return cancellation" do
-      product = build_priced_product(code: "SR-8", price: 1000, volume_rate: 20)
-      order = build_packed_order(number: "ORD-SR-008", lines: [ [ product, 6 ] ])
-      ship_all(order)
-      first, = order.shipment_boxes.ordered
-
-      record = nil
-      travel_to Time.zone.local(2026, 12, 20, 10, 0, 0) do
-        record = register_return(first)
+    context "a returned box of a shipped order" do
+      # 出荷完了後に1箱返品した状態を作り、[注文, 箱, 返品記録] を返す
+      def build_returned
+        product = build_priced_product(code: "SR-8", price: 1000, volume_rate: 20)
+        order = build_packed_order(number: "ORD-SR-008", lines: [ [ product, 6 ] ])
+        ship_all(order)
+        first, = order.shipment_boxes.ordered
+        record = nil
+        travel_to Time.zone.local(2026, 12, 20, 10, 0, 0) do
+          record = register_return(first)
+        end
+        [ order, first, record ]
       end
 
-      expect(order.reload.status).to eq("partially_returned")
-      returned = return_records(order).sole
-      expect(returned.sale_date).to eq(Date.new(2026, 12, 20))
-      expect(returned.shipment_return).to eq(record)
-      expect(returned.quantity).to eq(-first.total_quantity)
-      expect(returned.amount_excluding_tax).to eq(-first.total_quantity * 1000)
-      expect(returned.tax_amount).to eq(-first.total_quantity * 100)
-      expect(returned.amount_including_tax).to eq(-first.total_quantity * 1100)
+      it "records a negative sale dated on the return day" do
+        order, first, record = build_returned
 
-      record.destroy!
-      expect(order.reload.status).to eq("shipped")
-      expect(return_records(order)).to be_empty
+        expect(order.reload.status).to eq("partially_returned")
+        returned = return_records(order).sole
+        expect(returned.sale_date).to eq(Date.new(2026, 12, 20))
+        expect(returned.shipment_return).to eq(record)
+        expect(returned.quantity).to eq(-first.total_quantity)
+      end
 
-      register_return(first)
-      expect(return_records(order).size).to eq(1)
+      it "negates the tax-excluded amount, tax and tax-inclusive amount" do
+        order, first, = build_returned
+
+        returned = return_records(order).sole
+        expect(returned.amount_excluding_tax).to eq(-first.total_quantity * 1000)
+        expect(returned.tax_amount).to eq(-first.total_quantity * 100)
+        expect(returned.amount_including_tax).to eq(-first.total_quantity * 1100)
+      end
+
+      it "removes the negative sale on return cancellation" do
+        order, _first, record = build_returned
+
+        record.destroy!
+
+        expect(order.reload.status).to eq("shipped")
+        expect(return_records(order)).to be_empty
+      end
+
+      it "records a negative sale again when re-returned after cancellation" do
+        order, first, record = build_returned
+        record.destroy!
+
+        register_return(first)
+
+        expect(return_records(order).size).to eq(1)
+      end
     end
 
     it "fully offsets the sale including tax when every box is returned" do

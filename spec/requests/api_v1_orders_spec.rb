@@ -306,46 +306,70 @@ RSpec.describe "Api::V1 orders" do
     expect(order.reload.recipient_name).not_to eq("変更不可")
   end
 
-  it "returned order status is exposed and update/delete are conflict" do
-    order = create_order_with_line(order_number: "API-2026-103",
-                                   product: products(:one), quantity: 1)
-    order.update!(status: "fully_returned")
+  context "a returned order" do
+    let(:order) do
+      create_order_with_line(order_number: "API-2026-103",
+                             product: products(:one), quantity: 1)
+        .tap { |created| created.update!(status: "fully_returned") }
+    end
 
-    get api_v1_order_path(order.order_number), headers: auth_headers, as: :json
-    expect(response).to have_http_status(:success)
-    expect(response_json["status"]).to eq("fully_returned")
+    it "exposes the fully_returned status" do
+      get api_v1_order_path(order.order_number), headers: auth_headers, as: :json
 
-    patch api_v1_order_path(order.order_number),
-          params: { recipient_name: "変更不可" },
-          headers: auth_headers, as: :json
-    expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"]).to eq([ "返品済みの注文は変更できません" ])
+      expect(response).to have_http_status(:success)
+      expect(response_json["status"]).to eq("fully_returned")
+    end
 
-    delete api_v1_order_path(order.order_number), headers: auth_headers, as: :json
-    expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"]).to eq([ "返品済みの注文はキャンセルできません" ])
-    expect(order.reload.status).to eq("fully_returned")
+    it "rejects update with conflict" do
+      patch api_v1_order_path(order.order_number),
+            params: { recipient_name: "変更不可" },
+            headers: auth_headers, as: :json
+
+      expect(response).to have_http_status(:conflict)
+      expect(response_json["errors"]).to eq([ "返品済みの注文は変更できません" ])
+      expect(order.reload.recipient_name).not_to eq("変更不可")
+    end
+
+    it "rejects delete with conflict and keeps the status" do
+      delete api_v1_order_path(order.order_number), headers: auth_headers, as: :json
+
+      expect(response).to have_http_status(:conflict)
+      expect(response_json["errors"]).to eq([ "返品済みの注文はキャンセルできません" ])
+      expect(order.reload.status).to eq("fully_returned")
+    end
   end
 
-  it "partially_shipped order status is exposed and update/delete are conflict" do
-    order = create_order_with_line(order_number: "API-2026-104",
-                                   product: products(:one), quantity: 1)
-    order.update!(status: "partially_shipped")
+  context "a partially_shipped order" do
+    let(:order) do
+      create_order_with_line(order_number: "API-2026-104",
+                             product: products(:one), quantity: 1)
+        .tap { |created| created.update!(status: "partially_shipped") }
+    end
 
-    get api_v1_order_path(order.order_number), headers: auth_headers, as: :json
-    expect(response).to have_http_status(:success)
-    expect(response_json["status"]).to eq("partially_shipped")
+    it "exposes the partially_shipped status" do
+      get api_v1_order_path(order.order_number), headers: auth_headers, as: :json
 
-    patch api_v1_order_path(order.order_number),
-          params: { recipient_name: "変更不可" },
-          headers: auth_headers, as: :json
-    expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"]).to eq([ "一部出荷済みの注文は変更できません" ])
+      expect(response).to have_http_status(:success)
+      expect(response_json["status"]).to eq("partially_shipped")
+    end
 
-    delete api_v1_order_path(order.order_number), headers: auth_headers, as: :json
-    expect(response).to have_http_status(:conflict)
-    expect(response_json["errors"]).to eq([ "一部出荷済みの注文はキャンセルできません" ])
-    expect(order.reload.status).to eq("partially_shipped")
+    it "rejects update with conflict" do
+      patch api_v1_order_path(order.order_number),
+            params: { recipient_name: "変更不可" },
+            headers: auth_headers, as: :json
+
+      expect(response).to have_http_status(:conflict)
+      expect(response_json["errors"]).to eq([ "一部出荷済みの注文は変更できません" ])
+      expect(order.reload.recipient_name).not_to eq("変更不可")
+    end
+
+    it "rejects delete with conflict and keeps the status" do
+      delete api_v1_order_path(order.order_number), headers: auth_headers, as: :json
+
+      expect(response).to have_http_status(:conflict)
+      expect(response_json["errors"]).to eq([ "一部出荷済みの注文はキャンセルできません" ])
+      expect(order.reload.status).to eq("partially_shipped")
+    end
   end
 
   it "update allocated order is conflict" do
