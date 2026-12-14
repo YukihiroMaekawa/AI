@@ -13,7 +13,8 @@ module Api
           code: @supplier.code,
           name: @supplier.name,
           address: @supplier.address,
-          usdt_payment_address: @supplier.usdt_payment_address
+          usdt_payment_address: @supplier.usdt_payment_address,
+          ethereum_payment_address: @supplier.ethereum_payment_address
         }
       end
     end

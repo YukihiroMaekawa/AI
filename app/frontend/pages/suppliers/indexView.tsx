@@ -14,6 +14,8 @@ export type Supplier = {
   address: string
   usdt_payment_address: string
   payment_testable: boolean
+  ethereum_payment_address: string
+  ethereum_payment_testable: boolean
 }
 
 export type SupplierFilters = { code: string; name: string }
@@ -27,6 +29,7 @@ export default function SuppliersIndexView({
   onSearch,
   onDelete,
   onPaymentTest,
+  onEthereumPaymentTest,
   onPageChange,
 }: {
   suppliers: Supplier[]
@@ -36,6 +39,7 @@ export default function SuppliersIndexView({
   onSearch: () => void
   onDelete: (supplier: Supplier) => void
   onPaymentTest: (supplier: Supplier) => void
+  onEthereumPaymentTest: (supplier: Supplier, token: 'USDT' | 'USDC') => void
   onPageChange: (page: number) => void
 }) {
   return (
@@ -70,7 +74,8 @@ export default function SuppliersIndexView({
                 <Table.Th>仕入先コード</Table.Th>
                 <Table.Th>名称</Table.Th>
                 <Table.Th>住所</Table.Th>
-                <Table.Th>USDT支払いアドレス</Table.Th>
+                <Table.Th>USDT支払いアドレス（TRON）</Table.Th>
+                <Table.Th>Ethereum支払いアドレス</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -86,7 +91,12 @@ export default function SuppliersIndexView({
                     </Text>
                   </Table.Td>
                   <Table.Td>
-                    <Group gap={2} wrap="nowrap">
+                    <Text size="xs" style={{ wordBreak: 'break-all' }}>
+                      {supplier.ethereum_payment_address}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Group gap={2} wrap="wrap">
                       <Button
                         component={Link}
                         href={`/suppliers/${supplier.id}/edit`}
@@ -101,7 +111,23 @@ export default function SuppliersIndexView({
                         disabled={!supplier.payment_testable}
                         onClick={() => onPaymentTest(supplier)}
                       >
-                        支払いテスト
+                        TRON USDT
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        disabled={!supplier.ethereum_payment_testable}
+                        onClick={() => onEthereumPaymentTest(supplier, 'USDT')}
+                      >
+                        Ethereum USDT
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        disabled={!supplier.ethereum_payment_testable}
+                        onClick={() => onEthereumPaymentTest(supplier, 'USDC')}
+                      >
+                        Ethereum USDC
                       </Button>
                       <Button
                         size="xs"

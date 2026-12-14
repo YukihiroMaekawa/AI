@@ -17,9 +17,12 @@ class Payments::TronSigner
 
   # 秘密鍵に対応する送金元アドレス（全仕入先共通の擬似アドレス）
   def address
-    @address ||= Payments::TronAddress.from_public_key(
-      @key.public_key.to_octet_string(:uncompressed)
-    )
+    @address ||= Payments::TronAddress.from_public_key(uncompressed_public_key)
+  end
+
+  # 非圧縮形式の公開鍵（Ethereum アドレス導出でも共用する）
+  def uncompressed_public_key
+    @key.public_key.to_octet_string(:uncompressed)
   end
 
   # txID（16進文字列）に署名し、署名の16進文字列（130文字）を返す

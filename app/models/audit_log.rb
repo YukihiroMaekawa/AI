@@ -108,6 +108,8 @@ class AuditLog < ApplicationRecord
     "deliver" => "Webhook送信",
     "resend" => "再送",
     "payment_test" => "USDT支払いテスト",
+    "ethereum_usdt_payment_test" => "Ethereum USDT支払いテスト",
+    "ethereum_usdc_payment_test" => "Ethereum USDC支払いテスト",
     "execute_operation" => "AI提案操作の実行",
     "reject_operation" => "AI提案操作の却下",
     "login" => "ログイン",

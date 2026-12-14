@@ -25,6 +25,9 @@ Rails.application.routes.draw do
     member do
       # USDT支払いテスト（テストネットへ少額送金して結果を表示）
       post :payment_test
+      # Ethereum USDT/USDC支払いテスト（Sepoliaテストネット）
+      post :ethereum_usdt_payment_test
+      post :ethereum_usdc_payment_test
     end
   end
   resources :customers, only: %i[index show new create edit update destroy] do
