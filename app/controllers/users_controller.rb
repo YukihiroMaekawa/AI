@@ -26,8 +26,15 @@ class UsersController < ApplicationController
   def create
     user = User.new(user_params.except(:password, :password_confirmation))
     if user.save
-      Users::ConfirmationLinkIssuer.call(user)
-      redirect_to users_path, notice: "認証リンクを #{user.email} へ送信しました"
+      result = Users::ConfirmationLinkIssuer.call(user)
+      if result.delivered?
+        redirect_to users_path, notice: "認証リンクを #{user.email} へ送信しました"
+      else
+        # ユーザーは登録済み。再登録ではなく再発行で送り直せる
+        redirect_to users_path,
+                    alert: "ユーザーは登録しましたが、認証リンクの送信に失敗しました。" \
+                           "一覧の「認証リンク再発行」から送り直してください"
+      end
     else
       redirect_with_errors(new_user_path, user)
     end
@@ -44,10 +51,17 @@ class UsersController < ApplicationController
     # 未認証ユーザーのパスワードは本人が認証時に設定する（管理者は設定しない）
     attrs = attrs.except(:password, :password_confirmation) unless user.confirmed?
     if user.update(attrs)
+      # 自分自身のパスワード変更では自分のセッションを失効させない
+      refresh_session_password_stamp(user) if user.saved_change_to_password_digest?
       # 未認証のままメールアドレスを変えたら、新しい宛先へリンクを送り直す
-      # （古い宛先へ送ったリンクは無効になる）
+      # （古い宛先へ送ったリンクは無効になる。送信失敗時は古いリンクが残る）
       if !user.confirmed? && user.saved_change_to_email?
-        Users::ConfirmationLinkIssuer.call(user, reissue: true)
+        result = Users::ConfirmationLinkIssuer.call(user, reissue: true)
+        unless result.delivered?
+          return redirect_to users_path,
+                             alert: "認証リンクの送信に失敗しました。" \
+                                    "一覧の「認証リンク再発行」から送り直してください"
+        end
       end
       redirect_to users_path
     else
@@ -61,8 +75,14 @@ class UsersController < ApplicationController
     if user.confirmed?
       redirect_to users_path, inertia: { errors: { base: "認証済みのユーザーには再発行できません" } }
     else
-      Users::ConfirmationLinkIssuer.call(user, reissue: true)
-      redirect_to users_path, notice: "認証リンクを #{user.email} へ再送しました"
+      result = Users::ConfirmationLinkIssuer.call(user, reissue: true)
+      if result.delivered?
+        redirect_to users_path, notice: "認証リンクを #{user.email} へ再送しました"
+      else
+        redirect_to users_path,
+                    alert: "認証リンクの送信に失敗しました。古いリンクはそのまま使えます。" \
+                           "時間をおいて再発行してください"
+      end
     end
   end
 

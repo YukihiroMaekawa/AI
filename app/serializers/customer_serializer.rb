@@ -6,10 +6,11 @@ class CustomerSerializer
   # 顧客詳細に表示する有効ロットの件数（期限の早い順）
   POINT_LOTS_LIMIT = 20
 
-  # rank_info は一覧表示でまとめて求めたランク情報（省略時は1件ずつ求める）
-  def initialize(customer, rank_info: nil)
+  # rank_info / orders_count は一覧表示でまとめて求めた値（省略時は1件ずつ求める）
+  def initialize(customer, rank_info: nil, orders_count: nil)
     @customer = customer
     @rank_info = rank_info
+    @orders_count = orders_count
   end
 
   def base
@@ -22,7 +23,7 @@ class CustomerSerializer
       phone: @customer.phone || "",
       email: @customer.email || "",
       point_balance: @customer.point_balance,
-      orders_count: @customer.orders.size,
+      orders_count: @orders_count.nil? ? @customer.orders.count : @orders_count,
       rank: rank_info[:rank],
       rank_label: rank_info[:rank_label],
       point_rate_percent: rank_info[:point_rate_percent],
@@ -36,6 +37,7 @@ class CustomerSerializer
       point_lots: available_point_lots.map { |lot| serialize_point_lot(lot) },
       point_lots_total_count: @customer.point_lots.available.count,
       expiring_soon_points: @customer.expiring_soon_points,
+      expiring_soon_days: PointLot::EXPIRING_SOON_DAYS,
       nearest_point_expires_on: @customer.nearest_point_expires_on&.iso8601,
       point_transactions: point_transactions.map { |tx| serialize_transaction(tx) },
       orders: orders.map { |order| serialize_order(order) },

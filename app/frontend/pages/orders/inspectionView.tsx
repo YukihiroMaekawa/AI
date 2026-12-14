@@ -36,6 +36,7 @@ export default function InspectionView({
   shelfCode,
   pendingLine,
   message,
+  checking,
   scanning,
   videoRef,
   shelfInputRef,
@@ -50,6 +51,7 @@ export default function InspectionView({
   shelfCode: string
   pendingLine: InspectionLine | null
   message: InspectionMessage
+  checking: boolean
   scanning: ScanTarget
   videoRef: RefObject<HTMLVideoElement | null>
   shelfInputRef: RefObject<HTMLInputElement | null>
@@ -148,7 +150,8 @@ export default function InspectionView({
               <Button
                 onClick={onSubmitCheck}
                 leftSection={<ScanLine size={16} />}
-                disabled={!slipCode || !shelfCode}
+                loading={checking}
+                disabled={!slipCode || !shelfCode || checking}
               >
                 照合する
               </Button>
