@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,13 +80,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
 
   create_table "allocations", force: :cascade do |t|
     t.bigint "stock_id", null: false
-    t.integer "quantity"
+    t.integer "quantity", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "inspected_at"
     t.bigint "order_line_id", null: false
     t.index ["order_line_id", "stock_id"], name: "index_allocations_on_order_line_id_and_stock_id", unique: true
     t.index ["stock_id"], name: "index_allocations_on_stock_id"
+    t.check_constraint "quantity > 0", name: "allocations_quantity_positive"
   end
 
   create_table "audit_logs", force: :cascade do |t|
@@ -334,6 +335,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
     t.index ["inbound_schedule_id", "product_id"], name: "index_inbound_schedule_lines_on_schedule_and_product", unique: true
     t.index ["product_id"], name: "index_inbound_schedule_lines_on_product_id"
     t.index ["shelf_id"], name: "index_inbound_schedule_lines_on_shelf_id"
+    t.check_constraint "quantity > 0", name: "inbound_schedule_lines_quantity_positive"
   end
 
   create_table "inbound_schedules", force: :cascade do |t|
@@ -380,6 +382,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
     t.bigint "warehouse_id", null: false
     t.integer "priority", default: 100, null: false
     t.index ["warehouse_id", "code"], name: "index_locations_on_warehouse_id_and_code", unique: true
+    t.check_constraint "priority > 0", name: "locations_priority_positive"
   end
 
   create_table "order_lines", force: :cascade do |t|
@@ -399,6 +402,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
     t.index ["order_id", "product_id"], name: "index_order_lines_on_order_id_and_product_id", unique: true
     t.index ["product_id"], name: "index_order_lines_on_product_id"
     t.check_constraint "coupon_discount_amount >= 0", name: "order_lines_coupon_discount_non_negative"
+    t.check_constraint "coupon_discount_value >= 0", name: "order_lines_coupon_discount_value_non_negative"
+    t.check_constraint "quantity > 0", name: "order_lines_quantity_positive"
+    t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "order_lines_tax_rate_valid"
+    t.check_constraint "unit_price >= 0", name: "order_lines_unit_price_non_negative"
   end
 
   create_table "orders", force: :cascade do |t|
@@ -485,13 +492,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
     t.bigint "warehouse_id", null: false
     t.index ["product_id", "warehouse_id"], name: "index_product_stocks_on_product_id_and_warehouse_id", unique: true
     t.index ["warehouse_id"], name: "index_product_stocks_on_warehouse_id"
+    t.check_constraint "allocated_quantity >= 0", name: "product_stocks_allocated_quantity_non_negative"
+    t.check_constraint "quantity >= 0", name: "product_stocks_quantity_non_negative"
   end
 
   create_table "products", force: :cascade do |t|
     t.string "code"
     t.string "name"
     t.string "category"
-    t.integer "weight_grams"
+    t.integer "weight_grams", null: false
     t.string "packing_type"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -507,6 +516,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
     t.boolean "coupon", default: false, null: false
     t.index ["code"], name: "index_products_on_code", unique: true
     t.index ["default_supplier_id"], name: "index_products_on_default_supplier_id"
+    t.check_constraint "low_stock_threshold >= 0", name: "products_low_stock_threshold_non_negative"
+    t.check_constraint "price >= 0", name: "products_price_non_negative"
+    t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "products_tax_rate_valid"
+    t.check_constraint "volume_rate >= 1 AND volume_rate <= 100", name: "products_volume_rate_range"
+    t.check_constraint "weight_grams > 0", name: "products_weight_grams_positive"
   end
 
   create_table "purchase_order_lines", force: :cascade do |t|
@@ -519,6 +533,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
     t.datetime "updated_at", null: false
     t.index ["product_id"], name: "index_purchase_order_lines_on_product_id"
     t.index ["purchase_order_id"], name: "index_purchase_order_lines_on_purchase_order_id"
+    t.check_constraint "quantity > 0", name: "purchase_order_lines_quantity_positive"
+    t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "purchase_order_lines_tax_rate_valid"
+    t.check_constraint "unit_price >= 0", name: "purchase_order_lines_unit_price_non_negative"
   end
 
   create_table "purchase_orders", force: :cascade do |t|
@@ -593,6 +610,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
     t.check_constraint "amount_including_tax = (amount_excluding_tax + tax_amount)", name: "sales_records_amount_consistency"
     t.check_constraint "kind::text = 'sale'::text AND quantity > 0 OR kind::text = 'return'::text AND quantity < 0", name: "sales_records_quantity_sign"
     t.check_constraint "kind::text = ANY (ARRAY['sale'::character varying::text, 'return'::character varying::text])", name: "sales_records_kind_valid"
+    t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "sales_records_tax_rate_valid"
+    t.check_constraint "unit_price >= 0", name: "sales_records_unit_price_non_negative"
   end
 
   create_table "shelves", force: :cascade do |t|
@@ -607,7 +626,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
   create_table "shipment_box_items", force: :cascade do |t|
     t.bigint "shipment_box_id", null: false
     t.bigint "allocation_id", null: false
-    t.integer "quantity"
+    t.integer "quantity", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "source_shelf_id", null: false
@@ -615,6 +634,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
     t.index ["allocation_id"], name: "index_shipment_box_items_on_allocation_id"
     t.index ["shipment_box_id"], name: "index_shipment_box_items_on_shipment_box_id"
     t.index ["source_shelf_id"], name: "index_shipment_box_items_on_source_shelf_id"
+    t.check_constraint "quantity > 0", name: "shipment_box_items_quantity_positive"
   end
 
   create_table "shipment_boxes", force: :cascade do |t|
@@ -631,6 +651,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
     t.index ["packing_run_id"], name: "index_shipment_boxes_on_packing_run_id"
     t.index ["slip_number"], name: "index_shipment_boxes_on_slip_number", unique: true
     t.index ["status", "shipped_at"], name: "index_shipment_boxes_on_status_and_shipped_at"
+    t.check_constraint "sequence > 0", name: "shipment_boxes_sequence_positive"
   end
 
   create_table "shipment_returns", force: :cascade do |t|
@@ -680,12 +701,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
     t.datetime "updated_at", null: false
     t.index ["disposal_reason_id"], name: "index_stock_disposals_on_disposal_reason_id"
     t.index ["stock_id"], name: "index_stock_disposals_on_stock_id"
+    t.check_constraint "quantity > 0", name: "stock_disposals_quantity_positive"
   end
 
   create_table "stocks", force: :cascade do |t|
     t.bigint "product_id", null: false
     t.bigint "shelf_id", null: false
-    t.integer "quantity"
+    t.integer "quantity", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "allocated_quantity", default: 0, null: false
@@ -696,6 +718,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_001000) do
     t.index ["lot_number"], name: "index_stocks_on_lot_number", unique: true
     t.index ["product_id", "shelf_id", "expiry_date"], name: "index_stocks_on_product_id_and_shelf_id_and_expiry_date", unique: true, nulls_not_distinct: true
     t.index ["shelf_id"], name: "index_stocks_on_shelf_id"
+    t.check_constraint "allocated_quantity >= 0", name: "stocks_allocated_quantity_non_negative"
+    t.check_constraint "expired_quantity >= 0", name: "stocks_expired_quantity_non_negative"
+    t.check_constraint "quantity >= 0", name: "stocks_quantity_non_negative"
   end
 
   create_table "supplier_payment_destinations", force: :cascade do |t|
