@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
+import Pager from '../../components/Pager'
+import type { Pagination } from '../../types'
 import { Badge, Button, Group, Paper, Table, Text } from '@mantine/core'
 import { Plus } from 'lucide-react'
 
@@ -16,9 +18,13 @@ export type WebhookSummary = {
 export default function WebhooksIndexView({
   webhooks,
   onDelete,
+  pagination,
+  onPageChange,
 }: {
   webhooks: WebhookSummary[]
   onDelete: (webhook: WebhookSummary) => void
+  pagination: Pagination
+  onPageChange: (page: number) => void
 }) {
   return (
     <div>
@@ -87,6 +93,7 @@ export default function WebhooksIndexView({
           </ScrollableTable>
         </Paper>
       )}
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }

@@ -1,9 +1,10 @@
 import { Link } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
+import Pager from '../../components/Pager'
 import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Table, Text } from '@mantine/core'
 import { CheckCheck, Package, Undo2 } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
-import type { StatusInfo } from '../../types'
+import type { Pagination, StatusInfo } from '../../types'
 
 type PackingBox = {
   id: number
@@ -98,6 +99,8 @@ export default function PackingListView({
   onPackOne,
   onBulkPack,
   onUnpack,
+  pagination,
+  onPageChange,
 }: {
   orders: PackingOrderRow[]
   result: PackingResult | null
@@ -109,6 +112,8 @@ export default function PackingListView({
   onPackOne: (id: number) => void
   onBulkPack: () => void
   onUnpack: (order: PackingOrderRow) => void
+  pagination: Pagination
+  onPageChange: (page: number) => void
 }) {
   return (
     <div>
@@ -204,6 +209,7 @@ export default function PackingListView({
           </ScrollableTable>
         )}
       </Card>
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }

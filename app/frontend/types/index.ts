@@ -31,9 +31,22 @@ export type StatusInfo = {
   status_label: string
 }
 
-// ログイン中ユーザーとアクセスできる画面キー（サーバー判定の結果）。
-// サイドバーの表示出し分けとヘッダーのユーザー表示に使う
+// サイドバーメニューの1項目（サーバーの ScreenCatalog が組み立てる）
+export type MenuItem = {
+  screen: string
+  label: string
+  title: string
+  href: string
+}
+
+export type MenuGroup = {
+  group: string
+  items: MenuItem[]
+}
+
+// ログイン中ユーザーとアクセスできる画面のメニュー（サーバー判定の結果）。
+// サイドバーの描画とヘッダーのユーザー表示に使う
 export type AuthProps = {
   user: { name: string; login_id: string; role_name: string }
-  screens: string[]
+  menu: MenuGroup[]
 } | null

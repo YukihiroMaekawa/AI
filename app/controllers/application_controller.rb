@@ -15,8 +15,8 @@ class ApplicationController < ActionController::Base
   include Authentication
 
   # サイドバー表示とヘッダーのユーザー表示に使う共通 props。
-  # アクセスできる画面キーはサーバー判定の結果だけを渡し、
-  # フロントは表示の出し分けにだけ使う。
+  # メニューはアクセスできる画面だけを ScreenCatalog から組み立てて渡し、
+  # フロントはアイコン対応と描画だけに使う。
   inertia_share auth: -> {
     if current_user
       {
@@ -25,7 +25,7 @@ class ApplicationController < ActionController::Base
           login_id: current_user.login_id,
           role_name: current_user.role.name
         },
-        screens: current_user.screen_keys
+        menu: ScreenCatalog.menu_for(current_user.screen_keys)
       }
     end
   }

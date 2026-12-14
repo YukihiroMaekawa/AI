@@ -5,6 +5,8 @@
 class SalesReportsController < ApplicationController
   def index
     report = build_report
+    # 表示だけページングする（合計行とCSV出力は全件のまま）
+    page_rows, pagination = paginate_array(report.rows)
     render inertia: "sales_reports/index", props: {
       from: report.from.iso8601,
       to: report.to.iso8601,
@@ -14,7 +16,8 @@ class SalesReportsController < ApplicationController
       show_granularity: report.group_by == "period",
       grouping_options: Sales::SalesReport.grouping_options,
       granularity_options: Sales::SalesReport.granularity_options,
-      rows: report.rows.map { |row| serialize(row) },
+      rows: page_rows.map { |row| serialize(row) },
+      pagination: pagination,
       total: serialize(report.total),
       unpriced_line_count: report.unpriced_line_count
     }

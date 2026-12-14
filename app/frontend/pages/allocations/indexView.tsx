@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
+import Pager from '../../components/Pager'
 import {
   Alert,
   Badge,
@@ -15,7 +16,7 @@ import {
 import { ArrowRight, CheckCheck, CircleCheck, TriangleAlert } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption, StatusInfo } from '../../types'
+import type { LabeledOption, Pagination, StatusInfo } from '../../types'
 
 type AllocationLine = {
   product_label: string
@@ -113,6 +114,8 @@ export default function AllocationListView({
   onBulkAllocate,
   onRelease,
   onWarehouseChange,
+  pagination,
+  onPageChange,
 }: {
   orders: AllocationOrderRow[]
   result: AllocationResult | null
@@ -127,6 +130,8 @@ export default function AllocationListView({
   onBulkAllocate: () => void
   onRelease: (order: AllocationOrderRow) => void
   onWarehouseChange: (id: string) => void
+  pagination: Pagination
+  onPageChange: (page: number) => void
 }) {
   return (
     <div>
@@ -255,6 +260,7 @@ export default function AllocationListView({
           </ScrollableTable>
         )}
       </Card>
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }

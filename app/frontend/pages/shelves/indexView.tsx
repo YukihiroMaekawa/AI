@@ -1,10 +1,11 @@
 import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
+import Pager from '../../components/Pager'
 import { Button, Group, NativeSelect, Paper, Table, Text } from '@mantine/core'
 import { Plus, QrCode } from 'lucide-react'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, Pagination } from '../../types'
 
 export type Shelf = {
   id: number
@@ -22,12 +23,16 @@ export default function ShelvesIndexView({
   filters,
   onFilterChange,
   onDelete,
+  pagination,
+  onPageChange,
 }: {
   shelves: Shelf[]
   locations: LocationOption[]
   filters: { location_id: string }
   onFilterChange: (locationId: string) => void
   onDelete: (shelf: Shelf) => void
+  pagination: Pagination
+  onPageChange: (page: number) => void
 }) {
   return (
     <div>
@@ -100,6 +105,7 @@ export default function ShelvesIndexView({
           </ScrollableTable>
         </Paper>
       )}
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }

@@ -2,16 +2,18 @@ import { Head, router } from '@inertiajs/react'
 import AllocationListView, { AllocationOrderRow, AllocationResult } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useBulkSelection } from '../../lib/useBulkSelection'
-import type { LabeledOption } from '../../types'
+import type { LabeledOption, Pagination } from '../../types'
 
 // コンテナコンポーネント: 選択状態と引当の実行を担当し、描画は View に委ねる
 export default function AllocationList({
   orders,
+  pagination,
   result,
   warehouses,
   warehouse_id,
 }: {
   orders: AllocationOrderRow[]
+  pagination: Pagination
   result: AllocationResult | null
   warehouses: LabeledOption[]
   warehouse_id: number | null
@@ -32,6 +34,11 @@ export default function AllocationList({
     )
   }
 
+  // ページ移動では選択状態を保持する（一括引当はページを跨いで選択できる）
+  const movePage = (page: number) => {
+    router.get('/allocations', { warehouse_id, page }, { preserveState: true })
+  }
+
   const bulkAllocate = () =>
     router.post('/allocations/bulk', { order_ids: selectedIds, warehouse_id })
 
@@ -40,6 +47,7 @@ export default function AllocationList({
       <Head title="在庫引当" />
       <AllocationListView
         orders={orders}
+        pagination={pagination}
         result={result}
         warehouses={warehouses}
         warehouseId={warehouse_id}
@@ -52,6 +60,7 @@ export default function AllocationList({
         onBulkAllocate={bulkAllocate}
         onRelease={release}
         onWarehouseChange={changeWarehouse}
+        onPageChange={movePage}
       />
     </>
   )

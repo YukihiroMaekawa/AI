@@ -6,9 +6,10 @@ class WarehousesController < ApplicationController
   master_crud Warehouse, permitted: %i[code name], immutable: %i[code]
 
   def index
-    warehouses = Warehouse.ordered.with_locations_count
+    page_warehouses, pagination = paginate(Warehouse.ordered.with_locations_count)
     render inertia: "warehouses/index", props: {
-      warehouses: warehouses.map { |wh|
+      pagination: pagination,
+      warehouses: page_warehouses.map { |wh|
         { id: wh.id, code: wh.code, name: wh.name, locations_count: wh.locations_count }
       }
     }

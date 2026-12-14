@@ -50,23 +50,34 @@ RSpec.describe Sales::SalesReport do
     expect(report.granularity).to eq("day")
   end
 
-  it "groups by day with sale/return breakdown and net total" do
-    report = described_class.new(from: "2026-12-01", to: "2026-12-31")
+  context "grouping by day" do
+    let(:report) { described_class.new(from: "2026-12-01", to: "2026-12-31") }
 
-    rows = report.rows
-    expect(rows.map(&:key)).to eq(%w[2026-12-01 2026-12-02])
-    first = rows.first
-    expect(first.label).to eq("2026/12/01")
-    expect(first.quantity).to eq(1)
-    expect(first.sale_amount_including_tax).to eq(2200)
-    expect(first.return_amount_including_tax).to eq(-1100)
-    expect(first.amount_excluding_tax).to eq(1000)
-    expect(first.tax_amount).to eq(100)
-    expect(first.amount_including_tax).to eq(1100)
+    it "lists one row per day in the period" do
+      expect(report.rows.map(&:key)).to eq(%w[2026-12-01 2026-12-02])
+      expect(report.rows.first.label).to eq("2026/12/01")
+    end
 
-    total = report.total
-    expect(total.quantity).to eq(4)
-    expect(total.amount_including_tax).to eq(4400)
+    it "breaks the day down into sale and return amounts" do
+      first = report.rows.first
+
+      expect(first.quantity).to eq(1)
+      expect(first.sale_amount_including_tax).to eq(2200)
+      expect(first.return_amount_including_tax).to eq(-1100)
+    end
+
+    it "nets the day amounts excluding tax, tax and including tax" do
+      first = report.rows.first
+
+      expect(first.amount_excluding_tax).to eq(1000)
+      expect(first.tax_amount).to eq(100)
+      expect(first.amount_including_tax).to eq(1100)
+    end
+
+    it "totals quantity and amount across the period" do
+      expect(report.total.quantity).to eq(4)
+      expect(report.total.amount_including_tax).to eq(4400)
+    end
   end
 
   it "groups by month across the year boundary" do

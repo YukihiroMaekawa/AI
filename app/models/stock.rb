@@ -3,6 +3,7 @@
 class Stock < ApplicationRecord
   include WebhookNotifiable
   include AuditLoggable
+  include StockSearch
 
   belongs_to :product
   belongs_to :shelf
@@ -205,17 +206,4 @@ class Stock < ApplicationRecord
 
   # 一覧・CSVエクスポート共通の絞り込みキー（ListFilters が参照する正）
   FILTER_KEYS = %i[code name location_id warehouse_id].freeze
-
-  # 在庫一覧の検索（商品コード・商品名は部分一致、いずれも任意）
-  def self.search(code: nil, name: nil, location_id: nil, warehouse_id: nil)
-    scope = includes(product: [], shelf: { location: :warehouse })
-            .joins(product: [], shelf: { location: :warehouse })
-            .order("warehouses.code", "products.code", "locations.code", "shelves.code",
-                   "stocks.expiry_date ASC NULLS LAST", "stocks.lot_number")
-    scope = scope.where("products.code ILIKE ?", "%#{code}%") if code.present?
-    scope = scope.where("products.name ILIKE ?", "%#{name}%") if name.present?
-    scope = scope.where(locations: { id: location_id }) if location_id.present?
-    scope = scope.where(locations: { warehouse_id: warehouse_id }) if warehouse_id.present?
-    scope
-  end
 end
