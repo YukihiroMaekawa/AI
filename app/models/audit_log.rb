@@ -110,7 +110,8 @@ class AuditLog < ApplicationRecord
     "execute_operation" => "AI提案操作の実行",
     "reject_operation" => "AI提案操作の却下",
     "login" => "ログイン",
-    "logout" => "ログアウト"
+    "logout" => "ログアウト",
+    "session_expired" => "セッション期限切れログアウト"
   }.freeze
 
   RESULTS = {

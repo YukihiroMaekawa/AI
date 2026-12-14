@@ -25,6 +25,8 @@ RSpec.describe "Inbound schedules CRUD" do
 
   it "index flags overdue schedules with server-computed days overdue" do
     travel_to Time.zone.local(2026, 12, 20, 12, 0, 0) do
+      # セッションは12時間で切れるため、移動先の時刻でログインし直す
+      sign_in_as(create_admin_user)
       get inbound_schedules_path
       # 2026-12-20 時点で遅延は INB-2026-001（2026-12-15・予定）の5日だけ。
       # 入庫済の INB-2026-002 は予定日（12-18）を過ぎていても遅延にしない

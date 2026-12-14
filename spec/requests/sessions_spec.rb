@@ -119,4 +119,46 @@ RSpec.describe "Sessions", :unauthenticated do
     expect(log.user_id).to eq(user.id)
     expect(log.user_label).to eq(user.label)
   end
+
+  it "keeps the session valid within 12 hours of login" do
+    sign_in_as(create_admin_user)
+
+    travel_to(11.hours.from_now + 59.minutes) do
+      get products_path
+      expect(response).to have_http_status(:success)
+    end
+  end
+
+  it "forces logout on screen transition once 12 hours have passed since login" do
+    user = create_admin_user
+    sign_in_as(user)
+
+    travel_to(12.hours.from_now) do
+      get products_path
+    end
+
+    expect(response).to redirect_to(login_path)
+    expect(flash[:alert]).to include("セッションの有効期限")
+    log = AuditLog.where(feature: "sessions", action: "session_expired").last
+    expect(log.user_id).to eq(user.id)
+    expect(log.user_label).to eq(user.label)
+    expect(log.details["signed_in_at"]).to be_present
+
+    # 強制ログアウト後は未ログインとして扱われ、再ログインで元の画面へ戻る
+    get products_path
+    expect(response).to redirect_to(login_path)
+    post login_path, params: { login_id: "admin", password: AuthenticationHelpers::TEST_PASSWORD }
+    expect(response).to redirect_to(products_path)
+  end
+
+  it "rejects writes after the session has expired" do
+    sign_in_as(create_admin_user)
+
+    travel_to(12.hours.from_now) do
+      post suppliers_path, params: { supplier: { code: "SUP-EXP", name: "仕入先" } }
+    end
+
+    expect(response).to redirect_to(login_path)
+    expect(Supplier.where(code: "SUP-EXP")).to be_empty
+  end
 end
