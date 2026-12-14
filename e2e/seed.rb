@@ -16,6 +16,9 @@ require "json"
 # 削除・作成操作で配送ジョブが積まれ、ワーカー起動時にexample.comへの
 # 実HTTP送信（最大10秒タイムアウト）でバッチ完了が遅延する。
 # 実行回数を重ねるほど蓄積して悪化するため、毎回ここで掃除する。
+AiOperationProposal.delete_all
+AiMessage.delete_all
+AiConversation.delete_all
 User.delete_all
 RolePermission.delete_all
 Role.delete_all
@@ -25,9 +28,6 @@ WebhookDeliveryAttempt.delete_all
 WebhookDelivery.delete_all
 Webhook.delete_all
 AuditLog.delete_all
-AiOperationProposal.delete_all
-AiMessage.delete_all
-AiConversation.delete_all
 InquiryMessage.delete_all
 Inquiry.delete_all
 ShortageSimulationResult.delete_all

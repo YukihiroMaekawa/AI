@@ -23,7 +23,9 @@ class AiAssistant::Responder
     回答は簡潔にし、件数や数量などの根拠となる数字を含めてください。
   TEXT
 
-  def initialize(client: AiAssistant::GeminiClient.new, tools: AiAssistant::Tools)
+  # user の画面権限で使えるツールだけを Gemini へ渡し、実行する
+  def initialize(user:, client: AiAssistant::GeminiClient.new, tools: AiAssistant::Tools)
+    @user = user
     @client = client
     @tools = tools
   end
@@ -59,7 +61,7 @@ class AiAssistant::Responder
     response = @client.generate_content(
       contents: contents,
       system_instruction: SYSTEM_INSTRUCTION,
-      tools: @tools.definitions
+      tools: @tools.definitions(@user)
     )
     response.dig("candidates", 0, "content")
   end
@@ -82,7 +84,7 @@ class AiAssistant::Responder
       role: "user",
       parts: function_calls.map do |call|
         tool_names << call["name"]
-        result = @tools.execute(call["name"], call["args"])
+        result = @tools.execute(call["name"], call["args"], user: @user)
         collect_attachments(result)
         {
           functionResponse: {

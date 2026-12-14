@@ -8,13 +8,14 @@ class AiAssistant::Tools::Base
   # 結果の件数上限（LLM へ渡す量を抑える）
   LIMIT = 20
 
-  def initialize(args)
+  def initialize(args, user: nil, **)
     @args = args
+    @user = user
   end
 
   private
 
-  attr_reader :args
+  attr_reader :args, :user
 
   # ステータス引数の説明文。モデル側のラベル定義（STATUSES）を
   # そのまま使うことで、説明と実態がずれないようにする

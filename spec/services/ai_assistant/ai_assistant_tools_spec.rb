@@ -4,32 +4,32 @@ require "rails_helper"
 
 RSpec.describe AiAssistant::Tools do
   it "defines every executable tool exactly once" do
-    names = described_class.definitions.map { |definition| definition[:name] }
+    names = described_class.definitions(ai_admin).map { |definition| definition[:name] }
     expect(names.uniq).to eq(names)
     names.each do |name|
-      expect(described_class.execute(name, {})).to be_a(Hash)
+      expect(described_class.execute(name, {}, user: ai_admin)).to be_a(Hash)
     end
   end
 
   it "returns an error for an unknown tool instead of raising" do
-    expect(described_class.execute("delete_everything", {}))
+    expect(described_class.execute("delete_everything", {}, user: ai_admin))
       .to eq(error: "未知のツールです: delete_everything")
   end
 
   it "returns an error for an invalid status instead of ignoring it" do
     %w[search_orders inbound_schedules purchase_orders batch_runs inquiries
        webhook_deliveries].each do |tool|
-      result = described_class.execute(tool, { "status" => "bogus" })
+      result = described_class.execute(tool, { "status" => "bogus" }, user: ai_admin)
       expect(result[:error]).to include("不正なステータスです: bogus"), tool
     end
-    expect(described_class.execute("search_orders", { "status" => "bogus" })[:error])
+    expect(described_class.execute("search_orders", { "status" => "bogus" }, user: ai_admin)[:error])
       .to include("pending")
   end
 
   it "search_stock returns quantities including allocatable" do
     create_stocked_product(code: "AI-001", quantity: 10, allocated_quantity: 3)
 
-    result = described_class.execute("search_stock", { "keyword" => "AI-001" })
+    result = described_class.execute("search_stock", { "keyword" => "AI-001" }, user: ai_admin)
 
     row = result[:products].find { |product| product[:code] == "AI-001" }
     expect(row).to include(quantity: 10, allocated_quantity: 3, allocatable_quantity: 7)
@@ -38,7 +38,7 @@ RSpec.describe AiAssistant::Tools do
   it "search_stock treats LIKE wildcards in the keyword as literals" do
     create_stocked_product(code: "AI-002", quantity: 1)
 
-    result = described_class.execute("search_stock", { "keyword" => "%" })
+    result = described_class.execute("search_stock", { "keyword" => "%" }, user: ai_admin)
 
     expect(result[:products].map { |product| product[:code] }).not_to include("AI-002")
   end
@@ -47,14 +47,14 @@ RSpec.describe AiAssistant::Tools do
     product = create_stocked_product(code: "AI-003", quantity: 5)[:product]
     create_order_with_line(order_number: "ORD-AI-1", product: product, quantity: 2)
 
-    result = described_class.execute("order_detail", { "order_number" => "ORD-AI-1" })
+    result = described_class.execute("order_detail", { "order_number" => "ORD-AI-1" }, user: ai_admin)
     expect(result[:status_label]).to eq("未出荷")
     expect(result[:lines]).to eq([ { product_code: "AI-003", product_name: "商品AI-003", quantity: 2,
                                      unit_price: nil, tax_rate: nil, amount: nil, coupon_code: nil,
                                      coupon_discount_amount: 0 } ])
     expect(result[:total_amount]).to be_nil
 
-    expect(described_class.execute("order_detail", { "order_number" => "NOPE" })[:error])
+    expect(described_class.execute("order_detail", { "order_number" => "NOPE" }, user: ai_admin)[:error])
       .to include("見つかりません")
   end
 
@@ -63,10 +63,10 @@ RSpec.describe AiAssistant::Tools do
     create_order_with_line(order_number: "ORD-AI-2", product: product, quantity: 1,
                            delivery_date: Date.current - 3)
 
-    overdue = described_class.execute("overdue_orders", {})
+    overdue = described_class.execute("overdue_orders", {}, user: ai_admin)
     expect(overdue[:orders].map { |order| order[:order_number] }).to include("ORD-AI-2")
 
-    alerts = described_class.execute("low_stock_alerts", {})
+    alerts = described_class.execute("low_stock_alerts", {}, user: ai_admin)
     expect(alerts[:alerts].map { |alert| alert[:code] }).to include("AI-004")
   end
 
@@ -74,7 +74,7 @@ RSpec.describe AiAssistant::Tools do
     data = create_stocked_product(code: "AI-005", quantity: 4)
     data[:stock].update!(expiry_date: Date.current - 1)
 
-    result = described_class.execute("expiring_stock", { "within_days" => 7 })
+    result = described_class.execute("expiring_stock", { "within_days" => 7 }, user: ai_admin)
 
     lot = result[:lots].find { |entry| entry[:product_code] == "AI-005" }
     expect(lot).to include(expired: true, quantity: 4)
@@ -83,7 +83,7 @@ RSpec.describe AiAssistant::Tools do
   it "shortage_summary reports when no simulation has run" do
     ShortageSimulationRun.delete_all
 
-    expect(described_class.execute("shortage_summary", {})[:error])
+    expect(described_class.execute("shortage_summary", {}, user: ai_admin)[:error])
       .to include("まだ実行されていません")
   end
 
@@ -102,7 +102,7 @@ RSpec.describe AiAssistant::Tools do
     data = create_stocked_product(code: "AI-006", quantity: 8)
     data[:product].update!(created_at: 100.days.ago)
 
-    result = described_class.execute("stagnant_stock", { "threshold_days" => 90 })
+    result = described_class.execute("stagnant_stock", { "threshold_days" => 90 }, user: ai_admin)
 
     expect(result[:threshold_days]).to eq(90)
     row = result[:products].find { |product| product[:code] == "AI-006" }
@@ -110,7 +110,7 @@ RSpec.describe AiAssistant::Tools do
     expect(row[:stagnant_days]).to be >= 100
 
     # 選択肢以外のしきい値は既定の30日に正規化される
-    expect(described_class.execute("stagnant_stock", { "threshold_days" => 45 })[:threshold_days])
+    expect(described_class.execute("stagnant_stock", { "threshold_days" => 45 }, user: ai_admin)[:threshold_days])
       .to eq(30)
   end
 
@@ -118,7 +118,7 @@ RSpec.describe AiAssistant::Tools do
     data = create_stocked_product(code: "AI-007", quantity: 100)
     ship_product(data, "AI-007", 10)
 
-    result = described_class.execute("abc_analysis", { "period_days" => 90 })
+    result = described_class.execute("abc_analysis", { "period_days" => 90 }, user: ai_admin)
 
     expect(result[:period_days]).to eq(90)
     expect(result[:classification_counts].values.sum).to eq(Product.count)
@@ -132,7 +132,7 @@ RSpec.describe AiAssistant::Tools do
     box = ship_product(data, "AI-008", 2)
     ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
 
-    result = described_class.execute("recent_returns", {})
+    result = described_class.execute("recent_returns", {}, user: ai_admin)
 
     expect(result[:counts_by_reason]["不良品"]).to be >= 1
     entry = result[:returns].find { |item| item[:slip_number] == box.slip_number }
@@ -144,7 +144,7 @@ RSpec.describe AiAssistant::Tools do
     BatchRun.create!(kind: "bulk_allocation", status: "failed",
                      error_message: "テスト失敗", finished_at: Time.current)
 
-    result = described_class.execute("batch_runs", { "status" => "failed" })
+    result = described_class.execute("batch_runs", { "status" => "failed" }, user: ai_admin)
 
     expect(result[:failed_count]).to be >= 1
     expect(result[:batch_runs].map { |run| run[:status_label] }.uniq).to eq([ "失敗" ])
@@ -156,7 +156,7 @@ RSpec.describe AiAssistant::Tools do
     StockDisposal.create!(stock: data[:stock], disposal_reason: disposal_reasons(:damaged),
                           quantity: 3)
 
-    result = described_class.execute("stock_disposals", {})
+    result = described_class.execute("stock_disposals", {}, user: ai_admin)
 
     expect(result[:quantities_by_reason]["破損"]).to be >= 3
     entry = result[:disposals].find { |item| item[:product_code] == "AI-009" }
@@ -171,7 +171,7 @@ RSpec.describe AiAssistant::Tools do
                               order: order)
     inquiry.inquiry_messages.create!(sender_type: "customer", body: "まだ届きません")
 
-    result = described_class.execute("inquiries", { "status" => "unhandled" })
+    result = described_class.execute("inquiries", { "status" => "unhandled" }, user: ai_admin)
 
     expect(result[:unhandled_count]).to be >= 1
     expect(result[:counts_by_status]["未対応"]).to be >= 1
@@ -183,7 +183,7 @@ RSpec.describe AiAssistant::Tools do
                              message_count: 1)
     expect(entry).not_to have_key(:customer_contact)
 
-    expect(described_class.execute("inquiries", { "category" => "bogus" })[:error])
+    expect(described_class.execute("inquiries", { "category" => "bogus" }, user: ai_admin)[:error])
       .to include("不正な分類です: bogus")
   end
 
@@ -191,7 +191,7 @@ RSpec.describe AiAssistant::Tools do
     data = create_stocked_product(code: "AI-011", quantity: 10)
     box = ship_product(data, "AI-011", 2, shipped_at: Time.current)
 
-    result = described_class.execute("recent_shipments", {})
+    result = described_class.execute("recent_shipments", {}, user: ai_admin)
 
     expect(result[:shipped_today_count]).to be >= 1
     entry = result[:shipments].find { |item| item[:slip_number] == box.slip_number }
@@ -207,7 +207,7 @@ RSpec.describe AiAssistant::Tools do
                             attempts_count: 4, last_response_code: 500,
                             last_error: "接続失敗")
 
-    result = described_class.execute("webhook_deliveries", { "status" => "failed" })
+    result = described_class.execute("webhook_deliveries", { "status" => "failed" }, user: ai_admin)
 
     expect(result[:failed_count]).to be >= 1
     entry = result[:deliveries].find { |item| item[:webhook_name] == "AIテスト送信先" }
@@ -216,7 +216,7 @@ RSpec.describe AiAssistant::Tools do
     expect(entry).not_to have_key(:url)
   end
   it "customers summarizes balances and recent point transactions without contact fields" do
-    result = described_class.execute("customers", { "keyword" => "CUS-001" })
+    result = described_class.execute("customers", { "keyword" => "CUS-001" }, user: ai_admin)
 
     expect(result[:customer_count]).to eq(Customer.count)
     expect(result[:total_point_balance]).to eq(Customer.sum(:point_balance))
@@ -246,7 +246,7 @@ RSpec.describe AiAssistant::Tools do
       amount_excluding_tax: -1000, tax_amount: -100, amount_including_tax: -1100
     )
 
-    result = described_class.execute("sales_summary", {})
+    result = described_class.execute("sales_summary", {}, user: ai_admin)
 
     expect(result[:group_by]).to eq("product")
     expect(result[:total]).to include(quantity: 1, amount_including_tax: 1100,
@@ -257,9 +257,9 @@ RSpec.describe AiAssistant::Tools do
   end
 
   it "sales_summary rejects invalid grouping and granularity" do
-    expect(described_class.execute("sales_summary", { "group_by" => "bogus" })[:error])
+    expect(described_class.execute("sales_summary", { "group_by" => "bogus" }, user: ai_admin)[:error])
       .to include("不正な集計軸です: bogus")
-    expect(described_class.execute("sales_summary", { "granularity" => "year" })[:error])
+    expect(described_class.execute("sales_summary", { "granularity" => "year" }, user: ai_admin)[:error])
       .to include("不正な粒度です: year")
   end
 end

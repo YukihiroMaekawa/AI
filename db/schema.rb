@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_232000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -18,6 +18,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_232000) do
     t.string "title", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "user_id"
+    t.index ["user_id", "updated_at"], name: "index_ai_conversations_on_user_id_and_updated_at"
+    t.index ["user_id"], name: "index_ai_conversations_on_user_id"
   end
 
   create_table "ai_messages", force: :cascade do |t|
@@ -735,6 +738,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_232000) do
     t.datetime "updated_at", null: false
   end
 
+  add_foreign_key "ai_conversations", "users"
   add_foreign_key "ai_messages", "ai_conversations"
   add_foreign_key "ai_operation_proposals", "ai_messages"
   add_foreign_key "allocations", "order_lines"

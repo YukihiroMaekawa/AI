@@ -4,7 +4,7 @@ require "rails_helper"
 
 # 質問・回答・操作提案の保存（生成は Responder へ委譲し、ダブルで止める）
 RSpec.describe AiAssistant::AnswerRecorder do
-  let(:conversation) { AiConversation.create!(title: "質問") }
+  let(:conversation) { AiConversation.create!(title: "質問", user: ai_admin) }
   let(:responder) { instance_double(AiAssistant::Responder) }
 
   it "saves the question first, then the answer and proposals" do

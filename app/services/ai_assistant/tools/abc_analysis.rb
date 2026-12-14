@@ -17,8 +17,8 @@ class AiAssistant::Tools::AbcAnalysis < AiAssistant::Tools::Base
   end
 
   # analysis はテストでスタブ入力（行データ）を渡せるよう注入可能にする
-  def initialize(args, analysis: nil)
-    super(args)
+  def initialize(args, analysis: nil, user: nil)
+    super(args, user: user)
     @analysis = analysis
   end
 

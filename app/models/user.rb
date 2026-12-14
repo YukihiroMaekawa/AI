@@ -9,6 +9,7 @@ class User < ApplicationRecord
   has_secure_password
 
   belongs_to :role
+  has_many :ai_conversations, dependent: :destroy
 
   validates :login_id, presence: true, uniqueness: true,
                        format: { with: /\A[a-zA-Z0-9_.\-]+\z/,

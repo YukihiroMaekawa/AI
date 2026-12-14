@@ -24,8 +24,8 @@ class AiAssistant::Tools::SalesSummary < AiAssistant::Tools::Base
   end
 
   # report はテストでスタブ入力（行データ）を渡せるよう注入可能にする
-  def initialize(args, report: nil)
-    super(args)
+  def initialize(args, report: nil, user: nil)
+    super(args, user: user)
     @report = report
   end
 
