@@ -16,6 +16,12 @@ export default function SuppliersIndex({
 }) {
   const { form, setForm, search, movePage } = useListSearch('/suppliers', filters)
 
+  const paymentTest = (supplier: Supplier) => {
+    confirmAction(`仕入先「${supplier.name}」へテストネットで1 USDTを送金しますか？`, () =>
+      router.post(`/suppliers/${supplier.id}/payment_test`),
+    )
+  }
+
   const destroy = (supplier: Supplier) => {
     confirmAction(`仕入先「${supplier.name}」を削除しますか？`, () =>
       router.delete(`/suppliers/${supplier.id}`),
@@ -32,6 +38,7 @@ export default function SuppliersIndex({
         onFormChange={setForm}
         onSearch={search}
         onDelete={destroy}
+        onPaymentTest={paymentTest}
         onPageChange={movePage}
       />
     </>

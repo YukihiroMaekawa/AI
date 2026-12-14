@@ -46,6 +46,49 @@ RSpec.describe "Suppliers CRUD" do
     expect(supplier.address).to eq("変更住所")
   end
 
+  it "create and update accept usdt_payment_address" do
+    post suppliers_path, params: { supplier: {
+      code: "SUP-101", name: "USDT仕入先",
+      usdt_payment_address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
+    } }
+    supplier = Supplier.find_by!(code: "SUP-101")
+    expect(supplier.usdt_payment_address).to eq("TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
+
+    patch supplier_path(supplier), params: { supplier: { usdt_payment_address: "invalid" } }
+    expect(supplier.reload.usdt_payment_address).to eq("TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
+  end
+
+  it "payment_test redirects with notice and records an audit log on success" do
+    supplier = suppliers(:sup_one)
+    result = Payments::UsdtPaymentTest::Result.new(
+      success: true, tx_hash: "ab" * 32, message: "送金しました"
+    )
+    allow(Payments::UsdtPaymentTest).to receive(:call).and_return(result)
+
+    expect {
+      post payment_test_supplier_path(supplier)
+    }.to change { AuditLog.where(action: "payment_test", result: "success").count }.by(1)
+    expect(response).to redirect_to(suppliers_path)
+    expect(flash[:notice]).to include("ab" * 32)
+    audit = AuditLog.where(action: "payment_test").last
+    expect(audit.details["tx_hash"]).to eq("ab" * 32)
+    expect(audit.details.to_s).not_to include("TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
+  end
+
+  it "payment_test redirects with alert and records a failure audit log" do
+    supplier = suppliers(:sup_one)
+    result = Payments::UsdtPaymentTest::Result.new(
+      success: false, tx_hash: nil, message: "残高不足です"
+    )
+    allow(Payments::UsdtPaymentTest).to receive(:call).and_return(result)
+
+    expect {
+      post payment_test_supplier_path(supplier)
+    }.to change { AuditLog.where(action: "payment_test", result: "failure").count }.by(1)
+    expect(response).to redirect_to(suppliers_path)
+    expect(flash[:alert]).to include("残高不足です")
+  end
+
   it "destroy removes the supplier" do
     supplier = Supplier.create!(code: "SUP-999", name: "未使用仕入先")
     expect {

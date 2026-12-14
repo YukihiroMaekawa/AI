@@ -17,7 +17,8 @@ RSpec.describe "Api::V1 suppliers" do
   let(:create_extra) do
     lambda {
       expect(response_json).to eq({ "code" => "SUP-100", "name" => "仕入先X",
-                                    "address" => "北海道札幌市3-3-3" })
+                                    "address" => "北海道札幌市3-3-3",
+                                    "usdt_payment_address" => nil })
     }
   end
   let(:duplicate_params) { { code: "SUP-001", name: "重複仕入先" } }
@@ -29,7 +30,8 @@ RSpec.describe "Api::V1 suppliers" do
   let(:show_extra) do
     lambda {
       expect(response_json).to eq({ "code" => "SUP-001", "name" => "仕入先A",
-                                    "address" => "東京都千代田区1-1-1" })
+                                    "address" => "東京都千代田区1-1-1",
+                                    "usdt_payment_address" => nil })
     }
   end
   let(:unknown_show_path) { api_v1_supplier_path("NOPE") }
@@ -40,7 +42,8 @@ RSpec.describe "Api::V1 suppliers" do
   let(:update_extra) do
     lambda {
       expect(response_json).to eq({ "code" => "SUP-001", "name" => "仕入先A改",
-                                    "address" => "東京都港区4-4-4" })
+                                    "address" => "東京都港区4-4-4",
+                                    "usdt_payment_address" => nil })
       expect(suppliers(:sup_one).reload.name).to eq("仕入先A改")
     }
   end
