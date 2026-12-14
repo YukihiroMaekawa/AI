@@ -10,6 +10,8 @@ class AbcReportsController < ApplicationController
     render inertia: "abc_reports/index", props: {
       period_days: report.period_days,
       period_options: Reports::AbcAnalysis::PERIOD_DAYS_OPTIONS,
+      a_limit_percent: Reports::AbcAnalysis::A_LIMIT_PERCENT,
+      b_limit_percent: Reports::AbcAnalysis::B_LIMIT_PERCENT,
       rows: report.rows.map { |row| AbcAnalysisSerializer.row(row) }
     }
   end

@@ -1,4 +1,5 @@
-import { Head, router } from '@inertiajs/react'
+import { Head } from '@inertiajs/react'
+import { useReportSelector } from '../../lib/useReportSelector'
 import StockDaysReportsIndexView, { StockDaysRow } from './indexView'
 
 // コンテナコンポーネント: 算出期間の切り替えを担当し、描画は View に委ねる
@@ -11,11 +12,11 @@ export default function StockDaysReportsIndex({
   period_options: number[]
   rows: StockDaysRow[]
 }) {
-  const changePeriod = (value: string) => {
-    router.get('/stock_days_report', { period_days: value })
-  }
-
-  const exportHref = `/stock_days_report/export?period_days=${period_days}`
+  const { onChangeSelector, exportHref } = useReportSelector(
+    '/stock_days_report',
+    'period_days',
+    period_days,
+  )
 
   return (
     <>
@@ -25,7 +26,7 @@ export default function StockDaysReportsIndex({
         periodOptions={period_options}
         rows={rows}
         exportHref={exportHref}
-        onChangePeriod={changePeriod}
+        onChangePeriod={onChangeSelector}
       />
     </>
   )

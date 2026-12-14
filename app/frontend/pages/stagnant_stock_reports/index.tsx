@@ -1,4 +1,5 @@
-import { Head, router } from '@inertiajs/react'
+import { Head } from '@inertiajs/react'
+import { useReportSelector } from '../../lib/useReportSelector'
 import StagnantStockReportsIndexView, { StagnantStockRow } from './indexView'
 
 // コンテナコンポーネント: しきい値の切り替えを担当し、描画は View に委ねる
@@ -11,11 +12,11 @@ export default function StagnantStockReportsIndex({
   threshold_options: number[]
   rows: StagnantStockRow[]
 }) {
-  const changeThreshold = (value: string) => {
-    router.get('/stagnant_stock_report', { threshold_days: value })
-  }
-
-  const exportHref = `/stagnant_stock_report/export?threshold_days=${threshold_days}`
+  const { onChangeSelector, exportHref } = useReportSelector(
+    '/stagnant_stock_report',
+    'threshold_days',
+    threshold_days,
+  )
 
   return (
     <>
@@ -25,7 +26,7 @@ export default function StagnantStockReportsIndex({
         thresholdOptions={threshold_options}
         rows={rows}
         exportHref={exportHref}
-        onChangeThreshold={changeThreshold}
+        onChangeThreshold={onChangeSelector}
       />
     </>
   )

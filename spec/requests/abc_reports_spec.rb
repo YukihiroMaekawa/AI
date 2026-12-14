@@ -9,6 +9,8 @@ RSpec.describe "ABC reports" do
     expect(response).to have_http_status(:success)
     expect(inertia_component).to eq("abc_reports/index")
     expect(inertia_props.fetch("period_days")).to eq(90)
+    expect(inertia_props.fetch("a_limit_percent")).to eq(Reports::AbcAnalysis::A_LIMIT_PERCENT)
+    expect(inertia_props.fetch("b_limit_percent")).to eq(Reports::AbcAnalysis::B_LIMIT_PERCENT)
     expect(inertia_prop_values("rows", "product_code")).to include(products(:one).code)
   end
 

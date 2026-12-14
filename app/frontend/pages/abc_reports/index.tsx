@@ -1,21 +1,26 @@
-import { Head, router } from '@inertiajs/react'
+import { Head } from '@inertiajs/react'
+import { useReportSelector } from '../../lib/useReportSelector'
 import AbcReportsIndexView, { AbcRow } from './indexView'
 
 // コンテナコンポーネント: 算出期間の切り替えを担当し、描画は View に委ねる
 export default function AbcReportsIndex({
   period_days,
   period_options,
+  a_limit_percent,
+  b_limit_percent,
   rows,
 }: {
   period_days: number
   period_options: number[]
+  a_limit_percent: number
+  b_limit_percent: number
   rows: AbcRow[]
 }) {
-  const changePeriod = (value: string) => {
-    router.get('/abc_report', { period_days: value })
-  }
-
-  const exportHref = `/abc_report/export?period_days=${period_days}`
+  const { onChangeSelector, exportHref } = useReportSelector(
+    '/abc_report',
+    'period_days',
+    period_days,
+  )
 
   return (
     <>
@@ -23,9 +28,11 @@ export default function AbcReportsIndex({
       <AbcReportsIndexView
         periodDays={period_days}
         periodOptions={period_options}
+        aLimitPercent={a_limit_percent}
+        bLimitPercent={b_limit_percent}
         rows={rows}
         exportHref={exportHref}
-        onChangePeriod={changePeriod}
+        onChangePeriod={onChangeSelector}
       />
     </>
   )
