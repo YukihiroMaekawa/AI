@@ -101,6 +101,7 @@ spec も `spec/services/<ドメイン>/` に置く。
 - **メソッド行数制限**（`Metrics/MethodLength`、上限100行）: 肥大化メソッドの再発防止。宣言的な列挙（シリアライザのハッシュ、AI照会ツールの定義など）は配列・ハッシュを1行と数える（`CountAsOne`）ため対象にならない。監査ログの対象ラベル表（`AuditLog.subject_label_for` の case 列挙）だけは `AllowedMethods` で許可する。上限を超えたら、責務ごとにメソッド／クラスを分ける
 - **クラス・モジュール行数制限**（`Metrics/ClassLength`／`Metrics/ModuleLength`、上限300行）: ファットモデル・ファットコントローラの検知（コードルール1・2）。上限を超えたら、業務処理をサービスへ、共通処理を concern へ切り出すことを検討する。配列・ハッシュの宣言的な列挙はメソッド行数と同じく1行と数える
 - **日時直書き禁止**（`Rails/TimeZone`、strict）: `Date.today`／`Time.now`／`Time.new` 等の直書きを禁止し、`Time.zone.today`／`Time.current`／`Time.zone.local` へ寄せる。日付の境界（期限・遅延・伝票日付など）は `config.time_zone = "Tokyo"` を正とし、サーバーのローカル時刻に依存させない
+- **条件分岐のネスト制限**（`Metrics/BlockNesting`、上限2）: if/else の分岐を減らしガード節（早期リターン）を徹底するための担保。深いネストは早期リターンやメソッド切り出しで平坦化する。フロント側も ESLint `no-nested-ternary` で三項演算子の連鎖を禁止し、小コンポーネント切り出し＋早期リターンへ寄せる（単独の三項は空状態表示等の慣用形として許可）
 - マイグレーション（`db/migrate/`）は履歴であり長さで分割する対象ではないため、行数制限の対象外とする
 
 ## 設計

@@ -2,7 +2,9 @@
 
 // フォームのバリデーションエラーを表示用文字列にする（配列は「、」でつなぐ）
 export function errText(messages?: string | string[]): string | undefined {
-  return messages ? (Array.isArray(messages) ? messages.join('、') : messages) : undefined
+  if (!messages) return undefined
+  if (Array.isArray(messages)) return messages.join('、')
+  return messages
 }
 
 // フォーム全体のエラー（base）の表示文字列。useForm の errors 型には base が

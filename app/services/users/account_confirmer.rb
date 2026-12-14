@@ -41,28 +41,37 @@ module Users
 
     def confirm(user)
       result = nil
-      user.with_lock do
-        # ロック待ちの間に再発行・認証完了していたら、古いリンクでは進めない
-        user.reload
-        if !user.confirmation_link_valid? ||
-           user.confirmation_token_digest != User.digest(@token.to_s)
-          result = failure(user)
-        elsif code_valid?(user)
-          user.update!(
-            password: @password, password_confirmation: @password_confirmation,
-            confirmed_at: Time.current,
-            confirmation_token_digest: nil, confirmation_sent_at: nil,
-            confirmation_code_digest: nil, confirmation_code_sent_at: nil,
-            confirmation_code_attempts: 0, confirmation_code_issue_count: 0,
-            confirmation_code_total_attempts: 0
-          )
-          result = Result.new(success: true, user: user)
-        else
-          register_failed_attempt(user)
-          result = failure(user)
-        end
-      end
+      user.with_lock { result = confirm_locked(user) }
       result
+    end
+
+    # ロックの中身。早期リターンで分岐を平坦化するため切り出している
+    # （with_lock のブロックから直接 return するとトランザクションの
+    # 扱いが変わるため、戻り値は confirm 側で受け取る）。
+    def confirm_locked(user)
+      # ロック待ちの間に再発行・認証完了していたら、古いリンクでは進めない
+      user.reload
+      return failure(user) if stale_link?(user)
+
+      unless code_valid?(user)
+        register_failed_attempt(user)
+        return failure(user)
+      end
+
+      user.update!(
+        password: @password, password_confirmation: @password_confirmation,
+        confirmed_at: Time.current,
+        confirmation_token_digest: nil, confirmation_sent_at: nil,
+        confirmation_code_digest: nil, confirmation_code_sent_at: nil,
+        confirmation_code_attempts: 0, confirmation_code_issue_count: 0,
+        confirmation_code_total_attempts: 0
+      )
+      Result.new(success: true, user: user)
+    end
+
+    def stale_link?(user)
+      !user.confirmation_link_valid? ||
+        user.confirmation_token_digest != User.digest(@token.to_s)
     end
 
     def code_valid?(user)

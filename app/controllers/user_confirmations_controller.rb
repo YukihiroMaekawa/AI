@@ -65,6 +65,8 @@ class UserConfirmationsController < ApplicationController
   end
 
   def issue_error_message(status)
+    return "確認コードの送信に失敗しました。" \
+           "しばらく待ってから再送してください" if status == :delivery_failed
     return "確認コードの発行上限に達しました。" \
            "管理者に認証リンクの再発行を依頼してください" if status == :limit_reached
 

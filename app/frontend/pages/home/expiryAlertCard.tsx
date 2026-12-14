@@ -17,6 +17,28 @@ export type ExpiryAlert = {
   expired_quantity: number
 }
 
+function DaysUntilExpiry({ days }: { days: number }) {
+  if (days < 0) {
+    return (
+      <Text span c="red.7" fw={600}>
+        期限切れ（{-days} 日超過）
+      </Text>
+    )
+  }
+  if (days === 0) {
+    return (
+      <Text span c="red.7" fw={600}>
+        当日期限
+      </Text>
+    )
+  }
+  return (
+    <Text span c="orange.7" fw={600}>
+      あと {days} 日
+    </Text>
+  )
+}
+
 // 期限接近アラート: 対象の判定と残り日数はサーバーが算出して渡し、
 // ここは表示だけ（期限切れは残り日数が負数で届く）。
 // 一覧は期限の早い順に上限件数までで、バッジは対象の総件数を出す
@@ -74,19 +96,7 @@ export function ExpiryAlertCard({
                 <Table.Td>{alert.lot_number ?? '-'}</Table.Td>
                 <Table.Td>{alert.expiry_date}</Table.Td>
                 <Table.Td>
-                  {alert.days_until_expiry < 0 ? (
-                    <Text span c="red.7" fw={600}>
-                      期限切れ（{-alert.days_until_expiry} 日超過）
-                    </Text>
-                  ) : alert.days_until_expiry === 0 ? (
-                    <Text span c="red.7" fw={600}>
-                      当日期限
-                    </Text>
-                  ) : (
-                    <Text span c="orange.7" fw={600}>
-                      あと {alert.days_until_expiry} 日
-                    </Text>
-                  )}
+                  <DaysUntilExpiry days={alert.days_until_expiry} />
                 </Table.Td>
                 <Table.Td>
                   {alert.quantity}

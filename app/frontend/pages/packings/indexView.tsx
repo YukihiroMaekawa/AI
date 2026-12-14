@@ -57,12 +57,18 @@ function ResultAlert({ result }: { result: PackingResult }) {
   return null
 }
 
+function boxBadgeColor(box: PackingBox) {
+  if (box.returned) return 'red'
+  if (box.shipped) return 'gray'
+  return 'blue'
+}
+
 function BoxChips({ order }: { order: PackingOrderRow }) {
   return (
     <Stack gap={4}>
       {order.boxes.map((box) => (
         <Group key={box.id} gap="xs" wrap="nowrap">
-          <Badge variant="light" color={box.returned ? 'red' : box.shipped ? 'gray' : 'blue'}>
+          <Badge variant="light" color={boxBadgeColor(box)}>
             {box.delivery_type_label}
           </Badge>
           <Button
@@ -85,6 +91,38 @@ function BoxChips({ order }: { order: PackingOrderRow }) {
       ))}
     </Stack>
   )
+}
+
+function RowAction({
+  order,
+  onPackOne,
+  onUnpack,
+}: {
+  order: PackingOrderRow
+  onPackOne: (id: number) => void
+  onUnpack: (order: PackingOrderRow) => void
+}) {
+  if (order.packable) {
+    return (
+      <Button size="xs" leftSection={<Package size={14} />} onClick={() => onPackOne(order.id)}>
+        箱割りする
+      </Button>
+    )
+  }
+  if (order.unpackable) {
+    return (
+      <Button
+        size="xs"
+        variant="subtle"
+        color="red"
+        leftSection={<Undo2 size={14} />}
+        onClick={() => onUnpack(order)}
+      >
+        箱割り取消
+      </Button>
+    )
+  }
+  return null
 }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画する
@@ -183,25 +221,7 @@ export default function PackingListView({
                   </Table.Td>
                   <Table.Td>{order.boxed ? <BoxChips order={order} /> : '−'}</Table.Td>
                   <Table.Td>
-                    {order.packable ? (
-                      <Button
-                        size="xs"
-                        leftSection={<Package size={14} />}
-                        onClick={() => onPackOne(order.id)}
-                      >
-                        箱割りする
-                      </Button>
-                    ) : order.unpackable ? (
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color="red"
-                        leftSection={<Undo2 size={14} />}
-                        onClick={() => onUnpack(order)}
-                      >
-                        箱割り取消
-                      </Button>
-                    ) : null}
+                    <RowAction order={order} onPackOne={onPackOne} onUnpack={onUnpack} />
                   </Table.Td>
                 </Table.Tr>
               ))}

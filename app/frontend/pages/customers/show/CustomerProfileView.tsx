@@ -20,7 +20,8 @@ export default function CustomerProfileView({ customer }: { customer: CustomerDe
         </Text>
         {customer.expiring_soon_points > 0 && (
           <Text size="sm" c="orange">
-            期限が近いポイント（30日以内）: {formatNumber(customer.expiring_soon_points)}pt
+            {`期限が近いポイント（${customer.expiring_soon_days}日以内）: `}
+            {formatNumber(customer.expiring_soon_points)}pt
             {customer.nearest_point_expires_on &&
               `（最短 ${customer.nearest_point_expires_on} まで）`}
           </Text>

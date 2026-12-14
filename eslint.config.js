@@ -47,6 +47,9 @@ export default tseslint.config(
     files: ['**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
+      // 三項演算子の連鎖は小コンポーネント切り出し＋早期リターンへ寄せる
+      // （ガード節徹底の機械的な担保。単独の三項は空状態表示等の慣用形として許可）
+      'no-nested-ternary': 'error',
     },
   },
   {
