@@ -66,7 +66,7 @@ RSpec.describe "AI assistant" do
   it "ask appends to an existing conversation" do
     ENV["GEMINI_API_KEY"] = "test-key"
     stub_answer(body: "続きの回答")
-    conversation = AiConversation.create!(title: "最初の質問")
+    conversation = AiConversation.create!(title: "最初の質問", user: ai_admin)
     conversation.ai_messages.create!(role: "user", body: "最初の質問")
     conversation.ai_messages.create!(role: "assistant", body: "最初の回答")
 
@@ -91,9 +91,9 @@ RSpec.describe "AI assistant" do
   it "rejects questions over the per-minute limit without saving them" do
     ENV["GEMINI_API_KEY"] = "test-key"
     stub_answer
-    conversation = AiConversation.create!(title: "最初の質問")
+    conversation = AiConversation.create!(title: "最初の質問", user: ai_admin)
 
-    # 仕様: 送信はIPアドレスごとに毎分10回まで
+    # 仕様: 送信はユーザーごとに毎分10回まで
     10.times do
       post ask_ai_assistant_conversation_path(conversation), params: { question: "質問" }
     end
@@ -119,24 +119,26 @@ RSpec.describe "AI assistant" do
     expect(response).to redirect_to(ai_assistant_path)
   end
 
-  it "counts the rate limit per ip address" do
+  it "counts the rate limit per user" do
     ENV["GEMINI_API_KEY"] = "test-key"
     stub_answer
 
     10.times do
       post ai_assistant_conversations_path, params: { question: "質問" }
     end
-    post ai_assistant_conversations_path,
-         params: { question: "別IPから" }, headers: { "REMOTE_ADDR" => "192.0.2.1" }
+    # 同じIPでも別ユーザーなら数え直しになる
+    sign_in_as(create_user_with_screens(%w[ai_assistant], login_id: "ai-other",
+                                        role_name: "AI別ユーザー"))
+    post ai_assistant_conversations_path, params: { question: "別ユーザーから" }
 
-    expect(AiConversation.last.title).to eq("別IPから")
+    expect(AiConversation.last.title).to eq("別ユーザーから")
   end
 
   it "index shows history and the selected conversation" do
     ENV["GEMINI_API_KEY"] = "test-key"
-    old = AiConversation.create!(title: "古い会話", updated_at: 1.day.ago)
+    old = AiConversation.create!(title: "古い会話", updated_at: 1.day.ago, user: ai_admin)
     old.ai_messages.create!(role: "user", body: "古い質問")
-    AiConversation.create!(title: "新しい会話")
+    AiConversation.create!(title: "新しい会話", user: ai_admin)
 
     get ai_assistant_path, params: { conversation_id: old.id }
 
@@ -147,7 +149,7 @@ RSpec.describe "AI assistant" do
   end
 
   it "destroy deletes the conversation with its messages" do
-    conversation = AiConversation.create!(title: "消す会話")
+    conversation = AiConversation.create!(title: "消す会話", user: ai_admin)
     conversation.ai_messages.create!(role: "user", body: "質問")
 
     expect {
@@ -183,7 +185,7 @@ RSpec.describe "AI assistant" do
   it "execute_operation runs a confirmed proposal and records an audit log" do
     stocked = create_stocked_product(code: "AI-REQ2", quantity: 5)
     create_order_with_line(order_number: "ORD-AI-REQ2", product: stocked[:product], quantity: 1)
-    message = AiConversation.create!(title: "t").ai_messages
+    message = AiConversation.create!(title: "t", user: ai_admin).ai_messages
                             .create!(role: "assistant", body: "提案します")
     proposal = message.ai_operation_proposals.create!(
       kind: "allocate_order", order_number: "ORD-AI-REQ2",
@@ -201,7 +203,7 @@ RSpec.describe "AI assistant" do
   end
 
   it "reject_operation marks the proposal rejected without executing" do
-    message = AiConversation.create!(title: "t").ai_messages
+    message = AiConversation.create!(title: "t", user: ai_admin).ai_messages
                             .create!(role: "assistant", body: "提案します")
     proposal = message.ai_operation_proposals.create!(
       kind: "pack_order", order_number: "ORD-NONE", summary: "箱割り"
@@ -217,7 +219,7 @@ RSpec.describe "AI assistant" do
   end
 
   it "execute_operation reports failure when the state changed" do
-    message = AiConversation.create!(title: "t").ai_messages
+    message = AiConversation.create!(title: "t", user: ai_admin).ai_messages
                             .create!(role: "assistant", body: "提案します")
     proposal = message.ai_operation_proposals.create!(
       kind: "pack_order", order_number: "ORD-MISSING", summary: "箱割り"

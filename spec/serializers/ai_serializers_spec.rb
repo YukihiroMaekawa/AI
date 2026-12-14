@@ -5,7 +5,7 @@ require "rails_helper"
 # AIアシスタント画面の表示整形（移行前と props の形が変わらないこと）
 RSpec.describe "AI serializers" do
   it "AiConversationSerializer keeps the conversation shape" do
-    conversation = AiConversation.create!(title: "在庫の質問")
+    conversation = AiConversation.create!(title: "在庫の質問", user: ai_admin)
 
     expect(AiConversationSerializer.new(conversation).base).to eq(
       id: conversation.id, title: "在庫の質問",
@@ -14,7 +14,7 @@ RSpec.describe "AI serializers" do
   end
 
   it "AiMessageSerializer keeps the message and proposal shapes" do
-    conversation = AiConversation.create!(title: "質問")
+    conversation = AiConversation.create!(title: "質問", user: ai_admin)
     message = conversation.ai_messages.create!(
       role: "assistant", body: "提案します", tool_names: [ "propose_operation" ],
       attachments: { "charts" => [] }

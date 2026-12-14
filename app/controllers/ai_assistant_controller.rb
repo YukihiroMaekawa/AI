@@ -5,7 +5,9 @@
 # （Gemini function calling。操作は提案までで、実行は確認ダイアログの承認後）。
 # APIキー（GEMINI_API_KEY）未設定の環境では無効表示とし、送信も受け付けない。
 # 質問は回答生成の前に保存し、失敗しても履歴が壊れないようにする。
-# 送信はIPアドレスごとに毎分 RATE_LIMIT_PER_MINUTE 回まで
+# 会話はユーザー所有で、本人の会話だけ扱える。照会ツール・操作提案・
+# 能動通知・サジェストは画面権限で出し分ける（権限迂回を防ぐ）。
+# 送信はユーザーごとに毎分 RATE_LIMIT_PER_MINUTE 回まで
 # （回答生成が同期実行でスレッドを占有するため。超過時は保存せずエラー表示）。
 class AiAssistantController < ApplicationController
   HISTORY_LIMIT = 30
@@ -16,7 +18,7 @@ class AiAssistantController < ApplicationController
   RATE_LIMIT_KEY_PREFIX = "ai_assistant_rate_limit"
 
   def index
-    conversations = AiConversation.recent.limit(HISTORY_LIMIT).to_a
+    conversations = current_user.ai_conversations.recent.limit(HISTORY_LIMIT).to_a
     conversation = selected_conversation(conversations)
     render inertia: "ai_assistant/index", props: {
       enabled: AiAssistant::GeminiClient.enabled?,
@@ -25,8 +27,8 @@ class AiAssistantController < ApplicationController
       conversation: conversation && AiConversationSerializer.new(conversation).base,
       messages: conversation ? conversation.ai_messages.includes(:ai_operation_proposals)
                                            .map { |message| AiMessageSerializer.new(message).base } : [],
-      alerts: AiAssistant::Alerts.call,
-      suggestions: AiAssistant::Suggestions.call
+      alerts: AiAssistant::Alerts.call(current_user),
+      suggestions: AiAssistant::Suggestions.call(current_user)
     }
   end
 
@@ -40,16 +42,16 @@ class AiAssistantController < ApplicationController
       return redirect_rate_limited(retry_after)
     end
 
-    conversation = AiConversation.create!(title: AiConversation.title_from(question))
-    AiAssistant::AnswerRecorder.call(conversation, question)
+    conversation = current_user.ai_conversations.create!(title: AiConversation.title_from(question))
+    AiAssistant::AnswerRecorder.call(conversation, question, user: current_user)
     redirect_to ai_assistant_path(conversation_id: conversation.id)
   end
 
   # 既存会話への続きの質問
   def ask
+    conversation = current_user.ai_conversations.find(params[:id])
     return redirect_disabled unless AiAssistant::GeminiClient.enabled?
 
-    conversation = AiConversation.find(params[:id])
     question = normalized_question
     if question.blank?
       return redirect_to ai_assistant_path(conversation_id: conversation.id),
@@ -59,27 +61,27 @@ class AiAssistantController < ApplicationController
       return redirect_rate_limited(retry_after, conversation_id: conversation.id)
     end
 
-    AiAssistant::AnswerRecorder.call(conversation, question)
+    AiAssistant::AnswerRecorder.call(conversation, question, user: current_user)
     redirect_to ai_assistant_path(conversation_id: conversation.id)
   end
 
   def destroy
-    AiConversation.find(params[:id]).destroy!
+    current_user.ai_conversations.find(params[:id]).destroy!
     redirect_to ai_assistant_path, notice: "会話を削除しました"
   end
 
   # AIが提案した操作を、ユーザーの確認（ダイアログ承認）後に実行する。
   # 実行時点でも状態を再検証し、監査ログに残す（変更行＋リクエスト行）。
   def execute_operation
-    proposal = AiOperationProposal.find(params[:id])
-    AiAssistant::OperationExecutor.new(proposal).call
+    proposal = own_proposal
+    AiAssistant::OperationExecutor.new(proposal, user: current_user).call
     redirect_back_to_conversation(proposal, notice: proposal.result_message)
   rescue AiAssistant::OperationExecutor::InvalidOperation => e
     redirect_back_to_conversation(proposal, alert: e.message)
   end
 
   def reject_operation
-    proposal = AiOperationProposal.find(params[:id])
+    proposal = own_proposal
     if proposal.pending?
       proposal.update!(status: "rejected", result_message: "提案を却下しました")
     end
@@ -103,10 +105,10 @@ class AiAssistantController < ApplicationController
   end
 
   # 超過していれば再送可能までの秒数、していなければ nil。
-  # 認証がないためIPアドレスで数える（監査ログの「誰が」と同じ区別）。
+  # ログイン中のユーザー単位で数える。
   # Redis 障害時は ApiRateLimiter が fail-open で通す
   def rate_limit_retry_after
-    result = ApiRateLimiter.check(request.remote_ip,
+    result = ApiRateLimiter.check(current_user.id,
                                   limit: RATE_LIMIT_PER_MINUTE,
                                   key_prefix: RATE_LIMIT_KEY_PREFIX)
     result.allowed? ? nil : result.retry_after
@@ -119,11 +121,21 @@ class AiAssistantController < ApplicationController
                   "質問の送信が多すぎます。#{retry_after}秒ほど待ってから再度お試しください" } }
   end
 
+  # 自分の会話だけ選べる（他人の会話IDを指定しても開かない）
   def selected_conversation(conversations)
     return conversations.first if params[:conversation_id].blank?
 
     conversations.find { |entry| entry.id == params[:conversation_id].to_i } ||
-      AiConversation.find_by(id: params[:conversation_id])
+      current_user.ai_conversations.find_by(id: params[:conversation_id]) ||
+      conversations.first
+  end
+
+  # 自分の会話に付いた提案だけ実行・却下できる
+  def own_proposal
+    AiOperationProposal
+      .joins(ai_message: :ai_conversation)
+      .where(ai_conversations: { user_id: current_user.id })
+      .find(params[:id])
   end
 
 

@@ -29,7 +29,7 @@ class AiAssistant::Tools::ProposeOperation < AiAssistant::Tools::Base
   def call
     validated = AiAssistant::OperationExecutor.validate!(
       kind: args["kind"].to_s, order_number: args["order_number"],
-      warehouse_code: args["warehouse_code"]
+      warehouse_code: args["warehouse_code"], user: user
     )
     {
       proposal: {

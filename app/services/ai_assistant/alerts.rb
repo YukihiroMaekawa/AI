@@ -3,23 +3,32 @@
 # AIアシスタント画面の能動通知。質問を待たずに、欠品・低在庫・
 # 賞味期限接近・遅延注文・ポイント失効接近を先に知らせる。
 # 判定は既存モデル・サービスの定義を再利用し、ここでは集約だけ行う。
+# 対応する画面の権限が無い通知は出さない（照会ツールと同じ線引き）。
 class AiAssistant::Alerts
   # 通知1件: severity（red/yellow）・title・detail・suggested_question
-  def self.call
-    new.call
+  def self.call(user)
+    new(user).call
+  end
+
+  def initialize(user)
+    @user = user
   end
 
   def call
     [
-      shortage_alert,
-      overdue_alert,
-      expiring_alert,
-      low_stock_alert,
-      point_expiry_alert
+      alert_if("shortage_simulations") { shortage_alert },
+      alert_if("orders") { overdue_alert },
+      alert_if("stocks") { expiring_alert },
+      alert_if("stocks") { low_stock_alert },
+      alert_if("customers") { point_expiry_alert }
     ].compact
   end
 
   private
+
+  def alert_if(screen_key)
+    yield if @user&.can_access?(screen_key)
+  end
 
   def shortage_alert
     run = ShortageSimulationRun.recent.first

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # レート制限（識別子ごとの固定ウィンドウ方式）。公開API（APIキーごと）と
-# AIアシスタント（IPアドレスごと、limit と key_prefix を指定）で共用する。
+# AIアシスタント（ユーザーごと、limit と key_prefix を指定）で共用する。
 # カウントは Redis に置き、Redis のキーは識別子の SHA256 ダイジェストで
 # 作る（生のAPIキーを Redis に残さない。認証側のダイジェスト比較と合わせる）。
 # Redis 障害時は制限をスキップしてリクエストを通す（fail-open）。
@@ -47,7 +47,7 @@ class ApiRateLimiter
     @redis = redis
   end
 
-  # 識別子（公開APIはAPIキーの生値、AIアシスタントはIPアドレス）を受け取り、
+  # 識別子（公開APIはAPIキーの生値、AIアシスタントはユーザーID）を受け取り、
   # カウントを進めたうえで判定を返す。limit 省略時は公開APIの上限を使う。
   # 固定ウィンドウ: 初回カウント時に 60 秒の期限を付け、期限切れでリセットされる
   def check(identifier, limit: self.class.limit_per_minute, key_prefix: KEY_PREFIX)

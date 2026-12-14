@@ -12,7 +12,7 @@ RSpec.describe "AI assistant enhancement" do
       )
       campaign.save!
 
-      result = AiAssistant::Tools.execute("customer_mails", {})
+      result = AiAssistant::Tools.execute("customer_mails", {}, user: ai_admin)
 
       row = result[:campaigns].find { |entry| entry[:id] == campaign.id }
       expect(row).to include(subject: "お得情報", recipients_count: 1, sent_count: 1)
@@ -21,7 +21,7 @@ RSpec.describe "AI assistant enhancement" do
     end
 
     it "customer_ranks returns distribution and chart" do
-      result = AiAssistant::Tools.execute("customer_ranks", {})
+      result = AiAssistant::Tools.execute("customer_ranks", {}, user: ai_admin)
 
       expect(result[:distribution].map { |row| row[:rank] }).to eq([ 1, 2, 3, 4, 5 ])
       expect(result[:distribution].sum { |row| row[:customers_count] })
@@ -39,7 +39,7 @@ RSpec.describe "AI assistant enhancement" do
       CouponCustomer.create!(coupon: coupon, customer: customers(:cus_one))
       ProductCoupon.create!(product: product, coupon: coupon)
 
-      result = AiAssistant::Tools.execute("coupons", { "keyword" => "AI-CPN" })
+      result = AiAssistant::Tools.execute("coupons", { "keyword" => "AI-CPN" }, user: ai_admin)
 
       row = result[:coupons].sole
       expect(row).to include(code: "AI-CPN-1", discount_label: "500円引き",
@@ -59,7 +59,7 @@ RSpec.describe "AI assistant enhancement" do
                           tax_rate: 10, amount_excluding_tax: 2_000, tax_amount: 200,
                           amount_including_tax: 2_200, sale_date: Time.zone.today)
 
-      result = AiAssistant::Tools.execute("sales_summary", {})
+      result = AiAssistant::Tools.execute("sales_summary", {}, user: ai_admin)
 
       expect(result[:chart]).to include(type: "bar", unit: "円")
       expect(result[:chart][:values]).to include(2_200)
@@ -69,7 +69,7 @@ RSpec.describe "AI assistant enhancement" do
 
   describe "manual_search" do
     it "finds the returns chapter for a how-to question" do
-      result = AiAssistant::Tools.execute("manual_search", { "query" => "返品" })
+      result = AiAssistant::Tools.execute("manual_search", { "query" => "返品" }, user: ai_admin)
 
       expect(result[:sections]).not_to be_empty
       expect(result[:sections].first[:title]).to include("返品")
@@ -77,17 +77,17 @@ RSpec.describe "AI assistant enhancement" do
 
     it "covers the inbound-to-shipping use cases" do
       %w[入庫 引当 箱割り 検品 出庫].each do |keyword|
-        result = AiAssistant::Tools.execute("manual_search", { "query" => keyword })
+        result = AiAssistant::Tools.execute("manual_search", { "query" => keyword }, user: ai_admin)
         expect(result[:sections]).not_to be_empty, keyword
       end
     end
 
     it "returns an error without a query" do
-      expect(AiAssistant::Tools.execute("manual_search", {})[:error]).to be_present
+      expect(AiAssistant::Tools.execute("manual_search", {}, user: ai_admin)[:error]).to be_present
     end
 
     it "returns no sections for an unrelated query" do
-      result = AiAssistant::Tools.execute("manual_search", { "query" => "zzzqqq" })
+      result = AiAssistant::Tools.execute("manual_search", { "query" => "zzzqqq" }, user: ai_admin)
 
       expect(result[:sections]).to eq([])
     end
@@ -95,7 +95,7 @@ RSpec.describe "AI assistant enhancement" do
 
   describe "propose_operation and OperationExecutor" do
     def create_proposal(kind:, order_number:, warehouse_code: nil)
-      message = AiConversation.create!(title: "t").ai_messages
+      message = AiConversation.create!(title: "t", user: ai_admin).ai_messages
                               .create!(role: "assistant", body: "提案します")
       message.ai_operation_proposals.create!(
         kind: kind, order_number: order_number, warehouse_code: warehouse_code,
@@ -110,7 +110,7 @@ RSpec.describe "AI assistant enhancement" do
       result = AiAssistant::Tools.execute(
         "propose_operation",
         { "kind" => "allocate_order", "order_number" => "ORD-AI-OP1",
-          "warehouse_code" => stocked[:warehouse].code }
+          "warehouse_code" => stocked[:warehouse].code }, user: ai_admin
       )
 
       expect(result[:proposal]).to include(kind: "allocate_order", order_number: "ORD-AI-OP1")
@@ -120,8 +120,7 @@ RSpec.describe "AI assistant enhancement" do
     it "refuses dangerous or unknown operations" do
       %w[delete_order ship_order cancel_order].each do |kind|
         result = AiAssistant::Tools.execute(
-          "propose_operation", { "kind" => kind, "order_number" => "ORD-1" }
-        )
+          "propose_operation", { "kind" => kind, "order_number" => "ORD-1" }, user: ai_admin)
         expect(result[:error]).to include("提案できない操作"), kind
       end
     end
@@ -132,11 +131,11 @@ RSpec.describe "AI assistant enhancement" do
       proposal = create_proposal(kind: "allocate_order", order_number: "ORD-AI-OP2",
                                  warehouse_code: stocked[:warehouse].code)
 
-      AiAssistant::OperationExecutor.new(proposal).call
+      AiAssistant::OperationExecutor.new(proposal, user: ai_admin).call
 
       expect(proposal.reload.status).to eq("executed")
       expect(Order.find_by(order_number: "ORD-AI-OP2").status).to eq("allocated")
-      expect { AiAssistant::OperationExecutor.new(proposal).call }
+      expect { AiAssistant::OperationExecutor.new(proposal, user: ai_admin).call }
         .to raise_error(AiAssistant::OperationExecutor::InvalidOperation)
     end
 
@@ -148,7 +147,7 @@ RSpec.describe "AI assistant enhancement" do
                                  warehouse_code: stocked[:warehouse].code)
       Orders::OrderAllocator::Allocate.new(order, warehouse: stocked[:warehouse]).call
 
-      expect { AiAssistant::OperationExecutor.new(proposal).call }
+      expect { AiAssistant::OperationExecutor.new(proposal, user: ai_admin).call }
         .to raise_error(AiAssistant::OperationExecutor::InvalidOperation)
       expect(proposal.reload.status).to eq("failed")
     end
@@ -160,13 +159,13 @@ RSpec.describe "AI assistant enhancement" do
                                      warehouse: stocked[:warehouse])
 
       AiAssistant::OperationExecutor.new(
-        create_proposal(kind: "pack_order", order_number: "ORD-AI-OP4")
-      ).call
+        create_proposal(kind: "pack_order", order_number: "ORD-AI-OP4"), user: ai_admin)
+      .call
       expect(order.reload.status).to eq("packed")
 
       AiAssistant::OperationExecutor.new(
-        create_proposal(kind: "unpack_order", order_number: "ORD-AI-OP4")
-      ).call
+        create_proposal(kind: "unpack_order", order_number: "ORD-AI-OP4"), user: ai_admin)
+      .call
       expect(order.reload.status).to eq("allocated")
     end
 
@@ -177,8 +176,8 @@ RSpec.describe "AI assistant enhancement" do
                                      warehouse: stocked[:warehouse])
 
       AiAssistant::OperationExecutor.new(
-        create_proposal(kind: "release_allocation", order_number: "ORD-AI-OP5")
-      ).call
+        create_proposal(kind: "release_allocation", order_number: "ORD-AI-OP5"), user: ai_admin)
+      .call
 
       expect(order.reload.status).to eq("pending")
     end
@@ -189,7 +188,7 @@ RSpec.describe "AI assistant enhancement" do
       proposal = create_proposal(kind: "allocate_order", order_number: "ORD-AI-OP6",
                                  warehouse_code: stocked[:warehouse].code)
 
-      expect { AiAssistant::OperationExecutor.new(proposal).call }
+      expect { AiAssistant::OperationExecutor.new(proposal, user: ai_admin).call }
         .to raise_error(AiAssistant::OperationExecutor::InvalidOperation)
       expect(proposal.reload.status).to eq("failed")
       expect(Order.find_by(order_number: "ORD-AI-OP6").status).to eq("pending")
@@ -201,8 +200,7 @@ RSpec.describe "AI assistant enhancement" do
 
       result = AiAssistant::Tools.execute(
         "propose_operation",
-        { "kind" => "allocate_order", "order_number" => "ORD-AI-OP7" }
-      )
+        { "kind" => "allocate_order", "order_number" => "ORD-AI-OP7" }, user: ai_admin)
 
       expect(result[:error]).to include("倉庫を指定")
     end
@@ -210,9 +208,9 @@ RSpec.describe "AI assistant enhancement" do
 
   describe "empty results" do
     it "customer_mails and sales_summary omit charts when there is no data" do
-      expect(AiAssistant::Tools.execute("customer_mails", {})[:chart]).to be_nil
+      expect(AiAssistant::Tools.execute("customer_mails", {}, user: ai_admin)[:chart]).to be_nil
       sales = AiAssistant::Tools.execute("sales_summary",
-                                         { "from" => "2020-01-01", "to" => "2020-01-31" })
+                                         { "from" => "2020-01-01", "to" => "2020-01-31" }, user: ai_admin)
       expect(sales[:chart]).to be_nil
       expect(sales[:table]).to be_nil
     end
@@ -220,8 +218,7 @@ RSpec.describe "AI assistant enhancement" do
     it "propose_operation errors for a missing order" do
       result = AiAssistant::Tools.execute(
         "propose_operation",
-        { "kind" => "pack_order", "order_number" => "ORD-MISSING" }
-      )
+        { "kind" => "pack_order", "order_number" => "ORD-MISSING" }, user: ai_admin)
 
       expect(result[:error]).to include("見つかりません")
     end
@@ -234,7 +231,7 @@ RSpec.describe "AI assistant enhancement" do
       create_order_with_line(order_number: "ORD-AI-AL1", product: product, quantity: 1,
                              delivery_date: Time.zone.today - 1)
 
-      alerts = described_class.call
+      alerts = described_class.call(ai_admin)
 
       expect(alerts.map { |alert| alert[:title] }.join).to include("配送予定日を過ぎた注文")
       expect(alerts.map { |alert| alert[:title] }.join).to include("在庫下限数")
@@ -251,7 +248,7 @@ RSpec.describe "AI assistant enhancement" do
                        granted_points: 100, remaining_points: 100,
                        expires_on: Time.zone.today + 3)
 
-      titles = described_class.call.map { |alert| alert[:title] }.join
+      titles = described_class.call(ai_admin).map { |alert| alert[:title] }.join
 
       expect(titles).to include("欠品の恐れがある注文が2件")
       expect(titles).to include("賞味期限が近い")
@@ -261,7 +258,7 @@ RSpec.describe "AI assistant enhancement" do
 
   describe AiAssistant::Responder do
     it "collects chart attachments and operation proposals from tool results" do
-      conversation = AiConversation.create!(title: "t")
+      conversation = AiConversation.create!(title: "t", user: ai_admin)
       conversation.ai_messages.create!(role: "user", body: "売上と引当をお願い")
       client = instance_double(AiAssistant::GeminiClient)
       allow(client).to receive(:generate_content).and_return(
@@ -275,15 +272,15 @@ RSpec.describe "AI assistant enhancement" do
                                              "parts" => [ { "text" => "提案しました" } ] } } ] }
       )
       tools = class_double(AiAssistant::Tools, definitions: [])
-      allow(tools).to receive(:execute).with("sales_summary", {})
+      allow(tools).to receive(:execute).with("sales_summary", {}, user: ai_admin)
                                        .and_return(chart: { type: "bar", title: "売上" },
                                                    table: { title: "内訳" })
-      allow(tools).to receive(:execute).with("propose_operation", anything)
+      allow(tools).to receive(:execute).with("propose_operation", anything, user: ai_admin)
                                        .and_return(proposal: { kind: "allocate_order",
                                                                order_number: "ORD-X",
                                                                summary: "引当" })
 
-      result = described_class.new(client: client, tools: tools).call(conversation)
+      result = described_class.new(user: ai_admin, client: client, tools: tools).call(conversation)
 
       expect(result[:attachments]["charts"].size).to eq(1)
       expect(result[:attachments]["tables"].size).to eq(1)

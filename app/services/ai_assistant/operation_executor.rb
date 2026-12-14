@@ -3,8 +3,9 @@
 # AIアシスタントが提案した業務操作の検証と実行。
 # 提案時点（ProposeOperation ツール）と実行時点（ユーザーの確認後）の
 # 両方で同じ検証を通し、状態が変わっていたら実行しない。
-# 認証がまだ無いため対象は取り消し可能な操作だけに絞る
-# （削除・出庫・注文キャンセルは提案も実行もできない）。
+# 対象は取り消し可能な操作だけに絞る（削除・出庫・注文キャンセルは
+# 提案も実行もできない）。提案・実行のどちらも、対応する画面
+# （在庫引当／箱割り）の権限を持つユーザーだけができる。
 class AiAssistant::OperationExecutor
   class InvalidOperation < StandardError; end
 
@@ -16,34 +17,61 @@ class AiAssistant::OperationExecutor
     "unpack_order" => %w[packed]
   }.freeze
 
+  # 操作の種類 → 必要な画面権限
+  SCREEN_KEYS = {
+    "allocate_order" => "allocations",
+    "release_allocation" => "allocations",
+    "pack_order" => "packings",
+    "unpack_order" => "packings"
+  }.freeze
+
   # 提案内容を検証し、確認ダイアログに出す要約文を返す。
   # 実行できない場合は InvalidOperation を上げる。
-  def self.validate!(kind:, order_number:, warehouse_code: nil)
+  def self.validate!(kind:, order_number:, warehouse_code: nil, user: nil)
+    authorize!(kind, user)
     order = find_order!(kind, order_number)
     warehouse = find_warehouse!(kind, warehouse_code)
     summary = summary_for(kind, order, warehouse)
     { order: order, warehouse: warehouse, summary: summary }
   end
 
-  def initialize(proposal)
+  def initialize(proposal, user: nil)
     @proposal = proposal
+    @user = user
   end
 
   # 確認済み提案を実行する。二重実行は status の遷移で防ぐ。
   def call
-    raise InvalidOperation, "この提案は既に処理されています" unless @proposal.pending?
+    # 権限が無い場合は提案を失敗扱いにしない（権限が付いた後に
+    # 実行できるよう、確認待ちのまま残す）
+    self.class.authorize!(@proposal.kind, @user)
 
-    validated = self.class.validate!(
-      kind: @proposal.kind, order_number: @proposal.order_number,
-      warehouse_code: @proposal.warehouse_code
-    )
-    execute(validated[:order], validated[:warehouse])
-    @proposal.update!(status: "executed", executed_at: Time.current,
-                      result_message: "#{@proposal.summary}を実行しました")
-    @proposal
-  rescue InvalidOperation, ActiveRecord::RecordInvalid => e
-    @proposal.update!(status: "failed", result_message: e.message) if @proposal.pending?
-    raise InvalidOperation, e.message
+    begin
+      raise InvalidOperation, "この提案は既に処理されています" unless @proposal.pending?
+
+      validated = self.class.validate!(
+        kind: @proposal.kind, order_number: @proposal.order_number,
+        warehouse_code: @proposal.warehouse_code, user: @user
+      )
+      execute(validated[:order], validated[:warehouse])
+      @proposal.update!(status: "executed", executed_at: Time.current,
+                        result_message: "#{@proposal.summary}を実行しました")
+      @proposal
+    rescue InvalidOperation, ActiveRecord::RecordInvalid => e
+      @proposal.update!(status: "failed", result_message: e.message) if @proposal.pending?
+      raise InvalidOperation, e.message
+    end
+  end
+
+  # 操作に対応する画面権限が無ければ実行も提案もさせない
+  def self.authorize!(kind, user)
+    screen_key = SCREEN_KEYS[kind]
+    return unless screen_key # 未知の操作は find_order! で弾く
+    return if user&.can_access?(screen_key)
+
+    raise InvalidOperation,
+          "この操作はあなたの権限では実行できません" \
+          "（#{ScreenCatalog.label_for(screen_key)}画面の権限が必要です）"
   end
 
   def self.find_order!(kind, order_number)

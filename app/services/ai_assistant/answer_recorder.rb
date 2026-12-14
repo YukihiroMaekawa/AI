@@ -4,7 +4,8 @@
 # 回答（または失敗理由）と操作提案を保存する。生成に失敗しても質問と
 # 失敗理由が履歴に残り、会話が壊れないようにする。
 class AiAssistant::AnswerRecorder
-  def self.call(conversation, question, responder: AiAssistant::Responder.new)
+  def self.call(conversation, question, user: conversation.user, responder: nil)
+    responder ||= AiAssistant::Responder.new(user: user)
     new(conversation, question, responder: responder).call
   end
 
