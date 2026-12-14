@@ -39,6 +39,20 @@ RSpec.describe Supplier do
     expect(invalid.errors[:usdt_payment_address]).to be_present
   end
 
+  it "Solana支払いアドレスは任意で、入れる場合はSolana形式のみ" do
+    expect(Supplier.new(code: "SUP-200", name: "有り",
+                        solana_payment_address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z")).to be_valid
+    invalid = Supplier.new(code: "SUP-200", name: "不正", solana_payment_address: "0x1234")
+    expect(invalid).not_to be_valid
+    expect(invalid.errors[:solana_payment_address]).to be_present
+  end
+
+  it "usdc_payment_testable? はアドレス登録済みのときだけ true" do
+    expect(Supplier.new.usdc_payment_testable?).to be(false)
+    supplier = Supplier.new(solana_payment_address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z")
+    expect(supplier.usdc_payment_testable?).to be(true)
+  end
+
   it "payment_testable? はアドレス登録済みのときだけ true" do
     expect(Supplier.new.payment_testable?).to be(false)
     supplier = Supplier.new(usdt_payment_address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
