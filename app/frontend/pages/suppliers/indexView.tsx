@@ -1,23 +1,25 @@
 import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
-import { Button, Group, Paper, Table, Text, TextInput } from '@mantine/core'
+import { Button, Group, Paper, Stack, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import type { Pagination } from '../../types'
+
+export type PaymentDestination = {
+  id: number
+  currency: string
+  address: string
+  label: string
+}
 
 export type Supplier = {
   id: number
   code: string
   name: string
   address: string
-  usdt_payment_address: string
-  solana_payment_address: string
-  payment_testable: boolean
-  ethereum_payment_address: string
-  ethereum_payment_testable: boolean
-  usdc_payment_testable: boolean
+  payment_destinations: PaymentDestination[]
 }
 
 export type SupplierFilters = { code: string; name: string }
@@ -27,23 +29,21 @@ export default function SuppliersIndexView({
   suppliers,
   pagination,
   form,
+  sendingDestinationId,
   onFormChange,
   onSearch,
   onDelete,
   onPaymentTest,
-  onEthereumPaymentTest,
-  onUsdcPaymentTest,
   onPageChange,
 }: {
   suppliers: Supplier[]
   pagination: Pagination
   form: SupplierFilters
+  sendingDestinationId: number | null
   onFormChange: (form: SupplierFilters) => void
   onSearch: () => void
   onDelete: (supplier: Supplier) => void
-  onPaymentTest: (supplier: Supplier) => void
-  onEthereumPaymentTest: (supplier: Supplier, token: 'USDT' | 'USDC') => void
-  onUsdcPaymentTest: (supplier: Supplier) => void
+  onPaymentTest: (supplier: Supplier, destination: PaymentDestination) => void
   onPageChange: (page: number) => void
 }) {
   return (
@@ -78,9 +78,7 @@ export default function SuppliersIndexView({
                 <Table.Th>仕入先コード</Table.Th>
                 <Table.Th>名称</Table.Th>
                 <Table.Th>住所</Table.Th>
-                <Table.Th>USDT支払いアドレス（TRON）</Table.Th>
-                <Table.Th>Solana支払いアドレス</Table.Th>
-                <Table.Th>Ethereum支払いアドレス</Table.Th>
+                <Table.Th>支払い先</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -91,19 +89,22 @@ export default function SuppliersIndexView({
                   <Table.Td>{supplier.name}</Table.Td>
                   <Table.Td>{supplier.address}</Table.Td>
                   <Table.Td>
-                    <Text size="xs" style={{ wordBreak: 'break-all' }}>
-                      {supplier.usdt_payment_address}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="xs" style={{ wordBreak: 'break-all' }}>
-                      {supplier.solana_payment_address}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="xs" style={{ wordBreak: 'break-all' }}>
-                      {supplier.ethereum_payment_address}
-                    </Text>
+                    <Stack gap={4}>
+                      {supplier.payment_destinations.map((destination) => (
+                        <Group key={destination.id} gap="xs" wrap="nowrap">
+                          <Text size="sm">{destination.label}</Text>
+                          <Button
+                            size="xs"
+                            variant="subtle"
+                            loading={sendingDestinationId === destination.id}
+                            disabled={sendingDestinationId !== null}
+                            onClick={() => onPaymentTest(supplier, destination)}
+                          >
+                            支払いテスト
+                          </Button>
+                        </Group>
+                      ))}
+                    </Stack>
                   </Table.Td>
                   <Table.Td>
                     <Group gap={2} wrap="wrap">
@@ -114,38 +115,6 @@ export default function SuppliersIndexView({
                         variant="subtle"
                       >
                         編集
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        disabled={!supplier.payment_testable}
-                        onClick={() => onPaymentTest(supplier)}
-                      >
-                        TRON USDT
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        disabled={!supplier.usdc_payment_testable}
-                        onClick={() => onUsdcPaymentTest(supplier)}
-                      >
-                        Solana USDC
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        disabled={!supplier.ethereum_payment_testable}
-                        onClick={() => onEthereumPaymentTest(supplier, 'USDT')}
-                      >
-                        Ethereum USDT
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        disabled={!supplier.ethereum_payment_testable}
-                        onClick={() => onEthereumPaymentTest(supplier, 'USDC')}
-                      >
-                        Ethereum USDC
                       </Button>
                       <Button
                         size="xs"

@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe Payments::UsdcPaymentTest do
+RSpec.describe Payments::SolanaUsdcPaymentTest do
   let(:client) { instance_double(Payments::SolanaDevnetClient) }
   let(:private_key) { "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60" }
   let(:address) { "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z" }
@@ -25,7 +25,7 @@ RSpec.describe Payments::UsdcPaymentTest do
 
     result = call
     expect(result.success?).to be(true)
-    expect(result.signature).to eq("signature")
+    expect(result.tx_id).to eq("signature")
     expect(result.message).to include("1 USDC")
   end
 

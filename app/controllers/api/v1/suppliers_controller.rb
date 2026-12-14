@@ -9,7 +9,7 @@ module Api
 
       # GET /api/v1/suppliers
       def index
-        suppliers, pagination = paginate(Supplier.ordered)
+        suppliers, pagination = paginate(Supplier.ordered.includes(:payment_destinations))
         render json: { suppliers: suppliers.map { |supplier| SupplierSerializer.new(supplier).as_json },
                        pagination: pagination }
       end
@@ -60,8 +60,8 @@ module Api
       end
 
       def supplier_params
-        params.permit(:code, :name, :address, :usdt_payment_address,
-                      :solana_payment_address, :ethereum_payment_address)
+        params.permit(:code, :name, :address,
+                      payment_destinations_attributes: %i[id currency address _destroy])
       end
     end
   end

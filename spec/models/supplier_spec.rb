@@ -30,48 +30,36 @@ RSpec.describe Supplier do
     expect(supplier.errors[:base]).to include("入庫予定が存在する仕入先は削除できません")
   end
 
-  it "USDT支払いアドレスは任意で、入れる場合はTRON形式のみ" do
-    expect(Supplier.new(code: "SUP-200", name: "無し")).to be_valid
-    expect(Supplier.new(code: "SUP-200", name: "有り",
-                        usdt_payment_address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")).to be_valid
-    invalid = Supplier.new(code: "SUP-200", name: "不正", usdt_payment_address: "0x1234")
+  it "支払い先は通貨とアドレスで登録し、ネットワークは形式から判定する" do
+    supplier = Supplier.create!(code: "SUP-200", name: "支払い先あり")
+    tron = supplier.payment_destinations.create!(
+      currency: "USDT", address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
+    )
+    solana = supplier.payment_destinations.create!(
+      currency: "USDC", address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z"
+    )
+    ethereum = supplier.payment_destinations.create!(
+      currency: "USDC", address: "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf"
+    )
+    expect([ tron.network, solana.network, ethereum.network ])
+      .to eq(%w[tron solana ethereum])
+    expect(tron.label).to eq("USDT ・ TMVQ…K2HC")
+  end
+
+  it "対応していない通貨とアドレスの組み合わせは登録できない" do
+    supplier = Supplier.create!(code: "SUP-200", name: "組み合わせ不正")
+    invalid = supplier.payment_destinations.build(
+      currency: "USDC", address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
+    )
     expect(invalid).not_to be_valid
-    expect(invalid.errors[:usdt_payment_address]).to be_present
-  end
+    expect(invalid.errors[:address]).to be_present
 
-  it "Solana支払いアドレスは任意で、入れる場合はSolana形式のみ" do
-    expect(Supplier.new(code: "SUP-200", name: "有り",
-                        solana_payment_address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z")).to be_valid
-    invalid = Supplier.new(code: "SUP-200", name: "不正", solana_payment_address: "0x1234")
-    expect(invalid).not_to be_valid
-    expect(invalid.errors[:solana_payment_address]).to be_present
-  end
+    garbage = supplier.payment_destinations.build(currency: "USDT", address: "0x1234")
+    expect(garbage).not_to be_valid
 
-  it "usdc_payment_testable? はアドレス登録済みのときだけ true" do
-    expect(Supplier.new.usdc_payment_testable?).to be(false)
-    supplier = Supplier.new(solana_payment_address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z")
-    expect(supplier.usdc_payment_testable?).to be(true)
-  end
-
-  it "payment_testable? はアドレス登録済みのときだけ true" do
-    expect(Supplier.new.payment_testable?).to be(false)
-    supplier = Supplier.new(usdt_payment_address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
-    expect(supplier.payment_testable?).to be(true)
-  end
-
-  it "Ethereum支払いアドレスは任意で、入れる場合はEthereum形式のみ" do
-    expect(Supplier.new(code: "SUP-200", name: "有り",
-                        ethereum_payment_address: "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf")).to be_valid
-    invalid = Supplier.new(code: "SUP-200", name: "不正",
-                           ethereum_payment_address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
-    expect(invalid).not_to be_valid
-    expect(invalid.errors[:ethereum_payment_address]).to be_present
-  end
-
-  it "ethereum_payment_testable? はアドレス登録済みのときだけ true" do
-    expect(Supplier.new.ethereum_payment_testable?).to be(false)
-    supplier = Supplier.new(ethereum_payment_address: "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf")
-    expect(supplier.ethereum_payment_testable?).to be(true)
+    blank = supplier.payment_destinations.build(currency: "USDT", address: "")
+    expect(blank).not_to be_valid
+    expect(blank.errors[:address]).to be_present
   end
 
   it "can be destroyed when no inbound schedule references it" do

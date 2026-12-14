@@ -26,7 +26,7 @@ RSpec.describe Payments::EthereumPaymentTest do
 
     result = call
     expect(result.success?).to be(true)
-    expect(result.tx_hash).to eq(tx_hash)
+    expect(result.tx_id).to eq(tx_hash)
     expect(result.message).to include("1 USDC")
     expect(client).to have_received(:transaction_count)
       .with("0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf")
@@ -62,7 +62,7 @@ RSpec.describe Payments::EthereumPaymentTest do
 
     result = call
     expect(result.success?).to be(false)
-    expect(result.tx_hash).to eq(tx_hash)
+    expect(result.tx_id).to eq(tx_hash)
   end
 
   it "アドレス未登録なら送金せず失敗を返す" do
@@ -75,6 +75,12 @@ RSpec.describe Payments::EthereumPaymentTest do
     result = call(address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
     expect(result.success?).to be(false)
     expect(result.message).to include("形式が不正")
+  end
+
+  it "対応していないトークンは失敗を返す" do
+    result = call(token: "DAI")
+    expect(result.success?).to be(false)
+    expect(result.message).to include("対応していないトークン")
   end
 
   it "秘密鍵が未設定なら送金せず失敗を返す" do

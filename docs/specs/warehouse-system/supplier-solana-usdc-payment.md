@@ -1,5 +1,16 @@
 # 仕入先Solana USDC支払いテスト仕様（ミニマム版）
 
+# 支払い先リスト（共通）
+
+仕入先の支払い先は「通貨（USDT/USDC）＋アドレス」のリストで登録する。
+ネットワークはアドレス形式から判定して内部にだけ持ち、画面にはチェーン名を出さない。
+支払いテストは支払い先ごとのボタン1つで、共通入口
+`Payments::PaymentTest.call(currency:, address:)` がネットワークごとの実装へ振り分ける。
+公開API・Webhookでは `payment_destinations`（`[{ currency, address }]`）として読み書きする。
+支払いアドレスの変更は監査ログに残り、支払いテストは連打防止のレート制限付き。
+
+---
+
 仕入先への USDC 支払いの第一歩として、Solana devnet へ実際に少額送金できるかを
 確認する機能。支払い予定・台帳は持たない。USDT 版
 （[supplier-usdt-payment.md](./supplier-usdt-payment.md)）と同じ形。
@@ -10,7 +21,7 @@
   入れる場合は Solana アドレス形式（32バイトの Base58）のみ
 - 一覧にアドレスと「USDC支払いテスト」ボタンを表示する。アドレス未登録の
   仕入先ではボタンを押せない
-- 公開API（`/api/v1/suppliers`）でも `solana_payment_address` を読み書きできる。
+- 公開API（`/api/v1/suppliers`）でも `payment_destinations` として読み書きできる。
   Webhook の仕入先ペイロードにも含まれる
 
 ## 支払いテスト
@@ -32,7 +43,7 @@
   仕入先コード・金額・ネットワーク・トランザクション署名・結果を残し、
   アドレス自体は複製しない
 - 実装は `app/services/payments/` の独立クラス群（`SolanaAddress` /
-  `SolanaSigner` / `SolanaDevnetClient` / `UsdcPaymentTest`）。
+  `SolanaSigner` / `SolanaDevnetClient` / `SolanaUsdcPaymentTest`）。
   実行クラスはアドレス文字列だけを受け取り、仕入先オブジェクトに依存しない
 
 ## 準備（テスト用ウォレット）

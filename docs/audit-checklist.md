@@ -55,7 +55,7 @@
       意味のあるメソッド名の方が読めるものはそのままにする
 - [ ] **ドメイン配置**: 新しいサービスは属するドメインのディレクトリ
       （`inventory/` `orders/` `shipping/` `inbound/` `customers/` `sales/` `reports/`
-      `ai_assistant/` `webhooks/` `api/v1/`）に置かれ、名前空間と一致しているか。
+      `ai_assistant/` `webhooks/` `users/` `payments/` `api/v1/`）に置かれ、名前空間と一致しているか。
       直下（共通基盤）に特定ドメインの都合が持ち込まれていないか。spec の置き場所も追随しているか
 - [ ] **機械的な担保が効いているか**: RuboCop のメソッド行数（100行）・クラス／モジュール行数（300行）・
       日時直書き禁止（`Rails/TimeZone` strict）が有効か。除外設定（`AllowedMethods` 等）が増えていないか

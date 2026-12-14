@@ -13,9 +13,9 @@ module Api
           code: @supplier.code,
           name: @supplier.name,
           address: @supplier.address,
-          usdt_payment_address: @supplier.usdt_payment_address,
-          solana_payment_address: @supplier.solana_payment_address,
-          ethereum_payment_address: @supplier.ethereum_payment_address
+          payment_destinations: @supplier.payment_destinations.ordered.map do |destination|
+            { currency: destination.currency, address: destination.address }
+          end
         }
       end
     end
