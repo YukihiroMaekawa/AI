@@ -7,6 +7,11 @@ class BatchRun < ApplicationRecord
   include AuditLoggable
   include HasLabels
 
+  # payload はCSV本文全体（配送先氏名・住所・電話を含む）、details/input/
+  # error_message も個人情報や入力内容を含み得るため、監査ログへ複製しない。
+  # 詳細はバッチ管理画面（このレコード自体）が正。
+  audit_excluded_attributes %i[payload details input error_message]
+
   has_label :kind
   has_label :status
 

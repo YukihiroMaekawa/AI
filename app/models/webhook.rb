@@ -4,6 +4,11 @@
 # Webhooks::Dispatcher が配送（WebhookDelivery）を作り、非同期に POST する。
 class Webhook < ApplicationRecord
   include AuditLoggable
+
+  # URL はクエリ等に認証情報を含み得るため監査ログへ複製しない
+  # （secret は名前による一律除外で既に対象外）
+  audit_excluded_attributes %i[url]
+
   has_many :webhook_deliveries, dependent: :destroy
 
   validates :name, presence: true

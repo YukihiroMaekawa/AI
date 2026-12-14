@@ -42,7 +42,10 @@ RSpec.describe "Audit log capture for jobs" do
       expect(log).to be_present
       expect(log.feature).to eq("batch_runs")
       expect(log.subject_id).to eq(batch.id)
-      expect(log.details["error"]).to include("kaboom")
+      # エラーメッセージは入力内容を含み得るため複製せず、例外クラスだけ残す
+      expect(log.details["error"]).to be_nil
+      expect(log.details["error_class"]).to eq("RuntimeError")
+      expect(log.field_changes.to_s).not_to include("kaboom")
     end
   end
 

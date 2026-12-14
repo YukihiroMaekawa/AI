@@ -6,6 +6,10 @@ class Supplier < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable
   include AuditLoggable
+
+  # 住所は顧客の住所と同様に監査ログへ複製しない
+  audit_excluded_attributes %i[address]
+
   has_many :inbound_schedules, dependent: :restrict_with_error
   has_many :purchase_orders, dependent: :restrict_with_error
   has_many :default_products, class_name: "Product", foreign_key: :default_supplier_id,
