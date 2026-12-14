@@ -1,4 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react'
+import { Head, router } from '@inertiajs/react'
+import { usePageErrors } from '../../lib/usePageErrors'
 import RolesIndexView, { RoleFilters, RoleRow } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { errText } from '../../lib/format'
@@ -16,7 +17,7 @@ export default function RolesIndex({
   filters: RoleFilters
 }) {
   const { form, setForm, search, movePage } = useListSearch('/roles', filters)
-  const { errors } = usePage().props as { errors?: Record<string, string | string[]> }
+  const errors = usePageErrors()
 
   const destroy = (role: RoleRow) => {
     confirmAction(`ロール「${role.name}」を削除しますか？`, () =>
@@ -31,7 +32,7 @@ export default function RolesIndex({
         roles={roles}
         pagination={pagination}
         form={form}
-        error={errText(errors?.base)}
+        error={errText(errors.base)}
         onFormChange={setForm}
         onSearch={search}
         onDelete={destroy}

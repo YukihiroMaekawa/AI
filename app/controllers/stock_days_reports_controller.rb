@@ -40,8 +40,9 @@ class StockDaysReportsController < ApplicationController
       net_shipped_quantity: row.net_shipped_quantity,
       daily_shipment_quantity: row.daily_shipment_quantity,
       stock_days: row.stock_days,
-      warning_level: row.warning_level,
-      warning_label: row.warning_label
+      warning_label: row.warning_label,
+      warning_color: row.warning_color,
+      has_history: row.has_history?
     }
   end
 end

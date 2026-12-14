@@ -9,13 +9,13 @@ import InspectionView, {
 } from './inspectionView'
 
 type CheckResponse = {
-  result: 'ok' | 'ng'
+  ok: boolean
   message: string
   inspection: InspectionData
 }
 
 type LookupResponse = {
-  result: 'ok' | 'ng'
+  ok: boolean
   message?: string
   line: InspectionLine | null
 }
@@ -95,8 +95,8 @@ export default function OrderInspection({ inspection }: { inspection: Inspection
         shelf_code: shelfCode,
       })) as CheckResponse
       setData(json.inspection)
-      setMessage({ ok: json.result === 'ok', text: json.message })
-      if (json.result === 'ok') {
+      setMessage({ ok: json.ok, text: json.message })
+      if (json.ok) {
         setSlipCode('')
         setShelfCode('')
       }

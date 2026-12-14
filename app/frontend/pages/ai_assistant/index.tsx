@@ -1,4 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react'
+import { Head, router } from '@inertiajs/react'
+import { usePageErrors } from '../../lib/usePageErrors'
 import { useState } from 'react'
 import AiAssistantIndexView, {
   AiAlertEntry,
@@ -27,7 +28,7 @@ export default function AiAssistantIndex({
   alerts: AiAlertEntry[]
   suggestions: string[]
 }) {
-  const { errors } = usePage().props as { errors?: Record<string, string | string[]> }
+  const errors = usePageErrors()
   const [question, setQuestion] = useState('')
   const [sending, setSending] = useState(false)
   // 「新しい会話」を押したら、次回送信は新規会話として扱う
@@ -92,7 +93,7 @@ export default function AiAssistantIndex({
         conversation={forceNew ? null : conversation}
         messages={forceNew ? [] : messages}
         question={question}
-        error={errText(errors?.question)}
+        error={errText(errors.question)}
         sending={sending}
         onQuestionChange={setQuestion}
         onSubmit={submit}

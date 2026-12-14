@@ -13,16 +13,9 @@ export type StockDaysRow = {
   net_shipped_quantity: number
   daily_shipment_quantity: number
   stock_days: number | null
-  warning_level: string
   warning_label: string
-}
-
-// 警告区分の色付け（区分の判定はサーバー側の Reports::StockDaysReport が決める）
-const WARNING_COLORS: Record<string, string> = {
-  critical: 'red',
-  warning: 'orange',
-  normal: 'teal',
-  no_history: 'gray',
+  warning_color: string
+  has_history: boolean
 }
 
 // プレゼンテーションコンポーネント: props だけで描画し、判定や集計はしない
@@ -79,12 +72,10 @@ export default function StockDaysReportsIndexView({
               <Table.Td>{row.total_quantity}</Table.Td>
               <Table.Td>{row.allocatable_quantity}</Table.Td>
               <Table.Td>{row.net_shipped_quantity}</Table.Td>
-              <Table.Td>
-                {row.warning_level === 'no_history' ? '-' : row.daily_shipment_quantity}
-              </Table.Td>
+              <Table.Td>{row.has_history ? row.daily_shipment_quantity : '-'}</Table.Td>
               <Table.Td>{row.stock_days === null ? '実績なし' : `${row.stock_days}日`}</Table.Td>
               <Table.Td>
-                <Badge color={WARNING_COLORS[row.warning_level] ?? 'gray'} variant="light">
+                <Badge color={row.warning_color} variant="light">
                   {row.warning_label}
                 </Badge>
               </Table.Td>

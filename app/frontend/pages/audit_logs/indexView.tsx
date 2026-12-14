@@ -25,8 +25,8 @@ export type AuditLogEntry = {
   subject_label: string | null
   ip_address: string | null
   user_label: string | null
-  result: string
   result_label: string
+  result_color: string
   status_code: number | null
   changes: AuditLogChange[]
   batch_run_id: number | null
@@ -136,11 +136,7 @@ export default function AuditLogsIndexView({
                   <Table.Td>{log.user_label ?? '-'}</Table.Td>
                   <Table.Td>{log.ip_address ?? '-'}</Table.Td>
                   <Table.Td>
-                    <Badge
-                      color={log.result === 'success' ? 'teal' : 'red'}
-                      variant="light"
-                      radius="xl"
-                    >
+                    <Badge color={log.result_color} variant="light" radius="xl">
                       {log.result_label}
                     </Badge>
                     {log.error && (

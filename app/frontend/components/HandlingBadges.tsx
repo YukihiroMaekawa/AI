@@ -1,15 +1,16 @@
 import { Badge, Group } from '@mantine/core'
+import type { HandlingBadge } from '../types'
 
-// 取扱フラグ（危険物・割れ物）のバッジ表示。ラベルはサーバーが判定して渡し、
-// フロントは色付けだけを担当する（危険物=赤、割れ物=橙）
-export default function HandlingBadges({ labels }: { labels: string[] }) {
-  if (labels.length === 0) return null
+// 取扱フラグ（危険物・割れ物）のバッジ表示。ラベルと色はサーバーが判定して渡し、
+// フロントは表示だけを担当する
+export default function HandlingBadges({ badges }: { badges: HandlingBadge[] }) {
+  if (badges.length === 0) return null
 
   return (
     <Group gap={4} component="span">
-      {labels.map((label) => (
-        <Badge key={label} size="xs" color={label === '危険物' ? 'red' : 'orange'}>
-          {label}
+      {badges.map((badge) => (
+        <Badge key={badge.label} size="xs" color={badge.color}>
+          {badge.label}
         </Badge>
       ))}
     </Group>

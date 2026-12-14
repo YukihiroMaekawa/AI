@@ -24,6 +24,7 @@ RSpec.describe "Inspections" do
     post inspection_check_shipment_box_path(box), params: check_params(allocations.first), as: :json
     body = JSON.parse(response.body)
     expect(body["result"]).to eq("ok")
+    expect(body["ok"]).to be(true)
     expect(allocations.first.reload.inspected_at).to be_present
     expect(body["inspection"]["completed"]).to eq(false)
 
@@ -47,6 +48,7 @@ RSpec.describe "Inspections" do
     post inspection_check_shipment_box_path(box), params: check_params(foreign_alloc), as: :json
     body = JSON.parse(response.body)
     expect(body["result"]).to eq("ng")
+    expect(body["ok"]).to be(false)
     expect(body["message"]).to include("別の注文")
     expect(order.allocations.reload.size).to be_positive
     expect(order.allocations.all? { |a| a.inspected_at.nil? }).to be_truthy

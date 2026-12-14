@@ -29,7 +29,7 @@ export type AiMessageEntry = {
 }
 
 export type AiAlertEntry = {
-  severity: string
+  color: string
   title: string
   detail: string | null
   suggested_question: string
@@ -91,7 +91,7 @@ export default function AiAssistantIndexView(props: ViewProps) {
           {alerts.map((alert) => (
             <Alert
               key={alert.title}
-              color={alert.severity === 'red' ? 'red' : 'yellow'}
+              color={alert.color}
               icon={<TriangleAlert size={16} />}
               title={alert.title}
             >

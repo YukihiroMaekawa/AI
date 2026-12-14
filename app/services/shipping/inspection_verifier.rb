@@ -10,7 +10,7 @@
 # QRの検証・解決は CodeResolver が担う:
 # - 対象特定（照会）: Lookup、照合と検品記録: Verify
 #
-# 戻り値は { result: "ok" | "ng", message: String } のハッシュで、
+# 戻り値は { result: "ok" | "ng", ok: Boolean, message: String } のハッシュで、
 # 成功時のみ allocation_id を含む。
 # 内部の検証失敗は VerificationError で表し、公開メソッドがエラーハッシュに変換する。
 class Shipping::InspectionVerifier

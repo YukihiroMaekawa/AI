@@ -1,4 +1,6 @@
-import { Head, router, usePage } from '@inertiajs/react'
+import { Head, router } from '@inertiajs/react'
+import { usePageErrors } from '../../lib/usePageErrors'
+import { errText } from '../../lib/format'
 import ShipmentReturnsIndexView, { ShipmentReturn } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import type { Pagination } from '../../types'
@@ -11,7 +13,7 @@ export default function ShipmentReturnsIndex({
   shipment_returns: ShipmentReturn[]
   pagination: Pagination
 }) {
-  const { errors } = usePage().props as unknown as { errors: Record<string, string> }
+  const errors = usePageErrors()
 
   const restock = (record: ShipmentReturn) => {
     confirmAction(
@@ -36,7 +38,7 @@ export default function ShipmentReturnsIndex({
       <ShipmentReturnsIndexView
         shipmentReturns={shipment_returns}
         pagination={pagination}
-        baseError={errors.base}
+        baseError={errText(errors.base)}
         onRestock={restock}
         onCancel={cancel}
         onPageChange={movePage}

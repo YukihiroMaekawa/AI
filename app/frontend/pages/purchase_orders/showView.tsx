@@ -4,7 +4,7 @@ import { Button, Group, Paper, Stack, Table, Text } from '@mantine/core'
 import { Download } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { errText, formatNumber } from '../../lib/format'
-import type { StatusInfo } from '../../types'
+import type { PageErrors, StatusInfo } from '../../types'
 
 export type PurchaseOrderDetailLine = {
   id: number
@@ -46,7 +46,7 @@ export default function PurchaseOrderShowView({
   onDelete,
 }: {
   purchaseOrder: PurchaseOrderDetail
-  errors: Partial<Record<string, string | string[]>>
+  errors: PageErrors
   onPlaceOrder: () => void
   onComplete: () => void
   onCancel: () => void

@@ -1,4 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react'
+import { Head, router } from '@inertiajs/react'
+import { usePageErrors } from '../../lib/usePageErrors'
 import CouponsIndexView, { Coupon, CouponFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useListSearch } from '../../lib/useListSearch'
@@ -16,7 +17,7 @@ export default function CouponsIndex({
   filters: CouponFilters
 }) {
   const { form, setForm, search, movePage } = useListSearch('/coupons', filters)
-  const { errors } = usePage().props as { errors?: Record<string, string | string[]> }
+  const errors = usePageErrors()
 
   const destroy = (coupon: Coupon) => {
     confirmAction(`クーポン「${coupon.code}」を削除しますか？`, () =>
@@ -31,7 +32,7 @@ export default function CouponsIndex({
         coupons={coupons}
         pagination={pagination}
         form={form}
-        errorText={errText(errors?.base)}
+        errorText={errText(errors.base)}
         onFormChange={setForm}
         onSearch={search}
         onDelete={destroy}
