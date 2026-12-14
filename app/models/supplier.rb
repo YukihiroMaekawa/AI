@@ -7,8 +7,8 @@ class Supplier < ApplicationRecord
   include WebhookNotifiable
   include AuditLoggable
 
-  # 住所は顧客の住所と同様に監査ログへ複製しない
-  audit_excluded_attributes %i[address]
+  # 住所とUSDT支払いアドレスは監査ログへ複製しない
+  audit_excluded_attributes %i[address usdt_payment_address]
 
   has_many :inbound_schedules, dependent: :restrict_with_error
   has_many :purchase_orders, dependent: :restrict_with_error
@@ -17,6 +17,13 @@ class Supplier < ApplicationRecord
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
+  before_validation { self.usdt_payment_address = usdt_payment_address&.strip.presence }
+  validate :usdt_payment_address_format
+
+  # USDT支払いテストを実行できるか（画面のボタン表示判定はサーバー側で持つ）
+  def payment_testable?
+    usdt_payment_address.present?
+  end
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_referenced, prepend: true
@@ -39,6 +46,14 @@ class Supplier < ApplicationRecord
   end
 
   private
+
+  # USDT受け取りアドレスは任意。入れる場合はTRONアドレス形式のみ
+  def usdt_payment_address_format
+    return if usdt_payment_address.blank?
+    return if Payments::TronAddress.valid?(usdt_payment_address.strip)
+
+    errors.add(:usdt_payment_address, "はTRONアドレスの形式で入力してください")
+  end
 
   def ensure_not_referenced
     errors.add(:base, "入庫予定が存在する仕入先は削除できません") if inbound_schedules.exists?

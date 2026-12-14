@@ -1,0 +1,97 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe Payments::UsdtPaymentTest do
+  let(:client) { instance_double(Payments::TronTestnetClient) }
+  let(:private_key) { "#{'0' * 63}1" }
+  let(:supplier) do
+    Supplier.new(code: "SUP-USDT", name: "USDT仕入先",
+                 usdt_payment_address: "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf")
+  end
+  let(:transaction) do
+    { "txID" => "ab" * 32, "raw_data" => {}, "raw_data_hex" => "0a02" }
+  end
+
+  def call(private_key: self.private_key)
+    described_class.call(supplier: supplier, client: client, private_key: private_key)
+  end
+
+  it "送金に成功したらトランザクションハッシュを返す" do
+    allow(client).to receive(:trigger_transfer)
+      .and_return({ "result" => { "result" => true }, "transaction" => transaction })
+    allow(client).to receive(:broadcast) do |signed|
+      expect(signed["signature"].first.length).to eq(130)
+      { "result" => true, "txid" => "ab" * 32 }
+    end
+
+    result = call
+    expect(result.success?).to be(true)
+    expect(result.tx_hash).to eq("ab" * 32)
+    expect(client).to have_received(:trigger_transfer).with(
+      hash_including(
+        owner_address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC",
+        contract_address: described_class::USDT_CONTRACT_ADDRESS,
+        fee_limit: described_class::FEE_LIMIT_SUN
+      )
+    )
+  end
+
+  it "宛先と金額をABIパラメータへ組み立てる" do
+    allow(client).to receive(:trigger_transfer)
+      .and_return({ "result" => { "result" => true }, "transaction" => transaction })
+    allow(client).to receive(:broadcast).and_return({ "result" => true, "txid" => "ab" * 32 })
+
+    call
+    expect(client).to have_received(:trigger_transfer).with(
+      hash_including(parameter: end_with(format("%064x", 1_000_000)))
+    )
+  end
+
+  it "アドレス未登録なら送金せず失敗を返す" do
+    supplier.usdt_payment_address = nil
+    result = call
+    expect(result.success?).to be(false)
+    expect(result.message).to include("登録されていません")
+  end
+
+  it "秘密鍵が未設定なら送金せず失敗を返す" do
+    result = call(private_key: nil)
+    expect(result.success?).to be(false)
+    expect(result.message).to include("TRON_TESTNET_PRIVATE_KEY")
+  end
+
+  it "秘密鍵の形式が不正なら失敗を返す" do
+    result = call(private_key: "not-a-key")
+    expect(result.success?).to be(false)
+    expect(result.message).to include("形式が不正")
+  end
+
+  it "トランザクション作成に失敗したらノードの理由を含めて失敗を返す" do
+    allow(client).to receive(:trigger_transfer).and_return(
+      { "result" => { "result" => false, "message" => "CONTRACT_VALIDATE_ERROR" } }
+    )
+    result = call
+    expect(result.success?).to be(false)
+    expect(result.message).to include("CONTRACT_VALIDATE_ERROR")
+  end
+
+  it "送信が拒否されたら16進メッセージを復号して失敗を返す" do
+    allow(client).to receive(:trigger_transfer)
+      .and_return({ "result" => { "result" => true }, "transaction" => transaction })
+    allow(client).to receive(:broadcast).and_return(
+      { "result" => false, "message" => "insufficient balance".unpack1("H*") }
+    )
+    result = call
+    expect(result.success?).to be(false)
+    expect(result.message).to include("insufficient balance")
+  end
+
+  it "通信エラーは失敗として返す" do
+    allow(client).to receive(:trigger_transfer)
+      .and_raise(Payments::TronTestnetClient::Error, "接続できませんでした")
+    result = call
+    expect(result.success?).to be(false)
+    expect(result.message).to eq("接続できませんでした")
+  end
+end

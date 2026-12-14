@@ -12,7 +12,8 @@ module Api
         {
           code: @supplier.code,
           name: @supplier.name,
-          address: @supplier.address
+          address: @supplier.address,
+          usdt_payment_address: @supplier.usdt_payment_address
         }
       end
     end

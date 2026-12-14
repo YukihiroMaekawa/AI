@@ -21,7 +21,12 @@ Rails.application.routes.draw do
   end
   resources :roles, only: %i[index new create edit update destroy]
   resources :warehouses, only: %i[index new create edit update destroy]
-  resources :suppliers, only: %i[index new create edit update destroy]
+  resources :suppliers, only: %i[index new create edit update destroy] do
+    member do
+      # USDT支払いテスト（テストネットへ少額送金して結果を表示）
+      post :payment_test
+    end
+  end
   resources :customers, only: %i[index show new create edit update destroy] do
     # ポイントの手動増減（入口は CustomerPointAdjustmentsController）
     resource :point_adjustment, only: %i[create], controller: "customer_point_adjustments"

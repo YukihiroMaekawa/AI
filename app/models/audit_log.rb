@@ -107,6 +107,7 @@ class AuditLog < ApplicationRecord
     "expire_points" => "ポイント失効",
     "deliver" => "Webhook送信",
     "resend" => "再送",
+    "payment_test" => "USDT支払いテスト",
     "execute_operation" => "AI提案操作の実行",
     "reject_operation" => "AI提案操作の却下",
     "login" => "ログイン",

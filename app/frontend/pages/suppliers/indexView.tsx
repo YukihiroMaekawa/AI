@@ -12,6 +12,8 @@ export type Supplier = {
   code: string
   name: string
   address: string
+  usdt_payment_address: string
+  payment_testable: boolean
 }
 
 export type SupplierFilters = { code: string; name: string }
@@ -24,6 +26,7 @@ export default function SuppliersIndexView({
   onFormChange,
   onSearch,
   onDelete,
+  onPaymentTest,
   onPageChange,
 }: {
   suppliers: Supplier[]
@@ -32,6 +35,7 @@ export default function SuppliersIndexView({
   onFormChange: (form: SupplierFilters) => void
   onSearch: () => void
   onDelete: (supplier: Supplier) => void
+  onPaymentTest: (supplier: Supplier) => void
   onPageChange: (page: number) => void
 }) {
   return (
@@ -66,6 +70,7 @@ export default function SuppliersIndexView({
                 <Table.Th>仕入先コード</Table.Th>
                 <Table.Th>名称</Table.Th>
                 <Table.Th>住所</Table.Th>
+                <Table.Th>USDT支払いアドレス</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -76,6 +81,11 @@ export default function SuppliersIndexView({
                   <Table.Td>{supplier.name}</Table.Td>
                   <Table.Td>{supplier.address}</Table.Td>
                   <Table.Td>
+                    <Text size="xs" style={{ wordBreak: 'break-all' }}>
+                      {supplier.usdt_payment_address}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
                     <Group gap={2} wrap="nowrap">
                       <Button
                         component={Link}
@@ -84,6 +94,14 @@ export default function SuppliersIndexView({
                         variant="subtle"
                       >
                         編集
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        disabled={!supplier.payment_testable}
+                        onClick={() => onPaymentTest(supplier)}
+                      >
+                        支払いテスト
                       </Button>
                       <Button
                         size="xs"
