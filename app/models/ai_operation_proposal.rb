@@ -36,4 +36,16 @@ class AiOperationProposal < ApplicationRecord
   def pending?
     status == "pending"
   end
+
+  # 提案を却下する。実行（OperationExecutor）と同じ提案行ロックの中で
+  # 状態を再確認するため、実行済み・却下済みの提案を上書きしない。
+  # 却下できた場合だけ true を返す。
+  def reject!
+    with_lock do
+      return false unless pending?
+
+      update!(status: "rejected", result_message: "提案を却下しました")
+      true
+    end
+  end
 end

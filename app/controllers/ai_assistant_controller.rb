@@ -80,12 +80,15 @@ class AiAssistantController < ApplicationController
     redirect_back_to_conversation(proposal, alert: e.message)
   end
 
+  # 却下も実行と同じ提案行ロックで状態を再確認する。既に処理済みの
+  # 提案は上書きせず、その旨を伝える。
   def reject_operation
     proposal = own_proposal
-    if proposal.pending?
-      proposal.update!(status: "rejected", result_message: "提案を却下しました")
+    if proposal.reject!
+      redirect_back_to_conversation(proposal, notice: "提案を却下しました")
+    else
+      redirect_back_to_conversation(proposal, alert: "この提案は既に処理されています")
     end
-    redirect_back_to_conversation(proposal, notice: "提案を却下しました")
   end
 
   private
