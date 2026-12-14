@@ -41,6 +41,20 @@ RSpec.describe "Customer mails" do
     expect(delivery.status).to eq("queued")
   end
 
+  it "create rolls back the campaign when batch start fails" do
+    allow(BatchStarter).to receive(:call).and_raise(StandardError, "投入失敗")
+
+    expect {
+      expect {
+        post customer_mails_path, params: {
+          subject: "件名", body: "本文",
+          customer_ids: [ customers(:cus_one).id ]
+        }
+      }.to raise_error(StandardError, "投入失敗")
+    }.not_to change { CustomerMailCampaign.count }
+    expect(CustomerMailDelivery.count).to eq(0)
+  end
+
   it "create without recipients is rejected" do
     expect {
       post customer_mails_path, params: { subject: "件名", body: "本文", customer_ids: [] }

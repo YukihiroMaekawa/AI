@@ -14,7 +14,8 @@ RSpec.describe CustomerMailJob do
       total_count: customers.size,
       input: { customer_mail_campaign_id: campaign.id }
     )
-    campaign.update!(batch_run: batch)
+    # campaign.batch_run の紐付け前にワーカーが拾った状態を再現する。
+    # ジョブは batch.input の campaign ID で引くため送信できる。
     [ campaign, batch ]
   end
 

@@ -9,7 +9,10 @@ class CustomerMailJob < ApplicationJob
   private
 
   def run_batch(batch)
-    campaign = CustomerMailCampaign.find_by!(batch_run: batch)
+    # campaign.batch_run の紐付けは開始処理の最後に行われるため、
+    # ワーカーが先に拾うとまだ紐付いていないことがある。
+    # 開始時に確定している batch.input の campaign ID で引く。
+    campaign = CustomerMailCampaign.find(batch.input.fetch("customer_mail_campaign_id"))
     deliveries = campaign.customer_mail_deliveries.includes(:customer).order(:id)
     details, success, failure = collect_results(
       deliveries,
