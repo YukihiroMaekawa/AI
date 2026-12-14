@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test.describe('滞留在庫レポート', () => {
   test('レポートを開いてしきい値を切り替えられる', async ({ page }) => {

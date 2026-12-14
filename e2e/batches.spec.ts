@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { clickLink, createOrder, selectAllocationWarehouse } from './helpers'
 
 test.describe('バッチ管理', () => {

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { clickLink, dateAfter, field, gotoList, row, selectField, uniqueSuffix } from './helpers'
 
 // クーポンの E2E（発行〜一覧表示、注文登録でクーポン商品を指定して割引が付く）

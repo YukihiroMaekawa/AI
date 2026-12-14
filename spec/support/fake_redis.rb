@@ -16,6 +16,10 @@ class FakeRedis
     @ttls = {}
   end
 
+  def get(key)
+    @counts.key?(key) ? @counts[key].to_s : nil
+  end
+
   def incr(key)
     @counts[key] += 1
   end

@@ -1,0 +1,40 @@
+# frozen_string_literal: true
+
+# 画面リクエストスペックの共通ログイン。
+# 既定では管理者ユーザーでログインした状態で各exampleを始める。
+# 未ログイン・権限なしの検証は metadata に unauthenticated: true を付け、
+# 自前で sign_in_as を呼ぶ（api_v1 のスペックはAPIキー認証のため対象外）。
+module AuthenticationHelpers
+  TEST_PASSWORD = "password1234"
+
+  def create_admin_user(login_id: "admin")
+    # db:seed 済みのDBでも使えるよう、既存の管理者がいれば再利用する
+    user = User.find_or_initialize_by(login_id: login_id)
+    user.assign_attributes(name: "管理者", role: Role.admin_role, active: true,
+                           password: TEST_PASSWORD, password_confirmation: TEST_PASSWORD)
+    user.save!
+    user
+  end
+
+  def create_user_with_screens(screen_keys, login_id: "staff", role_name: "担当者")
+    role = Role.create!(name: role_name)
+    role.replace_screen_keys!(screen_keys)
+    User.create!(login_id: login_id, name: "担当者", role: role,
+                 password: TEST_PASSWORD, password_confirmation: TEST_PASSWORD)
+  end
+
+  def sign_in_as(user)
+    post login_path, params: { login_id: user.login_id, password: TEST_PASSWORD }
+  end
+end
+
+RSpec.configure do |config|
+  config.include AuthenticationHelpers, type: :request
+
+  config.before(type: :request) do |example|
+    next if example.metadata[:unauthenticated]
+    next if example.metadata[:file_path].include?("api_v1")
+
+    sign_in_as(create_admin_user)
+  end
+end

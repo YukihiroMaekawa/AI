@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { clickLink, field, row, selectField, uniqueSuffix } from './helpers'
 
 test.describe('倉庫・ロケーション・棚マスター', () => {

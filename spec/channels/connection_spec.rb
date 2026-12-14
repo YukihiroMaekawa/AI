@@ -1,0 +1,28 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe ApplicationCable::Connection, type: :channel do
+  it "connects a logged-in user via the signed cookie" do
+    user = User.create!(login_id: "cableuser", name: "担当者", role: Role.admin_role,
+                        password: "password1234", password_confirmation: "password1234")
+    cookies.signed[:user_id] = user.id
+
+    connect "/cable"
+
+    expect(connection.current_user).to eq(user)
+  end
+
+  it "rejects a connection without a login cookie" do
+    expect { connect "/cable" }.to have_rejected_connection
+  end
+
+  it "rejects an inactive user" do
+    user = User.create!(login_id: "inactiveuser", name: "担当者", role: Role.admin_role,
+                        active: false, password: "password1234",
+                        password_confirmation: "password1234")
+    cookies.signed[:user_id] = user.id
+
+    expect { connect "/cable" }.to have_rejected_connection
+  end
+end

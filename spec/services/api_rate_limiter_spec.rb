@@ -89,6 +89,23 @@ RSpec.describe ApiRateLimiter do
       .to eq([ "ai_assistant_rate_limit:#{Digest::SHA256.hexdigest('192.0.2.1')}" ])
   end
 
+  it "reads the current count without incrementing (login failure counting)" do
+    expect(limiter.current_count(api_key)).to eq(0)
+    limiter.check(api_key)
+    limiter.check(api_key)
+    expect(limiter.current_count(api_key)).to eq(2)
+    expect(limiter.current_count(api_key)).to eq(2)
+  end
+
+  it "current_count fails open to 0 when redis is unavailable" do
+    broken_redis = instance_double(Redis)
+    allow(broken_redis).to receive(:get)
+      .and_raise(Redis::CannotConnectError, "Error connecting to Redis")
+    broken = described_class.new(redis: broken_redis)
+
+    expect(broken.current_count(api_key)).to eq(0)
+  end
+
   it "fails open when redis is unavailable" do
     broken_redis = instance_double(Redis)
     allow(broken_redis).to receive(:incr)

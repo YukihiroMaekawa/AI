@@ -4,6 +4,13 @@ Rails.application.routes.draw do
     get "(*path)", to: redirect { |params, req| "#{req.protocol}localhost:#{req.port}/#{params[:path]}" }
   end
   root "home#index"
+  # ログイン・ログアウト（画面認証。公開APIはAPIキー認証のまま）
+  get "login", to: "sessions#new", as: :login
+  post "login", to: "sessions#create"
+  delete "logout", to: "sessions#destroy", as: :logout
+  # ユーザー管理とロール権限（画面ごとのアクセス可否）
+  resources :users, only: %i[index new create edit update destroy]
+  resources :roles, only: %i[index new create edit update destroy]
   resources :warehouses, only: %i[index new create edit update destroy]
   resources :suppliers, only: %i[index new create edit update destroy]
   resources :customers, only: %i[index show new create edit update destroy] do

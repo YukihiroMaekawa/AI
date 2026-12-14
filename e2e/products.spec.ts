@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { clickLink, field, row, selectField } from './helpers'
 
 test.describe('商品マスター', () => {

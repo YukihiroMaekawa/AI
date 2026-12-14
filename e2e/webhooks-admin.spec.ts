@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './fixtures'
 import { acceptDialogs, clickLink, field, row, createProduct, uniqueSuffix } from './helpers'
 
 // Webhook 管理の編集・削除・シークレット再発行・送信履歴の E2E。

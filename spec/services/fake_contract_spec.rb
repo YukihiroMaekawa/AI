@@ -11,7 +11,7 @@ RSpec.describe "Hand-written fake contracts" do
     subject(:fake) { described_class.new }
 
     it "exposes only methods that exist on the real Redis client" do
-      %i[incr expire ttl].each do |method_name|
+      %i[incr expire ttl get].each do |method_name|
         expect(Redis.new).to respond_to(method_name)
         expect(fake).to respond_to(method_name)
       end

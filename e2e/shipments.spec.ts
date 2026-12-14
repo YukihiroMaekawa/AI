@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 import { acceptDialogs, clickLink, gotoSlip, inspectBox, row, seed, gotoList } from './helpers'
 
 test.describe('出庫登録', () => {

@@ -1,0 +1,36 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe ScreenCatalog do
+  it "has unique keys and labels for every screen" do
+    expect(described_class.keys.uniq).to eq(described_class.keys)
+    described_class.keys.each do |key|
+      expect(described_class.label_for(key)).to be_present
+    end
+  end
+
+  it "answers key existence, labels and grouped screens" do
+    expect(described_class.key?("orders")).to be(true)
+    expect(described_class.key?("unknown")).to be(false)
+    expect(described_class.label_for("unknown")).to be_nil
+    expect(described_class.screen_key_for_controller("orders")).to eq("orders")
+    expect(described_class.screen_key_for_controller("unknown")).to be_nil
+    grouped = described_class.grouped
+    expect(grouped.map { |g| g[:group] }).to eq(%w[概要 マスター 業務 システム])
+    expect(grouped.flat_map { |g| g[:screens].map { |sc| sc[:key] } }).to eq(described_class.keys)
+  end
+
+  it "maps every routed screen controller to a known screen key" do
+    controllers = Rails.application.routes.routes.filter_map { |route|
+      route.defaults[:controller]
+    }.reject { |controller|
+      controller.start_with?("api/", "rails/", "action_mailbox", "active_storage",
+                             "good_job", "inertia_rails", "turbo")
+    }.uniq
+    # sessions はログイン入口のため画面権限の対象外
+    unmapped = controllers - %w[sessions] - described_class::CONTROLLER_SCREENS.keys
+    expect(unmapped).to be_empty
+    expect(described_class::CONTROLLER_SCREENS.values - described_class.keys).to be_empty
+  end
+end

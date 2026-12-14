@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   ActionIcon,
+  Button,
   AppShell,
   Burger,
   Container,
@@ -26,7 +27,9 @@ import {
   Hourglass,
   JapaneseYen,
   Layers,
+  KeyRound,
   Link2,
+  LogOut,
   Mail,
   MapPin,
   MessagesSquare,
@@ -42,6 +45,7 @@ import {
   Ticket,
   Trash2,
   Undo2,
+  UserCog,
   Users,
   Search,
   Sun,
@@ -50,80 +54,222 @@ import {
   Warehouse,
   Webhook,
 } from 'lucide-react'
+import type { AuthProps } from '../types'
 
 const NAV_GROUPS = [
   {
     label: '概要',
-    items: [{ href: '/', label: 'トップ', title: 'ダッシュボード', icon: Home }],
+    items: [
+      { href: '/', screen: 'dashboard', label: 'トップ', title: 'ダッシュボード', icon: Home },
+    ],
   },
   {
     label: 'マスター',
     items: [
-      { href: '/warehouses', label: '倉庫マスター', title: '倉庫マスター', icon: Warehouse },
-      { href: '/suppliers', label: '仕入先マスター', title: '仕入先マスター', icon: Factory },
-      { href: '/customers', label: '顧客マスター', title: '顧客マスター', icon: Users },
-      { href: '/products', label: '商品マスター', title: '商品マスター', icon: Package },
-      { href: '/coupons', label: 'クーポン', title: 'クーポン', icon: Ticket },
-      { href: '/locations', label: 'ロケーション', title: 'ロケーションマスター', icon: MapPin },
-      { href: '/shelves', label: '棚', title: '棚マスター', icon: Layers },
-      { href: '/disposal_reasons', label: '廃棄理由', title: '廃棄理由マスター', icon: Trash2 },
-      { href: '/return_reasons', label: '返品理由', title: '返品理由マスター', icon: Undo2 },
+      {
+        href: '/warehouses',
+        screen: 'warehouses',
+        label: '倉庫マスター',
+        title: '倉庫マスター',
+        icon: Warehouse,
+      },
+      {
+        href: '/suppliers',
+        screen: 'suppliers',
+        label: '仕入先マスター',
+        title: '仕入先マスター',
+        icon: Factory,
+      },
+      {
+        href: '/customers',
+        screen: 'customers',
+        label: '顧客マスター',
+        title: '顧客マスター',
+        icon: Users,
+      },
+      {
+        href: '/products',
+        screen: 'products',
+        label: '商品マスター',
+        title: '商品マスター',
+        icon: Package,
+      },
+      { href: '/coupons', screen: 'coupons', label: 'クーポン', title: 'クーポン', icon: Ticket },
+      {
+        href: '/locations',
+        screen: 'locations',
+        label: 'ロケーション',
+        title: 'ロケーションマスター',
+        icon: MapPin,
+      },
+      { href: '/shelves', screen: 'shelves', label: '棚', title: '棚マスター', icon: Layers },
+      {
+        href: '/disposal_reasons',
+        screen: 'disposal_reasons',
+        label: '廃棄理由',
+        title: '廃棄理由マスター',
+        icon: Trash2,
+      },
+      {
+        href: '/return_reasons',
+        screen: 'return_reasons',
+        label: '返品理由',
+        title: '返品理由マスター',
+        icon: Undo2,
+      },
     ],
   },
   {
     label: '業務',
     items: [
-      { href: '/stocks', label: '在庫', title: '在庫管理', icon: Boxes },
-      { href: '/stock_transfers/new', label: '在庫移動', title: '在庫移動', icon: ArrowLeftRight },
-      { href: '/purchase_orders', label: '発注', title: '発注管理', icon: ShoppingCart },
-      { href: '/inbound_schedules', label: '入庫予定', title: '入庫予定管理', icon: PackagePlus },
-      { href: '/orders', label: '注文', title: '注文管理', icon: ClipboardList },
-      { href: '/allocations', label: '在庫引当', title: '在庫引当', icon: Link2 },
-      { href: '/packings', label: '箱割り', title: '箱割り', icon: PackageOpen },
-      { href: '/slip_exports', label: '伝票出力', title: '伝票出力', icon: Printer },
-      { href: '/shipments', label: '出庫登録', title: '出庫登録', icon: Truck },
-      { href: '/shipment_returns', label: '返品履歴', title: '返品履歴', icon: RotateCcw },
-      { href: '/inquiries', label: '問い合わせ', title: '問い合わせ管理', icon: MessagesSquare },
-      { href: '/customer_mails', label: 'メール通知', title: 'メール通知', icon: Mail },
+      { href: '/stocks', screen: 'stocks', label: '在庫', title: '在庫管理', icon: Boxes },
+      {
+        href: '/stock_transfers/new',
+        screen: 'stock_transfers',
+        label: '在庫移動',
+        title: '在庫移動',
+        icon: ArrowLeftRight,
+      },
+      {
+        href: '/purchase_orders',
+        screen: 'purchase_orders',
+        label: '発注',
+        title: '発注管理',
+        icon: ShoppingCart,
+      },
+      {
+        href: '/inbound_schedules',
+        screen: 'inbound_schedules',
+        label: '入庫予定',
+        title: '入庫予定管理',
+        icon: PackagePlus,
+      },
+      { href: '/orders', screen: 'orders', label: '注文', title: '注文管理', icon: ClipboardList },
+      {
+        href: '/allocations',
+        screen: 'allocations',
+        label: '在庫引当',
+        title: '在庫引当',
+        icon: Link2,
+      },
+      {
+        href: '/packings',
+        screen: 'packings',
+        label: '箱割り',
+        title: '箱割り',
+        icon: PackageOpen,
+      },
+      {
+        href: '/slip_exports',
+        screen: 'slip_exports',
+        label: '伝票出力',
+        title: '伝票出力',
+        icon: Printer,
+      },
+      {
+        href: '/shipments',
+        screen: 'shipments',
+        label: '出庫登録',
+        title: '出庫登録',
+        icon: Truck,
+      },
+      {
+        href: '/shipment_returns',
+        screen: 'shipment_returns',
+        label: '返品履歴',
+        title: '返品履歴',
+        icon: RotateCcw,
+      },
+      {
+        href: '/inquiries',
+        screen: 'inquiries',
+        label: '問い合わせ',
+        title: '問い合わせ管理',
+        icon: MessagesSquare,
+      },
+      {
+        href: '/customer_mails',
+        screen: 'customer_mails',
+        label: 'メール通知',
+        title: 'メール通知',
+        icon: Mail,
+      },
       {
         href: '/stock_days_report',
+        screen: 'stock_days_reports',
         label: '在庫日数レポート',
         title: '在庫日数レポート',
         icon: CalendarClock,
       },
       {
         href: '/stagnant_stock_report',
+        screen: 'stagnant_stock_reports',
         label: '滞留在庫レポート',
         title: '滞留在庫レポート',
         icon: Hourglass,
       },
       {
         href: '/abc_report',
+        screen: 'abc_reports',
         label: 'ABC分析',
         title: 'ABC分析',
         icon: BarChart3,
       },
       {
         href: '/sales_report',
+        screen: 'sales_reports',
         label: '売上管理',
         title: '売上管理',
         icon: JapaneseYen,
       },
       {
         href: '/shortage_simulations',
+        screen: 'shortage_simulations',
         label: '欠品シミュレーション',
         title: '欠品シミュレーション',
         icon: TriangleAlert,
       },
-      { href: '/batch_runs', label: 'バッチ管理', title: 'バッチ管理', icon: History },
+      {
+        href: '/batch_runs',
+        screen: 'batch_runs',
+        label: 'バッチ管理',
+        title: 'バッチ管理',
+        icon: History,
+      },
     ],
   },
   {
     label: 'システム',
     items: [
-      { href: '/ai_assistant', label: 'AIアシスタント', title: 'AIアシスタント', icon: Sparkles },
-      { href: '/webhooks', label: 'Webhook', title: 'Webhook管理', icon: Webhook },
-      { href: '/audit_logs', label: '監査ログ', title: '監査ログ', icon: ScrollText },
+      {
+        href: '/ai_assistant',
+        screen: 'ai_assistant',
+        label: 'AIアシスタント',
+        title: 'AIアシスタント',
+        icon: Sparkles,
+      },
+      {
+        href: '/webhooks',
+        screen: 'webhooks',
+        label: 'Webhook',
+        title: 'Webhook管理',
+        icon: Webhook,
+      },
+      {
+        href: '/audit_logs',
+        screen: 'audit_logs',
+        label: '監査ログ',
+        title: '監査ログ',
+        icon: ScrollText,
+      },
+      {
+        href: '/users',
+        screen: 'users',
+        label: 'ユーザー管理',
+        title: 'ユーザー管理',
+        icon: UserCog,
+      },
+      { href: '/roles', screen: 'roles', label: 'ロール権限', title: 'ロール権限', icon: KeyRound },
     ],
   },
 ]
@@ -173,7 +319,16 @@ function HeaderSearch() {
   )
 }
 
-export default function AppLayout({ children }: { children: ReactNode }) {
+export default function AppLayout({
+  children,
+  initialAuth,
+}: {
+  children: ReactNode
+  initialAuth?: AuthProps
+}) {
+  // AppLayout は Inertia コンポーネントの外側にあるため usePage は使えない。
+  // 初期表示は entrypoint から受け取り、画面遷移のたびに共有 props で更新する
+  const [auth, setAuth] = useState<AuthProps>(initialAuth ?? null)
   const [mobileNavOpened, setMobileNavOpened] = useState(false)
   const [pathname, setPathname] = useState(() =>
     typeof window === 'undefined' ? '/' : window.location.pathname,
@@ -182,11 +337,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     const remove = router.on('navigate', (event) => {
       setPathname(new URL(event.detail.page.url, window.location.origin).pathname)
+      setAuth((event.detail.page.props as { auth?: AuthProps }).auth ?? null)
       setMobileNavOpened(false)
     })
     return () => remove()
   }, [])
 
+  // アクセスできる画面だけをメニューに出す（判定はサーバー側の結果を使う）
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => auth?.screens.includes(item.screen)),
+  })).filter((group) => group.items.length > 0)
   const current = [...ALL_ITEMS].reverse().find((item) => isActive(pathname, item.href))
   const today = new Date().toLocaleDateString('ja-JP', {
     year: 'numeric',
@@ -194,6 +355,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     day: 'numeric',
     weekday: 'short',
   })
+
+  // 未ログイン時（ログイン画面）はサイドバーなしで表示する
+  if (!auth) {
+    return (
+      <Container size="sm" px="md" py="xl">
+        {children}
+      </Container>
+    )
+  }
 
   return (
     <AppShell
@@ -220,10 +390,22 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </Text>
           </Group>
           <Group gap="md">
-            <HeaderSearch />
+            {auth.screens.includes('products') && <HeaderSearch />}
             <Text size="sm" c="dimmed" visibleFrom="md">
               {today}
             </Text>
+            <Text size="sm" visibleFrom="md">
+              {auth.user.name}（{auth.user.role_name}）
+            </Text>
+            <Button
+              variant="subtle"
+              color="gray"
+              size="sm"
+              leftSection={<LogOut size={15} />}
+              onClick={() => router.delete('/logout')}
+            >
+              ログアウト
+            </Button>
             <ColorSchemeToggle />
           </Group>
         </Group>
@@ -257,7 +439,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </Group>
 
-        {NAV_GROUPS.map((group) => (
+        {visibleGroups.map((group) => (
           <div key={group.label} style={{ marginBottom: 18 }}>
             <Text
               size="xs"

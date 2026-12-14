@@ -16,6 +16,9 @@ require "json"
 # 削除・作成操作で配送ジョブが積まれ、ワーカー起動時にexample.comへの
 # 実HTTP送信（最大10秒タイムアウト）でバッチ完了が遅延する。
 # 実行回数を重ねるほど蓄積して悪化するため、毎回ここで掃除する。
+User.delete_all
+RolePermission.delete_all
+Role.delete_all
 GoodJob::Job.delete_all
 GoodJob::Execution.delete_all
 WebhookDeliveryAttempt.delete_all
@@ -60,6 +63,11 @@ Shelf.delete_all
 Location.delete_all
 Product.delete_all
 Warehouse.delete_all
+
+# ログイン用管理者（fixtures.ts が admin / admin1234 でログインする）
+admin_role = Role.admin_role
+User.create!(login_id: "admin", name: "管理者", role: admin_role,
+             password: "admin1234", password_confirmation: "admin1234")
 
 # 廃棄理由マスター（初期データ。廃棄画面のテストで使う）
 DisposalReason.find_or_create_by!(code: "expired") { |reason| reason.name = "期限切れ" }

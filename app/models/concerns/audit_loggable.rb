@@ -45,6 +45,9 @@ module AuditLoggable
     "CustomerMailCampaign" => "customer_mails",
     "CustomerMailDelivery" => "customer_mails",
     "SalesRecord" => "sales",
+    "User" => "users",
+    "Role" => "roles",
+    "RolePermission" => "roles",
     "Coupon" => "coupons",
     "CouponCustomer" => "coupons",
     "ProductCoupon" => "coupons"

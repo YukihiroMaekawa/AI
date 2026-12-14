@@ -30,3 +30,10 @@ export type StatusInfo = {
   status: string
   status_label: string
 }
+
+// ログイン中ユーザーとアクセスできる画面キー（サーバー判定の結果）。
+// サイドバーの表示出し分けとヘッダーのユーザー表示に使う
+export type AuthProps = {
+  user: { name: string; login_id: string; role_name: string }
+  screens: string[]
+} | null

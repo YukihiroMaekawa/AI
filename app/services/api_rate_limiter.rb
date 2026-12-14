@@ -23,6 +23,12 @@ class ApiRateLimiter
       new.check(identifier, limit: limit, key_prefix: key_prefix)
     end
 
+    # 現在のカウント（増やさずに読む）。ログイン失敗回数のような
+    # 「失敗したときだけ数える」用途で、試行前に上限到達を見るために使う
+    def current_count(identifier, key_prefix: KEY_PREFIX)
+      new.current_count(identifier, key_prefix: key_prefix)
+    end
+
     # 制限値は環境変数 API_RATE_LIMIT_PER_MINUTE で変更できる。
     # 未設定・不正値（0以下）の場合は既定値を使う
     def limit_per_minute
@@ -45,7 +51,7 @@ class ApiRateLimiter
   # カウントを進めたうえで判定を返す。limit 省略時は公開APIの上限を使う。
   # 固定ウィンドウ: 初回カウント時に 60 秒の期限を付け、期限切れでリセットされる
   def check(identifier, limit: self.class.limit_per_minute, key_prefix: KEY_PREFIX)
-    key = "#{key_prefix}:#{Digest::SHA256.hexdigest(identifier.to_s)}"
+    key = key_for(identifier, key_prefix)
     count = redis.incr(key)
     redis.expire(key, WINDOW_SECONDS) if count == 1
     return Result.new(allowed: true) if count <= limit
@@ -56,7 +62,19 @@ class ApiRateLimiter
     Result.new(allowed: true)
   end
 
+  # 現在のカウント。Redis 障害時は 0（fail-open。check と同じ方針）
+  def current_count(identifier, key_prefix: KEY_PREFIX)
+    redis.get(key_for(identifier, key_prefix)).to_i
+  rescue => e
+    Rails.logger.warn("レート制限の参照をスキップしました（Redis障害）: #{e.class}: #{e.message}")
+    0
+  end
+
   private
+
+  def key_for(identifier, key_prefix)
+    "#{key_prefix}:#{Digest::SHA256.hexdigest(identifier.to_s)}"
+  end
 
   # ウィンドウの残り秒数。期限が取れない異常時はウィンドウ全体を返す
   def retry_after(key)

@@ -56,11 +56,14 @@ module AuditLogging
     "inquiries" => "inquiries",
     "inquiry_messages" => "inquiries",
     "ai_assistant" => "ai_assistant",
-    "customer_mails" => "customer_mails"
+    "customer_mails" => "customer_mails",
+    "sessions" => "sessions",
+    "users" => "users",
+    "roles" => "roles"
   }.freeze
 
   # 書き込みメソッドでも中身は参照だけの操作（変更行が無くても失敗にしない）
-  READ_LIKE_ACTIONS = %w[lookup].freeze
+  READ_LIKE_ACTIONS = %w[lookup login logout].freeze
 
   included do
     around_action :record_audit_log
@@ -84,10 +87,16 @@ module AuditLogging
     AuditContext.channel = audit_channel
     AuditContext.ip_address = request.remote_ip
     AuditContext.feature = audit_feature
-    AuditContext.action = action_name
+    AuditContext.action = audit_action_name
     AuditContext.http_method = request.method
     AuditContext.path = request.path
     AuditContext.disabled = audit_excluded?
+    AuditContext.user = respond_to?(:current_user, true) ? current_user : nil
+  end
+
+  # 監査ログに残す操作キー（既定はアクション名。ログイン等は上書きする）
+  def audit_action_name
+    action_name
   end
 
   # 監査ログ画面自身は記録対象外
@@ -112,7 +121,7 @@ module AuditLogging
     AuditLog.record!(
       channel: AuditContext.channel,
       feature: AuditContext.feature,
-      action: action_name,
+      action: audit_action_name,
       result: audit_request_result(status),
       ip_address: AuditContext.ip_address,
       http_method: AuditContext.http_method,
@@ -124,9 +133,10 @@ module AuditLogging
   end
 
   def audit_request_result(status)
+    return AuditContext.result_override if AuditContext.result_override
     return "failure" if status && status >= 400
     return "success" if request.get? || request.head?
-    return "success" if READ_LIKE_ACTIONS.include?(action_name)
+    return "success" if READ_LIKE_ACTIONS.include?(audit_action_name)
 
     "failure"
   end

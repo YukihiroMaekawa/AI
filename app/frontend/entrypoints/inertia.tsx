@@ -5,6 +5,7 @@ import '@mantine/core/styles.css'
 import '@mantine/dates/styles.css'
 import '@mantine/charts/styles.css'
 import AppLayout from '../components/AppLayout'
+import type { AuthProps } from '../types'
 
 const theme = createTheme({
   primaryColor: 'blue',
@@ -36,7 +37,7 @@ void createInertiaApp({
   setup({ el, App, props }) {
     createRoot(el!).render(
       <MantineProvider theme={theme} defaultColorScheme="auto">
-        <AppLayout>
+        <AppLayout initialAuth={(props.initialPage.props as { auth?: AuthProps }).auth}>
           <App {...props} />
         </AppLayout>
       </MantineProvider>,

@@ -54,12 +54,15 @@ export function uniqueSuffix(): string {
 // 「未来の日付」が前提の入力に使う。固定日付だと、その日を過ぎた時点で
 // 全注文が遅延扱いになるなど表示前提が静かに変わってしまうため
 export function dateAfter(days: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() + days)
+  // サーバー（Asia/Tokyo）の「今日」とずれないよう、東京の日付を基準にする。
+  // 実行環境のタイムゾーン基準だと、深夜帯に1日ずれて期限表示などが食い違う
+  const tokyoToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo' }).format(new Date())
+  const date = new Date(`${tokyoToday}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
   return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
+    date.getUTCFullYear(),
+    String(date.getUTCMonth() + 1).padStart(2, '0'),
+    String(date.getUTCDate()).padStart(2, '0'),
   ].join('-')
 }
 

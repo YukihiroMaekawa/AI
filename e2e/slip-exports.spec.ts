@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './fixtures'
 import { clickLink, fetchOrderBoxes, row, createOrder, selectAllocationWarehouse } from './helpers'
 
 // 箱割り番号の行（チェックボックスの aria-label で特定する）
