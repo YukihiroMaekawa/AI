@@ -79,7 +79,8 @@ RSpec.describe "Customers CRUD" do
 
     it "includes amounts, status and used points in the order history" do
       priced = @customer["orders"].find { |order| order["order_number"] == "ORD-2026-001" }
-      expect(priced["total_amount"]).to eq(3300)
+      # 税込3,300円 - 使用ポイント10pt（1pt = 1円）
+      expect(priced["total_amount"]).to eq(3290)
       expect(priced["status_label"]).to eq("未出荷")
       expect(priced["used_points"]).to eq(10)
       unpriced = @customer["orders"].find { |order| order["order_number"] == "ORD-2026-002" }

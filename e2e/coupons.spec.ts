@@ -56,6 +56,6 @@ test.describe('クーポン', () => {
       /\/orders\/\d+\/edit/,
     )
     await expect(page.getByText('E2E-CPN-500（−500円）')).toBeVisible()
-    await expect(page.getByText('クーポン割引')).toBeVisible()
+    await expect(page.getByText('クーポン割引', { exact: true })).toBeVisible()
   })
 })

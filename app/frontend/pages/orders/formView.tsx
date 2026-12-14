@@ -35,6 +35,7 @@ export type OrderAmounts = {
   tax_breakdown: { tax_rate: number; taxable_amount: number; tax_amount: number }[]
   tax_total: number | null
   discount_total: number | null
+  point_discount_amount: number | null
   total_amount: number | null
 }
 
@@ -113,7 +114,7 @@ export default function OrderFormView({
           />
           <NumberInput
             label="使用ポイント"
-            description="注文登録時に顧客のポイント残高から引きます"
+            description="1pt＝1円の割引として注文合計から引きます。使えるのは残高と注文金額（クーポン割引後）の小さい方までです"
             value={data.used_points}
             min={0}
             allowDecimal={false}
@@ -247,6 +248,12 @@ function OrderAmountsSummary({ amounts }: { amounts: OrderAmounts }) {
           <Group justify="space-between">
             <Text size="sm">クーポン割引</Text>
             <Text size="sm">−{formatNumber(amounts.discount_total)}円</Text>
+          </Group>
+        )}
+        {amounts.point_discount_amount !== null && amounts.point_discount_amount > 0 && (
+          <Group justify="space-between">
+            <Text size="sm">ポイント割引</Text>
+            <Text size="sm">−{formatNumber(amounts.point_discount_amount)}円</Text>
           </Group>
         )}
         <Group justify="space-between">

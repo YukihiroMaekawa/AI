@@ -78,6 +78,8 @@ RSpec.describe "Orders CRUD" do
   end
 
   it "update changes fields and lines but not order number, and product with orders cannot be destroyed" do
+    # ord_001 は使用ポイント10ptのため、差し替え先も金額確定商品にする
+    products(:two).update!(price: 1000, tax_rate: 10)
     order = orders(:ord_001)
     patch order_path(order), params: { order: {
       order_number: "CHANGED",
@@ -98,6 +100,8 @@ RSpec.describe "Orders CRUD" do
   end
 
   it "create with used points redeems from the customer balance" do
+    # ポイント利用は金額確定注文のみ（税抜1,000円×2個・税込2,200円）
+    products(:one).update!(price: 1000, tax_rate: 10)
     params = valid_params
     params[:order][:used_points] = 21
     post orders_path, params: params
@@ -106,6 +110,9 @@ RSpec.describe "Orders CRUD" do
     order = Order.find_by!(order_number: "ORD-2026-100")
     expect(order.customer).to eq(customers(:cus_one))
     expect(order.used_points).to eq(21)
+    # 1pt = 1円の割引として合計から引く
+    expect(order.point_discount_amount).to eq(21)
+    expect(order.total_amount).to eq(2179)
   end
 
   it "create without a customer is rejected" do

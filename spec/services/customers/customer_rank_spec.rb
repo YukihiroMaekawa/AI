@@ -169,14 +169,14 @@ RSpec.describe Customers::CustomerRank do
                           unit_price: 10_000, used_points: 30)
       expect(customer.reload.point_balance).to eq(70)
       order.update!(status: "shipped")
-      Customers::CustomerPoints::Earn.call(order) # 税込11,000円 × 1% = 110pt
-      expect(customer.reload.point_balance).to eq(180)
+      Customers::CustomerPoints::Earn.call(order) # (税込11,000円 - 30pt) × 1% = 109pt
+      expect(customer.reload.point_balance).to eq(179)
 
       # キャンセルは未出荷のみのため、出荷済みからの遷移は直接更新で再現し、
       # 返還ガード（付与済みは返還しない）だけを確認する
       order.update!(status: "cancelled")
 
-      expect(customer.reload.point_balance).to eq(180)
+      expect(customer.reload.point_balance).to eq(179)
       expect(PointTransaction.where(order_id: order.id).order(:id).map(&:kind))
         .to eq(%w[redeemed earned])
     end
