@@ -7,7 +7,7 @@ export default function UsersNew({
   user,
   roles,
 }: {
-  user: { email: string; name: string; role_id: number; active: boolean }
+  user: { email: string; name: string; role_id: number | null; active: boolean }
   roles: LabeledOption[]
 }) {
   return (

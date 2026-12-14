@@ -11,28 +11,29 @@ class UserConfirmationsController < ApplicationController
   INVALID_MESSAGE = "認証リンクが正しくないか、有効期限が切れています。" \
                     "管理者に認証リンクの再発行を依頼してください"
 
-  # 認証リンクを開く。コードを発行して入力画面を表示する
+  # 認証リンクを開く。コードを発行して入力画面を表示する。
+  # 有効なコードが発行済みなら再発行しない（開き直し・プリフェッチ対策）
   def show
     user = find_user
     return render_invalid unless user
 
-    Users::ConfirmationCodeIssuer.call(user)
-    render_form(user)
+    render_issue_result(user, Users::ConfirmationCodeIssuer.call(user, reuse_valid: true))
   end
 
-  # 確認コードの再送（前のコードは無効になる）
+  # 確認コードの再送（前のコードは無効になる。
+  # クールダウン中・発行上限到達時は送らない）
   def resend_code
     user = find_user
     return render_invalid unless user
 
-    Users::ConfirmationCodeIssuer.call(user)
-    render_form(user, notice: "確認コードを再送しました")
+    result = Users::ConfirmationCodeIssuer.call(user)
+    render_issue_result(user, result, notice: "確認コードを再送しました")
   end
 
   # コード入力＋パスワード設定で有効化する
   def create
     result = Users::AccountConfirmer.call(
-      token: params[:token], code: params[:code],
+      token: params[:token], code: params[:confirmation_code],
       password: params[:password], password_confirmation: params[:password_confirmation]
     )
     if result.success?
@@ -53,6 +54,22 @@ class UserConfirmationsController < ApplicationController
   def find_user
     user = User.find_by_confirmation_token(params[:token])
     user if user&.confirmation_link_valid?
+  end
+
+  def render_issue_result(user, result, notice: nil)
+    return render_invalid if result.status == :invalid_link
+    return render_form(user, notice: notice) if result.issued? || result.reused?
+
+    AuditContext.result_override = "failure"
+    render_form(user, error: issue_error_message(result.status))
+  end
+
+  def issue_error_message(status)
+    return "確認コードの発行上限に達しました。" \
+           "管理者に認証リンクの再発行を依頼してください" if status == :limit_reached
+
+    "確認コードの再送は#{User::CONFIRMATION_CODE_RESEND_COOLDOWN.to_i}秒ほど" \
+      "待ってからお試しください"
   end
 
   def render_form(user, error: nil, notice: nil)

@@ -33,7 +33,7 @@ RSpec.describe "User confirmations", :unauthenticated do
     expect(inertia_props["valid"]).to be(true)
     expect(user.reload.confirmation_code_digest).not_to eq(code)
 
-    post confirmation_path, params: { token: token, code: code,
+    post confirmation_path, params: { token: token, confirmation_code: code,
                                       password: "password1234",
                                       password_confirmation: "password1234" }
     expect(response).to redirect_to(login_path)
@@ -56,7 +56,7 @@ RSpec.describe "User confirmations", :unauthenticated do
     token = ActionMailer::Base.deliveries.last.text_part.body.decoded[/token=([A-Za-z0-9\-_]+)/, 1]
     delete logout_path
     code = open_link_and_get_code(token)
-    post confirmation_path, params: { token: token, code: code,
+    post confirmation_path, params: { token: token, confirmation_code: code,
                                       password: "password1234",
                                       password_confirmation: "password1234" }
 
@@ -83,7 +83,7 @@ RSpec.describe "User confirmations", :unauthenticated do
     wrong = code == "000000" ? "000001" : "000000"
 
     5.times do
-      post confirmation_path, params: { token: token, code: wrong,
+      post confirmation_path, params: { token: token, confirmation_code: wrong,
                                         password: "password1234",
                                         password_confirmation: "password1234" }
       expect(inertia_props["valid"]).to be(true)
@@ -94,7 +94,7 @@ RSpec.describe "User confirmations", :unauthenticated do
     expect(log.result).to eq("failure")
 
     # 上限到達後は正しいコードでも通らない（再送が必要）
-    post confirmation_path, params: { token: token, code: code,
+    post confirmation_path, params: { token: token, confirmation_code: code,
                                       password: "password1234",
                                       password_confirmation: "password1234" }
     expect(user.reload.confirmed?).to be(false)
@@ -105,14 +105,14 @@ RSpec.describe "User confirmations", :unauthenticated do
     code = open_link_and_get_code(token)
     user.update!(confirmation_code_sent_at: 61.seconds.ago)
 
-    post confirmation_path, params: { token: token, code: code,
+    post confirmation_path, params: { token: token, confirmation_code: code,
                                       password: "password1234",
                                       password_confirmation: "password1234" }
     expect(user.reload.confirmed?).to be(false)
 
     post resend_confirmation_code_path, params: { token: token }
     new_code = ActionMailer::Base.deliveries.last.text_part.body.decoded[/\b(\d{6})\b/, 1]
-    post confirmation_path, params: { token: token, code: new_code,
+    post confirmation_path, params: { token: token, confirmation_code: new_code,
                                       password: "password1234",
                                       password_confirmation: "password1234" }
     expect(user.reload.confirmed?).to be(true)
@@ -122,13 +122,13 @@ RSpec.describe "User confirmations", :unauthenticated do
     token = issue_link
     code = open_link_and_get_code(token)
 
-    post confirmation_path, params: { token: token, code: code,
+    post confirmation_path, params: { token: token, confirmation_code: code,
                                       password: "password1234",
                                       password_confirmation: "different1234" }
     expect(user.reload.confirmed?).to be(false)
     expect(user.confirmation_code_attempts).to eq(0)
 
-    post confirmation_path, params: { token: token, code: code,
+    post confirmation_path, params: { token: token, confirmation_code: code,
                                       password: "password1234",
                                       password_confirmation: "password1234" }
     expect(user.reload.confirmed?).to be(true)
@@ -170,7 +170,7 @@ RSpec.describe "User confirmations (invalid inputs)", :unauthenticated do
     post resend_confirmation_code_path, params: { token: "unknown-token" }
     expect(inertia_props["valid"]).to be(false)
 
-    post confirmation_path, params: { token: "unknown-token", code: "123456",
+    post confirmation_path, params: { token: "unknown-token", confirmation_code: "123456",
                                       password: "password1234",
                                       password_confirmation: "password1234" }
     expect(inertia_props["valid"]).to be(false)
@@ -185,12 +185,12 @@ RSpec.describe "User confirmations (invalid inputs)", :unauthenticated do
     get confirmation_path(token: token)
     code = ActionMailer::Base.deliveries.last.text_part.body.decoded[/\b(\d{6})\b/, 1]
 
-    post confirmation_path, params: { token: token, code: code, password: "",
+    post confirmation_path, params: { token: token, confirmation_code: code, password: "",
                                       password_confirmation: "" }
     expect(user.reload.confirmed?).to be(false)
 
     long = "a" * 73
-    post confirmation_path, params: { token: token, code: code, password: long,
+    post confirmation_path, params: { token: token, confirmation_code: code, password: long,
                                       password_confirmation: long }
     expect(user.reload.confirmed?).to be(false)
     expect(user.confirmation_code_attempts).to eq(0)
@@ -224,5 +224,128 @@ RSpec.describe "Users email change and password handling" do
                                              password_confirmation: "newpassword1234" } }
     expect(response).to redirect_to(users_path)
     expect(User.authenticate(user.email, "newpassword1234")).to be_present
+  end
+end
+
+RSpec.describe "Confirmation code resend limits", :unauthenticated do
+  let(:user) do
+    User.create!(email: "limited@example.com", name: "制限対象", role: Role.admin_role)
+  end
+
+  def issue_link
+    Users::ConfirmationLinkIssuer.call(user)
+    ActionMailer::Base.deliveries.last.text_part.body.decoded[/token=([A-Za-z0-9\-_]+)/, 1]
+  end
+
+  def last_code
+    ActionMailer::Base.deliveries.last.text_part.body.decoded[/\b(\d{6})\b/, 1]
+  end
+
+  def confirm_with(token, code)
+    post confirmation_path, params: { token: token, confirmation_code: code,
+                                      password: "password1234",
+                                      password_confirmation: "password1234" }
+  end
+
+  it "does not reissue a still-valid code when the link is opened again" do
+    token = issue_link
+    get confirmation_path(token: token)
+    code = last_code
+
+    expect do
+      get confirmation_path(token: token)
+    end.not_to change { ActionMailer::Base.deliveries.size }
+    expect(user.reload.confirmation_code_issue_count).to eq(1)
+
+    confirm_with(token, code)
+    expect(user.reload.confirmed?).to be(true)
+  end
+
+  it "blocks resending during the cooldown and keeps the current code valid" do
+    token = issue_link
+    get confirmation_path(token: token)
+    code = last_code
+
+    expect do
+      post resend_confirmation_code_path, params: { token: token }
+    end.not_to change { ActionMailer::Base.deliveries.size }
+    expect(inertia_props.dig("errors", "base")).to include("待ってから")
+
+    confirm_with(token, code)
+    expect(user.reload.confirmed?).to be(true)
+  end
+
+  it "resends after the cooldown and invalidates the previous code" do
+    token = issue_link
+    get confirmation_path(token: token)
+    old_code = last_code
+    user.update!(confirmation_code_sent_at: 31.seconds.ago)
+
+    post resend_confirmation_code_path, params: { token: token }
+    new_code = last_code
+    expect(inertia_props["notice"]).to eq("確認コードを再送しました")
+
+    confirm_with(token, old_code) if old_code != new_code
+    expect(user.reload.confirmed?).to be(false)
+    confirm_with(token, new_code)
+    expect(user.reload.confirmed?).to be(true)
+  end
+
+  it "stops issuing codes once the per-link issue limit is reached" do
+    token = issue_link
+    user.update!(confirmation_code_issue_count: User::CONFIRMATION_CODE_MAX_ISSUES,
+                 confirmation_code_sent_at: 61.seconds.ago)
+
+    expect do
+      post resend_confirmation_code_path, params: { token: token }
+    end.not_to change { ActionMailer::Base.deliveries.size }
+    expect(inertia_props.dig("errors", "base")).to include("発行上限")
+  end
+
+  it "accumulates failed attempts across resends instead of resetting them" do
+    token = issue_link
+    get confirmation_path(token: token)
+    code = last_code
+    wrong = code == "000000" ? "000001" : "000000"
+    4.times { confirm_with(token, wrong) }
+    expect(user.reload.confirmation_code_total_attempts).to eq(4)
+
+    user.update!(confirmation_code_sent_at: 31.seconds.ago)
+    post resend_confirmation_code_path, params: { token: token }
+    new_code = last_code
+    new_wrong = new_code == "000000" ? "000001" : "000000"
+    confirm_with(token, new_wrong)
+
+    user.reload
+    expect(user.confirmation_code_attempts).to eq(1)
+    expect(user.confirmation_code_total_attempts).to eq(5)
+  end
+
+  it "rejects even the correct code once the cumulative failure limit is reached" do
+    token = issue_link
+    user.update!(confirmation_code_total_attempts: User::CONFIRMATION_CODE_MAX_TOTAL_ATTEMPTS - 1)
+    get confirmation_path(token: token)
+    code = last_code
+    wrong = code == "000000" ? "000001" : "000000"
+
+    confirm_with(token, wrong)
+    expect(user.reload.confirmation_code_total_attempts)
+      .to eq(User::CONFIRMATION_CODE_MAX_TOTAL_ATTEMPTS)
+
+    confirm_with(token, code)
+    expect(user.reload.confirmed?).to be(false)
+
+    user.update!(confirmation_code_sent_at: 61.seconds.ago)
+    expect do
+      post resend_confirmation_code_path, params: { token: token }
+    end.not_to change { ActionMailer::Base.deliveries.size }
+    expect(inertia_props.dig("errors", "base")).to include("発行上限")
+  end
+
+  it "filters the confirmation code parameter from logs" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    filtered = filter.filter("confirmation_code" => "123456", "code" => "SKU-1")
+    expect(filtered["confirmation_code"]).to eq("[FILTERED]")
+    expect(filtered["code"]).to eq("SKU-1")
   end
 end

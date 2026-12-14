@@ -71,6 +71,23 @@ RSpec.describe "Sessions", :unauthenticated do
     expect(response).to redirect_to(login_path)
   end
 
+  it "counts login failures regardless of email letter case" do
+    create_admin_user
+    redis = FakeRedis.new
+    allow(ApiRateLimiter).to receive(:redis).and_return(redis)
+
+    SessionsController::LOGIN_FAILURE_LIMIT.times do |i|
+      email = i.even? ? "admin@example.com" : "ADMIN@EXAMPLE.COM"
+      post login_path, params: { email: email, password: "wrong-password" }
+    end
+    post login_path, params: { email: "Admin@Example.com",
+                               password: AuthenticationHelpers::TEST_PASSWORD }
+
+    expect(response).to redirect_to(login_path)
+    get products_path
+    expect(response).to redirect_to(login_path)
+  end
+
   it "logs out and requires login again" do
     sign_in_as(create_admin_user)
 

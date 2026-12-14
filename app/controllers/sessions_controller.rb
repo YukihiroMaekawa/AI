@@ -51,7 +51,8 @@ class SessionsController < ApplicationController
   end
 
   def rate_limit_identifier(email)
-    "#{request.remote_ip}:#{email}"
+    # 大文字小文字を変えて制限を回避できないよう正規化して数える
+    "#{request.remote_ip}:#{User.normalize_email(email)}"
   end
 
   def rate_limited?(email)

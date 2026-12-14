@@ -20,7 +20,7 @@ export default function UserConfirmationsShow({
 }) {
   const { data, setData, post, processing } = useForm({
     token,
-    code: '',
+    confirmation_code: '',
     password: '',
     password_confirmation: '',
   })
@@ -34,11 +34,11 @@ export default function UserConfirmationsShow({
         codeTtlSeconds={code_ttl_seconds}
         notice={notice}
         error={errText(errors?.base)}
-        code={data.code}
+        code={data.confirmation_code}
         password={data.password}
         passwordConfirmation={data.password_confirmation}
         processing={processing}
-        onCodeChange={(value) => setData('code', value)}
+        onCodeChange={(value) => setData('confirmation_code', value)}
         onPasswordChange={(value) => setData('password', value)}
         onPasswordConfirmationChange={(value) => setData('password_confirmation', value)}
         onSubmit={() => post('/confirmation')}

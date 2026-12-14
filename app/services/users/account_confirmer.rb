@@ -53,7 +53,8 @@ module Users
             confirmed_at: Time.current,
             confirmation_token_digest: nil, confirmation_sent_at: nil,
             confirmation_code_digest: nil, confirmation_code_sent_at: nil,
-            confirmation_code_attempts: 0
+            confirmation_code_attempts: 0, confirmation_code_issue_count: 0,
+            confirmation_code_total_attempts: 0
           )
           result = Result.new(success: true, user: user)
         else
@@ -65,25 +66,23 @@ module Users
     end
 
     def code_valid?(user)
-      return false if user.confirmation_code_digest.blank? ||
-                      user.confirmation_code_sent_at.blank?
-      return false if user.confirmation_code_sent_at <=
-                      Time.current - User::CONFIRMATION_CODE_TTL
-      return false if user.confirmation_code_attempts >= User::CONFIRMATION_CODE_MAX_ATTEMPTS
+      return false unless user.confirmation_code_valid?
 
       ActiveSupport::SecurityUtils.secure_compare(
         user.confirmation_code_digest, User.digest("#{user.id}:#{@code}")
       )
     end
 
-    # 失敗回数を数え、上限に達したらコード自体を無効にする
+    # 失敗回数を数え、上限に達したらコード自体を無効にする。
+    # 累積の失敗回数は再送でもリセットしない。発行時刻は
+    # 再送クールダウンの判定に使うため残す
     def register_failed_attempt(user)
       attempts = user.confirmation_code_attempts + 1
-      attrs = { confirmation_code_attempts: attempts }
-      if attempts >= User::CONFIRMATION_CODE_MAX_ATTEMPTS
-        attrs[:confirmation_code_digest] = nil
-        attrs[:confirmation_code_sent_at] = nil
-      end
+      attrs = {
+        confirmation_code_attempts: attempts,
+        confirmation_code_total_attempts: user.confirmation_code_total_attempts + 1
+      }
+      attrs[:confirmation_code_digest] = nil if attempts >= User::CONFIRMATION_CODE_MAX_ATTEMPTS
       # update_columns: 失敗回数の更新自体は監査の変更行にしない
       user.update_columns(attrs)
     end

@@ -7,7 +7,7 @@ import type { LabeledOption } from '../../types'
 export type UserFormData = {
   email: string
   name: string
-  role_id: number
+  role_id: number | null
   active: boolean
   password: string
   password_confirmation: string
@@ -30,7 +30,7 @@ export default function UserFormView({
   submitLabel: string
   roles: LabeledOption[]
   showPassword: boolean
-  onFieldChange: (field: keyof UserFormData, value: string | number | boolean) => void
+  onFieldChange: (field: keyof UserFormData, value: string | number | boolean | null) => void
   onSubmit: () => void
 }) {
   return (
@@ -50,9 +50,14 @@ export default function UserFormView({
         />
         <NativeSelect
           label="ロール"
-          value={String(data.role_id)}
-          onChange={(e) => onFieldChange('role_id', Number(e.target.value))}
-          data={roles.map((role) => ({ value: String(role.id), label: role.label }))}
+          value={data.role_id == null ? '' : String(data.role_id)}
+          onChange={(e) =>
+            onFieldChange('role_id', e.target.value === '' ? null : Number(e.target.value))
+          }
+          data={[
+            { value: '', label: '選択してください' },
+            ...roles.map((role) => ({ value: String(role.id), label: role.label })),
+          ]}
           error={errText(errors.role_id)}
         />
         <Switch
