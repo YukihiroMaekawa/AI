@@ -140,11 +140,17 @@ function WaitingShipments({
 }
 
 // 出荷済み・返品済みのテーブル（追跡リンク・返品登録）
-function ShippedShipments({ shipped }: { shipped: ShipmentSummary[] }) {
+function ShippedShipments({
+  shipped,
+  recentShippedLimit,
+}: {
+  shipped: ShipmentSummary[]
+  recentShippedLimit: number
+}) {
   return (
     <>
       <Title order={4} mb="sm">
-        出荷済み・返品済み（最近20件）
+        {`出荷済み・返品済み（最近${recentShippedLimit}件）`}
       </Title>
       <Text size="sm" c="dimmed" mb="sm">
         「配送状況を確認」は、伝票番号で配送業者の問い合わせページを検索するリンクです。
@@ -212,6 +218,7 @@ function ShippedShipments({ shipped }: { shipped: ShipmentSummary[] }) {
 export default function ShipmentsIndexView({
   waiting,
   shipped,
+  recentShippedLimit,
   selectedIds,
   allSelected,
   isSelectable,
@@ -223,6 +230,7 @@ export default function ShipmentsIndexView({
 }: {
   waiting: ShipmentSummary[]
   shipped: ShipmentSummary[]
+  recentShippedLimit: number
   selectedIds: number[]
   allSelected: boolean
   isSelectable: (o: ShipmentSummary) => boolean
@@ -248,7 +256,7 @@ export default function ShipmentsIndexView({
 
       <Pager pagination={pagination} onPageChange={onPageChange} />
 
-      <ShippedShipments shipped={shipped} />
+      <ShippedShipments shipped={shipped} recentShippedLimit={recentShippedLimit} />
     </div>
   )
 }

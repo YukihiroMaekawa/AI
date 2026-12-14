@@ -10,6 +10,7 @@ export default function ProductNew({
   suppliers,
   units_per_box,
   image_accept,
+  box_capacity,
 }: {
   product: ProductFormData
   packing_types: ValueOption[]
@@ -17,6 +18,7 @@ export default function ProductNew({
   suppliers: LabeledOption[]
   units_per_box: number | null
   image_accept: string
+  box_capacity: number
 }) {
   return (
     <div>
@@ -29,6 +31,7 @@ export default function ProductNew({
         suppliers={suppliers}
         unitsPerBox={units_per_box}
         imageAccept={image_accept}
+        boxCapacity={box_capacity}
         url="/products"
         method="post"
         submitLabel="登録する"

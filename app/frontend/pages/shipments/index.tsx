@@ -8,10 +8,12 @@ export default function ShipmentsIndex({
   waiting,
   pagination,
   shipped,
+  recent_shipped_limit,
 }: {
   waiting: ShipmentSummary[]
   pagination: Pagination
   shipped: ShipmentSummary[]
+  recent_shipped_limit: number
 }) {
   const { selectedIds, toggle, toggleAll, allSelected, isSelectable } = useBulkSelection(
     waiting,
@@ -32,6 +34,7 @@ export default function ShipmentsIndex({
         waiting={waiting}
         pagination={pagination}
         shipped={shipped}
+        recentShippedLimit={recent_shipped_limit}
         selectedIds={selectedIds}
         allSelected={allSelected}
         isSelectable={isSelectable}

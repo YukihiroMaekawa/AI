@@ -10,7 +10,7 @@ class Payments::TronUsdtPaymentTest
   # Nile テストネットのテスト用 USDT（TRC-20）コントラクト。
   # メインネットの USDT とは別物で、価値はない
   USDT_CONTRACT_ADDRESS = "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf"
-  AMOUNT_USDT = 1
+  AMOUNT_USDT = Payments::PaymentTest::AMOUNT
   AMOUNT_UNITS = AMOUNT_USDT * 1_000_000 # USDT は小数6桁
   FEE_LIMIT_SUN = 100_000_000 # 100 TRX（手数料上限。実際は使った分だけ）
   TRANSFER_SELECTOR = "a9059cbb" # transfer(address,uint256) のセレクタ
