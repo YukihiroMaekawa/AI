@@ -279,6 +279,83 @@ RSpec.describe Reports::DashboardStats do
     end
   end
 
+  context "alert lists beyond the display limit" do
+    it "caps low_stock_alerts at the limit, keeping product code order, with total and hidden counts" do
+      # 在庫なし＋下限1の商品は全て在庫アラート対象になる
+      (0...25).each do |i|
+        Product.create!(code: format("DS-L%02d", i), name: "低在庫#{i}", category: "テスト",
+                        weight_grams: 100, packing_type: "small", low_stock_threshold: 1)
+      end
+
+      alerts = @dashboard.low_stock_alerts
+      expect(alerts.size).to eq(Reports::DashboardStats::LOW_STOCK_ALERT_LIMIT)
+      expect(alerts.map { |a| a[:product_label] })
+        .to eq((0...20).map { |i| format("DS-L%02d 低在庫%d", i, i) })
+      expect(@dashboard.low_stock_alerts_total).to eq(25)
+      expect(@dashboard.low_stock_alerts_hidden_count).to eq(5)
+
+      snapshot = @dashboard.snapshot
+      expect(snapshot[:low_stock_alerts].size).to eq(20)
+      expect(snapshot[:low_stock_alerts_total]).to eq(25)
+      expect(snapshot[:low_stock_alerts_hidden_count]).to eq(5)
+    end
+
+    it "caps overdue_orders at the limit, most overdue first, with total and hidden counts" do
+      travel_to Time.zone.local(2026, 12, 5, 12, 0, 0) do
+        # フィクスチャの ORD-2026-001（2026-12-01・未出荷）＋24件で計25件
+        (0...24).each do |i|
+          create_order_with_line(order_number: format("ORD-DS-LATE-%02d", i),
+                                 product: products(:one), quantity: 1,
+                                 delivery_date: Date.new(2026, 12, 4))
+        end
+
+        overdue = @dashboard.overdue_orders
+        expect(overdue.size).to eq(Reports::DashboardStats::OVERDUE_ORDER_LIMIT)
+        expect(overdue.first[:order_number]).to eq("ORD-2026-001")
+        expect(overdue.last[:order_number]).to eq("ORD-DS-LATE-18")
+        expect(@dashboard.overdue_orders_total).to eq(25)
+        expect(@dashboard.overdue_orders_hidden_count).to eq(5)
+
+        snapshot = @dashboard.snapshot
+        expect(snapshot[:overdue_orders].size).to eq(20)
+        expect(snapshot[:overdue_orders_total]).to eq(25)
+        expect(snapshot[:overdue_orders_hidden_count]).to eq(5)
+      end
+    end
+
+    it "caps overdue_inbound_schedules at the limit, oldest first, with total and hidden counts" do
+      travel_to Time.zone.local(2026, 12, 5, 12, 0, 0) do
+        (0...25).each do |i|
+          build_inbound_schedule(number: format("INB-DS-%02d", i),
+                                 scheduled_date: Date.new(2026, 12, 4))
+        end
+
+        overdue = @dashboard.overdue_inbound_schedules
+        expect(overdue.size).to eq(Reports::DashboardStats::OVERDUE_INBOUND_LIMIT)
+        expect(overdue.map { |s| s[:schedule_number] })
+          .to eq((0...20).map { |i| format("INB-DS-%02d", i) })
+        expect(@dashboard.overdue_inbound_schedules_total).to eq(25)
+        expect(@dashboard.overdue_inbound_schedules_hidden_count).to eq(5)
+
+        snapshot = @dashboard.snapshot
+        expect(snapshot[:overdue_inbound_schedules].size).to eq(20)
+        expect(snapshot[:overdue_inbound_schedules_total]).to eq(25)
+        expect(snapshot[:overdue_inbound_schedules_hidden_count]).to eq(5)
+      end
+    end
+
+    it "reports zero hidden counts when within the display limit" do
+      travel_to Time.zone.local(2026, 12, 5, 12, 0, 0) do
+        expect(@dashboard.low_stock_alerts_total).to eq(0)
+        expect(@dashboard.low_stock_alerts_hidden_count).to eq(0)
+        expect(@dashboard.overdue_orders_total).to eq(1)
+        expect(@dashboard.overdue_orders_hidden_count).to eq(0)
+        expect(@dashboard.overdue_inbound_schedules_total).to eq(0)
+        expect(@dashboard.overdue_inbound_schedules_hidden_count).to eq(0)
+      end
+    end
+  end
+
   private
 
   def build_inbound_schedule(number:, scheduled_date:)

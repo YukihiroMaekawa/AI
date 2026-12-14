@@ -2,7 +2,15 @@
 
 // フォームのバリデーションエラーを表示用文字列にする（配列は「、」でつなぐ）
 export function errText(messages?: string | string[]): string | undefined {
-  return messages ? (Array.isArray(messages) ? messages.join('、') : messages) : undefined
+  if (!messages) return undefined
+  if (Array.isArray(messages)) return messages.join('、')
+  return messages
+}
+
+// フォーム全体のエラー（base）の表示文字列。useForm の errors 型には base が
+// 含まれないため、取り出しはここに集約する
+export function baseErrText(errors: object): string | undefined {
+  return errText((errors as Record<string, string | string[] | undefined>).base)
 }
 
 // 数値を桁区切りで表示する（例: 1234567 → 1,234,567）

@@ -1,4 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react'
+import { Head, router } from '@inertiajs/react'
+import { usePageErrors } from '../../lib/usePageErrors'
 import UsersIndexView, { UserFilters, UserRow } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { errText } from '../../lib/format'
@@ -16,7 +17,7 @@ export default function UsersIndex({
   filters: UserFilters
 }) {
   const { form, setForm, search, movePage } = useListSearch('/users', filters)
-  const { errors } = usePage().props as { errors?: Record<string, string | string[]> }
+  const errors = usePageErrors()
 
   const reissueConfirmation = (user: UserRow) => {
     confirmAction(
@@ -38,7 +39,7 @@ export default function UsersIndex({
         users={users}
         pagination={pagination}
         form={form}
-        error={errText(errors?.base)}
+        error={errText(errors.base)}
         onFormChange={setForm}
         onSearch={search}
         onDelete={destroy}

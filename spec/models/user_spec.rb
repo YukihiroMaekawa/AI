@@ -33,6 +33,28 @@ RSpec.describe User do
     expect(described_class.authenticate("unknown@example.com", "password1234")).to be_nil
   end
 
+  it "runs a dummy bcrypt check for unknown emails" do
+    expect(BCrypt::Password).to receive(:new)
+      .with(described_class::DUMMY_PASSWORD_DIGEST).and_call_original
+
+    expect(described_class.authenticate("unknown@example.com", "password1234")).to be_nil
+  end
+
+  it "stamps password_changed_at when the password is set or changed" do
+    user = create_user
+    expect(user.password_changed_at).to be_present
+
+    travel_to(1.hour.from_now) do
+      user.update!(password: "new-password1234", password_confirmation: "new-password1234")
+      expect(user.password_changed_at).to be_within(1.second).of(Time.current)
+    end
+
+    # パスワード以外の更新では変わらない
+    stamped = user.password_changed_at
+    user.update!(name: "改名")
+    expect(user.password_changed_at).to eq(stamped)
+  end
+
   it "does not authenticate an inactive user" do
     create_user(active: false)
     expect(described_class.authenticate("staff@example.com", "password1234")).to be_nil

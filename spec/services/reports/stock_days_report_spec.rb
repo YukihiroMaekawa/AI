@@ -116,6 +116,10 @@ RSpec.describe Reports::StockDaysReport do
     expect(row_for(rows, "SD-WARN7").warning_level).to eq("warning")
     expect(row_for(rows, "SD-WARN29").warning_level).to eq("warning")
     expect(row_for(rows, "SD-NORM").warning_level).to eq("normal")
+    expect(row_for(rows, "SD-CRIT").warning_color).to eq("red")
+    expect(row_for(rows, "SD-WARN7").warning_color).to eq("orange")
+    expect(row_for(rows, "SD-NORM").warning_color).to eq("teal")
+    expect(row_for(rows, "SD-CRIT").has_history?).to be(true)
   end
 
   it "normalizes an unsupported period to the default" do

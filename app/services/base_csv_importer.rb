@@ -5,8 +5,12 @@ require "csv"
 # CSV一括取り込みの共通骨格。
 # 「同じ番号の行を1つのヘッダー（注文・入庫予定）にまとめ、各行が明細になる」
 # 取り込みの流れをここに寄せる:
+# - ファイルサイズ・データ行数の上限を検証する（入口のコントローラでも
+#   同じ上限で弾く。ここはジョブ経由でもすり抜けないための最終防衛）
 # - 文字コードを UTF-8 にそろえ、BOM を取り除いてパースする
 # - 必須ヘッダーの不足を検証する
+# - 商品コードなど、行・グループごとのコード解決は事前に一括で引いて
+#   N+1 を避ける（preload_references）
 # - 番号（GROUP_KEY 列）でグループ化し、既存番号のグループは重複として全行スキップする
 # - 行ごとに商品コードと個数を検証する（validated_rows）
 # - グループごとにレコードを組み立てて保存し、成功・スキップ件数を集計する
@@ -26,6 +30,17 @@ class BaseCsvImporter
   # （サブクラスが必要に応じて上書きする）
   FORBIDDEN_HEADERS = [].freeze
 
+  # 取り込み上限。巨大ファイルでバッチ履歴（payload）やワーカーを
+  # 圧迫しないための上限で、入口のコントローラと画面表示もこの定数を正とする
+  MAX_FILE_BYTES = 5 * 1024 * 1024
+  MAX_DATA_ROWS = 10_000
+
+  # 上限の表示文言（画面・エラーで共用する）
+  def self.limits_text
+    "ファイルサイズは#{MAX_FILE_BYTES / (1024 * 1024)}MBまで、" \
+      "データ行数は#{MAX_DATA_ROWS.to_fs(:delimited)}行までです"
+  end
+
   # データ行数（ヘッダー行を除く）。バッチの総件数表示用
   def self.data_row_count(content)
     [ content.lines.count - 1, 0 ].max
@@ -40,9 +55,14 @@ class BaseCsvImporter
 
   def call(content)
     result = Result.new(imported: 0, skipped: 0, errors: [])
+    return result unless validate_size(content, result)
+
     table = parse_table(content)
     return result unless validate_headers(table, result)
+    return result unless validate_row_count(table, result)
 
+    preload_products(table)
+    preload_references(table)
     group_rows(table).each_value { |rows| import_group(rows, result) }
     result
   rescue CSV::MalformedCSVError, ArgumentError => e
@@ -52,6 +72,34 @@ class BaseCsvImporter
   end
 
   private
+
+  # ファイルサイズの上限を検証する（超過なら result に記録して false）
+  def validate_size(content, result)
+    return true if content.to_s.bytesize <= MAX_FILE_BYTES
+
+    result.errors << { line: 0, reason: "CSVファイルが大きすぎます（#{self.class.limits_text}）" }
+    false
+  end
+
+  # データ行数の上限を検証する（超過なら result に記録して false）
+  def validate_row_count(table, result)
+    return true if table.size <= MAX_DATA_ROWS
+
+    result.errors << { line: 0,
+                       reason: "データ行数が多すぎます: #{table.size.to_fs(:delimited)}行" \
+                               "（#{self.class.limits_text}）" }
+    false
+  end
+
+  # 商品コードを一括で解決しておく（行ごとの find_by を避ける）
+  def preload_products(table)
+    @products_by_code = Product.where(code: column_values(table, "product_code")).index_by(&:code)
+  end
+
+  # 列の値を空白除去・重複除去して返す（一括解決の検索キー用）
+  def column_values(table, name)
+    table.map { |row| row[name].to_s.strip }.reject(&:empty?).uniq
+  end
 
   # ヘッダーの不足・使用できない列を検証する（不正なら result に記録して false）
   def validate_headers(table, result)
@@ -124,7 +172,7 @@ class BaseCsvImporter
   def validated_rows(rows, result)
     pairs = []
     rows.each do |row, line|
-      product = Product.find_by(code: row["product_code"].to_s.strip)
+      product = @products_by_code[row["product_code"].to_s.strip]
       if product.nil?
         result.skipped += 1
         result.errors << { line: line, reason: "商品コードが存在しません: #{row['product_code']}" }
@@ -142,6 +190,10 @@ class BaseCsvImporter
   end
 
   # --- 以下はサブクラスが実装する差分 ---
+
+  # 対象固有のコード解決（顧客・仕入先・倉庫・既存番号など）を一括で
+  # 引いておく。必要なサブクラスだけが上書きする
+  def preload_references(_table); end
 
   # 先頭行の番号に対応するレコードが既に存在するか
   def duplicate_record?(_first_row)

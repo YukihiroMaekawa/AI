@@ -27,6 +27,12 @@ RSpec.describe "product handling flags" do
     expect(build_product(code: "HF-L3").handling_labels).to eq([])
   end
 
+  it "handling badges carry the server-decided color" do
+    expect(build_product(code: "HF-B1", fragile: true, hazardous: true).handling_badges)
+      .to eq([ { label: "危険物", color: "red" }, { label: "割れ物", color: "orange" } ])
+    expect(build_product(code: "HF-B2").handling_badges).to eq([])
+  end
+
   it "hazardous items are packed separately from normal items, hazardous together" do
     normal = build_product(code: "HF-N1")
     haz_a = build_product(code: "HF-H1", hazardous: true)

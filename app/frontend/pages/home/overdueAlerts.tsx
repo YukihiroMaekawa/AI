@@ -17,13 +17,22 @@ export type OverdueInboundSchedule = {
   days_overdue: number
 }
 
-// 遅延アラート（注文・入庫予定）: 遅延の判定と日数はサーバーが算出して渡す
+// 遅延アラート（注文・入庫予定）: 遅延の判定と日数はサーバーが算出して渡す。
+// 一覧は遅延の大きい順に上限件数までで、バッジは対象の総件数を出す
 export function OverdueAlerts({
   overdueOrders,
+  overdueOrdersTotal,
+  overdueOrdersHiddenCount,
   overdueInboundSchedules,
+  overdueInboundSchedulesTotal,
+  overdueInboundSchedulesHiddenCount,
 }: {
   overdueOrders: OverdueOrder[]
+  overdueOrdersTotal: number
+  overdueOrdersHiddenCount: number
   overdueInboundSchedules: OverdueInboundSchedule[]
+  overdueInboundSchedulesTotal: number
+  overdueInboundSchedulesHiddenCount: number
 }) {
   return (
     <Grid mb="lg">
@@ -32,8 +41,8 @@ export function OverdueAlerts({
           <Group justify="space-between" mb="sm">
             <Group gap="xs">
               <Text fw={600}>遅延アラート（注文）</Text>
-              <Badge variant="light" color={overdueOrders.length > 0 ? 'red' : 'gray'} radius="sm">
-                {overdueOrders.length} 件
+              <Badge variant="light" color={overdueOrdersTotal > 0 ? 'red' : 'gray'} radius="sm">
+                {overdueOrdersTotal} 件
               </Badge>
             </Group>
             <Button
@@ -78,6 +87,12 @@ export function OverdueAlerts({
               </Table.Tbody>
             </ScrollableTable>
           )}
+          {overdueOrdersHiddenCount > 0 && (
+            <Text c="dimmed" size="sm" mt="sm">
+              遅延の大きい順に {overdueOrders.length} 件を表示しています（他{' '}
+              {overdueOrdersHiddenCount} 件）。全件は注文一覧で確認できます
+            </Text>
+          )}
         </Card>
       </Grid.Col>
       <Grid.Col span={{ base: 12, lg: 6 }}>
@@ -87,10 +102,10 @@ export function OverdueAlerts({
               <Text fw={600}>遅延アラート（入庫予定）</Text>
               <Badge
                 variant="light"
-                color={overdueInboundSchedules.length > 0 ? 'red' : 'gray'}
+                color={overdueInboundSchedulesTotal > 0 ? 'red' : 'gray'}
                 radius="sm"
               >
-                {overdueInboundSchedules.length} 件
+                {overdueInboundSchedulesTotal} 件
               </Badge>
             </Group>
             <Button
@@ -130,6 +145,12 @@ export function OverdueAlerts({
                 ))}
               </Table.Tbody>
             </ScrollableTable>
+          )}
+          {overdueInboundSchedulesHiddenCount > 0 && (
+            <Text c="dimmed" size="sm" mt="sm">
+              入庫予定日の古い順に {overdueInboundSchedules.length} 件を表示しています（他{' '}
+              {overdueInboundSchedulesHiddenCount} 件）。全件は入庫予定一覧で確認できます
+            </Text>
           )}
         </Card>
       </Grid.Col>

@@ -22,7 +22,7 @@ class ShipmentBoxSerializer
       slip_number: @box.slip_number,
       delivery_type_label: @box.delivery_type_label,
       # 危険物・割れ物を含む箱はバッジで分かるようにする
-      handling_labels: @box.handling_labels,
+      handling_badges: @box.handling_badges,
       **order_fields,
       total_quantity: @box.total_quantity,
       inspected_count: @box.inspected_allocations_count,
@@ -59,13 +59,13 @@ class ShipmentBoxSerializer
       order_numbers_label: @box.order_numbers.join("、"),
       slip_number: @box.slip_number,
       delivery_type_label: @box.delivery_type_label,
-      handling_labels: @box.handling_labels,
+      handling_badges: @box.handling_badges,
       **order_fields,
       lines: BoxLinesSerializer.new(@box).lines { |_item, alloc, serializer|
         {
           product_code: serializer.product_code,
           product_name: serializer.product_name,
-          handling_labels: alloc.stock.product.handling_labels,
+          handling_badges: alloc.stock.product.handling_badges,
           qr_svg: QrCodeSvg.call(alloc.qr_payload, module_size: 3)
         }
       }

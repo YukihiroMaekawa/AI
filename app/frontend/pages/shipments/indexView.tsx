@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import Pager from '../../components/Pager'
-import type { Pagination } from '../../types'
+import type { HandlingBadge, Pagination } from '../../types'
 import { Anchor, Badge, Button, Checkbox, Group, Paper, Table, Text, Title } from '@mantine/core'
 import { CheckCheck } from 'lucide-react'
 import HandlingBadges from '../../components/HandlingBadges'
@@ -13,7 +13,7 @@ export type ShipmentSummary = {
   order_numbers_label: string
   slip_number: string | null
   delivery_type_label: string
-  handling_labels: string[]
+  handling_badges: HandlingBadge[]
   total_quantity: number
   recipient_name: string
   delivery_date: string | null
@@ -31,7 +31,7 @@ function DeliveryTypeCell({ shipment }: { shipment: ShipmentSummary }) {
     <Table.Td>
       <Group gap={4}>
         {shipment.delivery_type_label}
-        <HandlingBadges labels={shipment.handling_labels} />
+        <HandlingBadges badges={shipment.handling_badges} />
       </Group>
     </Table.Td>
   )
@@ -140,11 +140,17 @@ function WaitingShipments({
 }
 
 // 出荷済み・返品済みのテーブル（追跡リンク・返品登録）
-function ShippedShipments({ shipped }: { shipped: ShipmentSummary[] }) {
+function ShippedShipments({
+  shipped,
+  recentShippedLimit,
+}: {
+  shipped: ShipmentSummary[]
+  recentShippedLimit: number
+}) {
   return (
     <>
       <Title order={4} mb="sm">
-        出荷済み・返品済み（最近20件）
+        {`出荷済み・返品済み（最近${recentShippedLimit}件）`}
       </Title>
       <Text size="sm" c="dimmed" mb="sm">
         「配送状況を確認」は、伝票番号で配送業者の問い合わせページを検索するリンクです。
@@ -212,6 +218,7 @@ function ShippedShipments({ shipped }: { shipped: ShipmentSummary[] }) {
 export default function ShipmentsIndexView({
   waiting,
   shipped,
+  recentShippedLimit,
   selectedIds,
   allSelected,
   isSelectable,
@@ -223,6 +230,7 @@ export default function ShipmentsIndexView({
 }: {
   waiting: ShipmentSummary[]
   shipped: ShipmentSummary[]
+  recentShippedLimit: number
   selectedIds: number[]
   allSelected: boolean
   isSelectable: (o: ShipmentSummary) => boolean
@@ -248,7 +256,7 @@ export default function ShipmentsIndexView({
 
       <Pager pagination={pagination} onPageChange={onPageChange} />
 
-      <ShippedShipments shipped={shipped} />
+      <ShippedShipments shipped={shipped} recentShippedLimit={recentShippedLimit} />
     </div>
   )
 }

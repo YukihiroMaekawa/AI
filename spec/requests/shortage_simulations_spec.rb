@@ -31,6 +31,38 @@ RSpec.describe "Shortage simulations" do
     expect(response.body).to include("SIM-REQ")
   end
 
+  it "index caps results at the display limit and reports total and hidden counts" do
+    run = create_run
+    # 既存の1件（2026-12-20）に加え、配送予定日の早い順に並ぶ104件を作る
+    (0...104).each do |i|
+      run.results.create!(
+        order_number: format("ORD-SIM-%03d", i),
+        delivery_date: Date.new(2026, 1, 1) + i,
+        status: "allocatable", shortages: []
+      )
+    end
+
+    get shortage_simulations_path
+
+    expect(response).to have_http_status(:success)
+    results = inertia_props.fetch("results")
+    expect(results.size).to eq(ShortageSimulationsController::RESULTS_LIMIT)
+    expect(results.first["order_number"]).to eq("ORD-SIM-000")
+    expect(results.last["order_number"]).to eq("ORD-SIM-099")
+    expect(inertia_props.fetch("results_total")).to eq(105)
+    expect(inertia_props.fetch("results_hidden_count")).to eq(5)
+  end
+
+  it "index reports zero hidden count when results are within the limit" do
+    create_run
+
+    get shortage_simulations_path
+
+    expect(inertia_props.fetch("results").size).to eq(1)
+    expect(inertia_props.fetch("results_total")).to eq(1)
+    expect(inertia_props.fetch("results_hidden_count")).to eq(0)
+  end
+
   it "index can select a past run from the history" do
     old_run = create_run(executed_at: 1.day.ago)
     create_run(executed_at: Time.current)

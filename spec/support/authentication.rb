@@ -10,8 +10,13 @@ module AuthenticationHelpers
   def create_admin_user(email: "admin@example.com")
     # db:seed 済みのDBでも使えるよう、既存の管理者がいれば再利用する
     user = User.find_or_initialize_by(email: email)
-    user.assign_attributes(name: "管理者", role: Role.admin_role, active: true, confirmed_at: Time.current,
-                           password: TEST_PASSWORD, password_confirmation: TEST_PASSWORD)
+    user.assign_attributes(name: "管理者", role: Role.admin_role, active: true, confirmed_at: Time.current)
+    # 既に同じパスワードなら再設定しない（パスワード変更でログイン済み
+    # セッションが失効するため。シード済みDBの初期パスワード対策で確認する）
+    unless user.password_digest.present? && user.authenticate(TEST_PASSWORD)
+      user.password = TEST_PASSWORD
+      user.password_confirmation = TEST_PASSWORD
+    end
     user.save!
     user
   end

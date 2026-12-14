@@ -7,10 +7,14 @@ import { confirmAction } from '../../lib/confirm'
 // 描画は View に委ねる。候補の初期選択は送信可能な顧客すべて。
 export default function CustomerMailsIndex({
   candidates,
+  candidates_total,
+  candidates_hidden_count,
   conditions,
   campaigns,
 }: {
   candidates: Candidate[]
+  candidates_total: number
+  candidates_hidden_count: number
   conditions: SegmentConditions
   campaigns: CampaignSummary[]
 }) {
@@ -53,6 +57,8 @@ export default function CustomerMailsIndex({
       <Head title="メール通知" />
       <CustomerMailsIndexView
         candidates={candidates}
+        candidatesTotal={candidates_total}
+        candidatesHiddenCount={candidates_hidden_count}
         campaigns={campaigns}
         form={form}
         selectedIds={selectedIds}

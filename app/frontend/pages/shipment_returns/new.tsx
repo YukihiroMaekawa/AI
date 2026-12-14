@@ -1,4 +1,6 @@
-import { Head, usePage } from '@inertiajs/react'
+import { Head } from '@inertiajs/react'
+import { usePageErrors } from '../../lib/usePageErrors'
+import { errText } from '../../lib/format'
 import { useMasterForm } from '../../lib/useMasterForm'
 import { confirmAction } from '../../lib/confirm'
 import ShipmentReturnNewView, { ReturnBoxInfo, ReturnReasonOption } from './newView'
@@ -11,7 +13,7 @@ export default function ShipmentReturnNew({
   box: ReturnBoxInfo
   return_reasons: ReturnReasonOption[]
 }) {
-  const { errors } = usePage().props as unknown as { errors: Record<string, string> }
+  const errors = usePageErrors()
   const { data, processing, submit, onFieldChange } = useMasterForm(
     { return_reason_id: '' },
     `/shipment_boxes/${box.id}/return`,
@@ -32,7 +34,7 @@ export default function ShipmentReturnNew({
         box={box}
         returnReasons={return_reasons}
         data={data}
-        baseError={errors.base}
+        baseError={errText(errors.base)}
         processing={processing}
         onFieldChange={onFieldChange}
         onSubmit={handleSubmit}

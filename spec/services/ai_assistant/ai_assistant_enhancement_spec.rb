@@ -236,6 +236,7 @@ RSpec.describe "AI assistant enhancement" do
       expect(alerts.map { |alert| alert[:title] }.join).to include("配送予定日を過ぎた注文")
       expect(alerts.map { |alert| alert[:title] }.join).to include("在庫下限数")
       expect(alerts).to all(include(:suggested_question))
+      expect(alerts.map { |alert| alert[:color] }).to all(be_in(%w[red yellow]))
     end
 
     it "alerts about shortages, expiring lots and expiring points" do

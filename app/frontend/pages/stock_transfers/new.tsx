@@ -1,4 +1,6 @@
-import { Head, router, usePage } from '@inertiajs/react'
+import { Head, router } from '@inertiajs/react'
+import { usePageErrors } from '../../lib/usePageErrors'
+import { errText } from '../../lib/format'
 import { useState } from 'react'
 import StockTransferNewView, { DestinationSelection, SourceSelection } from './newView'
 import { confirmAction } from '../../lib/confirm'
@@ -29,7 +31,7 @@ export default function StockTransferNew({
   source: SourceSelection
   destination: DestinationSelection
 }) {
-  const { errors } = usePage().props as unknown as { errors: Record<string, string> }
+  const errors = usePageErrors()
   const [quantity, setQuantity] = useState<number | string>('')
 
   const sourceIds: SourceIds = {
@@ -113,7 +115,7 @@ export default function StockTransferNew({
         source={source}
         destination={destination}
         quantity={quantity}
-        baseError={errors.base}
+        baseError={errText(errors.base)}
         canSubmit={canSubmit}
         onSourceChange={changeSource}
         onDestinationChange={changeDestination}

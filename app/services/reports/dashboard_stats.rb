@@ -12,11 +12,15 @@ class Reports::DashboardStats
     Order, OrderLine, Product, ProductStock, Stock, InboundSchedule,
     Warehouse, Location, Shelf, Customer
   ].freeze
-  CACHE_KEY_PREFIX = "dashboard_stats/v1"
+  # snapshot の形を変えたらバージョンを上げる（古い形のキャッシュを画面へ渡さない）
+  CACHE_KEY_PREFIX = "dashboard_stats/v2"
 
-  # 期限接近アラートの表示上限（期限の早い順）。対象が大量にあっても
-  # props と画面が際限なく大きくならないよう、総件数と併せて返す
+  # アラート一覧の表示上限。対象が大量にあっても props と画面が
+  # 際限なく大きくならないよう、総件数・隠れた件数と併せて返す
   EXPIRY_ALERT_LIMIT = 20
+  LOW_STOCK_ALERT_LIMIT = 20
+  OVERDUE_ORDER_LIMIT = 20
+  OVERDUE_INBOUND_LIMIT = 20
 
   # ダッシュボード画面の props 一式（HomeController がそのまま渡す形）
   def snapshot
@@ -27,11 +31,17 @@ class Reports::DashboardStats
       monthly_orders: monthly_orders,
       recent_orders: recent_orders,
       low_stock_alerts: low_stock_alerts,
+      low_stock_alerts_total: low_stock_alerts_total,
+      low_stock_alerts_hidden_count: low_stock_alerts_hidden_count,
       expiry_alerts: expiry_alerts,
       expiry_alerts_total: expiry_alerts_total,
       expiry_alerts_hidden_count: expiry_alerts_hidden_count,
       overdue_orders: overdue_orders,
-      overdue_inbound_schedules: overdue_inbound_schedules
+      overdue_orders_total: overdue_orders_total,
+      overdue_orders_hidden_count: overdue_orders_hidden_count,
+      overdue_inbound_schedules: overdue_inbound_schedules,
+      overdue_inbound_schedules_total: overdue_inbound_schedules_total,
+      overdue_inbound_schedules_hidden_count: overdue_inbound_schedules_hidden_count
     }
   end
 
@@ -106,9 +116,10 @@ class Reports::DashboardStats
 
   # 在庫アラート対象の商品（下限数を設定した商品のうち、全倉庫合計の
   # 未引当数が下限を下回るもの）。判定は Product.low_stock_alerts が持ち、
-  # ここでは表示用の形に整えるだけ
+  # ここでは表示用の形に整えるだけ。表示は商品コード順に
+  # LOW_STOCK_ALERT_LIMIT 件までで、超過分は total / hidden_count で知らせる
   def low_stock_alerts
-    Product.low_stock_alerts.map do |alert|
+    Product.low_stock_alerts(limit: LOW_STOCK_ALERT_LIMIT).map do |alert|
       product = alert[:product]
       {
         product_id: product.id,
@@ -117,6 +128,16 @@ class Reports::DashboardStats
         low_stock_threshold: product.low_stock_threshold
       }
     end
+  end
+
+  # 在庫アラートの対象総件数（表示上限で切り捨てる前の件数）
+  def low_stock_alerts_total
+    @low_stock_alerts_total ||= Product.low_stock_alerts_count
+  end
+
+  # 表示上限を超えて隠れている在庫アラートの件数（0 なら全件表示）
+  def low_stock_alerts_hidden_count
+    hidden_count(low_stock_alerts_total, LOW_STOCK_ALERT_LIMIT)
   end
 
   # 期限接近アラート対象のロット（賞味期限が Stock::EXPIRY_ALERT_DAYS 日以内、
@@ -152,13 +173,15 @@ class Reports::DashboardStats
 
   # 表示上限を超えて隠れている期限接近アラートの件数（0 なら全件表示）
   def expiry_alerts_hidden_count
-    [ expiry_alerts_total - EXPIRY_ALERT_LIMIT, 0 ].max
+    hidden_count(expiry_alerts_total, EXPIRY_ALERT_LIMIT)
   end
 
   # 遅延アラート対象の注文（配送予定日を過ぎても未出荷のもの）。
-  # 判定は Order.overdue が持ち、ここでは表示用の形に整えるだけ
+  # 判定は Order.overdue が持ち、ここでは表示用の形に整えるだけ。
+  # 表示は遅延の大きい順に OVERDUE_ORDER_LIMIT 件までで、
+  # 超過分は total / hidden_count で知らせる
   def overdue_orders
-    Order.overdue.map do |order|
+    Order.overdue.limit(OVERDUE_ORDER_LIMIT).map do |order|
       {
         id: order.id,
         order_number: order.order_number,
@@ -170,10 +193,22 @@ class Reports::DashboardStats
     end
   end
 
+  # 遅延注文の対象総件数（表示上限で切り捨てる前の件数）
+  def overdue_orders_total
+    @overdue_orders_total ||= Order.overdue.count
+  end
+
+  # 表示上限を超えて隠れている遅延注文の件数（0 なら全件表示）
+  def overdue_orders_hidden_count
+    hidden_count(overdue_orders_total, OVERDUE_ORDER_LIMIT)
+  end
+
   # 遅延アラート対象の入庫予定（入庫予定日を過ぎても未入庫のもの）。
-  # 判定は InboundSchedule.overdue が持ち、ここでは表示用の形に整えるだけ
+  # 判定は InboundSchedule.overdue が持ち、ここでは表示用の形に整えるだけ。
+  # 表示は入庫予定日の古い順に OVERDUE_INBOUND_LIMIT 件までで、
+  # 超過分は total / hidden_count で知らせる
   def overdue_inbound_schedules
-    InboundSchedule.overdue.map do |schedule|
+    InboundSchedule.overdue.limit(OVERDUE_INBOUND_LIMIT).map do |schedule|
       {
         id: schedule.id,
         schedule_number: schedule.schedule_number,
@@ -181,6 +216,16 @@ class Reports::DashboardStats
         days_overdue: schedule.days_overdue
       }
     end
+  end
+
+  # 遅延入庫予定の対象総件数（表示上限で切り捨てる前の件数）
+  def overdue_inbound_schedules_total
+    @overdue_inbound_schedules_total ||= InboundSchedule.overdue.count
+  end
+
+  # 表示上限を超えて隠れている遅延入庫予定の件数（0 なら全件表示）
+  def overdue_inbound_schedules_hidden_count
+    hidden_count(overdue_inbound_schedules_total, OVERDUE_INBOUND_LIMIT)
   end
 
   # 直近の注文5件（表示項目は OrderSerializer の共通形から抜き出す）
@@ -194,6 +239,11 @@ class Reports::DashboardStats
   end
 
   private
+
+  # 表示上限を超えて隠れている件数（総件数が上限以下なら0）
+  def hidden_count(total, limit)
+    [ total - limit, 0 ].max
+  end
 
   def orders_in_month(month_start)
     Order.where(created_at: month_start...month_start.next_month)

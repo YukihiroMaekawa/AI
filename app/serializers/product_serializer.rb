@@ -22,7 +22,7 @@ class ProductSerializer
       cool_delivery: @product.cool_delivery,
       fragile: @product.fragile,
       hazardous: @product.hazardous,
-      handling_labels: @product.handling_labels,
+      handling_badges: @product.handling_badges,
       default_supplier_id: @product.default_supplier_id,
       default_supplier_label: @product.default_supplier&.label,
       volume_rate: @product.volume_rate,

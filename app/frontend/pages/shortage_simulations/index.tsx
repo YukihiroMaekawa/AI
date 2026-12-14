@@ -12,11 +12,15 @@ import { subscribeBatchRuns } from '../../lib/cable'
 export default function ShortageSimulationsIndex({
   run,
   results,
+  results_total,
+  results_hidden_count,
   history,
   running,
 }: {
   run: SimulationRun | null
   results: SimulationResult[]
+  results_total: number
+  results_hidden_count: number
   history: SimulationHistoryEntry[]
   running: boolean
 }) {
@@ -46,6 +50,8 @@ export default function ShortageSimulationsIndex({
       <ShortageSimulationsIndexView
         run={run}
         results={results}
+        resultsTotal={results_total}
+        resultsHiddenCount={results_hidden_count}
         history={history}
         running={running}
         onExecute={execute}

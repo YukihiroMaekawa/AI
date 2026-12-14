@@ -185,4 +185,36 @@ RSpec.describe "Orders CSV import" do
     expect(result.imported).to eq(2)
     expect(result.skipped).to eq(3)
   end
+
+  it "rejects an oversized file at upload without creating a batch" do
+    file = Tempfile.new([ "orders", ".csv" ])
+    file.write("x" * (BaseCsvImporter::MAX_FILE_BYTES + 1))
+    file.rewind
+
+    expect {
+      post import_orders_path,
+           params: { file: Rack::Test::UploadedFile.new(file.path, "text/csv") }
+    }.not_to change { BatchRun.count }
+    expect(response).to redirect_to(import_orders_path)
+  ensure
+    file&.close!
+  end
+
+  it "rejects a file with too many data rows at upload without creating a batch" do
+    header = Orders::OrderCsvImporter::HEADERS.join(",")
+    rows = Array.new(BaseCsvImporter::MAX_DATA_ROWS + 1) do |i|
+      format("ORD-MANY-%05d,CUS-001,0,SKU-001,1,CSV太郎,東京都,,2026-12-20", i)
+    end
+    file = Tempfile.new([ "orders", ".csv" ])
+    file.write(([ header ] + rows).join("\n"))
+    file.rewind
+
+    expect {
+      post import_orders_path,
+           params: { file: Rack::Test::UploadedFile.new(file.path, "text/csv") }
+    }.not_to change { BatchRun.count }
+    expect(response).to redirect_to(import_orders_path)
+  ensure
+    file&.close!
+  end
 end

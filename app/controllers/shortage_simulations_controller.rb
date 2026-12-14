@@ -5,13 +5,20 @@
 # 自動実行は GoodJob cron（ShortageSimulationScheduleJob）が担う。
 class ShortageSimulationsController < ApplicationController
   HISTORY_LIMIT = 30
+  # 結果詳細の表示上限（配送予定日の早い順）。対象注文が大量にあっても
+  # props と画面が際限なく大きくならないよう、総件数と併せて返す
+  RESULTS_LIMIT = 100
 
   def index
     history = ShortageSimulationRun.recent.limit(HISTORY_LIMIT).to_a
     run = selected_run(history)
+    results_total = run ? run.results.count : 0
     render inertia: "shortage_simulations/index", props: {
       run: run && ShortageSimulationSerializer.run(run),
-      results: run ? run.results.in_delivery_order.map { |result| ShortageSimulationSerializer.result(result) } : [],
+      results: run ? run.results.in_delivery_order.limit(RESULTS_LIMIT)
+                        .map { |result| ShortageSimulationSerializer.result(result) } : [],
+      results_total: results_total,
+      results_hidden_count: [ results_total - RESULTS_LIMIT, 0 ].max,
       history: history.map { |entry| ShortageSimulationSerializer.run(entry) },
       running: BatchRun.where(kind: "shortage_simulation", status: %w[queued processing]).exists?
     }

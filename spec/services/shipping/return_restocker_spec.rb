@@ -163,14 +163,16 @@ RSpec.describe Shipping::ReturnRestocker do
     )
     # 元のロット行が無い状態を再現する（賞味期限が変わり、元の期限の行が消えた）
     data[:stock].update!(expiry_date: Date.new(2027, 2, 28))
-    # 再作成するロットの数量が不正な状態にし、作成の検証で実失敗させる
-    # （在庫はC2対象のため、モックではなく実検証で状態検証する）
+    # 再作成するロットの数量を整数上限にし、集計（product_stocks）への
+    # 同期で実失敗させる。負数はDB制約で作れないため上限超過を使う
+    # （在庫はC2対象のため、モックではなく実DBで状態検証する）
+    data[:stock].update!(quantity: 1)
     missing_item = _box.items.find { |item| item.source_shelf_id == shelves(:a002_001).id }
-    missing_item.update_column(:quantity, -3)
+    missing_item.update_column(:quantity, 2_147_483_647)
 
     expect {
       Shipping::ReturnRestocker.new(record).call
-    }.to raise_error(ActiveRecord::RecordInvalid)
+    }.to raise_error(ActiveModel::RangeError)
     # 先に処理された既存ロットへの加算も巻き戻る
     expect(stocks(:a_001).reload.quantity).to eq(5)
     expect(record.reload.restocked_at).to be_nil

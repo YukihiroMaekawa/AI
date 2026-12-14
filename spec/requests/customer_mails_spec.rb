@@ -18,6 +18,24 @@ RSpec.describe "Customer mails" do
     expect(target["mailable"]).to eq(false)
   end
 
+  it "index caps candidates at the display limit and reports total and hidden counts" do
+    # フィクスチャ2件＋103件で計105件（顧客コード順の先頭100件だけ表示）
+    (3..105).each do |i|
+      Customer.create!(code: format("CUS-%03d", i), name: "顧客#{i}",
+                       email: "customer#{i}@example.com")
+    end
+
+    get customer_mails_path
+
+    expect(response).to have_http_status(:success)
+    candidates = inertia_props.fetch("candidates")
+    expect(candidates.size).to eq(CustomerMailsController::CANDIDATES_LIMIT)
+    expect(candidates.first["code"]).to eq("CUS-001")
+    expect(candidates.last["code"]).to eq("CUS-100")
+    expect(inertia_props.fetch("candidates_total")).to eq(105)
+    expect(inertia_props.fetch("candidates_hidden_count")).to eq(5)
+  end
+
   it "create starts a batch and records deliveries only for mailable customers" do
     no_mail = Customer.create!(code: "CUS-900", name: "メール無し顧客")
 

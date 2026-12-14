@@ -28,8 +28,15 @@ class Orders::OrderCsvImporter < BaseCsvImporter
 
   private
 
+  # 顧客コードと既存注文番号を一括で引いておく（グループごとの検索を避ける）
+  def preload_references(table)
+    @customers_by_code = Customer.where(code: column_values(table, "customer_code")).index_by(&:code)
+    @existing_order_numbers =
+      Order.where(order_number: column_values(table, GROUP_KEY)).pluck(:order_number).to_set
+  end
+
   def duplicate_record?(first_row)
-    Order.exists?(order_number: first_row["order_number"].to_s.strip)
+    @existing_order_numbers.include?(first_row["order_number"].to_s.strip)
   end
 
   def duplicate_reason(first_row)
@@ -65,7 +72,7 @@ class Orders::OrderCsvImporter < BaseCsvImporter
   # 顧客コードから顧客を解決する（存在しなければスキップとして記録し nil）
   def resolve_customer(first_row, quantities, result, first_line)
     customer_code = first_row["customer_code"].to_s.strip
-    customer = Customer.find_by(code: customer_code)
+    customer = @customers_by_code[customer_code]
     return customer if customer
 
     skip_group(result, quantities, first_line,

@@ -1,4 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react'
+import { Head, router } from '@inertiajs/react'
+import { usePageErrors } from '../../lib/usePageErrors'
 import PurchaseOrderShowView, { PurchaseOrderDetail } from './showView'
 import { confirmAction } from '../../lib/confirm'
 
@@ -8,7 +9,7 @@ export default function PurchaseOrderShow({
 }: {
   purchase_order: PurchaseOrderDetail
 }) {
-  const { errors } = usePage().props as unknown as { errors?: Record<string, string | string[]> }
+  const errors = usePageErrors()
 
   const transition = (action: string, message: string) => {
     confirmAction(message, () => router.post(`/purchase_orders/${purchase_order.id}/${action}`))
@@ -25,7 +26,7 @@ export default function PurchaseOrderShow({
       <Head title={`発注詳細 ${purchase_order.order_number}`} />
       <PurchaseOrderShowView
         purchaseOrder={purchase_order}
-        errors={errors ?? {}}
+        errors={errors}
         onPlaceOrder={() =>
           transition('place_order', `発注「${purchase_order.order_number}」を発注済にしますか？`)
         }
