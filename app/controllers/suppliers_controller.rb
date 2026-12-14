@@ -3,7 +3,8 @@
 class SuppliersController < ApplicationController
   include MasterCrud
 
-  master_crud Supplier, permitted: %i[code name address usdt_payment_address], immutable: %i[code]
+  master_crud Supplier, permitted: %i[code name address usdt_payment_address solana_payment_address],
+              immutable: %i[code]
 
   def index
     scope = Supplier.search(**filter_params_for(Supplier))
@@ -14,7 +15,7 @@ class SuppliersController < ApplicationController
 
   def new
     render inertia: "suppliers/new", props: {
-      supplier: { code: "", name: "", address: "", usdt_payment_address: "" }
+      supplier: { code: "", name: "", address: "", usdt_payment_address: "", solana_payment_address: "" }
     }
   end
 
@@ -32,6 +33,15 @@ class SuppliersController < ApplicationController
     redirect_to suppliers_path, flash_for(result)
   end
 
+  # POST /suppliers/:id/usdc_payment_test
+  # Solana devnetへ少額USDCを送金し、結果を flash で表示する
+  def usdc_payment_test
+    supplier = Supplier.find(params[:id])
+    result = Payments::UsdcPaymentTest.call(address: supplier.solana_payment_address)
+    record_usdc_payment_test_audit_log(supplier, result)
+    redirect_to suppliers_path, usdc_flash_for(result)
+  end
+
   private
 
   def flash_for(result)
@@ -40,6 +50,37 @@ class SuppliersController < ApplicationController
     else
       { alert: "支払いテストに失敗しました: #{result.message}" }
     end
+  end
+
+  def usdc_flash_for(result)
+    if result.success?
+      { notice: "#{result.message}（トランザクション署名: #{result.signature}）" }
+    else
+      { alert: "USDC支払いテストに失敗しました: #{result.message}" }
+    end
+  end
+
+  # USDC支払いテストの実行を監査ログへ残す（アドレス自体は複製しない）。
+  # count_change! でリクエスト行との二重記録を防ぐ
+  def record_usdc_payment_test_audit_log(supplier, result)
+    AuditLog.record!(
+      channel: AuditContext.channel, feature: "suppliers", action: "usdc_payment_test",
+      result: result.success? ? "success" : "failure",
+      subject: supplier,
+      subject_label: "仕入先 #{supplier.code}",
+      ip_address: AuditContext.ip_address,
+      http_method: AuditContext.http_method, path: AuditContext.path,
+      details: {
+        "supplier_code" => supplier.code,
+        "amount_usdc" => Payments::UsdcPaymentTest::AMOUNT_USDC,
+        "network" => "solana_devnet",
+        "signature" => result.signature,
+        "message" => result.message
+      }
+    )
+    AuditContext.count_change!
+  rescue => e
+    Rails.logger.error("監査ログの記録に失敗しました: #{e.class}: #{e.message}")
   end
 
   # 支払いテストの実行を監査ログへ残す（アドレス自体は複製しない）。
@@ -72,7 +113,9 @@ class SuppliersController < ApplicationController
       name: supplier.name,
       address: supplier.address || "",
       usdt_payment_address: supplier.usdt_payment_address || "",
-      payment_testable: supplier.payment_testable?
+      solana_payment_address: supplier.solana_payment_address || "",
+      payment_testable: supplier.payment_testable?,
+      usdc_payment_testable: supplier.usdc_payment_testable?
     }
   end
 end

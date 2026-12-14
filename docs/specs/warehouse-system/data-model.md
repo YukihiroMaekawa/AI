@@ -211,7 +211,7 @@
 
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
-| suppliers | code（UNIQUE）, name, address, usdt_payment_address | 仕入先マスター（USDT支払いアドレスは任意） |
+| suppliers | code（UNIQUE）, name, address, usdt_payment_address, solana_payment_address | 仕入先マスター（支払いアドレスは任意） |
 | inbound_schedules | schedule_number（UNIQUE）, supplier_id, warehouse_id, scheduled_date, status（pending / received） | 入庫予定ヘッダー |
 | inbound_schedule_lines | inbound_schedule_id, product_id, quantity, shelf_id, expiry_date, received_at | 入庫予定明細。入庫確定時に棚・賞味期限・確定日時を記録する |
 

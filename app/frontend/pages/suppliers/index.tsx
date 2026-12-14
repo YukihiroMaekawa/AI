@@ -22,6 +22,12 @@ export default function SuppliersIndex({
     )
   }
 
+  const usdcPaymentTest = (supplier: Supplier) => {
+    confirmAction(`仕入先「${supplier.name}」へSolana devnetで1 USDCを送金しますか？`, () =>
+      router.post(`/suppliers/${supplier.id}/usdc_payment_test`),
+    )
+  }
+
   const destroy = (supplier: Supplier) => {
     confirmAction(`仕入先「${supplier.name}」を削除しますか？`, () =>
       router.delete(`/suppliers/${supplier.id}`),
@@ -39,6 +45,7 @@ export default function SuppliersIndex({
         onSearch={search}
         onDelete={destroy}
         onPaymentTest={paymentTest}
+        onUsdcPaymentTest={usdcPaymentTest}
         onPageChange={movePage}
       />
     </>

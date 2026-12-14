@@ -8,6 +8,7 @@ export type SupplierFormData = {
   name: string
   address: string
   usdt_payment_address: string
+  solana_payment_address: string
 }
 
 // プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
@@ -57,6 +58,13 @@ export default function SupplierFormView({
           value={data.usdt_payment_address}
           onChange={(e) => onFieldChange('usdt_payment_address', e.target.value)}
           error={errText(errors.usdt_payment_address)}
+        />
+        <TextInput
+          label="Solana支払いアドレス"
+          description="Solanaアドレス（Base58）。USDC支払いテストの送金先になります"
+          value={data.solana_payment_address}
+          onChange={(e) => onFieldChange('solana_payment_address', e.target.value)}
+          error={errText(errors.solana_payment_address)}
         />
         <FormActions submitLabel={submitLabel} processing={processing} backHref="/suppliers" />
       </Stack>
