@@ -28,6 +28,7 @@ module Api
           tax_breakdown: @order.tax_breakdown,
           tax_total: @order.tax_total,
           discount_total: @order.discount_total,
+          point_discount_amount: @order.point_discount_amount,
           total_amount: @order.total_amount,
           lines: @order.order_lines.map do |line|
             { product_code: line.product.code, product_name: line.product.name,

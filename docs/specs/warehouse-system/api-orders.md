@@ -71,7 +71,7 @@ curl -X POST http://localhost:3000/api/v1/orders \
 | carrier | | 配送業者（yamato / sagawa / japan_post / seino）。空または未指定なら yamato（ヤマト運輸） |
 | delivery_date | ○ | 配送予定日（YYYY-MM-DD）。注文モデル共通の規則として必須（画面・CSVと同一） |
 | customer_code | 登録時 ○ | 顧客コード（顧客マスターに存在すること）。登録後は変更不可 |
-| used_points | | 使用ポイント（0以上の整数、未指定は0）。登録時に顧客残高から差し引き、残高不足は422。登録後は変更不可 |
+| used_points | | 使用ポイント（0以上の整数、未指定は0）。1pt = 1円の割引として注文合計から引く。使えるのは顧客残高と注文金額（クーポン割引後）の小さい方までで、超えると422。価格未設定の明細を含む注文では使えない。登録時に顧客残高から差し引き、登録後は変更不可 |
 | lines | ○ | 明細の配列。1件以上必要 |
 | lines[].product_code | ○ | 商品コード（商品マスターに存在すること） |
 | lines[].quantity | ○ | 個数（1以上の整数） |
@@ -101,7 +101,9 @@ curl -X POST http://localhost:3000/api/v1/orders \
     { "tax_rate": 10, "taxable_amount": 2000, "tax_amount": 200 }
   ],
   "tax_total": 200,
-  "total_amount": 2200,
+  "discount_total": 0,
+  "point_discount_amount": 10,
+  "total_amount": 2190,
   "customer_code": "CUS-001",
   "customer_name": "顧客A",
   "used_points": 10,
@@ -118,10 +120,12 @@ curl -X POST http://localhost:3000/api/v1/orders \
 - 伝票番号は注文の表現には含まれない（伝票番号は箱割り時に箱ごとに採番される）
 - 明細の `unit_price` / `tax_rate` は注文時点の商品価格（税抜）と消費税率のスナップショットで、
   `amount` は数量 × 単価（税抜）。`subtotal` は税抜小計、`tax_breakdown` は税率ごとの内訳
-  （税率ごとに課税対象額を合計し1円未満切り捨て、発注と同じ計算）、`total_amount` は税込合計。
+  （税率ごとに課税対象額を合計し1円未満切り捨て、発注と同じ計算）、
+  `discount_total` はクーポン割引額、`point_discount_amount` はポイント割引額
+  （1pt = 1円）、`total_amount` は税込合計から両割引を引いた金額。
   価格未設定の商品を含む注文では単価・金額・小計・合計が null になる
 - 削除（キャンセル）成功時は、cancelled になった注文の表現を返す。使用ポイントは顧客残高へ返還される
-- 出荷完了時に注文の税込金額×顧客ランク別還元率（1〜5%、切り捨て）のポイントが顧客へ付与され、`earned_points` に反映される。返品では付与ポイントを取り消さない
+- 出荷完了時に注文の税込金額（クーポン割引後・ポイント割引後）×顧客ランク別還元率（1〜5%、切り捨て）のポイントが顧客へ付与され、`earned_points` に反映される。ポイントで支払った分には付与しない。返品では付与ポイントを取り消さない
 
 ## エラー形式
 

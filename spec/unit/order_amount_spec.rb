@@ -7,10 +7,10 @@ require_relative "unit_helper"
 # 注文を通した金額・スナップショットの組み合わせ検証は
 # spec/models/order_amount_spec.rb（C2）が担う。
 RSpec.describe Orders::OrderAmount do
-  def line(amount:, tax_rate:, priced: true)
-    Struct.new(:amount, :tax_rate) do
+  def line(amount:, tax_rate:, priced: true, coupon_discount_amount: 0)
+    Struct.new(:amount, :tax_rate, :coupon_discount_amount) do
       define_method(:priced?) { priced }
-    end.new(amount, tax_rate)
+    end.new(amount, tax_rate, coupon_discount_amount)
   end
 
   it "全明細に価格があれば小計・内訳・税額・合計を返す" do
@@ -54,6 +54,37 @@ RSpec.describe Orders::OrderAmount do
 
     expect(amount.priced?).to be(true)
     expect(amount.subtotal).to eq(0)
+    expect(amount.total_amount).to eq(0)
+  end
+end
+
+RSpec.describe "Orders::OrderAmount point discount" do
+  def line(amount:, tax_rate:, coupon_discount_amount: 0)
+    Struct.new(:amount, :tax_rate, :coupon_discount_amount) do
+      def priced?
+        true
+      end
+    end.new(amount, tax_rate, coupon_discount_amount)
+  end
+
+  it "ポイント割引はクーポン割引後の金額から1pt=1円で引く" do
+    amount = Orders::OrderAmount.new(
+      [ line(amount: 2000, tax_rate: 10, coupon_discount_amount: 500) ],
+      used_points: 300
+    )
+
+    expect(amount.discount_total).to eq(500)
+    expect(amount.total_before_points).to eq(1700)
+    expect(amount.point_discount_amount).to eq(300)
+    expect(amount.total_amount).to eq(1400)
+  end
+
+  it "使用ポイントがクーポン後の金額を超えても合計は0円まで" do
+    amount = Orders::OrderAmount.new(
+      [ line(amount: 1000, tax_rate: 10) ], used_points: 5000
+    )
+
+    expect(amount.point_discount_amount).to eq(1100)
     expect(amount.total_amount).to eq(0)
   end
 end

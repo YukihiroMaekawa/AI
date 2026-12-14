@@ -24,7 +24,11 @@ RSpec.describe "Customers::CustomerPoints expiry" do
     lot
   end
 
-  def build_order(customer:, used_points: 0, quantity: 3, product: products(:one))
+  def build_order(customer:, used_points: 0, quantity: 3, product: nil)
+    # ポイント利用は金額確定注文のみのため、既定の商品には価格を付ける
+    product ||= products(:one).tap do |fixture_product|
+      fixture_product.update!(price: 1000, tax_rate: 10) if fixture_product.price.nil?
+    end
     order = Order.new(
       customer: customer, used_points: used_points,
       order_number: "ORD-EXP-#{SecureRandom.hex(3).upcase}",

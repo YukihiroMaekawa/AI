@@ -10,8 +10,14 @@ RSpec.describe "Customers::CustomerPoints combinations" do
     Customer.create!(code: code, name: "ポイント顧客", point_balance: balance)
   end
 
+  # ポイント利用は金額確定注文のみのため、既定の商品には価格を付ける
+  # （税抜1,000円・税率10%で3個税込3,300円が上限の基準になる）
+  def priced_product
+    products(:one).tap { |product| product.update!(price: 1000, tax_rate: 10) if product.price.nil? }
+  end
+
   def build_order(customer:, used_points: 0, quantity: 3, status: "pending",
-                  number: "ORD-PT-#{SecureRandom.hex(3).upcase}", product: products(:one))
+                  number: "ORD-PT-#{SecureRandom.hex(3).upcase}", product: priced_product)
     order = Order.new(
       customer: customer, used_points: used_points, order_number: number,
       recipient_name: "ポイント太郎", recipient_address: "東京都千代田区1-1-1",
@@ -191,15 +197,17 @@ RSpec.describe "Customers::CustomerPoints combinations" do
       Shipping::BoxShipper.new(order.shipment_boxes.sole).call
 
       expect(order.reload.status).to eq("shipped")
-      expect(order.earned_points).to eq(4)
-      expect(customer.reload.point_balance).to eq(11)
+      # 付与基礎はポイント割引後の397円（400円 - 3pt）で1% = 3pt
+      expect(order.total_amount).to eq(397)
+      expect(order.earned_points).to eq(3)
+      expect(customer.reload.point_balance).to eq(10)
       expect(transactions_for(order).map(&:kind)).to eq(%w[redeemed earned])
-      expect(transactions_for(order).last.balance_after).to eq(11)
+      expect(transactions_for(order).last.balance_after).to eq(10)
 
       # 状態再計算を繰り返しても二重付与しない
       order.refresh_status_from_boxes!
       Customers::CustomerPoints::Earn.call(order)
-      expect(customer.reload.point_balance).to eq(11)
+      expect(customer.reload.point_balance).to eq(10)
       expect(transactions_for(order).count).to eq(2)
     end
 
