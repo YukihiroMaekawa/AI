@@ -2,6 +2,9 @@
 
 # 出庫登録は箱（伝票）単位で行う
 class ShipmentsController < ApplicationController
+  # 一覧下部に出す出荷済み・返品済みの件数（画面文言にも同じ値を渡す）
+  RECENT_SHIPPED_LIMIT = 20
+
   def index
     # summary が使う注文の明細・商品・倉庫まで一括で読み込み、箱ごとのクエリを防ぐ
     # 出庫待ちもページングする（配送予定日の早い順に1ページ20件）。
@@ -19,9 +22,10 @@ class ShipmentsController < ApplicationController
               .includes(:shipment_return, :allocations,
                         items: { allocation: [ { stock: :product }, { order_line: :order } ] },
                         order: [ :warehouse, { order_lines: :product } ])
-              .order(shipped_at: :desc).limit(20).map { |box| ShipmentBoxSerializer.new(box).summary }
+              .order(shipped_at: :desc).limit(RECENT_SHIPPED_LIMIT).map { |box| ShipmentBoxSerializer.new(box).summary }
     render inertia: "shipments/index",
-           props: { waiting: waiting, pagination: pagination, shipped: shipped }
+           props: { waiting: waiting, pagination: pagination, shipped: shipped,
+                    recent_shipped_limit: RECENT_SHIPPED_LIMIT }
   end
 
   def show

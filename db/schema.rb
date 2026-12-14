@@ -759,6 +759,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
     t.integer "confirmation_code_attempts", default: 0, null: false
     t.integer "confirmation_code_issue_count", default: 0, null: false
     t.integer "confirmation_code_total_attempts", default: 0, null: false
+    t.datetime "password_changed_at"
     t.index ["confirmation_token_digest"], name: "index_users_on_confirmation_token_digest", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["role_id"], name: "index_users_on_role_id"

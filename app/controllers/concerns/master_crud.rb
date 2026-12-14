@@ -46,13 +46,14 @@ module MasterCrud
   # 絞り込み＋ページング付き一覧の共通描画。
   # ブロックにはページング済みレコードを渡し、props の配列を返してもらう
   # （シリアライズ方法はマスターごとに違うため）。
-  def render_paginated_master_index(component, key, scope)
+  # extra_props は画面文言に使うサーバー定数など、一覧以外の props を足す口
+  def render_paginated_master_index(component, key, scope, extra_props: {})
     records, pagination = paginate(scope)
     render inertia: component, props: {
       key => yield(records),
       pagination: pagination,
       filters: filter_params_for(master_model)
-    }
+    }.merge(extra_props)
   end
 
   def master_model

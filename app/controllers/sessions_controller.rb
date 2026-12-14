@@ -8,7 +8,13 @@ class SessionsController < ApplicationController
 
   # 1分間に許すログイン失敗回数（IP＋メールアドレスごと）
   LOGIN_FAILURE_LIMIT = 10
+  # 1分間に許すログイン失敗回数（IPごと。メールアドレスを変えながら
+  # 試すパスワードスプレーを止める。共有回線の正規利用を止めないよう
+  # メールアドレス単位より緩くする）
+  LOGIN_FAILURE_IP_LIMIT = 30
   RATE_LIMIT_KEY_PREFIX = "login_rate_limit"
+  # Redis 障害時は制限をスキップする（fail-open）。ログイン自体を
+  # 止めない判断で、IP単位上限とダミー bcrypt 照合で緩和する
 
   def new
     return redirect_to root_path if current_user
@@ -57,12 +63,20 @@ class SessionsController < ApplicationController
 
   def rate_limited?(email)
     ApiRateLimiter.current_count(rate_limit_identifier(email),
-                                 key_prefix: RATE_LIMIT_KEY_PREFIX) >= LOGIN_FAILURE_LIMIT
+                                 key_prefix: RATE_LIMIT_KEY_PREFIX) >= LOGIN_FAILURE_LIMIT ||
+      ApiRateLimiter.current_count(ip_rate_limit_identifier,
+                                   key_prefix: RATE_LIMIT_KEY_PREFIX) >= LOGIN_FAILURE_IP_LIMIT
   end
 
   def record_login_failure(email)
     ApiRateLimiter.check(rate_limit_identifier(email),
                          limit: LOGIN_FAILURE_LIMIT, key_prefix: RATE_LIMIT_KEY_PREFIX)
+    ApiRateLimiter.check(ip_rate_limit_identifier,
+                         limit: LOGIN_FAILURE_IP_LIMIT, key_prefix: RATE_LIMIT_KEY_PREFIX)
+  end
+
+  def ip_rate_limit_identifier
+    "ip:#{request.remote_ip}"
   end
 
   # 戻り先は自サイト内のパスだけ許可する（オープンリダイレクト防止）

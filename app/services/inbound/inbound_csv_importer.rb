@@ -21,8 +21,18 @@ class Inbound::InboundCsvImporter < BaseCsvImporter
 
   private
 
+  # 仕入先・倉庫コードと既存入庫予定番号を一括で引いておく
+  # （グループごとの検索を避ける）
+  def preload_references(table)
+    @suppliers_by_code = Supplier.where(code: column_values(table, "supplier_code")).index_by(&:code)
+    @warehouses_by_code = Warehouse.where(code: column_values(table, "warehouse_code")).index_by(&:code)
+    @existing_schedule_numbers =
+      InboundSchedule.where(schedule_number: column_values(table, GROUP_KEY))
+                     .pluck(:schedule_number).to_set
+  end
+
   def duplicate_record?(first_row)
-    InboundSchedule.exists?(schedule_number: first_row["schedule_number"].to_s.strip)
+    @existing_schedule_numbers.include?(first_row["schedule_number"].to_s.strip)
   end
 
   def duplicate_reason(first_row)
@@ -42,8 +52,8 @@ class Inbound::InboundCsvImporter < BaseCsvImporter
   # ヘッダー項目はグループの先頭行から、明細は合算済みの行から組み立てる。
   # 仕入先・倉庫コードが解決できない場合はグループ単位でスキップし、nil を返す。
   def build_record(first_row, lines, result, first_line)
-    supplier = Supplier.find_by(code: first_row["supplier_code"].to_s.strip)
-    warehouse = Warehouse.find_by(code: first_row["warehouse_code"].to_s.strip)
+    supplier = @suppliers_by_code[first_row["supplier_code"].to_s.strip]
+    warehouse = @warehouses_by_code[first_row["warehouse_code"].to_s.strip]
     if supplier.nil? || warehouse.nil?
       result.skipped += lines.size
       result.errors << { line: first_line, reason: missing_master_reason(first_row, supplier, warehouse) }

@@ -178,4 +178,55 @@ RSpec.describe "Sessions", :unauthenticated do
     expect(response).to redirect_to(login_path)
     expect(Supplier.where(code: "SUP-EXP")).to be_empty
   end
+
+  it "invalidates the session when the password is changed after login" do
+    user = create_admin_user
+    sign_in_as(user)
+    get products_path
+    expect(response).to have_http_status(:success)
+
+    # 管理者による再設定を想定（別経路でパスワードが変わる）
+    user.update!(password: "reset-password1234", password_confirmation: "reset-password1234")
+
+    get products_path
+    expect(response).to redirect_to(login_path)
+    expect(flash[:alert]).to include("パスワードが変更されたため")
+    log = AuditLog.where(feature: "sessions", action: "session_invalidated").last
+    expect(log.user_id).to eq(user.id)
+
+    # 新しいパスワードではログインできる
+    post login_path, params: { email: "admin@example.com", password: "reset-password1234" }
+    expect(response).to redirect_to(products_path)
+  end
+
+  it "keeps the session when changing one's own password" do
+    user = create_admin_user
+    sign_in_as(user)
+
+    patch user_path(user), params: { user: { email: user.email, name: user.name,
+                                             role_id: user.role_id, active: true,
+                                             password: "my-new-password1234",
+                                             password_confirmation: "my-new-password1234" } }
+    expect(response).to redirect_to(users_path)
+
+    get products_path
+    expect(response).to have_http_status(:success)
+  end
+
+  it "blocks login attempts from an IP after failures across many emails" do
+    create_admin_user
+    redis = FakeRedis.new
+    allow(ApiRateLimiter).to receive(:redis).and_return(redis)
+
+    # メールアドレスを変えながらの失敗（パスワードスプレー）もIP単位で止める
+    SessionsController::LOGIN_FAILURE_IP_LIMIT.times do |i|
+      post login_path, params: { email: "spray#{i}@example.com", password: "wrong-password" }
+    end
+    post login_path, params: { email: "admin@example.com",
+                               password: AuthenticationHelpers::TEST_PASSWORD }
+
+    expect(response).to redirect_to(login_path)
+    get products_path
+    expect(response).to redirect_to(login_path)
+  end
 end

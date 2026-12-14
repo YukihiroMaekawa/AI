@@ -53,3 +53,12 @@ Metrics/ModuleLength:
 Rails/TimeZone:
   Enabled: true
   EnforcedStyle: strict
+
+# 条件分岐のネスト再発防止（ガード節徹底の機械的な担保）。
+# 深いネストは早期リターン（ガード節）やメソッド切り出しで平坦化する。
+# マイグレーションは履歴のため対象外。
+Metrics/BlockNesting:
+  Enabled: true
+  Max: 2
+  Exclude:
+    - "db/migrate/**/*"

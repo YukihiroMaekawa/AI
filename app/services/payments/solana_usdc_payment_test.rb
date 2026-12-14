@@ -7,18 +7,16 @@
 # 秘密鍵は環境変数 SOLANA_DEVNET_PRIVATE_KEY から読む
 # （コードやリポジトリには書かない。未設定なら送金せず失敗を返す）。
 # 宛先はアドレス文字列だけを受け取り、仕入先オブジェクトには依存しない。
+# 命令構築と直列化は Payments::SolanaTransactionBuilder（純粋ロジック）に委譲し、
+# ここはブロックハッシュ取得・ATA 有無の確認・署名・送信・着金確認だけを担う。
 class Payments::SolanaUsdcPaymentTest
   # devnet のテスト用 USDC（Circle 発行）ミント。価値はない
   USDC_MINT_ADDRESS = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"
-  AMOUNT_USDC = 1
+  AMOUNT_USDC = Payments::PaymentTest::AMOUNT
   DECIMALS = 6
   AMOUNT_UNITS = AMOUNT_USDC * (10**DECIMALS)
-  SYSTEM_PROGRAM_ID = "11111111111111111111111111111111"
   CONFIRMATION_ATTEMPTS = 15
   CONFIRMATION_INTERVAL_SECONDS = 1
-
-  AccountMeta = Struct.new(:address, :signer, :writable)
-  Instruction = Struct.new(:program_id, :accounts, :data)
 
   def self.call(address:, client: Payments::SolanaDevnetClient.new,
                 private_key: ENV["SOLANA_DEVNET_PRIVATE_KEY"],
@@ -50,105 +48,20 @@ class Payments::SolanaUsdcPaymentTest
   private
 
   def build_signed_transaction(signer)
-    message = serialize_message(signer, instructions(signer), @client.latest_blockhash)
-    signature = signer.sign(message)
-    compact_length(1) + signature + message
-  end
-
-  def instructions(signer)
-    source_ata = associated_token_address(signer.address)
-    destination_ata = associated_token_address(@address.strip)
-    list = []
-    list << create_ata_instruction(signer, destination_ata) unless @client.account_exists?(destination_ata)
-    list << transfer_instruction(signer, source_ata, destination_ata)
-    list
-  end
-
-  def associated_token_address(owner)
-    Payments::SolanaAddress.associated_token_address(owner: owner, mint: USDC_MINT_ADDRESS)
-  end
-
-  # 宛先の Associated Token Account が無い場合の作成（冪等版）
-  def create_ata_instruction(signer, destination_ata)
-    Instruction.new(
-      Payments::SolanaAddress::ASSOCIATED_TOKEN_PROGRAM_ID,
-      [
-        AccountMeta.new(signer.address, true, true),
-        AccountMeta.new(destination_ata, false, true),
-        AccountMeta.new(@address.strip, false, false),
-        AccountMeta.new(USDC_MINT_ADDRESS, false, false),
-        AccountMeta.new(SYSTEM_PROGRAM_ID, false, false),
-        AccountMeta.new(Payments::SolanaAddress::TOKEN_PROGRAM_ID, false, false)
-      ],
-      [ 1 ].pack("C") # CreateIdempotent
+    builder = Payments::SolanaTransactionBuilder.new(
+      sender_address: signer.address,
+      destination_address: @address,
+      mint_address: USDC_MINT_ADDRESS,
+      amount_units: AMOUNT_UNITS,
+      decimals: DECIMALS,
+      create_destination_ata: !@client.account_exists?(destination_ata)
     )
+    message = builder.message(blockhash: @client.latest_blockhash)
+    Payments::SolanaTransactionBuilder.assemble(signature: signer.sign(message), message: message)
   end
 
-  # SPL Token transferChecked
-  def transfer_instruction(signer, source_ata, destination_ata)
-    Instruction.new(
-      Payments::SolanaAddress::TOKEN_PROGRAM_ID,
-      [
-        AccountMeta.new(source_ata, false, true),
-        AccountMeta.new(USDC_MINT_ADDRESS, false, false),
-        AccountMeta.new(destination_ata, false, true),
-        AccountMeta.new(signer.address, true, false)
-      ],
-      [ 12 ].pack("C") + [ AMOUNT_UNITS ].pack("Q<") + [ DECIMALS ].pack("C")
-    )
-  end
-
-  # レガシーメッセージの直列化（ヘッダー＋アカウントキー＋ブロックハッシュ＋命令）
-  def serialize_message(signer, instructions, blockhash)
-    account_keys, readonly_unsigned = compile_account_keys(signer, instructions)
-    header = [ 1, 0, readonly_unsigned ].pack("C3")
-    keys = compact_length(account_keys.size) +
-           account_keys.map { |address| Payments::SolanaAddress.decode(address) }.join
-    header + keys + Payments::SolanaAddress.decode(blockhash) +
-      serialize_instructions(instructions, account_keys)
-  end
-
-  # 署名者（手数料支払い）を先頭に、書き込み可→読み取り専用の順で並べる
-  def compile_account_keys(signer, instructions)
-    metas = {}
-    instructions.each do |instruction|
-      instruction.accounts.each { |meta| merge_meta(metas, meta) }
-      merge_meta(metas, AccountMeta.new(instruction.program_id, false, false))
-    end
-    writable = metas.values.reject(&:signer).select(&:writable).map(&:address)
-    readonly = metas.values.reject(&:signer).reject(&:writable).map(&:address)
-    [ [ signer.address ] + writable + readonly, readonly.size ]
-  end
-
-  def merge_meta(metas, meta)
-    existing = metas[meta.address]
-    return metas[meta.address] = meta unless existing
-
-    existing.signer ||= meta.signer
-    existing.writable ||= meta.writable
-  end
-
-  def serialize_instructions(instructions, account_keys)
-    compact_length(instructions.size) + instructions.map do |instruction|
-      indices = instruction.accounts.map { |meta| account_keys.index(meta.address) }
-      [ account_keys.index(instruction.program_id) ].pack("C") +
-        compact_length(indices.size) + indices.pack("C*") +
-        compact_length(instruction.data.bytesize) + instruction.data
-    end.join
-  end
-
-  # compact-u16（7ビットずつの可変長）
-  def compact_length(length)
-    bytes = []
-    remaining = length
-    loop do
-      byte = remaining & 0x7f
-      remaining >>= 7
-      byte |= 0x80 if remaining.positive?
-      bytes << byte
-      break if remaining.zero?
-    end
-    bytes.pack("C*")
+  def destination_ata
+    Payments::SolanaAddress.associated_token_address(owner: @address.strip, mint: USDC_MINT_ADDRESS)
   end
 
   def confirm(signature)

@@ -51,6 +51,7 @@ export default function ProductFormView({
   suppliers,
   unitsPerBox,
   imageAccept,
+  boxCapacity,
   imagePreviewUrl,
   submitLabel,
   codeReadOnly,
@@ -65,6 +66,7 @@ export default function ProductFormView({
   suppliers: LabeledOption[]
   unitsPerBox: number | null
   imageAccept: string
+  boxCapacity: number
   imagePreviewUrl: string | null
   submitLabel: string
   codeReadOnly?: boolean
@@ -112,7 +114,7 @@ export default function ProductFormView({
           error={errText(errors.packing_type)}
         />
         <NumberInput
-          label="容積率（箱の容量100に対する1個の割合、1〜100）"
+          label={`容積率（箱の容量${boxCapacity}に対する1個の割合、1〜${boxCapacity}）`}
           description={
             unitsPerBox
               ? `保存済みの容積率では1箱に${unitsPerBox}個まで入ります`

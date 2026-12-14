@@ -10,7 +10,8 @@ class SuppliersController < ApplicationController
 
   def index
     scope = Supplier.search(**filter_params_for(Supplier)).includes(:payment_destinations)
-    render_paginated_master_index("suppliers/index", :suppliers, scope) do |suppliers|
+    render_paginated_master_index("suppliers/index", :suppliers, scope,
+                                  extra_props: { payment_test_amount: Payments::PaymentTest::AMOUNT }) do |suppliers|
       suppliers.map { |supplier| serialize(supplier) }
     end
   end

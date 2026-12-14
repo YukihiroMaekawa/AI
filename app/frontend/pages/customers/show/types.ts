@@ -52,6 +52,7 @@ export type CustomerDetail = Customer & {
   point_lots: PointLot[]
   point_lots_total_count: number
   expiring_soon_points: number
+  expiring_soon_days: number
   nearest_point_expires_on: string | null
   point_transactions: PointTransaction[]
   orders: CustomerOrder[]

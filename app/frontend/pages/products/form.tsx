@@ -13,6 +13,7 @@ export default function ProductForm({
   suppliers,
   unitsPerBox,
   imageAccept,
+  boxCapacity,
   url,
   method,
   submitLabel,
@@ -24,6 +25,7 @@ export default function ProductForm({
   suppliers: LabeledOption[]
   unitsPerBox: number | null
   imageAccept: string
+  boxCapacity: number
   url: string
   method: 'post' | 'patch'
   submitLabel: string
@@ -52,6 +54,7 @@ export default function ProductForm({
       suppliers={suppliers}
       unitsPerBox={unitsPerBox}
       imageAccept={imageAccept}
+      boxCapacity={boxCapacity}
       imagePreviewUrl={selectedImageUrl ?? data.image_url}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}

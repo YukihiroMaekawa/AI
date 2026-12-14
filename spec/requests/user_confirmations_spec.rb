@@ -349,3 +349,65 @@ RSpec.describe "Confirmation code resend limits", :unauthenticated do
     expect(filtered["code"]).to eq("SKU-1")
   end
 end
+
+RSpec.describe "Confirmation mail delivery failures" do
+  it "registers the user and asks for reissue when the link mail fails" do
+    allow(UserMailer).to receive(:confirmation_link).and_raise(StandardError, "smtp down")
+
+    post users_path, params: { email: "mailfail@example.com", name: "送信失敗",
+                               role_id: Role.admin_role.id, active: true }
+
+    expect(response).to redirect_to(users_path)
+    expect(flash[:alert]).to include("認証リンク再発行")
+    user = User.find_by(email: "mailfail@example.com")
+    expect(user).to be_present
+    expect(user.confirmation_token_digest).to be_nil
+    log = AuditLog.where(feature: "users", action: "issue_confirmation").last
+    expect(log.result).to eq("failure")
+
+    # 復旧後は再発行で送り直せる（再登録は不要）
+    allow(UserMailer).to receive(:confirmation_link).and_call_original
+    expect do
+      post reissue_confirmation_user_path(user)
+    end.to change { ActionMailer::Base.deliveries.size }.by(1)
+    expect(flash[:notice]).to include("再送しました")
+  end
+
+  it "keeps the old link valid when reissue mail fails" do
+    user = User.create!(email: "keepold@example.com", name: "旧リンク", role: Role.admin_role)
+    Users::ConfirmationLinkIssuer.call(user)
+    old_token = ActionMailer::Base.deliveries.last.text_part.body.decoded[/token=([A-Za-z0-9\-_]+)/, 1]
+    allow(UserMailer).to receive(:confirmation_link).and_raise(StandardError, "smtp down")
+
+    post reissue_confirmation_user_path(user)
+
+    expect(response).to redirect_to(users_path)
+    expect(flash[:alert]).to include("古いリンクはそのまま使えます")
+    expect(User.find_by_confirmation_token(old_token)).to eq(user)
+  end
+end
+
+RSpec.describe "Confirmation code delivery failures", :unauthenticated do
+  it "shows an error and does not consume the issue count when the code mail fails" do
+    user = User.create!(email: "codefail@example.com", name: "コード失敗", role: Role.admin_role)
+    Users::ConfirmationLinkIssuer.call(user)
+    token = ActionMailer::Base.deliveries.last.text_part.body.decoded[/token=([A-Za-z0-9\-_]+)/, 1]
+    allow(UserMailer).to receive(:confirmation_code).and_raise(StandardError, "smtp down")
+
+    get confirmation_path(token: token)
+
+    expect(inertia_props["valid"]).to be(true)
+    expect(inertia_props.dig("errors", "base")).to include("送信に失敗しました")
+    expect(user.reload.confirmation_code_issue_count).to eq(0)
+    expect(user.confirmation_code_digest).to be_nil
+    log = AuditLog.where(feature: "users", action: "issue_confirmation_code").last
+    expect(log.result).to eq("failure")
+
+    # 復旧後は再送できる
+    allow(UserMailer).to receive(:confirmation_code).and_call_original
+    expect do
+      post resend_confirmation_code_path, params: { token: token }
+    end.to change { ActionMailer::Base.deliveries.size }.by(1)
+    expect(inertia_props["notice"]).to eq("確認コードを再送しました")
+  end
+end

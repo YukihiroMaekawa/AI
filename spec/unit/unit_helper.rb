@@ -26,6 +26,7 @@ unless defined?(Rails)
   module Inventory; end
   module Orders; end
   module Webhooks; end
+  module Payments; end
 
   # ユニット層で検証する純粋ロジック。追加したらここにも足す。
   %w[
@@ -38,6 +39,9 @@ unless defined?(Rails)
     orders/order_amount
     webhooks/event_catalog
     webhooks/url_guard
+    payments/base58
+    payments/solana_address
+    payments/solana_transaction_builder
   ].each do |name|
     require File.expand_path("../../app/services/#{name}.rb", __dir__)
   end
