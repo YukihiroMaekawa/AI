@@ -20,6 +20,11 @@ class User < ApplicationRecord
   CONFIRMATION_CODE_MAX_ISSUES = 5
   CONFIRMATION_CODE_MAX_TOTAL_ATTEMPTS = 15
 
+  # 存在しないメールアドレスでも bcrypt 照合と同じ時間をかけるための
+  # ダミーダイジェスト（応答時間から登録有無を判定させない）。
+  # 実在のパスワードとは無関係の固定値で、秘密情報ではない
+  DUMMY_PASSWORD_DIGEST = "$2a$12$kzXwiE51aphRLIIAyt8mm.FHKuHuxFLoqvHNCQFVx/TPd1Ios7S1y"
+
   # 未認証ユーザーはパスワードを持たないため、必須検証は自前で行う
   has_secure_password validations: false
 
@@ -34,6 +39,8 @@ class User < ApplicationRecord
   has_many :ai_conversations, dependent: :destroy
 
   before_validation :normalize_email
+  # パスワード変更時刻を記録する（変更前にログインしたセッションの失効判定用）
+  before_save :stamp_password_changed_at, if: -> { will_save_change_to_password_digest? }
 
   validates :email, presence: true, uniqueness: true,
                     format: { with: URI::MailTo::EMAIL_REGEXP,
@@ -60,10 +67,14 @@ class User < ApplicationRecord
   end
 
   # ログイン認証。存在しない・無効・未認証・パスワード不一致はすべて nil
-  # （理由を区別して返さない）。
+  # （理由を区別して返さない）。対象ユーザーがいない場合もダミーの
+  # bcrypt 照合を行い、応答時間から登録有無を判定できないようにする
   def self.authenticate(email, password)
     user = active.confirmed.includes(:role).find_by(email: normalize_email(email))
-    return nil unless user&.password_digest.present?
+    unless user&.password_digest.present?
+      BCrypt::Password.new(DUMMY_PASSWORD_DIGEST).is_password?(password.to_s)
+      return nil
+    end
 
     user.authenticate(password.to_s) || nil
   end
@@ -94,6 +105,12 @@ class User < ApplicationRecord
     role = Role.new(id: user.role_id, name: user.session_role_name, admin: user.session_role_admin)
     user.association(:role).target = role
     user
+  end
+
+  # セッション失効判定用のパスワード変更時刻（マイクロ秒の整数）。
+  # 浮動小数点だとクッキーのJSON化で丸められ、誤判定するため整数で持つ
+  def password_stamp
+    (password_changed_at.to_f * 1_000_000).round
   end
 
   def admin?
@@ -132,6 +149,10 @@ class User < ApplicationRecord
   end
 
   private
+
+  def stamp_password_changed_at
+    self.password_changed_at = password_digest.present? ? Time.current : nil
+  end
 
   def normalize_email
     self.email = self.class.normalize_email(email) if email.present?

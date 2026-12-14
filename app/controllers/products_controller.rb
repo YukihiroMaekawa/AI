@@ -38,7 +38,8 @@ class ProductsController < ApplicationController
       tax_rates: Product.tax_rate_options,
       suppliers: Supplier.labeled_options,
       units_per_box: nil,
-      image_accept: Product::IMAGE_CONTENT_TYPES.join(",")
+      image_accept: Product::IMAGE_CONTENT_TYPES.join(","),
+      box_capacity: Shipping::BoxCapacity::CAPACITY
     }
   end
 
@@ -51,7 +52,8 @@ class ProductsController < ApplicationController
       suppliers: Supplier.labeled_options,
       # フォームの補足表示用（保存済みの容積率から導いた値。計算はサーバー側だけが持つ）
       units_per_box: product.units_per_box,
-      image_accept: Product::IMAGE_CONTENT_TYPES.join(",")
+      image_accept: Product::IMAGE_CONTENT_TYPES.join(","),
+      box_capacity: Shipping::BoxCapacity::CAPACITY
     }
   end
 end

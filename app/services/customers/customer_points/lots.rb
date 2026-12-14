@@ -70,17 +70,15 @@ class Customers::CustomerPoints
       difference = @customer.point_balance - lots_total
       return if difference.zero?
 
-      if difference.positive?
-        grant!(difference, source_kind: "migration")
-      else
-        excess = -difference
-        @customer.point_lots.available.order(expires_on: :desc, id: :desc).lock.each do |lot|
-          break if excess <= 0
+      return grant!(difference, source_kind: "migration") if difference.positive?
 
-          reduced = [ lot.remaining_points, excess ].min
-          lot.update!(remaining_points: lot.remaining_points - reduced)
-          excess -= reduced
-        end
+      excess = -difference
+      @customer.point_lots.available.order(expires_on: :desc, id: :desc).lock.each do |lot|
+        break if excess <= 0
+
+        reduced = [ lot.remaining_points, excess ].min
+        lot.update!(remaining_points: lot.remaining_points - reduced)
+        excess -= reduced
       end
     end
   end

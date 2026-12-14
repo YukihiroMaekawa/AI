@@ -7,17 +7,20 @@ class CustomersController < ApplicationController
   master_crud Customer, permitted: %i[code name address phone email], immutable: %i[code]
 
   def index
-    scope = Customer.search(**filter_params_for(Customer)).includes(:orders)
+    scope = Customer.search(**filter_params_for(Customer))
     render_paginated_master_index("customers/index", :customers, scope) do |customers|
       rank_infos = Customers::CustomerRank.infos_for(customers)
+      # 注文件数は集計クエリでまとめて求める（全注文をメモリに読み込まない）
+      orders_counts = Order.where(customer_id: customers.map(&:id)).group(:customer_id).count
       customers.map { |customer|
-        CustomerSerializer.new(customer, rank_info: rank_infos[customer.id]).base
+        CustomerSerializer.new(customer, rank_info: rank_infos[customer.id],
+                                         orders_count: orders_counts.fetch(customer.id, 0)).base
       }
     end
   end
 
   def show
-    customer = Customer.includes(:orders).find(params[:id])
+    customer = Customer.find(params[:id])
     transactions, pagination = paginate(customer.point_transactions)
 
     render inertia: "customers/show", props: {
@@ -37,7 +40,7 @@ class CustomersController < ApplicationController
   end
 
   def edit
-    customer = Customer.includes(:orders).find(params[:id])
+    customer = Customer.find(params[:id])
     render inertia: "customers/edit", props: {
       customer: CustomerSerializer.new(customer).base
     }

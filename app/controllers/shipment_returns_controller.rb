@@ -38,13 +38,10 @@ class ShipmentReturnsController < ApplicationController
     end
 
     record = ShipmentReturn.new(shipment_box: @box, return_reason: reason)
-    if record.save
-      redirect_to shipment_returns_path
-    elsif @box.shipment_return.present?
-      redirect_unavailable_box
-    else
-      redirect_with_errors(new_shipment_box_return_path(@box), record)
-    end
+    return redirect_to shipment_returns_path if record.save
+    return redirect_unavailable_box if @box.shipment_return.present?
+
+    redirect_with_errors(new_shipment_box_return_path(@box), record)
   end
 
   def destroy
