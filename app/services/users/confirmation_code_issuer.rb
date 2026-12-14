@@ -6,6 +6,7 @@ module Users
   # 制限時間は60秒、再送すると前のコードは無効になる。
   # 再送にはクールダウンと、リンク1件あたりの発行回数上限がある。
   # 失敗回数は再送でリセットせず、リンク単位で累積する。
+  # 送信に失敗した場合は発行前の状態へ戻し、失敗を結果で返す。
   class ConfirmationCodeIssuer
     Result = Struct.new(:status, keyword_init: true) do
       def issued?
@@ -28,6 +29,7 @@ module Users
 
     def call
       code = nil
+      previous = nil
       result = nil
       # 同時再送でクールダウン・発行上限をすり抜けないよう行ロック内で判定する
       @user.with_lock do
@@ -35,11 +37,13 @@ module Users
         result = blocked_result
         next if result
 
+        previous = code_attributes
         code = issue!
         result = Result.new(status: :issued)
       end
-      deliver(code) if code
-      result
+      return result unless code
+
+      deliver(code, previous)
     end
 
     private
@@ -79,9 +83,31 @@ module Users
       code
     end
 
-    def deliver(code)
+    def code_attributes
+      @user.slice(:confirmation_code_digest, :confirmation_code_sent_at,
+                  :confirmation_code_attempts, :confirmation_code_issue_count)
+    end
+
+    def deliver(code, previous)
       UserMailer.confirmation_code(@user, code).deliver_now
       ConfirmationAudit.record!(@user, "issue_confirmation_code")
+      Result.new(status: :issued)
+    rescue => e
+      restore(previous, code)
+      Rails.logger.error("確認コードの送信に失敗しました: #{e.class}: #{e.message}")
+      ConfirmationAudit.record!(@user, "issue_confirmation_code", result: "failure")
+      Result.new(status: :delivery_failed)
+    end
+
+    # 送信失敗時は発行前の状態へ戻す（発行回数も消費しない）。
+    # その間に別の発行が済んでいたらそちらを優先し触らない
+    def restore(previous, code)
+      User.where(id: @user.id,
+                 confirmation_code_digest: User.digest("#{@user.id}:#{code}"))
+          .update_all(previous)
+      @user.reload
+    rescue => e
+      Rails.logger.error("確認コード発行の復旧に失敗しました: #{e.class}: #{e.message}")
     end
   end
 end
