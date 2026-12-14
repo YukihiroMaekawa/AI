@@ -7,7 +7,7 @@ export const test = base.extend<{ loginAsAdmin: void }>({
   loginAsAdmin: [
     async ({ page }, use) => {
       await page.goto('/login')
-      await page.getByLabel('ログインID').fill('admin')
+      await page.getByLabel('メールアドレス').fill('admin@example.com')
       await page.getByLabel('パスワード', { exact: true }).fill('admin1234')
       await page.getByRole('button', { name: 'ログイン' }).click()
       await page.waitForURL('**/')

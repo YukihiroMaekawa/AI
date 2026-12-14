@@ -9,7 +9,16 @@ Rails.application.routes.draw do
   post "login", to: "sessions#create"
   delete "logout", to: "sessions#destroy", as: :logout
   # ユーザー管理とロール権限（画面ごとのアクセス可否）
-  resources :users, only: %i[index new create edit update destroy]
+  # アカウント認証（認証リンク＋確認コード。未ログインで開く）
+  get "confirmation", to: "user_confirmations#show", as: :confirmation
+  post "confirmation", to: "user_confirmations#create"
+  post "confirmation/resend_code", to: "user_confirmations#resend_code",
+       as: :resend_confirmation_code
+  resources :users, only: %i[index new create edit update destroy] do
+    member do
+      post :reissue_confirmation
+    end
+  end
   resources :roles, only: %i[index new create edit update destroy]
   resources :warehouses, only: %i[index new create edit update destroy]
   resources :suppliers, only: %i[index new create edit update destroy]

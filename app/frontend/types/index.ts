@@ -52,6 +52,6 @@ export type MenuGroup = {
 // ログイン中ユーザーとアクセスできる画面のメニュー（サーバー判定の結果）。
 // サイドバーの描画とヘッダーのユーザー表示に使う
 export type AuthProps = {
-  user: { name: string; login_id: string; role_name: string }
+  user: { name: string; email: string; role_name: string }
   menu: MenuGroup[]
 } | null

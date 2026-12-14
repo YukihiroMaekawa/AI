@@ -127,7 +127,7 @@ RSpec.describe "AI assistant" do
       post ai_assistant_conversations_path, params: { question: "質問" }
     end
     # 同じIPでも別ユーザーなら数え直しになる
-    sign_in_as(create_user_with_screens(%w[ai_assistant], login_id: "ai-other",
+    sign_in_as(create_user_with_screens(%w[ai_assistant], email: "ai-other@example.com",
                                         role_name: "AI別ユーザー"))
     post ai_assistant_conversations_path, params: { question: "別ユーザーから" }
 

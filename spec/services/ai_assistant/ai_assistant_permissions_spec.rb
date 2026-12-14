@@ -5,7 +5,7 @@ require "rails_helper"
 # AIアシスタントが画面権限を迂回しないことの検証。
 # ツール・操作提案・能動通知・サジェストは画面権限で出し分ける。
 RSpec.describe "AI assistant permissions" do
-  let(:ai_only) { ai_user_with_screens(%w[ai_assistant], login_id: "ai-only") }
+  let(:ai_only) { ai_user_with_screens(%w[ai_assistant], email: "ai-only@example.com") }
 
   it "only offers tools for screens the user can access" do
     names = AiAssistant::Tools.definitions(ai_only).map { |d| d[:name] }
@@ -42,7 +42,7 @@ RSpec.describe "AI assistant permissions" do
   it "refuses to propose an operation without the screen permission" do
     stocked = create_stocked_product(code: "AI-PERM1", quantity: 5)
     create_order_with_line(order_number: "ORD-AI-PERM1", product: stocked[:product], quantity: 1)
-    packer = ai_user_with_screens(%w[ai_assistant packings], login_id: "ai-packer")
+    packer = ai_user_with_screens(%w[ai_assistant packings], email: "ai-packer@example.com")
 
     result = AiAssistant::Tools.execute(
       "propose_operation",

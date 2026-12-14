@@ -7,7 +7,7 @@ export default function UsersNew({
   user,
   roles,
 }: {
-  user: { login_id: string; name: string; role_id: number; active: boolean }
+  user: { email: string; name: string; role_id: number; active: boolean }
   roles: LabeledOption[]
 }) {
   return (
@@ -20,7 +20,7 @@ export default function UsersNew({
         method="post"
         submitLabel="登録する"
         roles={roles}
-        passwordRequired
+        showPassword={false}
       />
     </div>
   )

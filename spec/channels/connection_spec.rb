@@ -4,7 +4,7 @@ require "rails_helper"
 
 RSpec.describe ApplicationCable::Connection, type: :channel do
   it "connects a logged-in user via the signed cookie" do
-    user = User.create!(login_id: "cableuser", name: "担当者", role: Role.admin_role,
+    user = User.create!(email: "cableuser@example.com", name: "担当者", role: Role.admin_role, confirmed_at: Time.current,
                         password: "password1234", password_confirmation: "password1234")
     cookies.signed[:user_id] = user.id
 
@@ -18,7 +18,7 @@ RSpec.describe ApplicationCable::Connection, type: :channel do
   end
 
   it "rejects an inactive user" do
-    user = User.create!(login_id: "inactiveuser", name: "担当者", role: Role.admin_role,
+    user = User.create!(email: "inactiveuser@example.com", name: "担当者", role: Role.admin_role, confirmed_at: Time.current,
                         active: false, password: "password1234",
                         password_confirmation: "password1234")
     cookies.signed[:user_id] = user.id

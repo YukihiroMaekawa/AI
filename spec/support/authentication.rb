@@ -7,24 +7,24 @@
 module AuthenticationHelpers
   TEST_PASSWORD = "password1234"
 
-  def create_admin_user(login_id: "admin")
+  def create_admin_user(email: "admin@example.com")
     # db:seed 済みのDBでも使えるよう、既存の管理者がいれば再利用する
-    user = User.find_or_initialize_by(login_id: login_id)
-    user.assign_attributes(name: "管理者", role: Role.admin_role, active: true,
+    user = User.find_or_initialize_by(email: email)
+    user.assign_attributes(name: "管理者", role: Role.admin_role, active: true, confirmed_at: Time.current,
                            password: TEST_PASSWORD, password_confirmation: TEST_PASSWORD)
     user.save!
     user
   end
 
-  def create_user_with_screens(screen_keys, login_id: "staff", role_name: "担当者")
+  def create_user_with_screens(screen_keys, email: "staff@example.com", role_name: "担当者")
     role = Role.create!(name: role_name)
     role.replace_screen_keys!(screen_keys)
-    User.create!(login_id: login_id, name: "担当者", role: role,
+    User.create!(email: email, name: "担当者", role: role, confirmed_at: Time.current,
                  password: TEST_PASSWORD, password_confirmation: TEST_PASSWORD)
   end
 
   def sign_in_as(user)
-    post login_path, params: { login_id: user.login_id, password: TEST_PASSWORD }
+    post login_path, params: { email: user.email, password: TEST_PASSWORD }
   end
 end
 

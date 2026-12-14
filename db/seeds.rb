@@ -28,10 +28,11 @@ admin_role = Role.admin_role
 initial_admin_password = ENV["INITIAL_ADMIN_PASSWORD"].presence
 initial_admin_password ||= "admin1234" unless Rails.env.production?
 if initial_admin_password
-  User.find_or_create_by!(login_id: "admin") do |user|
+  User.find_or_create_by!(email: "admin@example.com") do |user|
     user.name = "管理者"
     user.role = admin_role
     user.password = initial_admin_password
     user.password_confirmation = initial_admin_password
+    user.confirmed_at = Time.current
   end
 end

@@ -64,9 +64,9 @@ Location.delete_all
 Product.delete_all
 Warehouse.delete_all
 
-# ログイン用管理者（fixtures.ts が admin / admin1234 でログインする）
+# ログイン用管理者（fixtures.ts が admin@example.com / admin1234 でログインする）
 admin_role = Role.admin_role
-User.create!(login_id: "admin", name: "管理者", role: admin_role,
+User.create!(email: "admin@example.com", name: "管理者", role: admin_role, confirmed_at: Time.current,
              password: "admin1234", password_confirmation: "admin1234")
 
 # 廃棄理由マスター（初期データ。廃棄画面のテストで使う）

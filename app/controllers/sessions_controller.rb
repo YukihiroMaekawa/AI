@@ -6,7 +6,7 @@ class SessionsController < ApplicationController
   skip_before_action :require_login, only: %i[new create]
   skip_before_action :authorize_screen
 
-  # 1分間に許すログイン失敗回数（IP＋ログインIDごと）
+  # 1分間に許すログイン失敗回数（IP＋メールアドレスごと）
   LOGIN_FAILURE_LIMIT = 10
   RATE_LIMIT_KEY_PREFIX = "login_rate_limit"
 
@@ -17,17 +17,17 @@ class SessionsController < ApplicationController
   end
 
   def create
-    login_id = params[:login_id].to_s.strip
-    return render_login_error("ログイン試行が多すぎます。しばらく待ってから再試行してください") if rate_limited?(login_id)
+    email = params[:email].to_s.strip
+    return render_login_error("ログイン試行が多すぎます。しばらく待ってから再試行してください") if rate_limited?(email)
 
-    user = User.authenticate(login_id, params[:password])
+    user = User.authenticate(email, params[:password])
     if user
       return_to = safe_return_to(session[:return_to])
       sign_in(user)
       redirect_to return_to || root_path
     else
-      record_login_failure(login_id)
-      render_login_error("ログインIDまたはパスワードが正しくありません")
+      record_login_failure(email)
+      render_login_error("メールアドレスまたはパスワードが正しくありません")
     end
   end
 
@@ -50,17 +50,17 @@ class SessionsController < ApplicationController
     redirect_to login_path, inertia: { errors: { base: message } }
   end
 
-  def rate_limit_identifier(login_id)
-    "#{request.remote_ip}:#{login_id}"
+  def rate_limit_identifier(email)
+    "#{request.remote_ip}:#{email}"
   end
 
-  def rate_limited?(login_id)
-    ApiRateLimiter.current_count(rate_limit_identifier(login_id),
+  def rate_limited?(email)
+    ApiRateLimiter.current_count(rate_limit_identifier(email),
                                  key_prefix: RATE_LIMIT_KEY_PREFIX) >= LOGIN_FAILURE_LIMIT
   end
 
-  def record_login_failure(login_id)
-    ApiRateLimiter.check(rate_limit_identifier(login_id),
+  def record_login_failure(email)
+    ApiRateLimiter.check(rate_limit_identifier(email),
                          limit: LOGIN_FAILURE_LIMIT, key_prefix: RATE_LIMIT_KEY_PREFIX)
   end
 

@@ -7,7 +7,7 @@ export default function SessionsNew() {
   const { errors: pageErrors } = usePage().props as {
     errors?: Record<string, string | string[]>
   }
-  const { data, setData, post, processing, errors } = useForm({ login_id: '', password: '' })
+  const { data, setData, post, processing, errors } = useForm({ email: '', password: '' })
   const baseError =
     errText((errors as Record<string, string | string[]>).base) ?? errText(pageErrors?.base)
 
@@ -28,7 +28,7 @@ export default function SessionsNew() {
           <div>
             <Title order={2}>倉庫管理システム</Title>
             <Text size="sm" c="dimmed" mt={4}>
-              ログインIDとパスワードを入力してください
+              メールアドレスとパスワードを入力してください
             </Text>
           </div>
           {baseError && (
@@ -37,10 +37,10 @@ export default function SessionsNew() {
             </Alert>
           )}
           <TextInput
-            label="ログインID"
-            value={data.login_id}
-            onChange={(e) => setData('login_id', e.target.value)}
-            autoComplete="username"
+            label="メールアドレス"
+            value={data.email}
+            onChange={(e) => setData('email', e.target.value)}
+            autoComplete="email"
             autoFocus
           />
           <PasswordInput

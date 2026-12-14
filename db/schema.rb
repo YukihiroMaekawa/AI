@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_193000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -680,14 +680,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_193000) do
   end
 
   create_table "users", force: :cascade do |t|
-    t.string "login_id", null: false
+    t.string "email", null: false
     t.string "name", null: false
-    t.string "password_digest", null: false
+    t.string "password_digest"
     t.bigint "role_id", null: false
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["login_id"], name: "index_users_on_login_id", unique: true
+    t.datetime "confirmed_at"
+    t.string "confirmation_token_digest"
+    t.datetime "confirmation_sent_at"
+    t.string "confirmation_code_digest"
+    t.datetime "confirmation_code_sent_at"
+    t.integer "confirmation_code_attempts", default: 0, null: false
+    t.index ["confirmation_token_digest"], name: "index_users_on_confirmation_token_digest", unique: true
+    t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["role_id"], name: "index_users_on_role_id"
   end
 

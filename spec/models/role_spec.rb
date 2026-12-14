@@ -50,7 +50,7 @@ RSpec.describe Role do
 
   it "role with users cannot be destroyed" do
     role = described_class.create!(name: "担当者")
-    User.create!(login_id: "staff", name: "担当者", role: role,
+    User.create!(email: "staff@example.com", name: "担当者", role: role, confirmed_at: Time.current,
                  password: "password1234", password_confirmation: "password1234")
     expect(role.destroy).to be(false)
   end

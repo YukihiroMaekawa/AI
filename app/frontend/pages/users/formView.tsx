@@ -5,7 +5,7 @@ import { errText } from '../../lib/format'
 import type { LabeledOption } from '../../types'
 
 export type UserFormData = {
-  login_id: string
+  email: string
   name: string
   role_id: number
   active: boolean
@@ -20,7 +20,7 @@ export default function UserFormView({
   processing,
   submitLabel,
   roles,
-  passwordRequired,
+  showPassword,
   onFieldChange,
   onSubmit,
 }: {
@@ -29,7 +29,7 @@ export default function UserFormView({
   processing: boolean
   submitLabel: string
   roles: LabeledOption[]
-  passwordRequired: boolean
+  showPassword: boolean
   onFieldChange: (field: keyof UserFormData, value: string | number | boolean) => void
   onSubmit: () => void
 }) {
@@ -37,10 +37,10 @@ export default function UserFormView({
     <FormPaper onSubmit={onSubmit} maw={600}>
       <Stack>
         <TextInput
-          label="ログインID"
-          value={data.login_id}
-          onChange={(e) => onFieldChange('login_id', e.target.value)}
-          error={errText(errors.login_id)}
+          label="メールアドレス"
+          value={data.email}
+          onChange={(e) => onFieldChange('email', e.target.value)}
+          error={errText(errors.email)}
         />
         <TextInput
           label="名前"
@@ -60,23 +60,30 @@ export default function UserFormView({
           checked={data.active}
           onChange={(e) => onFieldChange('active', e.currentTarget.checked)}
         />
-        <PasswordInput
-          label={passwordRequired ? 'パスワード' : 'パスワード（変更する場合のみ入力）'}
-          value={data.password}
-          onChange={(e) => onFieldChange('password', e.target.value)}
-          error={errText(errors.password)}
-          autoComplete="new-password"
-        />
-        <PasswordInput
-          label="パスワード（確認）"
-          value={data.password_confirmation}
-          onChange={(e) => onFieldChange('password_confirmation', e.target.value)}
-          error={errText(errors.password_confirmation)}
-          autoComplete="new-password"
-        />
-        {!passwordRequired && (
+        {showPassword ? (
+          <>
+            <PasswordInput
+              label="パスワード（変更する場合のみ入力）"
+              value={data.password}
+              onChange={(e) => onFieldChange('password', e.target.value)}
+              error={errText(errors.password)}
+              autoComplete="new-password"
+            />
+            <PasswordInput
+              label="パスワード（確認）"
+              value={data.password_confirmation}
+              onChange={(e) => onFieldChange('password_confirmation', e.target.value)}
+              error={errText(errors.password_confirmation)}
+              autoComplete="new-password"
+            />
+            <Text size="xs" c="dimmed">
+              パスワードを空欄のまま更新すると、現在のパスワードは変わりません。
+            </Text>
+          </>
+        ) : (
           <Text size="xs" c="dimmed">
-            パスワードを空欄のまま更新すると、現在のパスワードは変わりません。
+            登録すると認証リンクがメールで送られます。本人が認証リンクと確認コードで
+            パスワードを設定するとログインできるようになります。
           </Text>
         )}
         <FormActions submitLabel={submitLabel} processing={processing} backHref="/users" />
