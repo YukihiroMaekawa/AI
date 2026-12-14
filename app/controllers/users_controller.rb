@@ -16,8 +16,9 @@ class UsersController < ApplicationController
   end
 
   def new
+    # ロールは未選択を初期値にする（変更忘れで管理者が作られるのを防ぐ）
     render inertia: "users/new", props: {
-      user: { email: "", name: "", role_id: Role.admin_role.id, active: true },
+      user: { email: "", name: "", role_id: nil, active: true },
       roles: role_options
     }
   end

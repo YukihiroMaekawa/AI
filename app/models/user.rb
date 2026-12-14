@@ -14,6 +14,11 @@ class User < ApplicationRecord
   CONFIRMATION_TOKEN_TTL = 1.hour
   CONFIRMATION_CODE_TTL = 60.seconds
   CONFIRMATION_CODE_MAX_ATTEMPTS = 5
+  # 再送のクールダウンと、リンク1件あたりの発行・失敗の上限。
+  # 失敗回数は再送でリセットせず、リンク単位で累積する
+  CONFIRMATION_CODE_RESEND_COOLDOWN = 30.seconds
+  CONFIRMATION_CODE_MAX_ISSUES = 5
+  CONFIRMATION_CODE_MAX_TOTAL_ATTEMPTS = 15
 
   # 未認証ユーザーはパスワードを持たないため、必須検証は自前で行う
   has_secure_password validations: false
@@ -22,7 +27,8 @@ class User < ApplicationRecord
   # （発行・完了・失敗の操作自体は明示的に記録する）
   audit_excluded_attributes %i[confirmation_token_digest confirmation_sent_at
                                confirmation_code_digest confirmation_code_sent_at
-                               confirmation_code_attempts]
+                               confirmation_code_attempts confirmation_code_issue_count
+                               confirmation_code_total_attempts]
 
   belongs_to :role
   has_many :ai_conversations, dependent: :destroy
@@ -102,6 +108,14 @@ class User < ApplicationRecord
   def confirmation_link_valid?(now = Time.current)
     !confirmed? && confirmation_token_digest.present? &&
       confirmation_sent_at.present? && confirmation_sent_at > now - CONFIRMATION_TOKEN_TTL
+  end
+
+  # 発行済みの確認コードがまだ使える状態かどうか
+  def confirmation_code_valid?(now = Time.current)
+    confirmation_code_digest.present? && confirmation_code_sent_at.present? &&
+      confirmation_code_sent_at > now - CONFIRMATION_CODE_TTL &&
+      confirmation_code_attempts < CONFIRMATION_CODE_MAX_ATTEMPTS &&
+      confirmation_code_total_attempts < CONFIRMATION_CODE_MAX_TOTAL_ATTEMPTS
   end
 
   def can_access?(screen_key)

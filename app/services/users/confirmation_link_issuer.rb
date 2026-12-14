@@ -23,7 +23,9 @@ module Users
         confirmation_sent_at: Time.current,
         confirmation_code_digest: nil,
         confirmation_code_sent_at: nil,
-        confirmation_code_attempts: 0
+        confirmation_code_attempts: 0,
+        confirmation_code_issue_count: 0,
+        confirmation_code_total_attempts: 0
       )
       UserMailer.confirmation_link(@user, token).deliver_now
       ConfirmationAudit.record!(@user, @reissue ? "reissue_confirmation" : "issue_confirmation")

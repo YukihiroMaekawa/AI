@@ -76,6 +76,12 @@ RSpec.describe "Users and roles (validation and search)" do
                                        password_confirmation: "password1234" } }
     expect(response).to redirect_to(new_user_path)
 
+    # ロール未選択では登録できない
+    post users_path, params: { email: "norole@example.com", name: "未選択", role_id: nil,
+                               active: true }
+    expect(response).to redirect_to(new_user_path)
+    expect(User.where(email: "norole@example.com")).to be_empty
+
     post roles_path, params: { role: { name: "", screen_keys: [] } }
     expect(response).to redirect_to(new_role_path)
   end
@@ -93,6 +99,8 @@ RSpec.describe "Users and roles (validation and search)" do
   it "shows new and edit pages" do
     get new_user_path
     expect(inertia_component).to eq("users/new")
+    # ロール未選択が初期値（変更忘れで管理者を作らない）
+    expect(inertia_props.dig("user", "role_id")).to be_nil
     get new_role_path
     expect(inertia_component).to eq("roles/new")
     expect(inertia_props["screen_groups"].map { |g| g["group"] }).to include("業務", "システム")
