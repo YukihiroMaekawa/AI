@@ -1,5 +1,6 @@
-import { Head, router } from '@inertiajs/react'
+import { Head } from '@inertiajs/react'
 import type { Pagination } from '../../types'
+import { useReportSelector } from '../../lib/useReportSelector'
 import StagnantStockReportsIndexView, { StagnantStockRow } from './indexView'
 
 // コンテナコンポーネント: しきい値の切り替えを担当し、描画は View に委ねる
@@ -14,15 +15,11 @@ export default function StagnantStockReportsIndex({
   rows: StagnantStockRow[]
   pagination: Pagination
 }) {
-  const changeThreshold = (value: string) => {
-    router.get('/stagnant_stock_report', { threshold_days: value })
-  }
-
-  const exportHref = `/stagnant_stock_report/export?threshold_days=${threshold_days}`
-
-  const movePage = (page: number) => {
-    router.get('/stagnant_stock_report', { threshold_days, page }, { preserveState: true })
-  }
+  const { onChangeSelector, onPageChange, exportHref } = useReportSelector(
+    '/stagnant_stock_report',
+    'threshold_days',
+    threshold_days,
+  )
 
   return (
     <>
@@ -33,8 +30,8 @@ export default function StagnantStockReportsIndex({
         rows={rows}
         pagination={pagination}
         exportHref={exportHref}
-        onChangeThreshold={changeThreshold}
-        onPageChange={movePage}
+        onChangeThreshold={onChangeSelector}
+        onPageChange={onPageChange}
       />
     </>
   )
