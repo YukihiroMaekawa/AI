@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import Pager from '../../components/Pager'
-import type { Pagination } from '../../types'
+import type { HandlingBadge, Pagination } from '../../types'
 import { Anchor, Badge, Button, Checkbox, Group, Paper, Table, Text, Title } from '@mantine/core'
 import { CheckCheck } from 'lucide-react'
 import HandlingBadges from '../../components/HandlingBadges'
@@ -13,7 +13,7 @@ export type ShipmentSummary = {
   order_numbers_label: string
   slip_number: string | null
   delivery_type_label: string
-  handling_labels: string[]
+  handling_badges: HandlingBadge[]
   total_quantity: number
   recipient_name: string
   delivery_date: string | null
@@ -31,7 +31,7 @@ function DeliveryTypeCell({ shipment }: { shipment: ShipmentSummary }) {
     <Table.Td>
       <Group gap={4}>
         {shipment.delivery_type_label}
-        <HandlingBadges labels={shipment.handling_labels} />
+        <HandlingBadges badges={shipment.handling_badges} />
       </Group>
     </Table.Td>
   )

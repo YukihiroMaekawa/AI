@@ -10,6 +10,16 @@ export type SharedProps = {
   auth: AuthProps
 }
 
+// サーバーが redirect 時に渡すバリデーションエラー（項目名 → メッセージ）。
+// 値は文字列のことも配列のこともある（base は文字列、項目別は配列）
+export type PageErrors = Record<string, string | string[] | undefined>
+
+// サーバーが判定した取扱バッジ（ラベルと色）。フロントは表示だけを行う
+export type HandlingBadge = {
+  label: string
+  color: string
+}
+
 // サーバーの labeled_options（セレクトボックス等の選択肢）の共通型
 export type LabeledOption = {
   id: number

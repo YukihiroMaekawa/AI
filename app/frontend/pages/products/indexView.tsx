@@ -15,6 +15,7 @@ import {
 } from '@mantine/core'
 import { ImageOff, Plus } from 'lucide-react'
 import HandlingBadges from '../../components/HandlingBadges'
+import type { HandlingBadge } from '../../types'
 import Pager from '../../components/Pager'
 import { formatNumber } from '../../lib/format'
 import SearchPanel from '../../components/SearchPanel'
@@ -32,7 +33,7 @@ export type Product = {
   cool_delivery: boolean
   fragile: boolean
   hazardous: boolean
-  handling_labels: string[]
+  handling_badges: HandlingBadge[]
   volume_rate: number | null
   price: number | null
   tax_rate: number
@@ -194,8 +195,8 @@ export default function ProductsIndexView({
                     </Group>
                   </Table.Td>
                   <Table.Td>
-                    {product.handling_labels.length > 0 ? (
-                      <HandlingBadges labels={product.handling_labels} />
+                    {product.handling_badges.length > 0 ? (
+                      <HandlingBadges badges={product.handling_badges} />
                     ) : (
                       '−'
                     )}

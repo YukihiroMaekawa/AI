@@ -5,26 +5,34 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 const statusComparisonMessage =
-  'フロントエンドで status を直接比較しないでください。業務上の判定はサーバー側で行い、結果をフラグやラベルで受け取って表示してください。'
+  'フロントエンドで業務上の区分（status / warning_level / severity / result 等）を直接比較しないでください。判定はサーバー側で行い、結果をフラグやラベル・色で受け取って表示してください。'
+
+// サーバーが判定した区分を表すプロパティ名。status 以外も同じ扱いにする
+const businessCodeProperties = 'status|warning_level|severity|result'
 
 // form / data / filters などはユーザーが選択・入力した値であり、
 // 業務オブジェクトの状態判定ではないため対象から外す。
 const formValueObjectNames = 'form|data|filters|filter|search|query|params|values|input'
 const statusComparisonRestrictions = [
   {
-    selector: `BinaryExpression[operator=/^(===|!==)$/][left.type='MemberExpression'][left.computed=false][left.property.name='status']:not([left.object.name=/^(${formValueObjectNames})$/])`,
+    selector: `BinaryExpression[operator=/^(===|!==)$/][left.type='MemberExpression'][left.computed=false][left.property.name=/^(${businessCodeProperties})$/]:not([left.object.name=/^(${formValueObjectNames})$/])`,
     message: statusComparisonMessage,
   },
   {
-    selector: `BinaryExpression[operator=/^(===|!==)$/][right.type='MemberExpression'][right.computed=false][right.property.name='status']:not([right.object.name=/^(${formValueObjectNames})$/])`,
+    selector: `BinaryExpression[operator=/^(===|!==)$/][right.type='MemberExpression'][right.computed=false][right.property.name=/^(${businessCodeProperties})$/]:not([right.object.name=/^(${formValueObjectNames})$/])`,
     message: statusComparisonMessage,
   },
   {
-    selector: `BinaryExpression[operator=/^(===|!==)$/][left.type='MemberExpression'][left.computed=true][left.property.value='status']:not([left.object.name=/^(${formValueObjectNames})$/])`,
+    selector: `BinaryExpression[operator=/^(===|!==)$/][left.type='MemberExpression'][left.computed=true][left.property.value=/^(${businessCodeProperties})$/]:not([left.object.name=/^(${formValueObjectNames})$/])`,
     message: statusComparisonMessage,
   },
   {
-    selector: `BinaryExpression[operator=/^(===|!==)$/][right.type='MemberExpression'][right.computed=true][right.property.value='status']:not([right.object.name=/^(${formValueObjectNames})$/])`,
+    selector: `BinaryExpression[operator=/^(===|!==)$/][right.type='MemberExpression'][right.computed=true][right.property.value=/^(${businessCodeProperties})$/]:not([right.object.name=/^(${formValueObjectNames})$/])`,
+    message: statusComparisonMessage,
+  },
+  {
+    // 表示ラベル（日本語）の比較で色や挙動を決めない。色はサーバーが渡す
+    selector: `BinaryExpression[operator=/^(===|!==)$/]:matches([left.type='Literal'][left.value=/^(危険物|割れ物)$/], [right.type='Literal'][right.value=/^(危険物|割れ物)$/])`,
     message: statusComparisonMessage,
   },
 ]

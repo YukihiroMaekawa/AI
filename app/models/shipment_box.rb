@@ -73,6 +73,16 @@ class ShipmentBox < ApplicationRecord
     end
   end
 
+  # 画面バッジ用（ラベルと色の組）
+  def handling_badges
+    products = items.map { |item| item.allocation.stock.product }
+    Product::HANDLING_LABELS.filter_map do |flag, label|
+      if products.any? { |product| product.public_send(flag) }
+        { label: label, color: Product::HANDLING_COLORS[flag] }
+      end
+    end
+  end
+
   def shipped?
     status == "shipped"
   end

@@ -1,15 +1,13 @@
-import { Head, useForm, usePage } from '@inertiajs/react'
+import { Head, useForm } from '@inertiajs/react'
 import { Alert, Button, Paper, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core'
-import { errText } from '../../lib/format'
+import { baseErrText, errText } from '../../lib/format'
+import { usePageErrors } from '../../lib/usePageErrors'
 
 // ログイン画面。認証判定はサーバー側で行い、ここは入力と送信だけを持つ
 export default function SessionsNew() {
-  const { errors: pageErrors } = usePage().props as {
-    errors?: Record<string, string | string[]>
-  }
+  const pageErrors = usePageErrors()
   const { data, setData, post, processing, errors } = useForm({ email: '', password: '' })
-  const baseError =
-    errText((errors as Record<string, string | string[]>).base) ?? errText(pageErrors?.base)
+  const baseError = baseErrText(errors) ?? errText(pageErrors.base)
 
   return (
     <div style={{ maxWidth: 420, margin: '8vh auto 0' }}>

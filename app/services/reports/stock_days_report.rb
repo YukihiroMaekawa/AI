@@ -25,6 +25,14 @@ class Reports::StockDaysReport
     "no_history" => "実績なし"
   }.freeze
 
+  # 警告区分のバッジ色（画面は受け取った色を表示するだけ）
+  WARNING_COLORS = {
+    "critical" => "red",
+    "warning" => "orange",
+    "normal" => "teal",
+    "no_history" => "gray"
+  }.freeze
+
   Row = Struct.new(
     :product, :total_quantity, :allocatable_quantity,
     :shipped_quantity, :returned_quantity, :net_shipped_quantity,
@@ -33,6 +41,15 @@ class Reports::StockDaysReport
   ) do
     def warning_label
       WARNING_LABELS[warning_level]
+    end
+
+    def warning_color
+      WARNING_COLORS[warning_level]
+    end
+
+    # 出荷実績があるか（1日あたり出荷量を表示するかはサーバーが決める）
+    def has_history?
+      warning_level != "no_history"
     end
   end
 

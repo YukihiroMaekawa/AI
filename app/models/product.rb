@@ -47,6 +47,12 @@ class Product < ApplicationRecord
     fragile: "割れ物"
   }.freeze
 
+  # バッジの色もサーバーが決める（フロントでラベル名を比較して色付けしない）
+  HANDLING_COLORS = {
+    hazardous: "red",
+    fragile: "orange"
+  }.freeze
+
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
   validates :category, presence: true
@@ -122,6 +128,13 @@ class Product < ApplicationRecord
   # 付いている取扱フラグの表示名（例: ["危険物", "割れ物"]）
   def handling_labels
     HANDLING_LABELS.filter_map { |flag, label| label if public_send(flag) }
+  end
+
+  # 画面バッジ用（ラベルと色の組）
+  def handling_badges
+    HANDLING_LABELS.filter_map do |flag, label|
+      { label: label, color: HANDLING_COLORS[flag] } if public_send(flag)
+    end
   end
 
   # 全倉庫合計の未引当数（在庫数 − 引当済み数）。

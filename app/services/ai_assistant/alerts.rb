@@ -5,7 +5,7 @@
 # 判定は既存モデル・サービスの定義を再利用し、ここでは集約だけ行う。
 # 対応する画面の権限が無い通知は出さない（照会ツールと同じ線引き）。
 class AiAssistant::Alerts
-  # 通知1件: severity（red/yellow）・title・detail・suggested_question
+  # 通知1件: color（red/yellow）・title・detail・suggested_question
   def self.call(user)
     new(user).call
   end
@@ -71,8 +71,8 @@ class AiAssistant::Alerts
           "ポイント残高が多い顧客と、期限が近いポイントを教えて")
   end
 
-  def alert(severity, title, detail, suggested_question)
-    { severity: severity, title: title, detail: detail,
+  def alert(color, title, detail, suggested_question)
+    { color: color, title: title, detail: detail,
       suggested_question: suggested_question }
   end
 end

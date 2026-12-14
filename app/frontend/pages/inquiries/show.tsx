@@ -1,4 +1,5 @@
-import { Head, router, usePage } from '@inertiajs/react'
+import { Head, router } from '@inertiajs/react'
+import { usePageErrors } from '../../lib/usePageErrors'
 import { useState } from 'react'
 import InquiryShowView, { InquiryDetail } from './showView'
 import { confirmAction } from '../../lib/confirm'
@@ -13,7 +14,7 @@ export default function InquiryShow({
   inquiry: InquiryDetail
   sender_types: ValueOption[]
 }) {
-  const { errors } = usePage().props as unknown as { errors?: Record<string, string | string[]> }
+  const errors = usePageErrors()
   const [senderType, setSenderType] = useState('staff')
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
@@ -43,7 +44,7 @@ export default function InquiryShow({
         senderTypes={sender_types}
         senderType={senderType}
         body={body}
-        error={errText(errors?.base ?? errors?.body)}
+        error={errText(errors.base ?? errors.body)}
         sending={sending}
         onSenderTypeChange={setSenderType}
         onBodyChange={setBody}

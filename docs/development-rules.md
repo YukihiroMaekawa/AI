@@ -140,7 +140,7 @@ spec も `spec/services/<ドメイン>/` に置く。
 - **ルール**: 業務上の判定はサーバー側で行い、その結果をフロントへ返す。フロントエンドは表示に徹する。
 - **理由**: 判定をフロントに置くと、画面と API で同じ判定が二重になり、食い違いや改ざんの余地が生まれる。
 - **具体例**: 検品の QR 照合はバックエンド（`Shipping::InspectionVerifier`）で行い、フロントは読み取った文字列を送るだけ。商品フォームの「1箱あたり個数」はサーバーが計算した値を表示する。
-- **担保**: ESLint で、フロントエンドの業務オブジェクトに対する `status ===` / `status !==` 比較を禁止し、判定結果はサーバーのフラグやラベルで受け取る形に固定する。あわせて、プレゼンテーション用コンポーネント（`*View.tsx`）から `@inertiajs/react` の `router` / `useForm` / `usePage` / `createInertiaApp` と名前空間 import を禁止し、通信・遷移・フォーム送信・props 取得はコンテナ側に寄せる。表示用の `Link` / `Head` は許可する。TypeScript の `any` も ESLint で禁止する。
+- **担保**: ESLint で、フロントエンドの業務オブジェクトに対する `status` / `warning_level` / `severity` / `result` の比較と表示ラベル（危険物・割れ物）の比較を禁止し、判定結果はサーバーのフラグやラベル・色で受け取る形に固定する。サーバーから渡るバリデーションエラーは `usePageErrors` で取得し、各画面で props をキャストしない。あわせて、プレゼンテーション用コンポーネント（`*View.tsx`）から `@inertiajs/react` の `router` / `useForm` / `usePage` / `createInertiaApp` と名前空間 import を禁止し、通信・遷移・フォーム送信・props 取得はコンテナ側に寄せる。表示用の `Link` / `Head` は許可する。TypeScript の `any` も ESLint で禁止する。
 
 ### 7. 表示用の知識は表示層に置く
 

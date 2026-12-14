@@ -1,7 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react'
 import CustomerShowView, { CustomerDetail, PointAdjustmentForm } from './showView'
 import { confirmAction } from '../../lib/confirm'
-import { errText } from '../../lib/format'
+import { baseErrText } from '../../lib/format'
 import type { Pagination } from '../../types'
 
 // コンテナコンポーネント: ポイント履歴のページ移動とポイント手動増減の
@@ -42,9 +42,7 @@ export default function CustomerShow({
         pagination={pagination}
         onPageChange={movePage}
         adjustment={form.data}
-        adjustmentError={errText(
-          (form.errors as Record<string, string | string[] | undefined>).base,
-        )}
+        adjustmentError={baseErrText(form.errors)}
         adjustmentProcessing={form.processing}
         onAdjustmentChange={(field, value) => form.setData(field, value)}
         onAdjustmentSubmit={submitAdjustment}
