@@ -89,6 +89,56 @@ RSpec.describe "Suppliers CRUD" do
     expect(flash[:alert]).to include("残高不足です")
   end
 
+  it "create and update accept ethereum_payment_address" do
+    post suppliers_path, params: { supplier: {
+      code: "SUP-102", name: "Ethereum仕入先",
+      ethereum_payment_address: "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf"
+    } }
+    supplier = Supplier.find_by!(code: "SUP-102")
+    expect(supplier.ethereum_payment_address).to eq("0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf")
+
+    patch supplier_path(supplier), params: { supplier: { ethereum_payment_address: "invalid" } }
+    expect(supplier.reload.ethereum_payment_address)
+      .to eq("0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf")
+  end
+
+  it "ethereum_usdc_payment_test redirects with notice and records an audit log" do
+    supplier = suppliers(:sup_one)
+    result = Payments::EthereumPaymentTest::Result.new(
+      success: true, tx_hash: "0x#{"cd" * 32}", message: "送金しました"
+    )
+    allow(Payments::EthereumPaymentTest).to receive(:call).and_return(result)
+
+    expect {
+      post ethereum_usdc_payment_test_supplier_path(supplier)
+    }.to change {
+      AuditLog.where(action: "ethereum_usdc_payment_test", result: "success").count
+    }.by(1)
+    expect(response).to redirect_to(suppliers_path)
+    expect(flash[:notice]).to include("0x#{"cd" * 32}")
+    expect(Payments::EthereumPaymentTest).to have_received(:call)
+      .with(address: supplier.ethereum_payment_address, token: "USDC")
+    audit = AuditLog.where(action: "ethereum_usdc_payment_test").last
+    expect(audit.details["token"]).to eq("USDC")
+    expect(audit.details["network"]).to eq("ethereum_sepolia_testnet")
+  end
+
+  it "ethereum_usdt_payment_test redirects with alert and records a failure audit log" do
+    supplier = suppliers(:sup_one)
+    result = Payments::EthereumPaymentTest::Result.new(
+      success: false, tx_hash: nil, message: "残高不足です"
+    )
+    allow(Payments::EthereumPaymentTest).to receive(:call).and_return(result)
+
+    expect {
+      post ethereum_usdt_payment_test_supplier_path(supplier)
+    }.to change {
+      AuditLog.where(action: "ethereum_usdt_payment_test", result: "failure").count
+    }.by(1)
+    expect(response).to redirect_to(suppliers_path)
+    expect(flash[:alert]).to include("残高不足です")
+  end
+
   it "create and update accept solana_payment_address" do
     post suppliers_path, params: { supplier: {
       code: "SUP-102", name: "USDC仕入先",

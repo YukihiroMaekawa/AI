@@ -57,6 +57,8 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 | `GEMINI_MODEL` | AIアシスタントで使う Gemini モデル | `gemini-3.5-flash-lite` |
 | `TRON_TESTNET_PRIVATE_KEY` | 仕入先USDT支払いテストの送金元秘密鍵（テストネット専用）。未設定では送金不可 | （なし） |
 | `TRON_TESTNET_API_URL` | TRONテストネット（Nile）の接続先 | `https://nile.trongrid.io` |
+| `ETHEREUM_SEPOLIA_PRIVATE_KEY` | 仕入先Ethereum USDT/USDC支払いテストの送金元秘密鍵（テストネット専用）。未設定では送金不可 | （なし） |
+| `ETHEREUM_SEPOLIA_RPC_URL` | Ethereumテストネット（Sepolia）の接続先 | `https://ethereum-sepolia-rpc.publicnode.com` |
 | `SOLANA_DEVNET_PRIVATE_KEY` | 仕入先USDC支払いテストの送金元秘密鍵（devnet専用）。未設定では送金不可 | （なし） |
 | `SOLANA_DEVNET_RPC_URL` | Solana devnet の接続先 | `https://api.devnet.solana.com` |
 | `GCS_PROJECT` / `GCS_BUCKET` / `GOOGLE_APPLICATION_CREDENTIALS` | 本番の商品画像保存先 GCS（プロジェクト／バケット／サービスアカウント鍵ファイルのパス） | （なし） |

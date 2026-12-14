@@ -59,6 +59,21 @@ RSpec.describe Supplier do
     expect(supplier.payment_testable?).to be(true)
   end
 
+  it "Ethereum支払いアドレスは任意で、入れる場合はEthereum形式のみ" do
+    expect(Supplier.new(code: "SUP-200", name: "有り",
+                        ethereum_payment_address: "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf")).to be_valid
+    invalid = Supplier.new(code: "SUP-200", name: "不正",
+                           ethereum_payment_address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
+    expect(invalid).not_to be_valid
+    expect(invalid.errors[:ethereum_payment_address]).to be_present
+  end
+
+  it "ethereum_payment_testable? はアドレス登録済みのときだけ true" do
+    expect(Supplier.new.ethereum_payment_testable?).to be(false)
+    supplier = Supplier.new(ethereum_payment_address: "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf")
+    expect(supplier.ethereum_payment_testable?).to be(true)
+  end
+
   it "can be destroyed when no inbound schedule references it" do
     supplier = Supplier.create!(code: "SUP-999", name: "未使用仕入先")
     expect { supplier.destroy }.to change { Supplier.count }.by(-1)

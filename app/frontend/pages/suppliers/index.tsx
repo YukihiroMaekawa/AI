@@ -17,7 +17,7 @@ export default function SuppliersIndex({
   const { form, setForm, search, movePage } = useListSearch('/suppliers', filters)
 
   const paymentTest = (supplier: Supplier) => {
-    confirmAction(`仕入先「${supplier.name}」へテストネットで1 USDTを送金しますか？`, () =>
+    confirmAction(`仕入先「${supplier.name}」へTRONテストネットで1 USDTを送金しますか？`, () =>
       router.post(`/suppliers/${supplier.id}/payment_test`),
     )
   }
@@ -25,6 +25,13 @@ export default function SuppliersIndex({
   const usdcPaymentTest = (supplier: Supplier) => {
     confirmAction(`仕入先「${supplier.name}」へSolana devnetで1 USDCを送金しますか？`, () =>
       router.post(`/suppliers/${supplier.id}/usdc_payment_test`),
+    )
+  }
+
+  const ethereumPaymentTest = (supplier: Supplier, token: 'USDT' | 'USDC') => {
+    confirmAction(
+      `仕入先「${supplier.name}」へSepoliaテストネットで1 ${token}を送金しますか？`,
+      () => router.post(`/suppliers/${supplier.id}/ethereum_${token.toLowerCase()}_payment_test`),
     )
   }
 
@@ -45,6 +52,7 @@ export default function SuppliersIndex({
         onSearch={search}
         onDelete={destroy}
         onPaymentTest={paymentTest}
+        onEthereumPaymentTest={ethereumPaymentTest}
         onUsdcPaymentTest={usdcPaymentTest}
         onPageChange={movePage}
       />

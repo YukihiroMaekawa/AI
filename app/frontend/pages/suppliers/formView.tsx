@@ -8,6 +8,7 @@ export type SupplierFormData = {
   name: string
   address: string
   usdt_payment_address: string
+  ethereum_payment_address: string
   solana_payment_address: string
 }
 
@@ -53,7 +54,7 @@ export default function SupplierFormView({
           error={errText(errors.address)}
         />
         <TextInput
-          label="USDT支払いアドレス"
+          label="USDT支払いアドレス（TRON）"
           description="TRONアドレス（Tで始まる34文字）。支払いテストの送金先になります"
           value={data.usdt_payment_address}
           onChange={(e) => onFieldChange('usdt_payment_address', e.target.value)}
@@ -65,6 +66,13 @@ export default function SupplierFormView({
           value={data.solana_payment_address}
           onChange={(e) => onFieldChange('solana_payment_address', e.target.value)}
           error={errText(errors.solana_payment_address)}
+        />
+        <TextInput
+          label="Ethereum支払いアドレス"
+          description="Ethereumアドレス（0xで始まる42文字）。USDT/USDC支払いテストの送金先になります"
+          value={data.ethereum_payment_address}
+          onChange={(e) => onFieldChange('ethereum_payment_address', e.target.value)}
+          error={errText(errors.ethereum_payment_address)}
         />
         <FormActions submitLabel={submitLabel} processing={processing} backHref="/suppliers" />
       </Stack>
