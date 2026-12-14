@@ -53,23 +53,38 @@ function workerLogTail(lines = 50): string {
 // 終了したら、ログ末尾を添えて即座に失敗させる（各テストが
 // 完了待ちでタイムアウトするまで待たない）
 async function waitForWorkerReady(proc: ChildProcess): Promise<void> {
-  const deadline = Date.now() + 60_000
-  while (Date.now() < deadline) {
-    if (workerSpawnError) {
-      throw new Error(
-        `ワーカーの起動に失敗しました: ${workerSpawnError.message}\n${workerLogTail()}`,
-      )
-    }
-    if (proc.exitCode !== null || proc.signalCode !== null) {
-      throw new Error(`ワーカーが起動前に終了しました\n${workerLogTail()}`)
-    }
-    if (
-      existsSync(WORKER_LOG_PATH) &&
-      WORKER_READY_PATTERN.test(readFileSync(WORKER_LOG_PATH, 'utf8'))
-    ) {
-      return
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500))
+  // 固定時間の sleep ではなく、状態が変わるまで expect.poll で条件待ちする。
+  // 起動失敗・起動前終了も状態として返し、待たずに即座に失敗させる
+  let state: 'waiting' | 'ready' | 'spawn-error' | 'exited' | 'timeout' = 'waiting'
+  await expect
+    .poll(
+      () => {
+        if (workerSpawnError) state = 'spawn-error'
+        else if (proc.exitCode !== null || proc.signalCode !== null) state = 'exited'
+        else if (
+          existsSync(WORKER_LOG_PATH) &&
+          WORKER_READY_PATTERN.test(readFileSync(WORKER_LOG_PATH, 'utf8'))
+        ) {
+          state = 'ready'
+        } else {
+          state = 'waiting'
+        }
+        return state
+      },
+      { timeout: 60_000, intervals: [500] },
+    )
+    .not.toBe('waiting')
+    .catch(() => {
+      state = 'timeout'
+    })
+  if (state === 'ready') return
+  if (state === 'spawn-error') {
+    throw new Error(
+      `ワーカーの起動に失敗しました: ${workerSpawnError?.message}\n${workerLogTail()}`,
+    )
+  }
+  if (state === 'exited') {
+    throw new Error(`ワーカーが起動前に終了しました\n${workerLogTail()}`)
   }
   throw new Error(`ワーカーの起動確認がタイムアウトしました\n${workerLogTail()}`)
 }

@@ -6,16 +6,22 @@ require "rails_helper"
 # 箱割り番号・ABC分析）の表示整形。props の形が移行前と変わらないことを担保する。
 RSpec.describe "screen serializers" do
   describe ProductSerializer do
-    it "base carries labels and form blanks unset optional fields" do
-      product = Product.new(code: "SER-P-001", name: "商品", category: "食品",
-                            weight_grams: 100, packing_type: "small")
+    let(:product) do
+      Product.new(code: "SER-P-001", name: "商品", category: "食品",
+                  weight_grams: 100, packing_type: "small")
+    end
 
+    it "base carries labels and nil for unset optional fields" do
       base = ProductSerializer.new(product).base
+
       expect(base[:packing_label]).to eq(product.packing_label)
       expect(base[:volume_rate]).to be_nil
       expect(base[:default_supplier_label]).to be_nil
+    end
 
+    it "form blanks unset optional fields" do
       form = ProductSerializer.new(product).form
+
       expect(form[:volume_rate]).to eq("")
       expect(form[:low_stock_threshold]).to eq("")
       expect(form[:default_supplier_id]).to eq("")
@@ -39,38 +45,55 @@ RSpec.describe "screen serializers" do
       @box = @order.shipment_boxes.ordered.first
     end
 
-    it "summary, detail, slip, inspection and packing_row keep the screen shapes" do
-      serializer = ShipmentBoxSerializer.new(@box)
+    let(:serializer) { ShipmentBoxSerializer.new(@box) }
 
+    it "summary keeps the order number and hides the tracking link before shipping" do
       summary = serializer.summary
+
       expect(summary[:order_number]).to eq("ORD-SER-B-001")
       expect(summary[:order_numbers_label]).to eq("ORD-SER-B-001")
       expect(summary[:tracking_url]).to be_nil # 箱割り済みでは追跡リンクを出さない
       expect(summary[:returned]).to eq(false)
+    end
 
+    it "detail shows the stock after shipping the box quantity" do
       detail = serializer.detail
-      expect(detail[:lines].first[:stock_after]).to eq(detail[:lines].first[:stock_before] - 2)
 
+      expect(detail[:lines].first[:stock_after]).to eq(detail[:lines].first[:stock_before] - 2)
+    end
+
+    it "slip carries the box id and a QR code per line" do
       slip = serializer.slip
+
       expect(slip[:box_id]).to eq(@box.id)
       expect(slip[:lines].first[:qr_svg]).to be_present
+    end
 
+    it "inspection starts uncompleted with uninspected lines" do
       inspection = serializer.inspection
+
       expect(inspection[:completed]).to eq(false)
       expect(inspection[:lines].first[:inspected]).to eq(false)
+    end
 
+    it "packing_row lists the member order numbers without consolidation" do
       packing_row = serializer.packing_row
+
       expect(packing_row[:order_numbers]).to eq([ "ORD-SER-B-001" ])
       expect(packing_row[:consolidated]).to eq(false)
     end
 
-    it "return_box and return history carry labels and action flags" do
-      return_box = ShipmentBoxSerializer.new(@box).return_box
+    it "return_box carries the recipient and product labels" do
+      return_box = serializer.return_box
+
       expect(return_box[:recipient_name]).to eq("テスト")
       expect(return_box[:lines].first[:product_label]).to be_present
+    end
 
+    it "return history carries the reason label and action flags" do
       @box.update!(status: "shipped", shipped_at: Time.current)
       record = ShipmentReturn.create!(shipment_box: @box, return_reason: return_reasons(:defective))
+
       base = ShipmentReturnSerializer.new(record).base
       expect(base[:reason_label]).to eq(record.return_reason.label)
       expect(base[:restocked_at]).to be_nil

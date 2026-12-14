@@ -49,21 +49,28 @@ RSpec.describe "coupon application to orders" do
   end
 
   describe "確定と金額反映" do
-    it "定額クーポンを明細に確定し、税込合計から引く" do
-      create_coupon
-      order = build_order(number: "CPN-ORD-1")
+    context "定額クーポンの注文" do
+      let(:order) do
+        create_coupon
+        build_order(number: "CPN-ORD-1").tap { |built| built.save! }
+      end
 
-      expect(order.save).to be(true)
-      line = coupon_line(order.reload)
-      expect(line.coupon_code).to eq("CPN-1")
-      expect(line.coupon_discount_type).to eq("fixed")
-      expect(line.coupon_discount_value).to eq(500)
-      expect(line.coupon_discount_amount).to eq(500)
-      # 小計2000 + 税200 - 割引500
-      expect(order.subtotal).to eq(2000)
-      expect(order.tax_total).to eq(200)
-      expect(order.discount_total).to eq(500)
-      expect(order.total_amount).to eq(1700)
+      it "クーポンの番号・種別・値を明細に確定する" do
+        line = coupon_line(order.reload)
+
+        expect(line.coupon_code).to eq("CPN-1")
+        expect(line.coupon_discount_type).to eq("fixed")
+        expect(line.coupon_discount_value).to eq(500)
+        expect(line.coupon_discount_amount).to eq(500)
+      end
+
+      it "割引額を税込合計から引く" do
+        # 小計2000 + 税200 - 割引500
+        expect(order.subtotal).to eq(2000)
+        expect(order.tax_total).to eq(200)
+        expect(order.discount_total).to eq(500)
+        expect(order.total_amount).to eq(1700)
+      end
     end
 
     it "定率クーポンは税込合計に率を掛けて切り捨てる" do
@@ -418,22 +425,36 @@ RSpec.describe "coupon application to orders" do
   end
 
   describe "表示ラベルと検索" do
-    it "状態・期間・割引のラベルを返す" do
-      future = create_coupon(code: "CPN-FUTURE", starts_on: today + 1, ends_on: today + 10,
-                             link: false)
-      ended = create_coupon(code: "CPN-ENDED", starts_on: today - 10, ends_on: today - 1,
-                            link: false)
-      active = create_coupon(code: "CPN-ACTIVE", discount_type: "percentage",
-                             discount_value: 10, link: false)
+    context "状態・期間・割引のラベル" do
+      let(:future) do
+        create_coupon(code: "CPN-FUTURE", starts_on: today + 1, ends_on: today + 10,
+                      link: false)
+      end
+      let(:ended) do
+        create_coupon(code: "CPN-ENDED", starts_on: today - 10, ends_on: today - 1,
+                      link: false)
+      end
+      let(:active) do
+        create_coupon(code: "CPN-ACTIVE", discount_type: "percentage",
+                      discount_value: 10, link: false)
+      end
 
-      expect(future.status_label).to eq("開始前")
-      expect(ended.status_label).to eq("終了")
-      expect(active.status_label).to eq("利用可能")
-      expect(future.period_label).to eq("#{(today + 1).iso8601} 〜 #{(today + 10).iso8601}")
-      expect(active.period_label).to include("無期限")
-      expect(active.discount_label).to eq("10%引き")
-      expect(active.eligible_customer?(nil)).to be(false)
-      expect(active.used_by?(nil)).to be(false)
+      it "開始前・終了・利用可能の状態ラベルを返す" do
+        expect(future.status_label).to eq("開始前")
+        expect(ended.status_label).to eq("終了")
+        expect(active.status_label).to eq("利用可能")
+      end
+
+      it "期間ラベルは終了日があれば範囲、無ければ無期限と返す" do
+        expect(future.period_label).to eq("#{(today + 1).iso8601} 〜 #{(today + 10).iso8601}")
+        expect(active.period_label).to include("無期限")
+      end
+
+      it "割引ラベルを返し、顧客が無い場合は対象外・未利用とする" do
+        expect(active.discount_label).to eq("10%引き")
+        expect(active.eligible_customer?(nil)).to be(false)
+        expect(active.used_by?(nil)).to be(false)
+      end
     end
 
     it "番号と名称で検索できる" do

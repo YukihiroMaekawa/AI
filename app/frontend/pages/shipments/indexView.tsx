@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
+import Pager from '../../components/Pager'
+import type { Pagination } from '../../types'
 import { Anchor, Badge, Button, Checkbox, Group, Paper, Table, Text, Title } from '@mantine/core'
 import { CheckCheck } from 'lucide-react'
 import HandlingBadges from '../../components/HandlingBadges'
@@ -216,6 +218,8 @@ export default function ShipmentsIndexView({
   onToggle,
   onToggleAll,
   onBulkShip,
+  pagination,
+  onPageChange,
 }: {
   waiting: ShipmentSummary[]
   shipped: ShipmentSummary[]
@@ -225,6 +229,8 @@ export default function ShipmentsIndexView({
   onToggle: (id: number) => void
   onToggleAll: () => void
   onBulkShip: () => void
+  pagination: Pagination
+  onPageChange: (page: number) => void
 }) {
   return (
     <div>
@@ -239,6 +245,8 @@ export default function ShipmentsIndexView({
         onToggleAll={onToggleAll}
         onBulkShip={onBulkShip}
       />
+
+      <Pager pagination={pagination} onPageChange={onPageChange} />
 
       <ShippedShipments shipped={shipped} />
     </div>

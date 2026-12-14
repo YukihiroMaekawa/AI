@@ -25,26 +25,36 @@ RSpec.describe Reports::AbcAnalysis do
     rows.find { |row| row.product.code == code }
   end
 
-  it "classifies by cumulative share with the 70 and 90 percent boundaries" do
+  context "cumulative share boundaries" do
     # 合計100個: 50個（累計50%）→ 20個（累計ちょうど70%）→ 20個（累計ちょうど90%）→ 10個
-    shipped_product(code: "ABC-A1", shipped_quantity: 50)
-    shipped_product(code: "ABC-A2", shipped_quantity: 20)
-    shipped_product(code: "ABC-B1", shipped_quantity: 20)
-    shipped_product(code: "ABC-C1", shipped_quantity: 10)
+    before do
+      shipped_product(code: "ABC-A1", shipped_quantity: 50)
+      shipped_product(code: "ABC-A2", shipped_quantity: 20)
+      shipped_product(code: "ABC-B1", shipped_quantity: 20)
+      shipped_product(code: "ABC-C1", shipped_quantity: 10)
+    end
 
-    rows = described_class.new(period_days: 90).rows
+    let(:rows) { described_class.new(period_days: 90).rows }
 
-    expect(row_for(rows, "ABC-A1").classification).to eq("A")
-    expect(row_for(rows, "ABC-A1").cumulative_percent).to eq(50.0)
-    # 累計がちょうど70%に達した商品はA、次の商品からB
-    expect(row_for(rows, "ABC-A2").classification).to eq("A")
-    expect(row_for(rows, "ABC-A2").cumulative_percent).to eq(70.0)
-    expect(row_for(rows, "ABC-B1").classification).to eq("B")
-    expect(row_for(rows, "ABC-B1").cumulative_percent).to eq(90.0)
-    expect(row_for(rows, "ABC-C1").classification).to eq("C")
-    expect(row_for(rows, "ABC-C1").share_percent).to eq(10.0)
-    expect(rows.map { |row| row.product.code }.first(4))
-      .to eq(%w[ABC-A1 ABC-A2 ABC-B1 ABC-C1])
+    it "classifies products up to exactly 70 percent cumulative as A" do
+      expect(row_for(rows, "ABC-A1").classification).to eq("A")
+      expect(row_for(rows, "ABC-A1").cumulative_percent).to eq(50.0)
+      # 累計がちょうど70%に達した商品はA、次の商品からB
+      expect(row_for(rows, "ABC-A2").classification).to eq("A")
+      expect(row_for(rows, "ABC-A2").cumulative_percent).to eq(70.0)
+    end
+
+    it "classifies the product reaching 90 percent as B and the rest as C" do
+      expect(row_for(rows, "ABC-B1").classification).to eq("B")
+      expect(row_for(rows, "ABC-B1").cumulative_percent).to eq(90.0)
+      expect(row_for(rows, "ABC-C1").classification).to eq("C")
+      expect(row_for(rows, "ABC-C1").share_percent).to eq(10.0)
+    end
+
+    it "orders rows by shipped quantity descending" do
+      expect(rows.map { |row| row.product.code }.first(4))
+        .to eq(%w[ABC-A1 ABC-A2 ABC-B1 ABC-C1])
+    end
   end
 
   it "puts a product crossing the 70 percent boundary into A" do

@@ -7,8 +7,10 @@ class ShelvesController < ApplicationController
 
   def index
     scope = Shelf.ordered.in_location(params[:location_id])
+    page_shelves, pagination = paginate(scope)
     render inertia: "shelves/index", props: {
-      shelves: scope.map { |shelf| serialize(shelf) },
+      shelves: page_shelves.map { |shelf| serialize(shelf) },
+      pagination: pagination,
       locations: Location.labeled_options,
       filters: { location_id: params[:location_id] || "" }
     }

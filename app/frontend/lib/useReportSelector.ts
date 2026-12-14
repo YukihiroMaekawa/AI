@@ -8,7 +8,11 @@ export function useReportSelector(path: string, paramName: string, value: number
     router.get(path, { [paramName]: nextValue })
   }
 
+  const onPageChange = (page: number) => {
+    router.get(path, { [paramName]: value, page }, { preserveState: true })
+  }
+
   const exportHref = csvExportHref(path, { [paramName]: String(value) })
 
-  return { onChangeSelector, exportHref }
+  return { onChangeSelector, onPageChange, exportHref }
 }

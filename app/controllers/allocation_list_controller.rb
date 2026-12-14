@@ -10,15 +10,20 @@ class AllocationListController < ApplicationController
     warehouse = selected_warehouse
     # 引当済み行の明細（引当→在庫→商品・棚→ロケーション）と倉庫ラベルまで
     # 一括で読み込み、注文ごとのクエリ（N+1）を発生させない
-    records = Order.where(status: %w[pending allocated])
-              .includes(:customer, :warehouse, order_lines: :product,
-                        allocations: { stock: [ :product, { shelf: :location } ] })
-              .in_delivery_order.to_a
+    # 業務リストもページングする（配送予定日の早い順に1ページ20件）。
+    # 一括引当の選択はページを跨いで保持され、対象は選択した注文のみ
+    scope = Order.where(status: %w[pending allocated])
+            .includes(:customer, :warehouse, order_lines: :product,
+                      allocations: { stock: [ :product, { shelf: :location } ] })
+            .in_delivery_order
+    page_records, pagination = paginate(scope)
+    records = page_records.to_a
     # 未出荷分の引当可能数・充足可否は在庫をまとめて読む一覧用集計で出す
     summaries = Orders::AllocationAvailability.summaries(records.select(&:pending?), warehouse: warehouse)
     orders = records.map { |order| order_row(order, summaries[order.id]) }
     render inertia: "allocations/index", props: {
       orders: orders,
+      pagination: pagination,
       result: session.delete(:allocation_result),
       warehouses: Warehouse.labeled_options,
       warehouse_id: warehouse&.id

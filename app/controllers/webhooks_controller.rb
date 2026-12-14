@@ -7,9 +7,10 @@ class WebhooksController < ApplicationController
   before_action :set_webhook, only: %i[show edit update destroy regenerate_secret]
 
   def index
-    webhooks = Webhook.order(:id)
+    page_webhooks, pagination = paginate(Webhook.order(:id))
     render inertia: "webhooks/index", props: {
-      webhooks: webhooks.map { |webhook| WebhookSerializer.new(webhook).summary }
+      webhooks: page_webhooks.map { |webhook| WebhookSerializer.new(webhook).summary },
+      pagination: pagination
     }
   end
 

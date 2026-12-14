@@ -33,6 +33,8 @@
 | low_stock_threshold | integer | 任意（NULL 可）, >= 0 | 在庫下限数。全倉庫合計の未引当数（在庫数 − 引当済み数。期限切れ分を含む）がこの数を下回ると在庫アラート。未設定ならアラート対象外 |
 | price | integer | 任意（NULL 可）, >= 0 | 販売価格（税抜、円）。未設定の商品を含む注文は金額未確定 |
 | tax_rate | integer | NOT NULL, 既定 10, 10 / 8 | 消費税率（%） |
+| default_supplier_id | bigint | 任意, FK → suppliers | 既定仕入先（発注時の自動補完用） |
+| coupon | boolean | NOT NULL, 既定 false | クーポンフラグ。クーポン情報はこのフラグのある商品にだけ紐付けでき、紐付いている間は外せない（coupons.md） |
 | created_at / updated_at | datetime | NOT NULL | |
 
 ### packing_type（梱包区分）
@@ -136,9 +138,9 @@
 
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
-| customers | code（UNIQUE）, name, address, phone, email, point_balance（>= 0） | 顧客マスター。ポイント残高は注文処理でのみ増減する |
-| point_transactions | customer_id, order_id（任意）, order_number, kind（earned / redeemed / refunded）, points（> 0）, balance_after | ポイント台帳。注文削除後も注文番号を残す |
-
+| customers | code（UNIQUE）, name, address, phone, email, point_balance（>= 0） | 顧客マスター。ポイント残高は付与・利用・返還・手動増減・失効でのみ増減する（直接編集しない） |
+| point_transactions | customer_id, order_id（任意）, order_number（任意）, kind（earned / redeemed / refunded / manual_increase / manual_decrease / expired）, points（> 0）, balance_after, reason（任意） | ポイント台帳。注文削除後も注文番号を残す。手動増減・失効は注文に紐付かず、手動増減は理由を残す |
+| point_lots | customer_id, point_transaction_id（任意）, source_kind, granted_points（> 0）, remaining_points（0〜granted_points）, expires_on | ポイントの付与単位ロット。有効期限は付与から6か月で、消費は期限の早い順（FEFO）。期限を過ぎた残りは失効する |
 | customer_mail_campaigns | subject, body, segment_conditions（JSONB）, batch_run_id（任意） | メール通知の配信単位 |
 | customer_mail_deliveries | customer_mail_campaign_id, customer_id, email, status（queued / sent / failed）, sent_at, error_message | 顧客ごとの送信履歴。同一配信で顧客は一意 |
 
@@ -154,6 +156,9 @@
 | quantity | integer | NOT NULL, > 0 | 個数 |
 | unit_price | integer | 任意（NULL 可）, >= 0 | 単価（税抜、円）。注文時点の商品価格のスナップショット。商品価格が未設定なら NULL |
 | tax_rate | integer | 任意（NULL 可）, 10 / 8 | 消費税率（%）。単価と一緒にスナップショットする |
+| coupon_id | bigint | 任意, FK → coupons（削除時 NULL 化） | 確定したクーポン。クーポン商品でない明細は NULL |
+| coupon_code / coupon_discount_type / coupon_discount_value | string / string / integer | 任意 | 確定時点のクーポン番号・割引種別（fixed / percentage）・割引値のスナップショット。本体を編集しても確定済み注文は変わらない |
+| coupon_discount_amount | integer | NOT NULL, 既定 0, >= 0 | この明細で確定した割引額（円）。注文の割引合計は明細の合計 |
 | created_at / updated_at | datetime | NOT NULL | |
 
 - UNIQUE (order_id, product_id): 同じ商品は1明細のみ（入力で重複したら合算する）
@@ -191,11 +196,12 @@
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
 | id | bigint | PK | |
-| kind | string | NOT NULL | 種別: bulk_allocation / csv_import / box_packing / slip_export / inbound_csv_import / bulk_shipping |
+| kind | string | NOT NULL | 種別: bulk_allocation / csv_import / inbound_csv_import / box_packing / slip_export / bulk_shipping / shortage_simulation / customer_mail |
 | status | string | NOT NULL, default: queued | queued / processing / completed / failed |
 | total_count / success_count / failure_count | integer | NOT NULL, 既定 0 | 件数 |
 | details | jsonb | | 対象ごとの結果と理由 |
 | input / payload | jsonb / text | | 実行パラメータ、CSV本文など |
+| error_message | text | 任意 | 失敗時のエラー内容 |
 | started_at / finished_at | datetime | 任意 | 開始・終了時刻 |
 | created_at / updated_at | datetime | NOT NULL | |
 
@@ -215,7 +221,6 @@
 |---|---|---|
 | purchase_orders | order_number（UNIQUE、自動採番）, supplier_id, warehouse_id, order_date, desired_delivery_date, status（draft / ordered / completed / cancelled） | 発注ヘッダー。入庫予定とは別管理 |
 | purchase_order_lines | purchase_order_id, product_id, quantity, unit_price, tax_rate（10 / 8） | 発注明細。単価は税抜（円） |
-| products.default_supplier_id | bigint, FK → suppliers, NULL可 | 商品の既定仕入先（発注時の自動補完用） |
 
 詳細は purchase-orders.md を参照。
 
@@ -261,11 +266,56 @@
 | http_method / path | string | 任意 | リクエスト情報 |
 | result | string | NOT NULL | success / failure |
 | status_code | integer | 任意 | HTTPステータスコード（リクエスト行のみ） |
-| field_changes | jsonb | | 変更前後の値（項目ごとの [変更前, 変更後]） |
+| user_id / user_label | bigint / string | 任意 | 操作ユーザーと表示名のスナップショット（ユーザー削除後も読める。公開API・バッチ・Webhookはなし） |
+| field_changes | jsonb | | 変更前後の値（項目ごとの [変更前, 変更後]。パスワードダイジェストは含めない） |
 | details | jsonb | | バッチID・配送IDなどの付帯情報 |
 | created_at / updated_at | datetime | NOT NULL | |
 
 詳細は audit-logs.md を参照。
+
+## クーポンまわり
+
+| テーブル | 主なカラム | 説明 |
+|---|---|---|
+| coupons | code（UNIQUE、変更不可）, name, discount_type（fixed / percentage）, discount_value（> 0、定率は100以下）, starts_on, ends_on（任意。NULLは無期限）, all_customers | クーポン本体。期間は開始日〜終了日（当日を含む） |
+| product_coupons | product_id, coupon_id（UNIQUE (product_id, coupon_id)） | クーポン商品への紐付け。同じ商品には期間が重ならなければ複数紐付けできる |
+| coupon_customers | coupon_id, customer_id（UNIQUE (coupon_id, customer_id)） | 対象顧客。全顧客対象（all_customers）でない場合は選択必須 |
+
+- 利用済み判定は注文明細の確定クーポン（order_lines.coupon_id）で数え、1顧客1回まで。キャンセル済み注文の分は数えない
+- 詳細は coupons.md を参照
+
+## ユーザー・ロールまわり
+
+| テーブル | 主なカラム | 説明 |
+|---|---|---|
+| users | login_id（UNIQUE）, name, password_digest, role_id, active（既定 true） | ログインユーザー。パスワードは bcrypt でハッシュ化し、平文は保存しない。無効ユーザーはログインできない |
+| roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面アクセス可・編集不可 |
+| role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)） | カスタムロールの画面ごとのアクセス可否。行が無い画面はアクセス不可。管理者ロールは権限行を持たず判定で常に許可する |
+
+- 対象画面（screen_key）の正は `ScreenCatalog`（全33画面）
+- 詳細は authentication.md を参照
+
+## 売上まわり
+
+| テーブル | 主なカラム | 説明 |
+|---|---|---|
+| sales_records | sale_date, kind（sale / return）, customer_id, order_id（任意）, order_number, order_line_id（任意）, product_id（任意）, product_code, product_name, shipment_return_id（任意）, quantity, unit_price, tax_rate, amount_excluding_tax, tax_amount, amount_including_tax | 出荷完了時に明細単位で計上し、返品は数量・金額が負数のマイナス計上。商品コード・名称はスナップショット。明細単位・返品単位の部分一意インデックスで二重計上を防ぐ |
+
+詳細は sales.md を参照。
+
+## 問い合わせ・欠品シミュレーション・AIまわり
+
+| テーブル | 主なカラム | 説明 |
+|---|---|---|
+| inquiries | subject, customer_name, customer_contact（任意）, category, status（unhandled / in_progress / completed）, order_id（任意） | 問い合わせヘッダー。注文番号で任意に紐付ける |
+| inquiry_messages | inquiry_id, sender_type, body | チャット形式のやり取り。登録内容が最初のメッセージになる |
+| shortage_simulation_runs | batch_run_id（UNIQUE）, trigger, orders_count, allocatable_count, inbound_covered_count, shortage_count, executed_at | 欠品シミュレーションの実行単位と判定件数 |
+| shortage_simulation_results | shortage_simulation_run_id, order_id（任意）, order_number, delivery_date, status, available_date（任意）, in_time（任意）, shortages（jsonb） | 注文ごとの判定結果 |
+| ai_conversations | title | AIアシスタントの会話 |
+| ai_messages | ai_conversation_id, role（user / assistant）, body, error_message（任意）, tool_names（jsonb）, attachments（jsonb） | 質問・回答。使った照会ツール名とグラフ・表の添付を持つ |
+| ai_operation_proposals | ai_message_id, kind, order_number, warehouse_code（任意）, summary, status（pending / executed / rejected / failed）, result_message（任意）, executed_at（任意） | AIの操作提案。ユーザーの承認後にだけ実行し、状態遷移で二重実行を防ぐ |
+
+詳細は inquiries.md、stories/shortage-simulation.md、ai-assistant.md を参照。
 
 ## リレーションと削除ルール
 
@@ -274,5 +324,8 @@
 - shelves.location_id は locations を、locations.warehouse_id は warehouses を参照する
 - 注文明細または在庫が存在する商品は削除できない（画面でエラーを表示する）
 - ロケーションが存在する倉庫、棚が存在するロケーション、在庫が存在する棚は削除できない
-- 入庫予定が存在する仕入先は削除できない。廃棄履歴が存在する廃棄理由、返品履歴が存在する返品理由は削除できない
+- 入庫予定・発注が存在する仕入先、既定仕入先に指定されている仕入先は削除できない。廃棄履歴が存在する廃棄理由、返品履歴が存在する返品理由は削除できない
+- 注文・ポイント履歴／ロット・メール履歴・売上が存在する顧客は削除できない
+- 注文で利用済みのクーポンは削除できない（未利用のクーポンの紐付け・対象顧客は一緒に削除される）
+- ユーザーが割り当てられているロールと管理者ロールは削除できない。自分自身と最後の有効な管理者は削除できない
 - 注文の削除は物理削除とする（公開APIの削除はステータスを cancelled にする論理削除）

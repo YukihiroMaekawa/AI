@@ -1,5 +1,6 @@
 import { Badge, Table } from '@mantine/core'
 import ReportPageView from '../../components/ReportPageView'
+import type { Pagination } from '../../types'
 import { ScrollableTable } from '../../components/ui'
 
 export type StagnantStockRow = {
@@ -18,12 +19,16 @@ export default function StagnantStockReportsIndexView({
   rows,
   exportHref,
   onChangeThreshold,
+  pagination,
+  onPageChange,
 }: {
   thresholdDays: number
   thresholdOptions: number[]
   rows: StagnantStockRow[]
   exportHref: string
   onChangeThreshold: (value: string) => void
+  pagination: Pagination
+  onPageChange: (page: number) => void
 }) {
   return (
     <ReportPageView
@@ -37,6 +42,8 @@ export default function StagnantStockReportsIndexView({
       onChangeSelector={onChangeThreshold}
       emptyMessage="滞留している商品はありません"
       isEmpty={rows.length === 0}
+      pagination={pagination}
+      onPageChange={onPageChange}
     >
       <ScrollableTable highlightOnHover>
         <Table.Thead>

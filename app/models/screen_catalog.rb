@@ -7,28 +7,29 @@
 # 入口コントローラを割り当てること（対応漏れはスペックで検出する）。
 class ScreenCatalog
   # key: 権限キー / label: 画面名 / group: サイドバーのグループ / path: 入口パス
+  # nav_label: サイドバー表示名（省略時は label）/ title: ヘッダー見出し（省略時は label）
   SCREENS = [
-    { key: "dashboard", label: "ダッシュボード", group: "概要", path: "/" },
+    { key: "dashboard", label: "ダッシュボード", group: "概要", path: "/", nav_label: "トップ" },
     { key: "warehouses", label: "倉庫マスター", group: "マスター", path: "/warehouses" },
     { key: "suppliers", label: "仕入先マスター", group: "マスター", path: "/suppliers" },
     { key: "customers", label: "顧客マスター", group: "マスター", path: "/customers" },
     { key: "products", label: "商品マスター", group: "マスター", path: "/products" },
     { key: "coupons", label: "クーポン", group: "マスター", path: "/coupons" },
-    { key: "locations", label: "ロケーション", group: "マスター", path: "/locations" },
-    { key: "shelves", label: "棚", group: "マスター", path: "/shelves" },
-    { key: "disposal_reasons", label: "廃棄理由", group: "マスター", path: "/disposal_reasons" },
-    { key: "return_reasons", label: "返品理由", group: "マスター", path: "/return_reasons" },
-    { key: "stocks", label: "在庫", group: "業務", path: "/stocks" },
+    { key: "locations", label: "ロケーション", group: "マスター", path: "/locations", title: "ロケーションマスター" },
+    { key: "shelves", label: "棚", group: "マスター", path: "/shelves", title: "棚マスター" },
+    { key: "disposal_reasons", label: "廃棄理由", group: "マスター", path: "/disposal_reasons", title: "廃棄理由マスター" },
+    { key: "return_reasons", label: "返品理由", group: "マスター", path: "/return_reasons", title: "返品理由マスター" },
+    { key: "stocks", label: "在庫", group: "業務", path: "/stocks", title: "在庫管理" },
     { key: "stock_transfers", label: "在庫移動", group: "業務", path: "/stock_transfers/new" },
-    { key: "purchase_orders", label: "発注", group: "業務", path: "/purchase_orders" },
-    { key: "inbound_schedules", label: "入庫予定", group: "業務", path: "/inbound_schedules" },
-    { key: "orders", label: "注文", group: "業務", path: "/orders" },
+    { key: "purchase_orders", label: "発注", group: "業務", path: "/purchase_orders", title: "発注管理" },
+    { key: "inbound_schedules", label: "入庫予定", group: "業務", path: "/inbound_schedules", title: "入庫予定管理" },
+    { key: "orders", label: "注文", group: "業務", path: "/orders", title: "注文管理" },
     { key: "allocations", label: "在庫引当", group: "業務", path: "/allocations" },
     { key: "packings", label: "箱割り", group: "業務", path: "/packings" },
     { key: "slip_exports", label: "伝票出力", group: "業務", path: "/slip_exports" },
     { key: "shipments", label: "出庫登録", group: "業務", path: "/shipments" },
     { key: "shipment_returns", label: "返品履歴", group: "業務", path: "/shipment_returns" },
-    { key: "inquiries", label: "問い合わせ", group: "業務", path: "/inquiries" },
+    { key: "inquiries", label: "問い合わせ", group: "業務", path: "/inquiries", title: "問い合わせ管理" },
     { key: "customer_mails", label: "メール通知", group: "業務", path: "/customer_mails" },
     { key: "stock_days_reports", label: "在庫日数レポート", group: "業務", path: "/stock_days_report" },
     { key: "stagnant_stock_reports", label: "滞留在庫レポート", group: "業務", path: "/stagnant_stock_report" },
@@ -37,7 +38,7 @@ class ScreenCatalog
     { key: "shortage_simulations", label: "欠品シミュレーション", group: "業務", path: "/shortage_simulations" },
     { key: "batch_runs", label: "バッチ管理", group: "業務", path: "/batch_runs" },
     { key: "ai_assistant", label: "AIアシスタント", group: "システム", path: "/ai_assistant" },
-    { key: "webhooks", label: "Webhook", group: "システム", path: "/webhooks" },
+    { key: "webhooks", label: "Webhook", group: "システム", path: "/webhooks", title: "Webhook管理" },
     { key: "audit_logs", label: "監査ログ", group: "システム", path: "/audit_logs" },
     { key: "users", label: "ユーザー管理", group: "システム", path: "/users" },
     { key: "roles", label: "ロール権限", group: "システム", path: "/roles" }
@@ -113,6 +114,20 @@ class ScreenCatalog
   # コントローラに対応する画面キー（対応が無い入口は nil＝判定で拒否する）
   def self.screen_key_for_controller(controller_path)
     CONTROLLER_SCREENS[controller_path]
+  end
+
+  # サイドバーメニュー用: アクセスできる画面だけをグループごとに返す。
+  # メニュー構成（グループ・表示名・見出し・入口パス）の正はここで、
+  # フロントはアイコン対応と描画だけを持つ。
+  def self.menu_for(keys)
+    allowed = SCREENS.select { |screen| keys.include?(screen[:key]) }
+    allowed.group_by { |screen| screen[:group] }.map do |group, screens|
+      { group: group,
+        items: screens.map do |screen|
+          { screen: screen[:key], label: screen[:nav_label] || screen[:label],
+            title: screen[:title] || screen[:label], href: screen[:path] }
+        end }
+    end
   end
 
   # 権限設定画面用: グループごとに画面をまとめる（表示順は定義順）

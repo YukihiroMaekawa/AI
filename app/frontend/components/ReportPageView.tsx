@@ -2,6 +2,8 @@ import { Button, Card, Group, SegmentedControl, Text } from '@mantine/core'
 import { Download } from 'lucide-react'
 import type { ReactNode } from 'react'
 import PageTitle from './PageTitle'
+import Pager from './Pager'
+import type { Pagination } from '../types'
 
 // レポート画面共通の枠: 見出し・CSVダウンロード・説明・期間などの
 // 切り替え・結果カード。表の中身と説明文は各レポートが渡し、
@@ -17,6 +19,8 @@ export default function ReportPageView({
   onChangeSelector,
   emptyMessage,
   isEmpty,
+  pagination,
+  onPageChange,
   children,
 }: {
   title: string
@@ -29,6 +33,8 @@ export default function ReportPageView({
   onChangeSelector: (value: string) => void
   emptyMessage: string
   isEmpty: boolean
+  pagination: Pagination
+  onPageChange: (page: number) => void
   children: ReactNode
 }) {
   return (
@@ -69,6 +75,7 @@ export default function ReportPageView({
           children
         )}
       </Card>
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }

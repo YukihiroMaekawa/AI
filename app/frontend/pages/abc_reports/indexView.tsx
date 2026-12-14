@@ -1,5 +1,6 @@
 import { Badge, Stack, Table, Text } from '@mantine/core'
 import ReportPageView from '../../components/ReportPageView'
+import type { Pagination } from '../../types'
 import { ScrollableTable } from '../../components/ui'
 
 export type AbcStorage = {
@@ -45,6 +46,8 @@ export default function AbcReportsIndexView({
   rows,
   exportHref,
   onChangePeriod,
+  pagination,
+  onPageChange,
 }: {
   periodDays: number
   periodOptions: number[]
@@ -53,6 +56,8 @@ export default function AbcReportsIndexView({
   rows: AbcRow[]
   exportHref: string
   onChangePeriod: (value: string) => void
+  pagination: Pagination
+  onPageChange: (page: number) => void
 }) {
   return (
     <ReportPageView
@@ -66,6 +71,8 @@ export default function AbcReportsIndexView({
       onChangeSelector={onChangePeriod}
       emptyMessage="商品が登録されていません"
       isEmpty={rows.length === 0}
+      pagination={pagination}
+      onPageChange={onPageChange}
     >
       <ScrollableTable highlightOnHover>
         <Table.Thead>

@@ -6,9 +6,10 @@ class LocationsController < ApplicationController
   master_crud Location, permitted: %i[code name warehouse_id priority], immutable: %i[code]
 
   def index
-    locations = Location.ordered.with_shelves_count.includes(:warehouse)
+    page_locations, pagination = paginate(Location.ordered.with_shelves_count.includes(:warehouse))
     render inertia: "locations/index", props: {
-      locations: locations.map { |loc|
+      pagination: pagination,
+      locations: page_locations.map { |loc|
         { id: loc.id, code: loc.code, name: loc.name, priority: loc.priority,
           shelves_count: loc.shelves_count,
           warehouse_label: loc.warehouse.label }

@@ -21,10 +21,10 @@ class AiAssistantController < ApplicationController
     render inertia: "ai_assistant/index", props: {
       enabled: AiAssistant::GeminiClient.enabled?,
       model: AiAssistant::GeminiClient.model,
-      conversations: conversations.map { |entry| serialize_conversation(entry) },
-      conversation: conversation && serialize_conversation(conversation),
+      conversations: conversations.map { |entry| AiConversationSerializer.new(entry).base },
+      conversation: conversation && AiConversationSerializer.new(conversation).base,
       messages: conversation ? conversation.ai_messages.includes(:ai_operation_proposals)
-                                           .map { |message| serialize_message(message) } : [],
+                                           .map { |message| AiMessageSerializer.new(message).base } : [],
       alerts: AiAssistant::Alerts.call,
       suggestions: AiAssistant::Suggestions.call
     }
@@ -41,7 +41,7 @@ class AiAssistantController < ApplicationController
     end
 
     conversation = AiConversation.create!(title: AiConversation.title_from(question))
-    answer(conversation, question)
+    AiAssistant::AnswerRecorder.call(conversation, question)
     redirect_to ai_assistant_path(conversation_id: conversation.id)
   end
 
@@ -59,7 +59,7 @@ class AiAssistantController < ApplicationController
       return redirect_rate_limited(retry_after, conversation_id: conversation.id)
     end
 
-    answer(conversation, question)
+    AiAssistant::AnswerRecorder.call(conversation, question)
     redirect_to ai_assistant_path(conversation_id: conversation.id)
   end
 
@@ -87,32 +87,6 @@ class AiAssistantController < ApplicationController
   end
 
   private
-
-  # 質問を保存して回答を生成し、回答（または失敗理由）を保存する
-  def answer(conversation, question)
-    conversation.ai_messages.create!(role: "user", body: question)
-    result = AiAssistant::Responder.new.call(conversation)
-    message = conversation.ai_messages.create!(
-      role: "assistant", body: result[:body], tool_names: result[:tool_names],
-      attachments: result[:attachments] || {}
-    )
-    Array(result[:proposals]).each do |proposal|
-      message.ai_operation_proposals.create!(
-        kind: proposal[:kind] || proposal["kind"],
-        order_number: proposal[:order_number] || proposal["order_number"],
-        warehouse_code: proposal[:warehouse_code] || proposal["warehouse_code"],
-        summary: proposal[:summary] || proposal["summary"]
-      )
-    end
-  rescue AiAssistant::GeminiClient::Error => e
-    conversation.ai_messages.create!(
-      role: "assistant",
-      body: "回答を生成できませんでした。",
-      error_message: e.message
-    )
-  ensure
-    conversation.touch
-  end
 
   def normalized_question
     params[:question].to_s.strip.truncate(QUESTION_LIMIT, omission: "")
@@ -152,38 +126,8 @@ class AiAssistantController < ApplicationController
       AiConversation.find_by(id: params[:conversation_id])
   end
 
-  def serialize_conversation(conversation)
-    {
-      id: conversation.id,
-      title: conversation.title,
-      updated_at: conversation.updated_at.iso8601
-    }
-  end
 
-  def serialize_message(message)
-    {
-      id: message.id,
-      role: message.role,
-      body: message.body,
-      error_message: message.error_message,
-      tool_names: message.tool_names,
-      attachments: message.attachments,
-      proposals: message.ai_operation_proposals.map { |proposal| serialize_proposal(proposal) },
-      created_at: message.created_at.iso8601
-    }
-  end
 
-  def serialize_proposal(proposal)
-    {
-      id: proposal.id,
-      kind_label: proposal.kind_label,
-      summary: proposal.summary,
-      status: proposal.status,
-      status_label: proposal.status_label,
-      pending: proposal.pending?,
-      result_message: proposal.result_message
-    }
-  end
 
   def redirect_back_to_conversation(proposal, notice: nil, alert: nil)
     conversation_id = proposal.ai_message.ai_conversation_id

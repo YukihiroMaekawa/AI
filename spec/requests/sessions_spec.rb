@@ -28,7 +28,8 @@ RSpec.describe "Sessions", :unauthenticated do
     get products_path
     expect(response).to have_http_status(:success)
     expect(inertia_props.dig("auth", "user", "login_id")).to eq("admin")
-    expect(inertia_props.dig("auth", "screens")).to eq(ScreenCatalog.keys)
+    menu_screens = inertia_props.dig("auth", "menu").flat_map { |g| g["items"].map { |i| i["screen"] } }
+    expect(menu_screens).to eq(ScreenCatalog.keys)
   end
 
   it "returns to the originally requested page after login" do
@@ -88,7 +89,8 @@ RSpec.describe "Sessions", :unauthenticated do
 
     get orders_path
     expect(response).to have_http_status(:success)
-    expect(inertia_props.dig("auth", "screens")).to contain_exactly("dashboard", "orders")
+    menu_screens = inertia_props.dig("auth", "menu").flat_map { |g| g["items"].map { |i| i["screen"] } }
+    expect(menu_screens).to contain_exactly("dashboard", "orders")
 
     get products_path
     expect(response).to have_http_status(:forbidden)

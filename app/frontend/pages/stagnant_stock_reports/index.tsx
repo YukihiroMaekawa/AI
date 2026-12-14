@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react'
+import type { Pagination } from '../../types'
 import { useReportSelector } from '../../lib/useReportSelector'
 import StagnantStockReportsIndexView, { StagnantStockRow } from './indexView'
 
@@ -7,12 +8,14 @@ export default function StagnantStockReportsIndex({
   threshold_days,
   threshold_options,
   rows,
+  pagination,
 }: {
   threshold_days: number
   threshold_options: number[]
   rows: StagnantStockRow[]
+  pagination: Pagination
 }) {
-  const { onChangeSelector, exportHref } = useReportSelector(
+  const { onChangeSelector, onPageChange, exportHref } = useReportSelector(
     '/stagnant_stock_report',
     'threshold_days',
     threshold_days,
@@ -25,8 +28,10 @@ export default function StagnantStockReportsIndex({
         thresholdDays={threshold_days}
         thresholdOptions={threshold_options}
         rows={rows}
+        pagination={pagination}
         exportHref={exportHref}
         onChangeThreshold={onChangeSelector}
+        onPageChange={onPageChange}
       />
     </>
   )
