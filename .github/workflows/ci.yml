@@ -126,7 +126,7 @@ jobs:
 
     steps:
       - name: Install packages
-        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev libvips pkg-config python3 make g++ xz-utils
+        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev pkg-config python3 make g++ xz-utils
 
       - name: Checkout code
         uses: actions/checkout@v7
@@ -202,7 +202,7 @@ jobs:
 
     steps:
       - name: Install packages
-        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev libvips pkg-config python3 make g++ xz-utils redis-server
+        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev pkg-config python3 make g++ xz-utils redis-server
 
       - name: Checkout code
         uses: actions/checkout@v7
