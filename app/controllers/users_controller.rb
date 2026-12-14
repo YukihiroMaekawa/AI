@@ -53,16 +53,8 @@ class UsersController < ApplicationController
     if user.update(attrs)
       # 自分自身のパスワード変更では自分のセッションを失効させない
       refresh_session_password_stamp(user) if user.saved_change_to_password_digest?
-      # 未認証のままメールアドレスを変えたら、新しい宛先へリンクを送り直す
-      # （古い宛先へ送ったリンクは無効になる。送信失敗時は古いリンクが残る）
-      if !user.confirmed? && user.saved_change_to_email?
-        result = Users::ConfirmationLinkIssuer.call(user, reissue: true)
-        unless result.delivered?
-          return redirect_to users_path,
-                             alert: "認証リンクの送信に失敗しました。" \
-                                    "一覧の「認証リンク再発行」から送り直してください"
-        end
-      end
+      return if resend_confirmation_link_after_email_change(user)
+
       redirect_to users_path
     else
       redirect_with_errors(edit_user_path(user), user)
@@ -96,6 +88,19 @@ class UsersController < ApplicationController
   end
 
   private
+
+  # 未認証のままメールアドレスを変えたら、新しい宛先へリンクを送り直す
+  # （古い宛先へ送ったリンクは無効になる。送信失敗時は古いリンクが残る）。
+  # 送信失敗でリダイレクトした場合は true を返す
+  def resend_confirmation_link_after_email_change(user)
+    return false if user.confirmed? || !user.saved_change_to_email?
+    return false if Users::ConfirmationLinkIssuer.call(user, reissue: true).delivered?
+
+    redirect_to users_path,
+                alert: "認証リンクの送信に失敗しました。" \
+                       "一覧の「認証リンク再発行」から送り直してください"
+    true
+  end
 
   def audit_action_name
     action_name == "reissue_confirmation" ? "reissue_confirmation" : super
