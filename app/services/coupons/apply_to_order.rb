@@ -4,8 +4,8 @@
 #
 # - クーポン商品の明細は、登録時点で有効な紐付けクーポンを確定し、
 #   番号・定額/定率・割引額を明細へスナップショットする
-# - 対象顧客でない場合と、既に使っている場合（1顧客1回まで）は
-#   注文にエラーを付けて保存を止める。その旨が画面・API・CSVの
+# - 明細ごとの確定と検証（対象顧客・利用済み）は Coupons::LineResolver
+#   が担い、エラーは注文に付けて保存を止める。その旨が画面・API・CSVの
 #   エラーとして伝わる
 # - 割引額は税込合計に対する定額/定率（Coupons::DiscountCalculator が正）。
 #   複数のクーポンがある場合は明細順に残額へ適用する
@@ -102,7 +102,7 @@ class Coupons::ApplyToOrder
     remaining = gross
     seen_coupon_ids = []
     relevant.each do |line|
-      coupon = resolve(line)
+      coupon = Coupons::LineResolver.call(order: @order, line: line, today: @today)
       return false if coupon == :error
 
       if coupon && seen_coupon_ids.include?(coupon.id)
@@ -116,61 +116,6 @@ class Coupons::ApplyToOrder
       )
       line.coupon_discount_amount = discount
       remaining -= discount
-    end
-    true
-  end
-
-  # 明細のクーポンを確定する。確定済みスナップショット（注文編集で
-  # 引き継いだもの）は期間を再確認せず、対象・利用済みだけ確認する。
-  # 戻り値は Coupon（本体が削除済みのスナップショットは nil）、
-  # エラー時は :error
-  def resolve(line)
-    return resolve_snapshot(line) if line.coupon_code.present? && !newly_resolved?(line)
-
-    coupon = applicable_coupon(line)
-    return :error unless coupon
-    return :error unless check_eligible_and_unused(line, coupon)
-
-    line.coupon_id = coupon.id
-    line.coupon_code = coupon.code
-    line.coupon_discount_type = coupon.discount_type
-    line.coupon_discount_value = coupon.discount_value
-    line.instance_variable_set(:@coupon_newly_resolved, true)
-    coupon
-  end
-
-  def resolve_snapshot(line)
-    coupon = line.coupon_id.present? ? Coupon.find_by(id: line.coupon_id) : nil
-    return nil if coupon.nil?
-    return :error unless check_eligible_and_unused(line, coupon)
-
-    coupon
-  end
-
-  def newly_resolved?(line)
-    line.instance_variable_get(:@coupon_newly_resolved) == true
-  end
-
-  # 登録時点で有効な紐付けクーポン。期間重複が禁止されているため最大1件
-  def applicable_coupon(line)
-    coupon = line.product.product_coupons.includes(:coupon).map(&:coupon)
-                 .select { |candidate| candidate.active_on?(@today) }
-                 .min_by { |candidate| [ candidate.starts_on, candidate.id ] }
-    return coupon if coupon
-
-    add_error("商品「#{line.product.label}」に適用できるクーポンがありません" \
-              "（有効期間内のクーポンが紐付いていません）")
-    nil
-  end
-
-  def check_eligible_and_unused(line, coupon)
-    unless coupon.eligible_customer?(@order.customer)
-      add_error("クーポン「#{coupon.code}」はこの顧客には適用できません")
-      return false
-    end
-    if coupon.used_by?(@order.customer, excluding_order_id: @order.id)
-      add_error("クーポン「#{coupon.code}」は利用済みです（1顧客あたり1回まで）")
-      return false
     end
     true
   end
