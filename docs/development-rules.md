@@ -85,6 +85,16 @@ spec も `spec/services/<ドメイン>/` に置く。
   `StatusInfo`）は `app/frontend/types/index.ts` を正とし、各ページは
   それを参照する。ページ固有の型（行・フォーム・絞り込み）は各ページに残す。
   共通型を View から再エクスポートして回さない
+- **シリアライザ由来の型**: 画面用シリアライザ（`app/serializers/*.rb`）が
+  返す形の TypeScript 型は、シリアライザを正として
+  `app/frontend/types/serializers.ts` へ自動生成する
+  （`bin/rails serializer_types:generate`、生成漏れは
+  `spec/unit/serializer_type_generator_spec.rb` が検知する）。
+  生成ファイルは手で編集しない。各ページは生成型をそのまま使うか
+  `Pick` で必要な項目だけを取り、手書きで同じ形を複製しない。
+  null 可否など式から決まらない型は生成器の `OVERRIDES` に明示する。
+  対象外は公開API用シリアライザ（`api/v1/`、外部契約）と、
+  コントローラが直接組み立てる props
 
 ### 機械的な担保（RuboCop ハウスルール）
 

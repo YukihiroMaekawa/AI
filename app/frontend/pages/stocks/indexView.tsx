@@ -18,19 +18,10 @@ import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption, Pagination } from '../../types'
+import type { Stock } from '../../types/serializers'
 
-export type StockRow = {
-  id: number
-  location_label: string
-  shelf_code: string
-  shelf_name: string
-  lot_number: string
-  expiry_date: string | null
-  quantity: number
-  allocated_quantity: number
-  available_quantity: number
-  expired_quantity: number
-}
+// 在庫1行。形の正は StockSerializer（生成型 Stock）
+export type StockRow = Stock
 export type StockGroup = {
   warehouse: { id: number; code: string; name: string }
   product: { id: number; code: string; name: string }

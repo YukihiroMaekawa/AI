@@ -8,33 +8,36 @@ import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { selectOptions } from '../../lib/selectOptions'
 import { formatNumber } from '../../lib/format'
-import type { LabeledOption, Pagination, ValueOption, StatusInfo } from '../../types'
+import type { LabeledOption, Pagination, ValueOption } from '../../types'
+import type { LineSummaryLines, OrderBase } from '../../types/serializers'
 
-export type Order = {
-  id: number
-  order_number: string
-  product_label: string
-  lines: { product_label: string; quantity: number }[]
-  quantity: number
-  // 合計金額（税込）。価格未設定の明細を含む注文では null
-  total_amount: number | null
-  customer_id: number
-  customer_code: string
-  customer_name: string
-  customer_label: string
-  used_points: number
-  earned_points: number
-  recipient_name: string
-  recipient_address: string
-  recipient_phone: string
-  delivery_date: string
-  // 操作可否はサーバー側の判定結果（フロントは表示に徹する）
-  awaiting_allocation: boolean
-  packable: boolean
-  boxed: boolean
-  overdue: boolean
-  days_overdue: number | null
-} & StatusInfo
+// 注文一覧の1行。形の正は OrderSerializer（生成型 OrderBase）で、
+// 一覧で使う項目だけを Pick する。明細は LineSummary の形
+export type Order = Pick<
+  OrderBase,
+  | 'id'
+  | 'order_number'
+  | 'product_label'
+  | 'quantity'
+  | 'total_amount'
+  | 'customer_id'
+  | 'customer_code'
+  | 'customer_name'
+  | 'customer_label'
+  | 'used_points'
+  | 'earned_points'
+  | 'recipient_name'
+  | 'recipient_address'
+  | 'recipient_phone'
+  | 'delivery_date'
+  | 'awaiting_allocation'
+  | 'packable'
+  | 'boxed'
+  | 'overdue'
+  | 'days_overdue'
+  | 'status'
+  | 'status_label'
+> & { lines: LineSummaryLines }
 
 export type OrderFilters = {
   order_number: string

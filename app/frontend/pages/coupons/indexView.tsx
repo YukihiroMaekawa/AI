@@ -6,18 +6,21 @@ import { Plus } from 'lucide-react'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import type { Pagination } from '../../types'
+import type { CouponBase } from '../../types/serializers'
 
-export type Coupon = {
-  id: number
-  code: string
-  name: string
-  discount_label: string
-  period_label: string
-  status_label: string
-  target_label: string
-  product_labels: string[]
-  usage_count: number
-}
+// クーポン一覧の1行。形の正は CouponSerializer（生成型 CouponBase）
+export type Coupon = Pick<
+  CouponBase,
+  | 'id'
+  | 'code'
+  | 'name'
+  | 'discount_label'
+  | 'period_label'
+  | 'status_label'
+  | 'target_label'
+  | 'product_labels'
+  | 'usage_count'
+>
 
 export type CouponFilters = { code: string; name: string }
 
