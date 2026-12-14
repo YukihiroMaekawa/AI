@@ -148,12 +148,17 @@ class PurchaseOrder < ApplicationRecord
   private
 
   # 発注番号の自動採番: PO-<発注日YYYYMMDD>-<連番6桁>。
-  # 連番は既存IDの最大値+1（削除で欠番になっても重複しない）
+  # 連番は purchase_orders.id のシーケンスから nextval で取る。
+  # maximum(:id)+1 は同時登録で同じ番号になり一意制約違反（500）に
+  # なるため使わない。nextval はアトミックでロールバックでも戻らず
+  # 重複しない（その分 id に欠番が出るが、どちらも欠番は問題ない）
   def assign_order_number
     return if order_number.present?
 
     date = (order_date || Time.zone.today).strftime("%Y%m%d")
-    sequence = (self.class.maximum(:id) || 0) + 1
+    sequence = self.class.connection.select_value(
+      "SELECT nextval(pg_get_serial_sequence('purchase_orders', 'id'))"
+    ).to_i
     self.order_number = "PO-#{date}-#{format('%06d', sequence % 1_000_000)}"
   end
 
