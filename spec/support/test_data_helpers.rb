@@ -72,7 +72,8 @@ module TestDataHelpers
       order_number: order_number,
       recipient_name: "テスト太郎",
       recipient_address: "東京都千代田区1-1-1",
-      delivery_date: Date.new(2026, 12, 20),
+      # 固定日付だと将来「過去」になり遅延扱いで落ちるため相対日付にする
+      delivery_date: Date.current + 7,
       status: "pending"
     }.merge(attrs))
     order.order_lines.build(product: product, quantity: quantity)
@@ -118,7 +119,8 @@ module TestDataHelpers
       order_number: order_number || "ORD-#{SecureRandom.hex(3).upcase}",
       recipient_name: "テスト太郎",
       recipient_address: "東京都千代田区1-1-1",
-      delivery_date: Date.new(2026, 12, 20),
+      # 固定日付だと将来「過去」になり遅延扱いで落ちるため相対日付にする
+      delivery_date: Date.current + 7,
       status: "pending"
     }.merge(attrs))
     lines.each { |product, quantity| order.order_lines.build(product: product, quantity: quantity) }

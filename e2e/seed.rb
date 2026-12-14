@@ -24,6 +24,13 @@ RolePermission.delete_all
 Role.delete_all
 GoodJob::Job.delete_all
 GoodJob::Execution.delete_all
+GoodJob::BatchRecord.delete_all
+GoodJob::ConcurrencyClaim.delete_all
+GoodJob::Process.delete_all
+GoodJob::Setting.delete_all
+ActiveStorage::Attachment.delete_all
+ActiveStorage::VariantRecord.delete_all
+ActiveStorage::Blob.delete_all
 WebhookDeliveryAttempt.delete_all
 WebhookDelivery.delete_all
 Webhook.delete_all
@@ -54,6 +61,7 @@ InboundScheduleLine.delete_all
 InboundSchedule.delete_all
 PurchaseOrderLine.delete_all
 PurchaseOrder.delete_all
+SupplierPaymentDestination.delete_all
 Supplier.delete_all
 StockDisposal.delete_all
 DisposalReason.delete_all
