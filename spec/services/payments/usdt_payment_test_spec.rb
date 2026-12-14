@@ -10,7 +10,15 @@ RSpec.describe Payments::UsdtPaymentTest do
                  usdt_payment_address: "TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf")
   end
   let(:transaction) do
-    { "txID" => "ab" * 32, "raw_data" => {}, "raw_data_hex" => "0a02" }
+    payload = Payments::TronAddress.decode(supplier.usdt_payment_address)
+    data_hex = described_class::TRANSFER_SELECTOR +
+               ("0" * 24) + payload[1..].unpack1("H*") + format("%064x", 1_000_000)
+    TronTransactionBuilder.build(
+      owner_address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC",
+      contract_address: described_class::USDT_CONTRACT_ADDRESS,
+      data_hex: data_hex,
+      fee_limit: described_class::FEE_LIMIT_SUN
+    )
   end
 
   def call(private_key: self.private_key)
@@ -85,6 +93,26 @@ RSpec.describe Payments::UsdtPaymentTest do
     result = call
     expect(result.success?).to be(false)
     expect(result.message).to include("insufficient balance")
+  end
+
+  it "ノードが別送金のトランザクションを返したら署名・送信せず失敗を返す" do
+    other = Payments::TronAddress.encode("\x41".b + ("\x44".b * 20))
+    payload = Payments::TronAddress.decode(other)
+    tampered = TronTransactionBuilder.build(
+      owner_address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC",
+      contract_address: described_class::USDT_CONTRACT_ADDRESS,
+      data_hex: described_class::TRANSFER_SELECTOR +
+                ("0" * 24) + payload[1..].unpack1("H*") + format("%064x", 1_000_000),
+      fee_limit: described_class::FEE_LIMIT_SUN
+    )
+    allow(client).to receive(:trigger_transfer)
+      .and_return({ "result" => { "result" => true }, "transaction" => tampered })
+    allow(client).to receive(:broadcast)
+
+    result = call
+    expect(result.success?).to be(false)
+    expect(result.message).to include("一致しない")
+    expect(client).not_to have_received(:broadcast)
   end
 
   it "通信エラーは失敗として返す" do

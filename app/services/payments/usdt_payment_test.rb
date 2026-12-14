@@ -13,6 +13,7 @@ class Payments::UsdtPaymentTest
   AMOUNT_USDT = 1
   AMOUNT_UNITS = AMOUNT_USDT * 1_000_000 # USDT は小数6桁
   FEE_LIMIT_SUN = 100_000_000 # 100 TRX（手数料上限。実際は使った分だけ）
+  TRANSFER_SELECTOR = "a9059cbb" # transfer(address,uint256) のセレクタ
 
   Result = Struct.new(:success, :tx_hash, :message, keyword_init: true) do
     def success?
@@ -43,6 +44,8 @@ class Payments::UsdtPaymentTest
     broadcast(signer, transaction)
   rescue Payments::TronSigner::InvalidPrivateKey
     failure("TRON_TESTNET_PRIVATE_KEY の形式が不正です")
+  rescue Payments::TronTransactionVerifier::Error => e
+    failure(e.message)
   rescue Payments::TronTestnetClient::Error => e
     failure(e.message)
   end
@@ -57,9 +60,24 @@ class Payments::UsdtPaymentTest
       fee_limit: FEE_LIMIT_SUN
     )
     transaction = response["transaction"]
-    return transaction if transaction && response.dig("result", "result")
+    if transaction && response.dig("result", "result")
+      verify_transaction(signer, transaction)
+      return transaction
+    end
 
     raise Payments::TronTestnetClient::Error, node_error_message(response, "トランザクションを作成できませんでした")
+  end
+
+  # 署名前に、ノードが返したトランザクションの中身が想定どおりか検証する
+  # （侵害されたノードが別送金のトランザクションを返しても署名しない）
+  def verify_transaction(signer, transaction)
+    Payments::TronTransactionVerifier.call(
+      transaction: transaction,
+      owner_address: signer.address,
+      contract_address: USDT_CONTRACT_ADDRESS,
+      data_hex: TRANSFER_SELECTOR + transfer_parameter,
+      fee_limit: FEE_LIMIT_SUN
+    )
   end
 
   def broadcast(signer, transaction)
