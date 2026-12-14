@@ -4,18 +4,27 @@
 # セグメント条件で候補を絞り込み、選んだ顧客へ件名・本文を送る。
 # 送信はバッチ化し、進捗はバッチ管理、結果は送信履歴で確認する。
 class CustomerMailsController < ApplicationController
+  # 候補一覧の表示上限（顧客コード順）。候補が大量にあっても props と
+  # 画面が際限なく大きくならないよう、総件数と併せて返す。
+  # 上限を超えた候補は画面に出ず送信対象にもならないため、
+  # 条件を絞るよう画面で知らせる
+  CANDIDATES_LIMIT = 100
+
   def index
     segment = Customers::CustomerSegment.new(segment_params)
     campaigns = CustomerMailCampaign.recent
                                     .includes(:customer_mail_deliveries)
                                     .limit(20)
 
-    candidates = segment.candidates.to_a
+    result = segment.candidates_with_total(limit: CANDIDATES_LIMIT)
+    candidates = result[:candidates]
     rank_infos = Customers::CustomerRank.infos_for(candidates)
     render inertia: "customer_mails/index", props: {
       candidates: candidates.map { |customer|
         CustomerMailSerializer.candidate(customer, rank_info: rank_infos[customer.id])
       },
+      candidates_total: result[:total],
+      candidates_hidden_count: [ result[:total] - CANDIDATES_LIMIT, 0 ].max,
       conditions: segment.conditions,
       campaigns: campaigns.map { |campaign| CustomerMailSerializer.new(campaign).summary }
     }

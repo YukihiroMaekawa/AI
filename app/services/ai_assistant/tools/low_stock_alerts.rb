@@ -12,7 +12,7 @@ class AiAssistant::Tools::LowStockAlerts < AiAssistant::Tools::Base
 
   def call
     {
-      alerts: Product.low_stock_alerts.first(LIMIT).map do |alert|
+      alerts: Product.low_stock_alerts(limit: LIMIT).map do |alert|
         {
           code: alert[:product].code, name: alert[:product].name,
           unallocated_quantity: alert[:unallocated_quantity],

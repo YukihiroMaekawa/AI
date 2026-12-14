@@ -43,7 +43,29 @@ class Customers::CustomerSegment
     filter_by_rank(scope)
   end
 
+  # 表示上限つきの候補と総件数（画面表示用）。候補が大量にあっても
+  # props と画面が際限なく大きくならないよう、先頭 limit 件だけを返し、
+  # 総件数を併せて知らせる。ランク条件がある場合は導出値での絞り込みが
+  # 必要なため全件を確定してから切り取る
+  def candidates_with_total(limit:)
+    scope = apply_conditions(base_scope)
+    return rank_candidates_with_total(scope, limit) if min_rank
+
+    { candidates: scope.limit(limit).to_a, total: count_candidates(scope) }
+  end
+
   private
+
+  def rank_candidates_with_total(scope, limit)
+    all = filter_by_rank(scope)
+    { candidates: all.first(limit), total: all.size }
+  end
+
+  # 候補の総件数。group / having 付きの count はグループごとの
+  # ハッシュになるため、サブクエリにして数える
+  def count_candidates(scope)
+    Customer.from(scope.reselect("customers.id"), :customers).count
+  end
 
   # 候補の土台（注文件数・最終注文日つき、顧客コード順）
   def base_scope

@@ -36,6 +36,8 @@ export type SimulationResult = {
 export default function ShortageSimulationsIndexView({
   run,
   results,
+  resultsTotal,
+  resultsHiddenCount,
   history,
   running,
   onExecute,
@@ -43,6 +45,8 @@ export default function ShortageSimulationsIndexView({
 }: {
   run: SimulationRun | null
   results: SimulationResult[]
+  resultsTotal: number
+  resultsHiddenCount: number
   history: SimulationHistoryEntry[]
   running: boolean
   onExecute: () => void
@@ -137,6 +141,12 @@ export default function ShortageSimulationsIndexView({
                   ))}
                 </Table.Tbody>
               </ScrollableTable>
+            )}
+            {resultsHiddenCount > 0 && (
+              <Text c="dimmed" size="sm" mt="sm">
+                配送予定日の早い順に {results.length} 件を表示しています（全 {resultsTotal} 件中、他{' '}
+                {resultsHiddenCount} 件）
+              </Text>
             )}
           </Card>
         </>

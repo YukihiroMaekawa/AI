@@ -7,6 +7,8 @@ import type { Candidate, SegmentConditions } from './types'
 // 宛先セグメントの条件入力と候補一覧
 export default function SegmentSectionView({
   candidates,
+  candidatesTotal,
+  candidatesHiddenCount,
   form,
   selectedIds,
   onFormChange,
@@ -15,6 +17,8 @@ export default function SegmentSectionView({
   onToggleAll,
 }: {
   candidates: Candidate[]
+  candidatesTotal: number
+  candidatesHiddenCount: number
   form: SegmentConditions
   selectedIds: number[]
   onFormChange: (form: SegmentConditions) => void
@@ -83,7 +87,8 @@ export default function SegmentSectionView({
       </form>
 
       <Text size="sm" c="dimmed" mt="md" mb="xs">
-        候補 {candidates.length}件（送信可能 {mailableCount}件）／ 選択中 {selectedIds.length}件
+        候補 {candidatesTotal}件／表示 {candidates.length}件（送信可能 {mailableCount}件）／ 選択中{' '}
+        {selectedIds.length}件
       </Text>
       {candidates.length === 0 ? (
         <Text c="dimmed" size="sm">
@@ -145,6 +150,12 @@ export default function SegmentSectionView({
             </Table.Tbody>
           </ScrollableTable>
         </Paper>
+      )}
+      {candidatesHiddenCount > 0 && (
+        <Text c="dimmed" size="sm" mt="sm">
+          顧客コード順に {candidates.length} 件を表示しています（他 {candidatesHiddenCount}{' '}
+          件）。表示されていない候補は送信対象に含まれません。条件を絞ってください
+        </Text>
       )}
     </Card>
   )

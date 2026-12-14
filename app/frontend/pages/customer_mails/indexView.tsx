@@ -11,6 +11,8 @@ export type { CampaignSummary, Candidate, SegmentConditions } from './index/type
 // 画面は宛先セグメント・メール内容・送信履歴の3セクションに分ける。
 export default function CustomerMailsIndexView({
   candidates,
+  candidatesTotal,
+  candidatesHiddenCount,
   campaigns,
   form,
   selectedIds,
@@ -27,6 +29,8 @@ export default function CustomerMailsIndexView({
   onSend,
 }: {
   candidates: Candidate[]
+  candidatesTotal: number
+  candidatesHiddenCount: number
   campaigns: CampaignSummary[]
   form: SegmentConditions
   selectedIds: number[]
@@ -47,6 +51,8 @@ export default function CustomerMailsIndexView({
       <PageTitle mb="lg">メール通知</PageTitle>
       <SegmentSectionView
         candidates={candidates}
+        candidatesTotal={candidatesTotal}
+        candidatesHiddenCount={candidatesHiddenCount}
         form={form}
         selectedIds={selectedIds}
         onFormChange={onFormChange}

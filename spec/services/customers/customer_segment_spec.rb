@@ -60,4 +60,27 @@ RSpec.describe Customers::CustomerSegment do
     segment = described_class.new(min_point_balance: "50", min_orders_count: "2")
     expect(codes(segment)).to eq(%w[CUS-001])
   end
+
+  it "candidates_with_total caps candidates at the limit and reports the total" do
+    (3..7).each do |i|
+      Customer.create!(code: format("CUS-%03d", i), name: "顧客#{i}",
+                       email: "customer#{i}@example.com")
+    end
+
+    result = described_class.new.candidates_with_total(limit: 3)
+    expect(result[:candidates].map(&:code)).to eq(%w[CUS-001 CUS-002 CUS-003])
+    expect(result[:total]).to eq(7)
+  end
+
+  it "candidates_with_total applies conditions to both candidates and total" do
+    result = described_class.new(min_point_balance: "91").candidates_with_total(limit: 10)
+    expect(result[:candidates].map(&:code)).to eq(%w[CUS-001])
+    expect(result[:total]).to eq(1)
+  end
+
+  it "candidates_with_total caps rank-filtered candidates and reports the total" do
+    result = described_class.new(min_rank: "1").candidates_with_total(limit: 1)
+    expect(result[:candidates].map(&:code)).to eq(%w[CUS-001])
+    expect(result[:total]).to eq(2)
+  end
 end
