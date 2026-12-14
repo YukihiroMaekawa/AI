@@ -147,7 +147,7 @@ RSpec.describe "Sessions", :unauthenticated do
     # 強制ログアウト後は未ログインとして扱われ、再ログインで元の画面へ戻る
     get products_path
     expect(response).to redirect_to(login_path)
-    post login_path, params: { login_id: "admin", password: AuthenticationHelpers::TEST_PASSWORD }
+    post login_path, params: { email: "admin@example.com", password: AuthenticationHelpers::TEST_PASSWORD }
     expect(response).to redirect_to(products_path)
   end
 
