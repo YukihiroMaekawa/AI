@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
-# ユーザー管理（登録・編集・削除・ロール割当）。
-# パスワードは登録時に必須、編集時は入力があったときだけ変更する。
+# ユーザー管理（登録・編集・削除・ロール割当・認証リンク再発行）。
+# 登録時はメールアドレス・名前・ロールだけで未認証として作り、
+# 認証リンクを送る。パスワードは本人が認証時に設定する。
+# 編集時のパスワード変更は認証済みユーザーのみ（入力があったときだけ）。
 class UsersController < ApplicationController
   def index
     scope = User.search(**filter_params_for(User))
@@ -15,15 +17,16 @@ class UsersController < ApplicationController
 
   def new
     render inertia: "users/new", props: {
-      user: { login_id: "", name: "", role_id: Role.admin_role.id, active: true },
+      user: { email: "", name: "", role_id: Role.admin_role.id, active: true },
       roles: role_options
     }
   end
 
   def create
-    user = User.new(user_params)
+    user = User.new(user_params.except(:password, :password_confirmation))
     if user.save
-      redirect_to users_path
+      Users::ConfirmationLinkIssuer.call(user)
+      redirect_to users_path, notice: "認証リンクを #{user.email} へ送信しました"
     else
       redirect_with_errors(new_user_path, user)
     end
@@ -36,10 +39,29 @@ class UsersController < ApplicationController
 
   def update
     user = User.find(params[:id])
-    if user.update(user_params)
+    attrs = user_params
+    # 未認証ユーザーのパスワードは本人が認証時に設定する（管理者は設定しない）
+    attrs = attrs.except(:password, :password_confirmation) unless user.confirmed?
+    if user.update(attrs)
+      # 未認証のままメールアドレスを変えたら、新しい宛先へリンクを送り直す
+      # （古い宛先へ送ったリンクは無効になる）
+      if !user.confirmed? && user.saved_change_to_email?
+        Users::ConfirmationLinkIssuer.call(user, reissue: true)
+      end
       redirect_to users_path
     else
       redirect_with_errors(edit_user_path(user), user)
+    end
+  end
+
+  # 認証リンクの再発行（未認証ユーザーのみ。古いリンクは無効になる）
+  def reissue_confirmation
+    user = User.find(params[:id])
+    if user.confirmed?
+      redirect_to users_path, inertia: { errors: { base: "認証済みのユーザーには再発行できません" } }
+    else
+      Users::ConfirmationLinkIssuer.call(user, reissue: true)
+      redirect_to users_path, notice: "認証リンクを #{user.email} へ再送しました"
     end
   end
 
@@ -54,10 +76,14 @@ class UsersController < ApplicationController
 
   private
 
+  def audit_action_name
+    action_name == "reissue_confirmation" ? "reissue_confirmation" : super
+  end
+
   def user_params
     # フォームは平坦に送る。password はカラムでないため wrap_parameters で
     # 作られるネストには含まれないので、トップレベルとネストの両方から拾う
-    keys = %i[login_id name role_id active password password_confirmation]
+    keys = %i[email name role_id active password password_confirmation]
     permitted = params.permit(*keys)
     permitted.merge!(params[:user].permit(*keys)) if params[:user].is_a?(ActionController::Parameters)
     # 編集時にパスワード未入力なら変更しない
@@ -75,12 +101,16 @@ class UsersController < ApplicationController
   def serialize(user)
     {
       id: user.id,
-      login_id: user.login_id,
+      email: user.email,
       name: user.name,
       role_id: user.role_id,
       role_name: user.role.name,
       active: user.active,
       active_label: user.active? ? "有効" : "無効",
+      confirmed: user.confirmed?,
+      confirmed_label: user.confirmed? ? "認証済み" : "未認証",
+      can_reissue_confirmation: !user.confirmed?,
+      password_changeable: user.confirmed?,
       is_current_user: user == current_user
     }
   end

@@ -10,10 +10,13 @@ RSpec.describe User do
     Role.delete_all
   end
 
-  def create_user(login_id: "staff", role: nil, active: true)
-    described_class.create!(login_id: login_id, name: "担当者", role: role || Role.admin_role,
-                            active: active, password: "password1234",
-                            password_confirmation: "password1234")
+  def create_user(email: "staff@example.com", role: nil, active: true, confirmed: true)
+    attrs = { email: email, name: "担当者", role: role || Role.admin_role, active: active }
+    if confirmed
+      attrs.merge!(confirmed_at: Time.current, password: "password1234",
+                   password_confirmation: "password1234")
+    end
+    described_class.create!(attrs)
   end
 
   it "stores only a bcrypt digest, not the plain password" do
@@ -24,42 +27,51 @@ RSpec.describe User do
 
   it "authenticates with the correct password only" do
     create_user
-    expect(described_class.authenticate("staff", "password1234")).to be_present
-    expect(described_class.authenticate("staff", "wrong-password")).to be_nil
-    expect(described_class.authenticate("unknown", "password1234")).to be_nil
+    expect(described_class.authenticate("staff@example.com", "password1234")).to be_present
+    expect(described_class.authenticate(" STAFF@example.com ", "password1234")).to be_present
+    expect(described_class.authenticate("staff@example.com", "wrong-password")).to be_nil
+    expect(described_class.authenticate("unknown@example.com", "password1234")).to be_nil
   end
 
   it "does not authenticate an inactive user" do
     create_user(active: false)
-    expect(described_class.authenticate("staff", "password1234")).to be_nil
+    expect(described_class.authenticate("staff@example.com", "password1234")).to be_nil
   end
 
-  it "requires a unique login_id with allowed characters" do
+  it "does not authenticate an unconfirmed user and gives them no screens" do
+    user = create_user(confirmed: false)
+    expect(user.password_digest).to be_nil
+    expect(described_class.authenticate("staff@example.com", "password1234")).to be_nil
+    expect(user.screen_keys).to eq([])
+    expect(user.can_access?("orders")).to be(false)
+    expect(described_class.find_for_session(user.id)).to be_nil
+  end
+
+  it "requires a unique email address" do
     create_user
-    duplicate = described_class.new(login_id: "staff", name: "別人", role: Role.admin_role,
-                                    password: "password1234", password_confirmation: "password1234")
+    duplicate = described_class.new(email: "STAFF@example.com", name: "別人",
+                                    role: Role.admin_role)
     expect(duplicate).not_to be_valid
 
-    invalid = described_class.new(login_id: "日本語ID", name: "別人", role: Role.admin_role,
-                                  password: "password1234", password_confirmation: "password1234")
+    invalid = described_class.new(email: "staff", name: "別人", role: Role.admin_role)
     expect(invalid).not_to be_valid
   end
 
   it "grants all screens to an admin user and only permitted screens to a custom role" do
-    admin = create_user(login_id: "admin")
+    admin = create_user(email: "admin@example.com")
     expect(admin.screen_keys).to eq(ScreenCatalog.keys)
     expect(admin.can_access?("audit_logs")).to be(true)
 
     role = Role.create!(name: "出荷担当")
     role.replace_screen_keys!(%w[orders shipments])
-    staff = create_user(login_id: "shipper", role: role)
+    staff = create_user(email: "shipper@example.com", role: role)
     expect(staff.screen_keys).to contain_exactly("orders", "shipments")
     expect(staff.can_access?("orders")).to be(true)
     expect(staff.can_access?("users")).to be(false)
   end
 
   it "protects the last active admin from deletion, deactivation and demotion" do
-    admin = create_user(login_id: "admin")
+    admin = create_user(email: "admin@example.com")
     expect(admin.destroy).to be(false)
     expect(admin.errors[:base]).to be_present
 
@@ -67,9 +79,14 @@ RSpec.describe User do
     custom = Role.create!(name: "担当者")
     expect(admin.update(role: custom)).to be(false)
 
-    create_user(login_id: "admin2")
+    # 未認証の管理者がいても、ログインできる管理者が他にいなければ守る
+    create_user(email: "admin2@example.com", confirmed: false)
+    expect(admin.update(active: false)).to be(false)
+
+    create_user(email: "admin3@example.com")
     expect(admin.update(active: false)).to be(true)
   end
+
   it "inactive user has no screens" do
     user = create_user(active: false)
     expect(user.screen_keys).to eq([])
@@ -79,7 +96,7 @@ RSpec.describe User do
   it "find_for_session returns the user with role in one query and nil for unknown id" do
     user = create_user
     found = described_class.find_for_session(user.id)
-    expect(found.login_id).to eq("staff")
+    expect(found.email).to eq("staff@example.com")
     expect(found.role.name).to eq(Role::ADMIN_NAME)
     expect(described_class.find_for_session(-1)).to be_nil
   end

@@ -6,7 +6,7 @@ RSpec.describe BatchRunsChannel, type: :channel do
   def user_with_screens(screen_keys)
     role = Role.create!(name: "担当者#{screen_keys.join('-')}")
     role.replace_screen_keys!(screen_keys)
-    User.create!(login_id: "staff-#{screen_keys.join('-')}", name: "担当者", role: role,
+    User.create!(email: "staff-#{screen_keys.join('-')}@example.com", name: "担当者", role: role, confirmed_at: Time.current,
                  password: "password1234", password_confirmation: "password1234")
   end
 

@@ -5,7 +5,7 @@ require "rails_helper"
 # 会話はユーザー所有で、他人の会話・提案には触れないことの検証。
 RSpec.describe "AI assistant conversation ownership" do
   let(:other) do
-    create_user_with_screens(%w[ai_assistant], login_id: "ai-other-owner",
+    create_user_with_screens(%w[ai_assistant], email: "ai-other-owner@example.com",
                              role_name: "AI他ユーザー")
   end
   let(:others_conversation) do

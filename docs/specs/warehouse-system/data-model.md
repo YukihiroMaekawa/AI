@@ -288,7 +288,7 @@
 
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
-| users | login_id（UNIQUE）, name, password_digest, role_id, active（既定 true） | ログインユーザー。パスワードは bcrypt でハッシュ化し、平文は保存しない。無効ユーザーはログインできない |
+| users | email（UNIQUE、ログインID）, name, password_digest（未認証時は null）, role_id, active（既定 true）, confirmed_at, confirmation_token_digest, confirmation_sent_at, confirmation_code_digest, confirmation_code_sent_at, confirmation_code_attempts | ログインユーザー。パスワードは bcrypt でハッシュ化し、平文は保存しない。未認証・無効ユーザーはログインできない。認証トークン・確認コードはダイジェストだけを保存する |
 | roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面アクセス可・編集不可 |
 | role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)） | カスタムロールの画面ごとのアクセス可否。行が無い画面はアクセス不可。管理者ロールは権限行を持たず判定で常に許可する |
 

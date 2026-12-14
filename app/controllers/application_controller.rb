@@ -22,7 +22,7 @@ class ApplicationController < ActionController::Base
       {
         user: {
           name: current_user.name,
-          login_id: current_user.login_id,
+          email: current_user.email,
           role_name: current_user.role.name
         },
         menu: ScreenCatalog.menu_for(current_user.screen_keys)

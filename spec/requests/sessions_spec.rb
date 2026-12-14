@@ -17,7 +17,7 @@ RSpec.describe "Sessions", :unauthenticated do
   it "logs in with correct credentials and records the user in the audit log" do
     user = create_admin_user
 
-    post login_path, params: { login_id: "admin", password: AuthenticationHelpers::TEST_PASSWORD }
+    post login_path, params: { email: "admin@example.com", password: AuthenticationHelpers::TEST_PASSWORD }
 
     expect(response).to redirect_to(root_path)
     log = AuditLog.where(feature: "sessions", action: "login").last
@@ -27,7 +27,7 @@ RSpec.describe "Sessions", :unauthenticated do
 
     get products_path
     expect(response).to have_http_status(:success)
-    expect(inertia_props.dig("auth", "user", "login_id")).to eq("admin")
+    expect(inertia_props.dig("auth", "user", "email")).to eq("admin@example.com")
     menu_screens = inertia_props.dig("auth", "menu").flat_map { |g| g["items"].map { |i| i["screen"] } }
     expect(menu_screens).to eq(ScreenCatalog.keys)
   end
@@ -36,7 +36,7 @@ RSpec.describe "Sessions", :unauthenticated do
     create_admin_user
     get products_path
 
-    post login_path, params: { login_id: "admin", password: AuthenticationHelpers::TEST_PASSWORD }
+    post login_path, params: { email: "admin@example.com", password: AuthenticationHelpers::TEST_PASSWORD }
 
     expect(response).to redirect_to(products_path)
   end
@@ -44,7 +44,7 @@ RSpec.describe "Sessions", :unauthenticated do
   it "rejects wrong passwords without revealing which field was wrong" do
     create_admin_user
 
-    post login_path, params: { login_id: "admin", password: "wrong-password" }
+    post login_path, params: { email: "admin@example.com", password: "wrong-password" }
 
     expect(response).to redirect_to(login_path)
     log = AuditLog.where(feature: "sessions", action: "login").last
@@ -61,10 +61,10 @@ RSpec.describe "Sessions", :unauthenticated do
     allow(ApiRateLimiter).to receive(:redis).and_return(redis)
 
     SessionsController::LOGIN_FAILURE_LIMIT.times do
-      post login_path, params: { login_id: "admin", password: "wrong-password" }
+      post login_path, params: { email: "admin@example.com", password: "wrong-password" }
     end
     # 上限到達後は正しいパスワードでも止める
-    post login_path, params: { login_id: "admin", password: AuthenticationHelpers::TEST_PASSWORD }
+    post login_path, params: { email: "admin@example.com", password: AuthenticationHelpers::TEST_PASSWORD }
 
     expect(response).to redirect_to(login_path)
     get products_path
@@ -147,7 +147,7 @@ RSpec.describe "Sessions", :unauthenticated do
     # 強制ログアウト後は未ログインとして扱われ、再ログインで元の画面へ戻る
     get products_path
     expect(response).to redirect_to(login_path)
-    post login_path, params: { login_id: "admin", password: AuthenticationHelpers::TEST_PASSWORD }
+    post login_path, params: { email: "admin@example.com", password: AuthenticationHelpers::TEST_PASSWORD }
     expect(response).to redirect_to(products_path)
   end
 

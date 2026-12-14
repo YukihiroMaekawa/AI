@@ -111,6 +111,11 @@ class AuditLog < ApplicationRecord
     "reject_operation" => "AI提案操作の却下",
     "login" => "ログイン",
     "logout" => "ログアウト",
+    "issue_confirmation" => "認証リンク発行",
+    "reissue_confirmation" => "認証リンク再発行",
+    "issue_confirmation_code" => "確認コード発行",
+    "confirm_account" => "アカウント認証",
+    "resend_code" => "確認コード再送",
     "session_expired" => "セッション期限切れログアウト"
   }.freeze
 
@@ -212,7 +217,7 @@ class AuditLog < ApplicationRecord
     "amount_excluding_tax" => "税抜金額",
     "tax_amount" => "税額",
     "amount_including_tax" => "税込金額",
-    "login_id" => "ログインID",
+    "confirmed_at" => "認証日時",
     "role_id" => "ロール",
     "screen_key" => "画面",
     "admin" => "管理者",

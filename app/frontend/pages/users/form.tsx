@@ -11,14 +11,14 @@ export default function UserForm({
   method,
   submitLabel,
   roles,
-  passwordRequired,
+  showPassword,
 }: {
   initial: UserFormData
   url: string
   method: 'post' | 'patch'
   submitLabel: string
   roles: LabeledOption[]
-  passwordRequired: boolean
+  showPassword: boolean
 }) {
   const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
 
@@ -29,7 +29,7 @@ export default function UserForm({
       processing={processing}
       submitLabel={submitLabel}
       roles={roles}
-      passwordRequired={passwordRequired}
+      showPassword={showPassword}
       onFieldChange={onFieldChange}
       onSubmit={submit}
     />

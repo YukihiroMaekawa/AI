@@ -59,6 +59,7 @@ module AuditLogging
     "customer_mails" => "customer_mails",
     "sessions" => "sessions",
     "users" => "users",
+    "user_confirmations" => "users",
     "roles" => "roles"
   }.freeze
 

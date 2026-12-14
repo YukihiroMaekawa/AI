@@ -9,7 +9,7 @@ test('未ログインではログイン画面へ誘導され、ログインし�
   await page.goto('/products')
   await expect(page).toHaveURL(/\/login$/)
 
-  await page.getByLabel('ログインID').fill('admin')
+  await page.getByLabel('メールアドレス').fill('admin@example.com')
   await page.getByLabel('パスワード', { exact: true }).fill('admin1234')
   await page.getByRole('button', { name: 'ログイン' }).click()
   await page.waitForURL('**/products')
@@ -37,16 +37,15 @@ test('未ログインではログイン画面へ誘導され、ログインし�
   await expect(page.getByLabel('ユーザー管理')).toBeDisabled()
 
   // ユーザー管理: 作成したロールでユーザーを登録する
-  const loginId = `staff${suffix.toLowerCase()}`
+  const email = `staff${suffix.toLowerCase()}@example.com`
   await page.goto('/users/new')
-  await page.locator('main').getByLabel('ログインID').fill(loginId)
+  await page.locator('main').getByLabel('メールアドレス').fill(email)
   await page.locator('main').getByLabel('名前').fill('出荷担当者')
   await page.locator('main').getByLabel('ロール').selectOption({ label: roleName })
-  await page.getByLabel('パスワード', { exact: true }).fill('password1234')
-  await page.getByLabel('パスワード（確認）').fill('password1234')
   await page.getByRole('button', { name: '登録する' }).click()
   await page.waitForURL('**/users')
-  await expect(page.locator('tr', { hasText: loginId })).toBeVisible()
+  await expect(page.locator('tr', { hasText: email })).toBeVisible()
+  await expect(page.locator('tr', { hasText: email })).toContainText('未認証')
 
   // ログアウトすると再びログイン画面へ戻る
   await page.getByRole('button', { name: 'ログアウト' }).click()

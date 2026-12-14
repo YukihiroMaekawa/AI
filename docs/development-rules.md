@@ -52,6 +52,7 @@ spec も `spec/services/<ドメイン>/` に置く。
 - `reports/`（`Reports::`）— レポート: ABC分析・在庫日数・滞留在庫・ダッシュボード集計
 - `ai_assistant/`（`AiAssistant::`）— AIアシスタント: 応答・照会ツール・Geminiクライアント
 - `webhooks/`（`Webhooks::`）— Webhook: 発火・送信・署名まわり・SSRFガード
+- `users/`（`Users::`）— ユーザー認証: 認証リンク・確認コードの発行と有効化
 - `api/v1/`（`Api::V1::`）— 公開API固有の解決・照会
 - 直下はドメインを跨ぐ共通基盤だけを置く（CSV基底、バッチ開始・配信、
   APIレート制限、PDF基底、QR生成、税計算）

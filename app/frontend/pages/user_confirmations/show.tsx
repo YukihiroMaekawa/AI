@@ -1,0 +1,49 @@
+import { Head, router, useForm } from '@inertiajs/react'
+import UserConfirmationShowView from './showView'
+import { errText } from '../../lib/format'
+
+// コンテナコンポーネント: 状態と通信を担当し、描画は View に委ねる
+export default function UserConfirmationsShow({
+  token,
+  email,
+  valid,
+  code_ttl_seconds,
+  notice,
+  errors,
+}: {
+  token: string
+  email: string | null
+  valid: boolean
+  code_ttl_seconds: number
+  notice: string | null
+  errors: Record<string, string | string[]>
+}) {
+  const { data, setData, post, processing } = useForm({
+    token,
+    code: '',
+    password: '',
+    password_confirmation: '',
+  })
+
+  return (
+    <>
+      <Head title="アカウント認証" />
+      <UserConfirmationShowView
+        email={email}
+        valid={valid}
+        codeTtlSeconds={code_ttl_seconds}
+        notice={notice}
+        error={errText(errors?.base)}
+        code={data.code}
+        password={data.password}
+        passwordConfirmation={data.password_confirmation}
+        processing={processing}
+        onCodeChange={(value) => setData('code', value)}
+        onPasswordChange={(value) => setData('password', value)}
+        onPasswordConfirmationChange={(value) => setData('password_confirmation', value)}
+        onSubmit={() => post('/confirmation')}
+        onResendCode={() => router.post('/confirmation/resend_code', { token })}
+      />
+    </>
+  )
+}

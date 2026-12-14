@@ -18,8 +18,15 @@ export default function UsersIndex({
   const { form, setForm, search, movePage } = useListSearch('/users', filters)
   const { errors } = usePage().props as { errors?: Record<string, string | string[]> }
 
+  const reissueConfirmation = (user: UserRow) => {
+    confirmAction(
+      `ユーザー「${user.name}（${user.email}）」へ認証リンクを再送しますか？古いリンクは無効になります。`,
+      () => router.post(`/users/${user.id}/reissue_confirmation`),
+    )
+  }
+
   const destroy = (user: UserRow) => {
-    confirmAction(`ユーザー「${user.name}（${user.login_id}）」を削除しますか？`, () =>
+    confirmAction(`ユーザー「${user.name}（${user.email}）」を削除しますか？`, () =>
       router.delete(`/users/${user.id}`),
     )
   }
@@ -35,6 +42,7 @@ export default function UsersIndex({
         onFormChange={setForm}
         onSearch={search}
         onDelete={destroy}
+        onReissueConfirmation={reissueConfirmation}
         onPageChange={movePage}
       />
     </>

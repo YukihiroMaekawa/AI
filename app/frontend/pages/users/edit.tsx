@@ -9,10 +9,11 @@ export default function UsersEdit({
 }: {
   user: {
     id: number
-    login_id: string
+    email: string
     name: string
     role_id: number
     active: boolean
+    password_changeable: boolean
   }
   roles: LabeledOption[]
 }) {
@@ -22,7 +23,7 @@ export default function UsersEdit({
       <PageTitle mb="lg">ユーザー編集</PageTitle>
       <UserForm
         initial={{
-          login_id: user.login_id,
+          email: user.email,
           name: user.name,
           role_id: user.role_id,
           active: user.active,
@@ -33,7 +34,7 @@ export default function UsersEdit({
         method="patch"
         submitLabel="更新する"
         roles={roles}
-        passwordRequired={false}
+        showPassword={user.password_changeable}
       />
     </div>
   )

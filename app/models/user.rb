@@ -1,49 +1,86 @@
 # frozen_string_literal: true
 
-# ログインユーザー。パスワードは has_secure_password（bcrypt）で
-# ハッシュ化して保存し、平文は持たない。画面アクセス可否はロールで決まる。
+# ログインユーザー。ログインIDはメールアドレス。
+# 管理者が登録した直後は未認証（confirmed_at なし・パスワードなし）で
+# ログインできず、認証リンク（有効期限1時間）と6桁確認コード
+# （制限時間60秒）を経て本人がパスワードを設定して初めて有効化される。
+# パスワードは has_secure_password（bcrypt）でハッシュ化して保存し、
+# 平文は持たない。画面アクセス可否はロールで決まる。
 # 最後の有効な管理者は削除・無効化・ロール変更できない（締め出し防止）。
 class User < ApplicationRecord
   include AuditLoggable
 
-  has_secure_password
+  # 認証リンク・確認コードの期限と失敗上限（正はここ）
+  CONFIRMATION_TOKEN_TTL = 1.hour
+  CONFIRMATION_CODE_TTL = 60.seconds
+  CONFIRMATION_CODE_MAX_ATTEMPTS = 5
+
+  # 未認証ユーザーはパスワードを持たないため、必須検証は自前で行う
+  has_secure_password validations: false
+
+  # 認証まわりのダイジェスト・発行時刻・失敗回数は監査ログに残さない
+  # （発行・完了・失敗の操作自体は明示的に記録する）
+  audit_excluded_attributes %i[confirmation_token_digest confirmation_sent_at
+                               confirmation_code_digest confirmation_code_sent_at
+                               confirmation_code_attempts]
 
   belongs_to :role
   has_many :ai_conversations, dependent: :destroy
 
-  validates :login_id, presence: true, uniqueness: true,
-                       format: { with: /\A[a-zA-Z0-9_.\-]+\z/,
-                                 message: "は半角英数字と _ . - だけ使えます" }
+  before_validation :normalize_email
+
+  validates :email, presence: true, uniqueness: true,
+                    format: { with: URI::MailTo::EMAIL_REGEXP,
+                              message: "はメールアドレスの形式で入力してください" }
   validates :name, presence: true
+  validates :password, presence: true, if: -> { confirmed? && password_digest.blank? }
+  validates :password, length: { maximum: 72 }, allow_blank: true
+  validate :password_confirmation_matches
   validate :keep_at_least_one_admin, on: :update
 
   before_destroy :ensure_not_last_admin, prepend: true
 
-  scope :ordered, -> { order(:login_id) }
+  scope :ordered, -> { order(:email) }
   scope :active, -> { where(active: true) }
+  scope :confirmed, -> { where.not(confirmed_at: nil) }
 
-  FILTER_KEYS = %i[login_id name].freeze
+  FILTER_KEYS = %i[email name].freeze
 
-  def self.search(login_id: nil, name: nil)
+  def self.search(email: nil, name: nil)
     scope = ordered.includes(:role)
-    scope = scope.where("login_id ILIKE ?", "%#{login_id}%") if login_id.present?
+    scope = scope.where("email ILIKE ?", "%#{email}%") if email.present?
     scope = scope.where("name ILIKE ?", "%#{name}%") if name.present?
     scope
   end
 
-  # ログイン認証。存在しない・無効・パスワード不一致はすべて nil
+  # ログイン認証。存在しない・無効・未認証・パスワード不一致はすべて nil
   # （理由を区別して返さない）。
-  def self.authenticate(login_id, password)
-    user = active.includes(:role).find_by(login_id: login_id.to_s.strip)
-    return nil unless user
+  def self.authenticate(email, password)
+    user = active.confirmed.includes(:role).find_by(email: normalize_email(email))
+    return nil unless user&.password_digest.present?
 
     user.authenticate(password.to_s) || nil
+  end
+
+  def self.normalize_email(email)
+    email.to_s.strip.downcase
+  end
+
+  # 認証トークン（平文）から未認証ユーザーを引く。DBにはダイジェストだけを持つ
+  def self.find_by_confirmation_token(token)
+    return nil if token.blank?
+
+    where(confirmed_at: nil).find_by(confirmation_token_digest: digest(token.to_s))
+  end
+
+  def self.digest(value)
+    Digest::SHA256.hexdigest(value)
   end
 
   # セッションから現在のユーザーを引く（ロール込みで1クエリ）。
   # 全画面リクエストで通るため、ユーザーとロールを分けて引かない
   def self.find_for_session(id)
-    user = active.joins(:role)
+    user = active.confirmed.joins(:role)
                  .select("users.*, roles.name AS session_role_name, roles.admin AS session_role_admin")
                  .find_by(id: id)
     return nil unless user
@@ -57,32 +94,62 @@ class User < ApplicationRecord
     role.admin?
   end
 
+  def confirmed?
+    confirmed_at.present?
+  end
+
+  # 認証リンクが有効（発行済みで期限内）かどうか
+  def confirmation_link_valid?(now = Time.current)
+    !confirmed? && confirmation_token_digest.present? &&
+      confirmation_sent_at.present? && confirmation_sent_at > now - CONFIRMATION_TOKEN_TTL
+  end
+
   def can_access?(screen_key)
-    active? && role.can_access?(screen_key)
+    active? && confirmed? && role.can_access?(screen_key)
   end
 
   def screen_keys
-    active? ? role.screen_keys : []
+    active? && confirmed? ? role.screen_keys : []
   end
 
   # 監査ログ等に残す表示名
   def label
-    "#{name}（#{login_id}）"
+    "#{name}（#{email}）"
   end
 
   private
 
+  def normalize_email
+    self.email = self.class.normalize_email(email) if email.present?
+  end
+
+  def password_confirmation_matches
+    return if password.blank? || password_confirmation.blank?
+    return if password == password_confirmation
+
+    errors.add(:password_confirmation, "がパスワードと一致しません")
+  end
+
+  # ログインできる（有効かつ認証済み）管理者かどうか
+  def loginable_admin?
+    admin? && active? && confirmed?
+  end
+
+  def other_loginable_admin_exists?
+    User.active.confirmed.joins(:role).where(roles: { admin: true }).where.not(id: id).exists?
+  end
+
   def last_active_admin?
-    admin? && active? &&
-      User.active.joins(:role).where(roles: { admin: true }).where.not(id: id).none?
+    loginable_admin? && !other_loginable_admin_exists?
   end
 
   def keep_at_least_one_admin
-    # 変更前が「有効な管理者」で、他に有効な管理者がいない場合に、
-    # 無効化・管理者ロール以外への変更を止める
-    was_active_admin = active_was && Role.find_by(id: role_id_was)&.admin?
-    return unless was_active_admin
-    return if User.active.joins(:role).where(roles: { admin: true }).where.not(id: id).exists?
+    # 変更前が「ログインできる管理者」で、他にログインできる管理者が
+    # いない場合に、無効化・管理者ロール以外への変更を止める
+    was_loginable_admin = active_was && confirmed_at_was.present? &&
+                          Role.find_by(id: role_id_was)&.admin?
+    return unless was_loginable_admin
+    return if other_loginable_admin_exists?
     return if active? && role.admin?
 
     errors.add(:base, "最後の管理者は無効化・ロール変更できません")
