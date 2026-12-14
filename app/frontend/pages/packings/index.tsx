@@ -2,13 +2,16 @@ import { Head, router } from '@inertiajs/react'
 import PackingListView, { PackingOrderRow, PackingResult } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useBulkSelection } from '../../lib/useBulkSelection'
+import type { Pagination } from '../../types'
 
 // コンテナコンポーネント: 選択状態と箱割りの実行を担当し、描画は View に委ねる
 export default function PackingList({
   orders,
+  pagination,
   result,
 }: {
   orders: PackingOrderRow[]
+  pagination: Pagination
   result: PackingResult | null
 }) {
   const { selectedIds, toggle, toggleAll, allSelected, isSelectable } = useBulkSelection(
@@ -25,6 +28,11 @@ export default function PackingList({
     )
   }
 
+  // ページ移動では選択状態を保持する（一括箱割りはページを跨いで選択できる）
+  const movePage = (page: number) => {
+    router.get('/packings', { page }, { preserveState: true })
+  }
+
   const bulkPack = () => router.post('/packings/bulk', { order_ids: selectedIds })
 
   return (
@@ -32,6 +40,7 @@ export default function PackingList({
       <Head title="箱割り" />
       <PackingListView
         orders={orders}
+        pagination={pagination}
         result={result}
         selectedIds={selectedIds}
         allSelected={allSelected}
@@ -40,6 +49,7 @@ export default function PackingList({
         onToggleAll={toggleAll}
         onPackOne={packOne}
         onBulkPack={bulkPack}
+        onPageChange={movePage}
         onUnpack={unpack}
       />
     </>

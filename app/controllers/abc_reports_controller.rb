@@ -7,10 +7,13 @@
 class AbcReportsController < ApplicationController
   def index
     report = build_report
+    # 表示だけページングする（分類の集計とCSV出力は全件のまま）
+    page_rows, pagination = paginate_array(report.rows)
     render inertia: "abc_reports/index", props: {
       period_days: report.period_days,
       period_options: Reports::AbcAnalysis::PERIOD_DAYS_OPTIONS,
-      rows: report.rows.map { |row| AbcAnalysisSerializer.row(row) }
+      rows: page_rows.map { |row| AbcAnalysisSerializer.row(row) },
+      pagination: pagination
     }
   end
 

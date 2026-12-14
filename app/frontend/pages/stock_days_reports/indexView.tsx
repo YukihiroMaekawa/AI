@@ -1,6 +1,8 @@
 import { Badge, Button, Card, Group, SegmentedControl, Table, Text } from '@mantine/core'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
+import Pager from '../../components/Pager'
+import type { Pagination } from '../../types'
 import { Download } from 'lucide-react'
 
 export type StockDaysRow = {
@@ -32,12 +34,16 @@ export default function StockDaysReportsIndexView({
   rows,
   exportHref,
   onChangePeriod,
+  pagination,
+  onPageChange,
 }: {
   periodDays: number
   periodOptions: number[]
   rows: StockDaysRow[]
   exportHref: string
   onChangePeriod: (value: string) => void
+  pagination: Pagination
+  onPageChange: (page: number) => void
 }) {
   return (
     <div>
@@ -109,6 +115,7 @@ export default function StockDaysReportsIndexView({
           </ScrollableTable>
         )}
       </Card>
+      <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }

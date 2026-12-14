@@ -6,10 +6,13 @@
 class StockDaysReportsController < ApplicationController
   def index
     report = build_report
+    # 表示だけページングする（集計とCSV出力は全件のまま）
+    page_rows, pagination = paginate_array(report.rows)
     render inertia: "stock_days_reports/index", props: {
       period_days: report.period_days,
       period_options: Reports::StockDaysReport::PERIOD_DAYS_OPTIONS,
-      rows: report.rows.map { |row| serialize(row) }
+      rows: page_rows.map { |row| serialize(row) },
+      pagination: pagination
     }
   end
 

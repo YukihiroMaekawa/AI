@@ -1,9 +1,20 @@
 import { Head, router } from '@inertiajs/react'
 import WebhooksIndexView, { WebhookSummary } from './indexView'
 import { confirmAction } from '../../lib/confirm'
+import type { Pagination } from '../../types'
 
 // コンテナコンポーネント: 通信（削除）を担当し、描画は View に委ねる
-export default function WebhooksIndex({ webhooks }: { webhooks: WebhookSummary[] }) {
+export default function WebhooksIndex({
+  webhooks,
+  pagination,
+}: {
+  webhooks: WebhookSummary[]
+  pagination: Pagination
+}) {
+  const movePage = (page: number) => {
+    router.get('/webhooks', { page }, { preserveState: true })
+  }
+
   const destroy = (webhook: WebhookSummary) => {
     confirmAction(`Webhook「${webhook.name}」を削除しますか？`, () =>
       router.delete(`/webhooks/${webhook.id}`),
@@ -13,7 +24,12 @@ export default function WebhooksIndex({ webhooks }: { webhooks: WebhookSummary[]
   return (
     <>
       <Head title="Webhook管理" />
-      <WebhooksIndexView webhooks={webhooks} onDelete={destroy} />
+      <WebhooksIndexView
+        webhooks={webhooks}
+        pagination={pagination}
+        onDelete={destroy}
+        onPageChange={movePage}
+      />
     </>
   )
 }
