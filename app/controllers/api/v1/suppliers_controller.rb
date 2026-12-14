@@ -60,7 +60,8 @@ module Api
       end
 
       def supplier_params
-        params.permit(:code, :name, :address, :usdt_payment_address, :ethereum_payment_address)
+        params.permit(:code, :name, :address, :usdt_payment_address,
+                      :solana_payment_address, :ethereum_payment_address)
       end
     end
   end

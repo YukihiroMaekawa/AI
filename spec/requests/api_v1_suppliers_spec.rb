@@ -19,6 +19,7 @@ RSpec.describe "Api::V1 suppliers" do
       expect(response_json).to eq({ "code" => "SUP-100", "name" => "仕入先X",
                                     "address" => "北海道札幌市3-3-3",
                                     "usdt_payment_address" => nil,
+                                    "solana_payment_address" => nil,
                                     "ethereum_payment_address" => nil })
     }
   end
@@ -33,6 +34,7 @@ RSpec.describe "Api::V1 suppliers" do
       expect(response_json).to eq({ "code" => "SUP-001", "name" => "仕入先A",
                                     "address" => "東京都千代田区1-1-1",
                                     "usdt_payment_address" => nil,
+                                    "solana_payment_address" => nil,
                                     "ethereum_payment_address" => nil })
     }
   end
@@ -46,6 +48,7 @@ RSpec.describe "Api::V1 suppliers" do
       expect(response_json).to eq({ "code" => "SUP-001", "name" => "仕入先A改",
                                     "address" => "東京都港区4-4-4",
                                     "usdt_payment_address" => nil,
+                                    "solana_payment_address" => nil,
                                     "ethereum_payment_address" => nil })
       expect(suppliers(:sup_one).reload.name).to eq("仕入先A改")
     }

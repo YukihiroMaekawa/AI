@@ -139,6 +139,51 @@ RSpec.describe "Suppliers CRUD" do
     expect(flash[:alert]).to include("残高不足です")
   end
 
+  it "create and update accept solana_payment_address" do
+    post suppliers_path, params: { supplier: {
+      code: "SUP-102", name: "USDC仕入先",
+      solana_payment_address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z"
+    } }
+    supplier = Supplier.find_by!(code: "SUP-102")
+    expect(supplier.solana_payment_address).to eq("FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z")
+
+    patch supplier_path(supplier), params: { supplier: { solana_payment_address: "invalid" } }
+    expect(supplier.reload.solana_payment_address).to eq("FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z")
+  end
+
+  it "usdc_payment_test redirects with notice and records an audit log on success" do
+    supplier = suppliers(:sup_one)
+    supplier.update!(solana_payment_address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z")
+    result = Payments::UsdcPaymentTest::Result.new(
+      success: true, signature: "sig123", message: "送金しました"
+    )
+    allow(Payments::UsdcPaymentTest).to receive(:call)
+      .with(address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z").and_return(result)
+
+    expect {
+      post usdc_payment_test_supplier_path(supplier)
+    }.to change { AuditLog.where(action: "usdc_payment_test", result: "success").count }.by(1)
+    expect(response).to redirect_to(suppliers_path)
+    expect(flash[:notice]).to include("sig123")
+    audit = AuditLog.where(action: "usdc_payment_test").last
+    expect(audit.details["signature"]).to eq("sig123")
+    expect(audit.details.to_s).not_to include("FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z")
+  end
+
+  it "usdc_payment_test redirects with alert and records a failure audit log" do
+    supplier = suppliers(:sup_one)
+    result = Payments::UsdcPaymentTest::Result.new(
+      success: false, signature: nil, message: "残高不足です"
+    )
+    allow(Payments::UsdcPaymentTest).to receive(:call).and_return(result)
+
+    expect {
+      post usdc_payment_test_supplier_path(supplier)
+    }.to change { AuditLog.where(action: "usdc_payment_test", result: "failure").count }.by(1)
+    expect(response).to redirect_to(suppliers_path)
+    expect(flash[:alert]).to include("残高不足です")
+  end
+
   it "destroy removes the supplier" do
     supplier = Supplier.create!(code: "SUP-999", name: "未使用仕入先")
     expect {

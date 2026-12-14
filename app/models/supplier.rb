@@ -8,7 +8,8 @@ class Supplier < ApplicationRecord
   include AuditLoggable
 
   # 住所と支払いアドレスは監査ログへ複製しない
-  audit_excluded_attributes %i[address usdt_payment_address ethereum_payment_address]
+  audit_excluded_attributes %i[address usdt_payment_address solana_payment_address
+                                ethereum_payment_address]
 
   has_many :inbound_schedules, dependent: :restrict_with_error
   has_many :purchase_orders, dependent: :restrict_with_error
@@ -17,14 +18,23 @@ class Supplier < ApplicationRecord
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
-  before_validation { self.usdt_payment_address = usdt_payment_address&.strip.presence }
-  before_validation { self.ethereum_payment_address = ethereum_payment_address&.strip.presence }
+  before_validation do
+    self.usdt_payment_address = usdt_payment_address&.strip.presence
+    self.solana_payment_address = solana_payment_address&.strip.presence
+    self.ethereum_payment_address = ethereum_payment_address&.strip.presence
+  end
   validate :usdt_payment_address_format
+  validate :solana_payment_address_format
   validate :ethereum_payment_address_format
 
   # USDT支払いテストを実行できるか（画面のボタン表示判定はサーバー側で持つ）
   def payment_testable?
     usdt_payment_address.present?
+  end
+
+  # USDC支払いテストを実行できるか（画面のボタン表示判定はサーバー側で持つ）
+  def usdc_payment_testable?
+    solana_payment_address.present?
   end
 
   # Ethereum支払いテストを実行できるか
@@ -60,6 +70,14 @@ class Supplier < ApplicationRecord
     return if Payments::TronAddress.valid?(usdt_payment_address.strip)
 
     errors.add(:usdt_payment_address, "はTRONアドレスの形式で入力してください")
+  end
+
+  # Solana受け取りアドレスは任意。入れる場合はSolanaアドレス形式のみ
+  def solana_payment_address_format
+    return if solana_payment_address.blank?
+    return if Payments::SolanaAddress.valid?(solana_payment_address.strip)
+
+    errors.add(:solana_payment_address, "はSolanaアドレスの形式で入力してください")
   end
 
   # Ethereum受け取りアドレスは任意。入れる場合はEthereumアドレス形式のみ

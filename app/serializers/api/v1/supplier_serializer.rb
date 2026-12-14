@@ -14,6 +14,7 @@ module Api
           name: @supplier.name,
           address: @supplier.address,
           usdt_payment_address: @supplier.usdt_payment_address,
+          solana_payment_address: @supplier.solana_payment_address,
           ethereum_payment_address: @supplier.ethereum_payment_address
         }
       end

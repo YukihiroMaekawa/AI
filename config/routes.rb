@@ -28,6 +28,8 @@ Rails.application.routes.draw do
       # Ethereum USDT/USDC支払いテスト（Sepoliaテストネット）
       post :ethereum_usdt_payment_test
       post :ethereum_usdc_payment_test
+      # USDC支払いテスト（Solana devnetへ少額送金して結果を表示）
+      post :usdc_payment_test
     end
   end
   resources :customers, only: %i[index show new create edit update destroy] do

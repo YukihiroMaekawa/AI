@@ -21,6 +21,7 @@
 | [inbound-schedules.md](./inbound-schedules.md) | 入庫予定仕様（仕入先マスター、入庫予定、入庫確定・取消） |
 | [supplier-usdt-payment.md](./supplier-usdt-payment.md) | 仕入先USDT支払いテスト仕様（テストネット送金確認、ミニマム版） |
 | [supplier-ethereum-payment.md](./supplier-ethereum-payment.md) | 仕入先Ethereum USDT/USDC支払いテスト仕様（Sepolia送金確認、ミニマム版） |
+| [supplier-solana-usdc-payment.md](./supplier-solana-usdc-payment.md) | 仕入先Solana USDC支払いテスト仕様（devnet送金確認、ミニマム版） |
 | [purchase-orders.md](./purchase-orders.md) | 発注仕様（入庫予定とは別管理、単価・金額・税、発注書PDF、商品の既定仕入先） |
 | [stock-transfers.md](./stock-transfers.md) | 在庫移動仕様（棚の在庫を別の棚へ移す） |
 | [lots.md](./lots.md) | ロット・賞味期限管理仕様（ロット自動採番、FEFO引当、期限切れワーカー、廃棄） |

@@ -22,6 +22,12 @@ export default function SuppliersIndex({
     )
   }
 
+  const usdcPaymentTest = (supplier: Supplier) => {
+    confirmAction(`仕入先「${supplier.name}」へSolana devnetで1 USDCを送金しますか？`, () =>
+      router.post(`/suppliers/${supplier.id}/usdc_payment_test`),
+    )
+  }
+
   const ethereumPaymentTest = (supplier: Supplier, token: 'USDT' | 'USDC') => {
     confirmAction(
       `仕入先「${supplier.name}」へSepoliaテストネットで1 ${token}を送金しますか？`,
@@ -47,6 +53,7 @@ export default function SuppliersIndex({
         onDelete={destroy}
         onPaymentTest={paymentTest}
         onEthereumPaymentTest={ethereumPaymentTest}
+        onUsdcPaymentTest={usdcPaymentTest}
         onPageChange={movePage}
       />
     </>

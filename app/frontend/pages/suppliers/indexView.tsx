@@ -13,9 +13,11 @@ export type Supplier = {
   name: string
   address: string
   usdt_payment_address: string
+  solana_payment_address: string
   payment_testable: boolean
   ethereum_payment_address: string
   ethereum_payment_testable: boolean
+  usdc_payment_testable: boolean
 }
 
 export type SupplierFilters = { code: string; name: string }
@@ -30,6 +32,7 @@ export default function SuppliersIndexView({
   onDelete,
   onPaymentTest,
   onEthereumPaymentTest,
+  onUsdcPaymentTest,
   onPageChange,
 }: {
   suppliers: Supplier[]
@@ -40,6 +43,7 @@ export default function SuppliersIndexView({
   onDelete: (supplier: Supplier) => void
   onPaymentTest: (supplier: Supplier) => void
   onEthereumPaymentTest: (supplier: Supplier, token: 'USDT' | 'USDC') => void
+  onUsdcPaymentTest: (supplier: Supplier) => void
   onPageChange: (page: number) => void
 }) {
   return (
@@ -75,6 +79,7 @@ export default function SuppliersIndexView({
                 <Table.Th>名称</Table.Th>
                 <Table.Th>住所</Table.Th>
                 <Table.Th>USDT支払いアドレス（TRON）</Table.Th>
+                <Table.Th>Solana支払いアドレス</Table.Th>
                 <Table.Th>Ethereum支払いアドレス</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
@@ -88,6 +93,11 @@ export default function SuppliersIndexView({
                   <Table.Td>
                     <Text size="xs" style={{ wordBreak: 'break-all' }}>
                       {supplier.usdt_payment_address}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="xs" style={{ wordBreak: 'break-all' }}>
+                      {supplier.solana_payment_address}
                     </Text>
                   </Table.Td>
                   <Table.Td>
@@ -112,6 +122,14 @@ export default function SuppliersIndexView({
                         onClick={() => onPaymentTest(supplier)}
                       >
                         TRON USDT
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        disabled={!supplier.usdc_payment_testable}
+                        onClick={() => onUsdcPaymentTest(supplier)}
+                      >
+                        Solana USDC
                       </Button>
                       <Button
                         size="xs"
