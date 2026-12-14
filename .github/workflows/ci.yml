@@ -5,18 +5,35 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: read
+
+# 同じPRへ続けてpushしたとき、古い実行はキャンセルして最新だけを残す。
+# mainへのpushはキャンセルしない（マージ後の検証を最後まで走らせる）。
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # Ruby は Docker 公式イメージのコンテナジョブで動かす。
 # ruby/setup-ruby の配布元（ruby-builder toolcache）には Ruby 4.0 系の
 # バイナリが無いため、setup-ruby は使わない。
 jobs:
   scan_ruby:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     container:
       image: ruby:4.0.10
 
     steps:
+      - name: Cache apt packages
+        uses: actions/cache@v6
+        with:
+          path: /var/cache/apt/archives/*.deb
+          # パッケージ一覧を変えたら末尾の版数を上げる
+          key: apt-ubuntu-24.04-ruby-4.0.10-scan_ruby-v1
+
       - name: Install packages
-        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev
+        run: apt-get update -qq && apt-get install -o APT::Keep-Downloaded-Packages=true --no-install-recommends -y git libpq-dev
 
       - name: Checkout code
         uses: actions/checkout@v7
@@ -40,13 +57,21 @@ jobs:
 
   lint:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     container:
       image: ruby:4.0.10
     env:
       RUBOCOP_CACHE_ROOT: tmp/rubocop
     steps:
+      - name: Cache apt packages
+        uses: actions/cache@v6
+        with:
+          path: /var/cache/apt/archives/*.deb
+          # パッケージ一覧を変えたら末尾の版数を上げる
+          key: apt-ubuntu-24.04-ruby-4.0.10-lint-v1
+
       - name: Install packages
-        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev
+        run: apt-get update -qq && apt-get install -o APT::Keep-Downloaded-Packages=true --no-install-recommends -y git libpq-dev
 
       - name: Checkout code
         uses: actions/checkout@v7
@@ -77,6 +102,7 @@ jobs:
 
   frontend:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
@@ -105,6 +131,7 @@ jobs:
 
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container:
       image: ruby:4.0.10
 
@@ -125,8 +152,15 @@ jobs:
       #   options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
 
     steps:
+      - name: Cache apt packages
+        uses: actions/cache@v6
+        with:
+          path: /var/cache/apt/archives/*.deb
+          # パッケージ一覧を変えたら末尾の版数を上げる
+          key: apt-ubuntu-24.04-ruby-4.0.10-test-v1
+
       - name: Install packages
-        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev pkg-config python3 make g++ xz-utils
+        run: apt-get update -qq && apt-get install -o APT::Keep-Downloaded-Packages=true --no-install-recommends -y git libpq-dev pkg-config python3 make g++ xz-utils
 
       - name: Checkout code
         uses: actions/checkout@v7
@@ -201,8 +235,15 @@ jobs:
     # コンテナジョブでは届かない services の Redis は使えない。
 
     steps:
+      - name: Cache apt packages
+        uses: actions/cache@v6
+        with:
+          path: /var/cache/apt/archives/*.deb
+          # パッケージ一覧を変えたら末尾の版数を上げる
+          key: apt-ubuntu-24.04-ruby-4.0.10-e2e-v1
+
       - name: Install packages
-        run: apt-get update -qq && apt-get install --no-install-recommends -y git libpq-dev pkg-config python3 make g++ xz-utils redis-server
+        run: apt-get update -qq && apt-get install -o APT::Keep-Downloaded-Packages=true --no-install-recommends -y git libpq-dev pkg-config python3 make g++ xz-utils redis-server
 
       - name: Checkout code
         uses: actions/checkout@v7
@@ -228,6 +269,7 @@ jobs:
         run: npm ci
 
       - name: Cache Playwright browsers
+        id: playwright-cache
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
@@ -235,8 +277,17 @@ jobs:
           restore-keys: |
             playwright-${{ runner.os }}-
 
+      # ブラウザ本体がキャッシュにあればシステム依存だけ入れる。
+      # キャッシュが欠けていれば通常どおり両方入れて自己修復する。
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        env:
+          CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
+        run: |
+          if [ "$CACHE_HIT" = "true" ] && ls ~/.cache/ms-playwright/chromium-* > /dev/null 2>&1; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
 
       - name: Start Redis
         run: redis-server --daemonize yes
