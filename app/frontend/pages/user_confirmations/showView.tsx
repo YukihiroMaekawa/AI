@@ -4,6 +4,9 @@ import { Alert, Button, Paper, PasswordInput, Stack, Text, TextInput, Title } fr
 export default function UserConfirmationShowView({
   email,
   valid,
+  title,
+  submitLabel,
+  passwordLabel,
   codeTtlSeconds,
   notice,
   error,
@@ -19,6 +22,9 @@ export default function UserConfirmationShowView({
 }: {
   email: string | null
   valid: boolean
+  title: string
+  submitLabel: string
+  passwordLabel: string
   codeTtlSeconds: number
   notice: string | null
   error?: string
@@ -46,7 +52,7 @@ export default function UserConfirmationShowView({
       >
         <Stack>
           <div>
-            <Title order={2}>アカウント認証</Title>
+            <Title order={2}>{title}</Title>
             {valid && (
               <Text size="sm" c="dimmed" mt={4}>
                 {email} へ6桁の確認コードを送りました。{codeTtlSeconds}
@@ -75,19 +81,19 @@ export default function UserConfirmationShowView({
                 autoFocus
               />
               <PasswordInput
-                label="パスワード"
+                label={passwordLabel}
                 value={password}
                 onChange={(e) => onPasswordChange(e.target.value)}
                 autoComplete="new-password"
               />
               <PasswordInput
-                label="パスワード（確認）"
+                label={`${passwordLabel}（確認）`}
                 value={passwordConfirmation}
                 onChange={(e) => onPasswordConfirmationChange(e.target.value)}
                 autoComplete="new-password"
               />
               <Button type="submit" loading={processing} fullWidth>
-                認証して有効化する
+                {submitLabel}
               </Button>
               <Button type="button" variant="subtle" onClick={onResendCode}>
                 確認コードを再送する

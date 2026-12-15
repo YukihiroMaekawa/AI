@@ -51,6 +51,20 @@ test('未ログインではログイン画面へ誘導され、ログインし�
   await expect(page.locator('tr', { hasText: email })).toBeVisible()
   await expect(page.locator('tr', { hasText: email })).toContainText('未認証')
 
+  // プロフィール: ヘッダーのユーザー名から開き、名前変更と
+  // パスワード再設定リンクの送信ができる
+  await page.getByRole('link', { name: /管理者（管理者）/ }).click()
+  await page.waitForURL('**/profile')
+  await page.locator('main').getByLabel('名前').fill('管理者（変更後）')
+  await page.getByRole('button', { name: '名前を変更する' }).click()
+  await expect(page.getByText('名前を変更しました')).toBeVisible()
+  await page.locator('main').getByLabel('名前').fill('管理者')
+  await page.getByRole('button', { name: '名前を変更する' }).click()
+  await expect(page.getByText('名前を変更しました')).toBeVisible()
+  await page.locator('main').getByLabel('現在のパスワード').fill('admin1234')
+  await page.getByRole('button', { name: '再設定リンクを送信する' }).click()
+  await expect(page.getByText(/パスワード再設定リンクを .* へ送信しました/)).toBeVisible()
+
   // ログアウトすると再びログイン画面へ戻る
   await page.getByRole('button', { name: 'ログアウト' }).click()
   await page.waitForURL('**/login')

@@ -41,8 +41,9 @@ RSpec.describe ScreenCatalog do
                              "good_job", "inertia_rails", "turbo")
     }.uniq
     # sessions（ログイン入口）と user_confirmations（未ログインで開く
-    # アカウント認証）は画面権限の対象外
-    unmapped = controllers - %w[sessions user_confirmations] -
+    # アカウント認証）、profiles（ログインした本人だけが使う
+    # プロフィール）は画面権限の対象外
+    unmapped = controllers - %w[sessions user_confirmations profiles] -
                described_class::CONTROLLER_SCREENS.keys
     expect(unmapped).to be_empty
     expect(described_class::CONTROLLER_SCREENS.values - described_class.keys).to be_empty
@@ -56,7 +57,7 @@ RSpec.describe ScreenCatalog do
     }.reject { |controller, _action|
       controller.start_with?("api/", "rails/", "action_mailbox", "active_storage",
                              "good_job", "inertia_rails", "turbo") ||
-        %w[sessions user_confirmations].include?(controller)
+        %w[sessions user_confirmations profiles].include?(controller)
     }.uniq
     unmapped = actions.reject { |controller, action|
       described_class.operation_for(controller, action)

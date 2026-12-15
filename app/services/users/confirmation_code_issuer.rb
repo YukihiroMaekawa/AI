@@ -89,7 +89,7 @@ module Users
     end
 
     def deliver(code, previous)
-      UserMailer.confirmation_code(@user, code).deliver_now
+      UserMailer.confirmation_code(@user, code, purpose: @user.confirmation_purpose).deliver_now
       ConfirmationAudit.record!(@user, "issue_confirmation_code")
       Result.new(status: :issued)
     rescue => e
