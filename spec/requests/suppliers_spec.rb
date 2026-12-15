@@ -103,15 +103,21 @@ RSpec.describe "Suppliers CRUD" do
 
     expect {
       post payment_test_supplier_payment_destination_path(supplier, destination)
-    }.to change { AuditLog.where(action: "payment_test", result: "success").count }.by(1)
+    }.to change { AuditLog.where(action: "payment_test", result: "started").count }.by(1)
+      .and change { AuditLog.where(action: "payment_test", result: "success").count }.by(1)
     expect(response).to redirect_to(suppliers_path)
     expect(flash[:notice]).to include("ab" * 32)
     expect(Payments::PaymentTest).to have_received(:call)
       .with(currency: "USDT", address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
-    audit = AuditLog.where(action: "payment_test").last
+    audits = AuditLog.where(action: "payment_test").order(:id).last(2)
+    expect(audits.map(&:result)).to eq(%w[started success])
+    expect(audits.first.details["tx_id"]).to be_nil
+    expect(audits.first.details["message"]).to include("開始")
+    audit = audits.last
     expect(audit.details["tx_id"]).to eq("ab" * 32)
     expect(audit.details["currency"]).to eq("USDT")
-    expect(audit.details.to_s).not_to include("TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
+    expect(audits.map { |log| log.details.to_s }.join)
+      .not_to include("TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC")
   end
 
   it "payment_test redirects with alert and records a failure audit log" do
@@ -128,9 +134,56 @@ RSpec.describe "Suppliers CRUD" do
 
     expect {
       post payment_test_supplier_payment_destination_path(supplier, destination)
-    }.to change { AuditLog.where(action: "payment_test", result: "failure").count }.by(1)
+    }.to change { AuditLog.where(action: "payment_test", result: "started").count }.by(1)
+      .and change { AuditLog.where(action: "payment_test", result: "failure").count }.by(1)
     expect(response).to redirect_to(suppliers_path)
     expect(flash[:alert]).to include("残高不足です")
+  end
+
+  it "payment_test records the attempt before sending and survives unexpected errors" do
+    supplier = suppliers(:sup_one)
+    destination = supplier.payment_destinations.create!(
+      currency: "USDT", address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
+    )
+    started_before_send = nil
+    allow(Payments::PaymentTest).to receive(:call) do
+      started_before_send =
+        AuditLog.where(action: "payment_test", result: "started").count
+      raise "boom"
+    end
+    allow(ApiRateLimiter).to receive(:check)
+      .and_return(ApiRateLimiter::Result.new(allowed: true))
+
+    expect {
+      post payment_test_supplier_payment_destination_path(supplier, destination)
+    }.to change { AuditLog.where(action: "payment_test", result: "failure").count }.by(1)
+    # 試行開始は送金処理の前に記録されている
+    expect(started_before_send).to eq(1)
+    expect(response).to redirect_to(suppliers_path)
+    expect(flash[:alert]).to include("予期しないエラー")
+    expect(flash[:alert]).to include("再送前に監査ログと着金を確認")
+    audit = AuditLog.where(action: "payment_test", result: "failure").last
+    expect(audit.details["message"]).to include("予期しないエラー")
+  end
+
+  it "payment_test shows the transaction id on failure when one is known" do
+    supplier = suppliers(:sup_one)
+    destination = supplier.payment_destinations.create!(
+      currency: "USDT", address: "0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf"
+    )
+    result = Payments::PaymentTest::Result.new(
+      success: false, tx_id: "0x#{"cd" * 32}",
+      message: "応答を読み取れませんでした（送信済みの可能性もあります）"
+    )
+    allow(Payments::PaymentTest).to receive(:call).and_return(result)
+    allow(ApiRateLimiter).to receive(:check)
+      .and_return(ApiRateLimiter::Result.new(allowed: true))
+
+    post payment_test_supplier_payment_destination_path(supplier, destination)
+    expect(response).to redirect_to(suppliers_path)
+    expect(flash[:alert]).to include("0x#{"cd" * 32}")
+    audit = AuditLog.where(action: "payment_test", result: "failure").last
+    expect(audit.details["tx_id"]).to eq("0x#{"cd" * 32}")
   end
 
   it "payment_test is rate limited" do
@@ -142,7 +195,9 @@ RSpec.describe "Suppliers CRUD" do
     allow(ApiRateLimiter).to receive(:check)
       .and_return(ApiRateLimiter::Result.new(allowed: false, retry_after: 30))
 
-    post payment_test_supplier_payment_destination_path(supplier, destination)
+    expect {
+      post payment_test_supplier_payment_destination_path(supplier, destination)
+    }.not_to change { AuditLog.where(action: "payment_test", result: "started").count }
     expect(response).to redirect_to(suppliers_path)
     expect(flash[:alert]).to include("多すぎます")
     expect(Payments::PaymentTest).not_to have_received(:call)

@@ -126,7 +126,10 @@ class AuditLog < ApplicationRecord
 
   RESULTS = {
     "success" => "成功",
-    "failure" => "失敗"
+    "failure" => "失敗",
+    # 外部送金のように「途中で落ちても試行した事実を残す」操作の開始行。
+    # 開始行だけあって結果行が無い場合は、結果不明として追跡する
+    "started" => "開始"
   }.freeze
 
   # 変更前後の値の表示用ラベル（無い項目は項目名をそのまま出す）
