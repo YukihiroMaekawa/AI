@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -438,6 +438,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "point_lot_consumptions", force: :cascade do |t|
+    t.bigint "point_transaction_id", null: false
+    t.bigint "point_lot_id", null: false
+    t.integer "points", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["point_lot_id"], name: "index_point_lot_consumptions_on_point_lot_id"
+    t.index ["point_transaction_id", "point_lot_id"], name: "index_point_lot_consumptions_on_transaction_and_lot", unique: true
+    t.index ["point_transaction_id"], name: "index_point_lot_consumptions_on_point_transaction_id"
+    t.check_constraint "points > 0", name: "point_lot_consumptions_points_positive"
+  end
+
   create_table "point_lots", force: :cascade do |t|
     t.bigint "customer_id", null: false
     t.bigint "point_transaction_id"
@@ -837,6 +849,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
   add_foreign_key "order_lines", "products"
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"
+  add_foreign_key "point_lot_consumptions", "point_lots"
+  add_foreign_key "point_lot_consumptions", "point_transactions"
   add_foreign_key "point_lots", "customers"
   add_foreign_key "point_lots", "point_transactions", on_delete: :nullify
   add_foreign_key "point_transactions", "customers"

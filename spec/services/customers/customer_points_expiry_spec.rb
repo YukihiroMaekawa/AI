@@ -234,10 +234,10 @@ RSpec.describe "Customers::CustomerPoints expiry" do
     end
   end
 
-  describe "refund creates a fresh lot" do
-    it "returns points as a lot expiring six months after the refund" do
+  describe "refund restores the original lot" do
+    it "returns points to the original lot without extending its expiry" do
       customer = build_customer
-      grant(customer, 30, expires_on: Date.current + 5)
+      lot = grant(customer, 30, expires_on: Date.current + 5)
       order = build_order(customer: customer, used_points: 12)
       order.save!
       expect(customer.reload.point_balance).to eq(18)
@@ -245,25 +245,28 @@ RSpec.describe "Customers::CustomerPoints expiry" do
       order.cancel!
 
       expect(customer.reload.point_balance).to eq(30)
-      lots = customer.point_lots.available.fefo
-      expect(lots.map(&:remaining_points)).to eq([ 18, 12 ])
-      refund_lot = lots.last
-      expect(refund_lot.source_kind).to eq("refunded")
-      expect(refund_lot.expires_on).to eq(Date.new(2027, 6, 13))
-      expect(refund_lot.point_transaction.kind).to eq("refunded")
+      # 新規ロットは作られず、元のロットの残りと期限がそのまま戻る
+      expect(customer.point_lots.count).to eq(1)
+      expect(lot.reload.remaining_points).to eq(30)
+      expect(lot.expires_on).to eq(Date.current + 5)
+      expect(customer.point_transactions.find_by(kind: "refunded").points).to eq(12)
       expect_balance_matches_lots(customer)
     end
 
-    it "does not refund into an already expired lot" do
+    it "returns points as a grace lot when the original lot already expired" do
       customer = build_customer
       grant(customer, 10, expires_on: Date.current + 5)
       order = build_order(customer: customer, used_points: 10)
       order.save!
 
-      # 返還時点で元のロットの期限を過ぎていても、返還分は使える
+      # 返還時点で元のロットの期限を過ぎていた分は、返還日から
+      # REFUND_GRACE_DAYS 日だけ有効な猶予ロットとして戻り、使える
       customer.point_lots.update_all(expires_on: Date.current - 1)
       order.cancel!
       expect(customer.reload.point_balance).to eq(10)
+      grace_lot = customer.point_lots.available.sole
+      expect(grace_lot.source_kind).to eq("refunded")
+      expect(grace_lot.expires_on).to eq(Date.current + PointLot::REFUND_GRACE_DAYS)
       expect(build_order(customer: customer, used_points: 10).save).to be_truthy
       expect(customer.reload.point_balance).to eq(0)
       expect_balance_matches_lots(customer)

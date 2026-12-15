@@ -16,30 +16,59 @@ class Customers::CustomerPoints
       ensure_locked!
     end
 
-    # 付与ロットの作成（付与・返還・手動追加で共用）。
+    # 付与ロットの作成（付与・手動追加で共用）。
     # 有効期限は付与日から6か月（PointLot.expires_on_for が正）。
-    def grant!(points, source_kind:, transaction: nil, granted_on: Date.current)
+    # expires_on を明示した場合はその期限で作る（返還の猶予ロット用）。
+    def grant!(points, source_kind:, transaction: nil, granted_on: Date.current,
+               expires_on: nil)
       @customer.point_lots.create!(
         point_transaction: transaction, source_kind: source_kind,
         granted_points: points, remaining_points: points,
-        expires_on: PointLot.expires_on_for(granted_on)
+        expires_on: expires_on || PointLot.expires_on_for(granted_on)
       )
     end
 
     # ロットのFEFO消費（利用・手動削減で共用）。
     # 残高の確認と減算は呼び出し側が行う。
+    # 消費内訳（[{ lot:, points: }]）を返す。利用側はこれを
+    # PointLotConsumption に記録し、返還時に元のロットへ戻す。
     def consume!(points)
       remaining = points
+      breakdown = []
       @customer.point_lots.available.fefo.lock.each do |lot|
         break if remaining <= 0
 
         consumed = [ lot.remaining_points, remaining ].min
         lot.update!(remaining_points: lot.remaining_points - consumed)
+        breakdown << { lot: lot, points: consumed }
         remaining -= consumed
       end
       # 残高とロット合計の不整合で消費しきれない場合は止める
       # （prepare_balance! で整合させてから呼ぶ想定）
       raise "ポイントロットが不足しています（顧客 #{@customer.code}）" if remaining.positive?
+
+      breakdown
+    end
+
+    # 利用時の消費内訳に沿った返還。期限内のロットは元のロットの
+    # 残りへ戻し（有効期限は元のまま延びない）、返還時点で既に
+    # 期限を過ぎていた分だけ、返還日から REFUND_GRACE_DAYS 日
+    # 有効な猶予ロットとしてまとめて戻す。
+    def restore!(consumptions, transaction:)
+      grace_points = 0
+      consumptions.each do |consumption|
+        lot = consumption.point_lot
+        lot.lock!
+        if lot.expires_on >= Date.current
+          lot.update!(remaining_points: lot.remaining_points + consumption.points)
+        else
+          grace_points += consumption.points
+        end
+      end
+      return if grace_points <= 0
+
+      grant!(grace_points, source_kind: "refunded", transaction: transaction,
+             expires_on: Date.current + PointLot::REFUND_GRACE_DAYS)
     end
 
     # 操作前の残高整合: 期限切れロットを失効させ、ロット合計と残高の

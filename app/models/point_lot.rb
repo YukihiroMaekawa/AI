@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
-# ポイントの付与単位（ロット）。付与・返還・手動追加のたびに1ロット作り、
-# 付与日から6か月の有効期限を持つ。利用・手動削減では期限の早いロットから
+# ポイントの付与単位（ロット）。付与・手動追加のたびに1ロット作り、
+# 付与日から6か月の有効期限を持つ。返還分は原則として元のロットへ
+# 戻り（期限は延びない）、期限切れ分だけ猶予ロットになる。
+# 利用・手動削減では期限の早いロットから
 # 消費し（FEFO）、期限を過ぎた残りは失効バッチで残高から引かれる。
 # 残高（customers.point_balance）は有効ロットの残り合計と常に一致させる
 # （増減は Customers::CustomerPoints が一手に担う）。
@@ -15,6 +17,9 @@ class PointLot < ApplicationRecord
   EXPIRY_MONTHS = 6
   # 顧客詳細で「期限が近い」と表示する日数
   EXPIRING_SOON_DAYS = 30
+  # 返還時に元のロットの期限を既に過ぎていた場合の猶予日数
+  # （返還日からこの日数だけ有効なロットとして戻す）
+  REFUND_GRACE_DAYS = 30
 
   SOURCE_KINDS = {
     "earned" => "付与",
@@ -25,6 +30,7 @@ class PointLot < ApplicationRecord
 
   belongs_to :customer
   belongs_to :point_transaction, optional: true
+  has_many :point_lot_consumptions, dependent: :destroy
 
   validates :source_kind, inclusion: { in: SOURCE_KINDS.keys }
   validates :granted_points, numericality: { only_integer: true, greater_than: 0 }
