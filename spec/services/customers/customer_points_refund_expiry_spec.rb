@@ -8,22 +8,9 @@ require "rails_helper"
 # 組み合わせを固定する。不変条件は「残高 = ロットの残り合計」と
 # 「返還で有効期限が延びないこと」。
 RSpec.describe "Customers::CustomerPoints refund expiry" do
+  include CustomerPointHelpers
+
   around { |example| travel_to(Time.zone.local(2026, 12, 13, 12, 0, 0)) { example.run } }
-
-  def build_customer(balance: 0)
-    Customer.create!(code: "CUS-RFD-#{SecureRandom.hex(2).upcase}",
-                     name: "返還顧客", point_balance: balance)
-  end
-
-  # 過去の付与を再現する: ロットを作り残高にも足す
-  def grant(customer, points, expires_on:, source_kind: "earned")
-    lot = customer.point_lots.create!(
-      source_kind: source_kind, granted_points: points,
-      remaining_points: points, expires_on: expires_on
-    )
-    customer.update!(point_balance: customer.point_balance + points)
-    lot
-  end
 
   def build_order(customer:, used_points: 0)
     product = products(:one).tap do |fixture_product|
@@ -37,11 +24,6 @@ RSpec.describe "Customers::CustomerPoints refund expiry" do
     )
     order.order_lines.build(product: product, quantity: 3)
     order
-  end
-
-  def expect_balance_matches_lots(customer)
-    customer.reload
-    expect(customer.point_lots.sum(:remaining_points)).to eq(customer.point_balance)
   end
 
   describe "consumption breakdown recording" do

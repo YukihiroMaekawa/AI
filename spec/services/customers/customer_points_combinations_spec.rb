@@ -6,9 +6,7 @@ require "rails_helper"
 # 利用（残高との大小・注文ステータス）× キャンセル／削除 × 付与
 # （箱数・まとめ出荷・返品の有無）の組み合わせを固定する。
 RSpec.describe "Customers::CustomerPoints combinations" do
-  def build_customer(balance:, code: "CUS-PT-#{SecureRandom.hex(2).upcase}")
-    Customer.create!(code: code, name: "ポイント顧客", point_balance: balance)
-  end
+  include CustomerPointHelpers
 
   # ポイント利用は金額確定注文のみのため、既定の商品には価格を付ける
   # （税抜1,000円・税率10%で3個税込3,300円が上限の基準になる）

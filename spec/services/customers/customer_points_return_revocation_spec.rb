@@ -6,10 +6,7 @@ require "rails_helper"
 # 返品割合（全量・一部・端数）× 残高（十分・不足・未回収の相殺）×
 # 返品取消（復元）× まとめ出荷 × ランク累計の組み合わせを固定する。
 RSpec.describe "Customers::CustomerPoints return revocation" do
-  def build_customer(balance: 0)
-    Customer.create!(code: "CUS-RV-#{SecureRandom.hex(2).upcase}",
-                     name: "返品ポイント顧客", point_balance: balance)
-  end
+  include CustomerPointHelpers
 
   def build_order(customer:, used_points: 0, quantity: 2, product: products(:one))
     order = Order.new(

@@ -4,64 +4,13 @@ module Api
   module V1
     # 外部システム連携用の倉庫マスターAPI。識別子は内部IDではなく倉庫コード。
     # 倉庫コードは変更不可（画面側と同じく、更新時はボディの code を無視する）。
+    # ロケーションが存在する倉庫は削除できず、理由を409で返す。
     class WarehousesController < BaseController
-      before_action :set_warehouse, only: %i[show update destroy]
+      include MasterCrud
 
-      # GET /api/v1/warehouses
-      def index
-        warehouses, pagination = paginate(Warehouse.ordered)
-        render json: { warehouses: warehouses.map { |warehouse| WarehouseSerializer.new(warehouse).as_json },
-                       pagination: pagination }
-      end
-
-      # POST /api/v1/warehouses
-      def create
-        warehouse = Warehouse.new(warehouse_params)
-        if warehouse.save
-          render json: WarehouseSerializer.new(warehouse).as_json, status: :created
-        else
-          render_unprocessable(model_errors(warehouse))
-        end
-      end
-
-      # GET /api/v1/warehouses/:code
-      def show
-        render json: WarehouseSerializer.new(@warehouse).as_json
-      end
-
-      # PATCH /api/v1/warehouses/:code
-      # 送られた項目だけを更新する。倉庫コードは変更不可（ボディの値は無視する）。
-      def update
-        if @warehouse.update(warehouse_params.except(:code))
-          render json: WarehouseSerializer.new(@warehouse).as_json
-        else
-          render_unprocessable(model_errors(@warehouse))
-        end
-      end
-
-      # DELETE /api/v1/warehouses/:code
-      # 物理削除。ロケーションが存在する倉庫はモデル側のガードで失敗し、
-      # 理由を 409 で返す。
-      def destroy
-        if @warehouse.destroy
-          render json: WarehouseSerializer.new(@warehouse).as_json
-        else
-          render_conflict_errors(model_errors(@warehouse))
-        end
-      end
-
-      private
-
-      def set_warehouse
-        @warehouse = Warehouse.find_by(code: params[:code])
-        return if @warehouse
-
-        render_not_found("倉庫コード #{params[:code]} の倉庫が見つかりません")
-      end
-
-      def warehouse_params
-        params.permit(:code, :name)
-      end
+      api_master_crud Warehouse, serializer: WarehouseSerializer,
+                                 collection_key: :warehouses, label: "倉庫",
+                                 permitted: %i[code name]
     end
   end
 end

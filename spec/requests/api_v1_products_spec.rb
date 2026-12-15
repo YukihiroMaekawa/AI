@@ -193,6 +193,14 @@ RSpec.describe "Api::V1 products" do
     expect(response_json["errors"]).to eq([ "default_supplier_code: 仕入先コード「SUP-404」が存在しません" ])
   end
 
+  it "unknown default_supplier_code on update is unprocessable and changes nothing" do
+    patch api_v1_product_path("SKU-001"), params: { default_supplier_code: "SUP-404" },
+          headers: auth_headers, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response_json["errors"]).to eq([ "default_supplier_code: 仕入先コード「SUP-404」が存在しません" ])
+    expect(products(:one).reload.default_supplier).to be_nil
+  end
+
   it "default_supplier_code is null when omitted" do
     post api_v1_products_path, params: valid_payload,
          headers: auth_headers, as: :json

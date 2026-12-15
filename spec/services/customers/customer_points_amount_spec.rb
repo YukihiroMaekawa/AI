@@ -8,6 +8,8 @@ require "rails_helper"
 # 1pt = 1円の割引で、使える上限は残高とクーポン割引後の注文金額の
 # 小さい方。
 RSpec.describe "Customers::CustomerPoints amount discount" do
+  include CustomerPointHelpers
+
   # 税抜1,000円・税率10%で1個税込1,100円の商品
   let(:item) do
     Product.create!(code: "PT-AMT-ITEM", name: "金額商品", category: "食品",
@@ -17,11 +19,6 @@ RSpec.describe "Customers::CustomerPoints amount discount" do
     Product.create!(code: "PT-AMT-COUPON", name: "クーポン商品", category: "クーポン",
                     weight_grams: 1, packing_type: "small", price: 0, tax_rate: 10,
                     coupon: true)
-  end
-
-  def build_customer(balance:)
-    Customer.create!(code: "CUS-AMT-#{SecureRandom.hex(2).upcase}",
-                     name: "金額顧客", point_balance: balance)
   end
 
   def build_order(customer:, used_points: 0, quantity: 1, product: item,

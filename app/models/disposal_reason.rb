@@ -5,6 +5,7 @@
 # （名称を変更しても廃棄ルールが変わらないようにするため）。
 class DisposalReason < ApplicationRecord
   include LabeledOptions
+  include CodeNameSearch
   include AuditLoggable
 
   EXPIRED_CODE = "expired"
@@ -27,17 +28,6 @@ class DisposalReason < ApplicationRecord
   end
 
   scope :ordered, -> { order(:code) }
-
-  # 一覧共通の絞り込みキー（ListFilters が参照する正）
-  FILTER_KEYS = %i[code name].freeze
-
-  # 廃棄理由マスター一覧の検索（部分一致、いずれも任意）
-  def self.search(code: nil, name: nil)
-    scope = ordered
-    scope = scope.where("code ILIKE ?", "%#{code}%") if code.present?
-    scope = scope.where("name ILIKE ?", "%#{name}%") if name.present?
-    scope
-  end
 
   private
 

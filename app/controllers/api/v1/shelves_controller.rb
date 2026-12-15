@@ -7,65 +7,26 @@ module Api
     # 棚コードの一意性はロケーション単位（モデル側の検証どおり）。
     # コードは変更不可（画面側と同じく、更新時はボディの code を無視する）。
     # 親ロケーションはURLで決まるため、ボディで location_id は受け付けない。
+    # 在庫が存在する棚は削除できず、理由を409で返す。
     class ShelvesController < BaseController
+      include MasterCrud
+
+      # 親倉庫・親ロケーションを解決してから対象棚を引くため、この順で宣言する
       before_action :set_parent_warehouse
       before_action -> { set_parent_location(:location_code) }
-      before_action :set_shelf, only: %i[show update destroy]
-
-      # GET /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves
-      def index
-        shelves, pagination = paginate(@location.shelves.order(:code))
-        render json: { shelves: shelves.map { |shelf| ShelfSerializer.new(shelf).as_json },
-                       pagination: pagination }
-      end
-
-      # POST /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves
-      def create
-        shelf = @location.shelves.new(shelf_params)
-        if shelf.save
-          render json: ShelfSerializer.new(shelf).as_json, status: :created
-        else
-          render_unprocessable(model_errors(shelf))
-        end
-      end
-
-      # GET /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves/:code
-      def show
-        render json: ShelfSerializer.new(@shelf).as_json
-      end
-
-      # PATCH /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves/:code
-      # 送られた項目だけを更新する。棚コードは変更不可。
-      def update
-        if @shelf.update(shelf_params.except(:code))
-          render json: ShelfSerializer.new(@shelf).as_json
-        else
-          render_unprocessable(model_errors(@shelf))
-        end
-      end
-
-      # DELETE /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves/:code
-      # 物理削除。在庫が存在する棚はモデル側のガードで失敗し、理由を 409 で返す。
-      def destroy
-        if @shelf.destroy
-          render json: ShelfSerializer.new(@shelf).as_json
-        else
-          render_conflict_errors(model_errors(@shelf))
-        end
-      end
+      api_master_crud Shelf, serializer: ShelfSerializer,
+                             collection_key: :shelves, label: "棚",
+                             permitted: %i[code name]
 
       private
 
-      # 親ロケーションの配下から探すため、別ロケーションの棚は 404 になる
-      def set_shelf
-        @shelf = @location.shelves.find_by(code: params[:code])
-        return if @shelf
-
-        render_not_found("棚コード #{params[:code]} の棚が見つかりません")
+      # 親ロケーションの配下から探すため、別ロケーションの棚は404になる
+      def master_scope
+        @location.shelves.order(:code)
       end
 
-      def shelf_params
-        params.permit(:code, :name)
+      def build_master_record(attributes)
+        @location.shelves.new(attributes)
       end
     end
   end

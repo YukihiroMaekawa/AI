@@ -8,6 +8,8 @@ require "rails_helper"
 # 組み合わせを実DBで固定する。差分だけが台帳「利用／返還」に残り、
 # 不変条件は「残高 = ロットの残り合計」。
 RSpec.describe "Customers::CustomerPoints redemption change" do
+  include CustomerPointHelpers
+
   # 税抜1,000円・税率10%で1個税込1,100円の商品
   let(:item) do
     Product.create!(code: "PT-CHG-ITEM", name: "変更商品", category: "食品",
@@ -16,11 +18,6 @@ RSpec.describe "Customers::CustomerPoints redemption change" do
   let(:unpriced) do
     Product.create!(code: "PT-CHG-UNPRICED", name: "価格未設定商品", category: "食品",
                     weight_grams: 100, packing_type: "small")
-  end
-
-  def build_customer(balance:)
-    Customer.create!(code: "CUS-CHG-#{SecureRandom.hex(2).upcase}",
-                     name: "変更顧客", point_balance: balance)
   end
 
   def create_order(customer:, used_points: 0, quantity: 1, product: item)
@@ -37,11 +34,6 @@ RSpec.describe "Customers::CustomerPoints redemption change" do
 
   def ledger(order)
     PointTransaction.where(order_id: order.id).order(:id).pluck(:kind, :points, :balance_after)
-  end
-
-  def expect_balance_matches_lots(customer)
-    customer.reload
-    expect(customer.point_lots.sum(:remaining_points)).to eq(customer.point_balance)
   end
 
   describe "差分精算（増やす・減らす・変えない）" do
@@ -249,15 +241,6 @@ RSpec.describe "Customers::CustomerPoints redemption change" do
   end
 
   describe "ロット（FEFO・返還ロット・遅延失効）" do
-    def grant(customer, points, expires_on:)
-      lot = customer.point_lots.create!(
-        source_kind: "earned", granted_points: points,
-        remaining_points: points, expires_on: expires_on
-      )
-      customer.update!(point_balance: customer.point_balance + points)
-      lot
-    end
-
     it "追加利用は期限の早いロットから消費する" do
       customer = build_customer(balance: 0)
       grant(customer, 30, expires_on: Date.current + 10)

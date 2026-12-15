@@ -7,9 +7,7 @@ require "rails_helper"
 # 負数・非数値）の組み合わせと、理由・台帳・注文ポイント処理との
 # 組み合わせを固定する。
 RSpec.describe "Customers::CustomerPoints manual adjustment" do
-  def build_customer(balance:, code: "CUS-ADJ-#{SecureRandom.hex(2).upcase}")
-    Customer.create!(code: code, name: "調整顧客", point_balance: balance)
-  end
+  include CustomerPointHelpers
 
   def adjust(customer, direction:, points:, reason: nil)
     Customers::CustomerPoints::Adjust.call(customer, direction: direction, points: points, reason: reason)

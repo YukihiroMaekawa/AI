@@ -9,6 +9,7 @@
 # マスターの編集フォーム・APIからは直接変更できない。
 class Customer < ApplicationRecord
   include LabeledOptions
+  include CodeNameSearch
   include WebhookNotifiable
   include AuditLoggable
 
@@ -92,17 +93,6 @@ class Customer < ApplicationRecord
   end
 
   scope :ordered, -> { order(:code) }
-
-  # 一覧共通の絞り込みキー（ListFilters が参照する正）
-  FILTER_KEYS = %i[code name].freeze
-
-  # 顧客マスター一覧の検索（部分一致、いずれも任意）
-  def self.search(code: nil, name: nil)
-    scope = ordered
-    scope = scope.where("code ILIKE ?", "%#{code}%") if code.present?
-    scope = scope.where("name ILIKE ?", "%#{name}%") if name.present?
-    scope
-  end
 
   private
 

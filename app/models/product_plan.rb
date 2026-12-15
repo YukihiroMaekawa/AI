@@ -5,6 +5,7 @@
 # 両方未設定なら常時販売可。
 class ProductPlan < ApplicationRecord
   include LabeledOptions
+  include CodeNameSearch
   include AuditLoggable
 
   has_many :products, dependent: :restrict_with_error
@@ -14,15 +15,6 @@ class ProductPlan < ApplicationRecord
   validate :sales_period_valid
 
   scope :ordered, -> { order(:code) }
-
-  FILTER_KEYS = %i[code name].freeze
-
-  def self.search(code: nil, name: nil)
-    scope = ordered
-    scope = scope.where("code ILIKE ?", "%#{code}%") if code.present?
-    scope = scope.where("name ILIKE ?", "%#{name}%") if name.present?
-    scope
-  end
 
   # 指定日に販売できるか（期間の境界日を含む）
   def sellable_on?(date = Date.current)

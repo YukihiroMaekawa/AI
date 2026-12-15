@@ -8,10 +8,7 @@ require "rails_helper"
 # 付与・消費・失効・残高整合の組み合わせ自体は
 # customer_points_expiry_spec / customer_points_combinations_spec（C2）が担保する。
 RSpec.describe Customers::CustomerPoints::Lots do
-  def build_customer(balance: 0)
-    Customer.create!(code: "CUS-LOT-#{SecureRandom.hex(2).upcase}",
-                     name: "ロット顧客", point_balance: balance)
-  end
+  include CustomerPointHelpers
 
   it "grants a lot expiring six months later and consumes it FEFO" do
     customer = build_customer

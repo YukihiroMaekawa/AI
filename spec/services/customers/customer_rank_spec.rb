@@ -6,10 +6,7 @@ require "rails_helper"
 # ランク境界 × 累計の定義（ステータス・価格未設定・返品）×
 # 付与（還元率・切り捨て・閾値跨ぎ）の組み合わせを固定する。
 RSpec.describe Customers::CustomerRank do
-  def build_customer(balance: 0)
-    Customer.create!(code: "CUS-RK-#{SecureRandom.hex(2).upcase}",
-                     name: "ランク顧客", point_balance: balance)
-  end
+  include CustomerPointHelpers
 
   # 明細1行の注文。unit_price が nil なら価格未設定の明細になる
   def build_order(customer:, status: "shipped", unit_price: 10_000, tax_rate: 10,

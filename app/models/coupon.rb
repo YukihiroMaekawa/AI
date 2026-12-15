@@ -9,6 +9,7 @@
 # ここを編集しても確定済み注文の金額は変わらない。
 class Coupon < ApplicationRecord
   include LabeledOptions
+  include CodeNameSearch
   include WebhookNotifiable
   include AuditLoggable
   include HasLabels
@@ -42,16 +43,6 @@ class Coupon < ApplicationRecord
   before_destroy :ensure_not_used, prepend: true
 
   scope :ordered, -> { order(:code) }
-
-  # 一覧共通の絞り込みキー（ListFilters が参照する正）
-  FILTER_KEYS = %i[code name].freeze
-
-  def self.search(code: nil, name: nil)
-    scope = ordered
-    scope = scope.where("code ILIKE ?", "%#{code}%") if code.present?
-    scope = scope.where("name ILIKE ?", "%#{name}%") if name.present?
-    scope
-  end
 
   def self.discount_type_options
     hash_options(DISCOUNT_TYPES)
