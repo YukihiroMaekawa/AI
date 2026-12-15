@@ -36,6 +36,8 @@ class PointTransaction < ApplicationRecord
 
   belongs_to :customer
   belongs_to :order, optional: true
+  # 利用（redeemed）のロット消費内訳。返還時に元のロットへ戻すために使う
+  has_many :point_lot_consumptions, dependent: :destroy
 
   # 注文に紐付く種別は注文番号スナップショット必須。
   # 手動調整・失効は注文を持たない

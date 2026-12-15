@@ -22,6 +22,7 @@ module AuditLoggable
     "Customer" => "customers",
     "PointTransaction" => "customers",
     "PointLot" => "customers",
+    "PointLotConsumption" => "customers",
     "DisposalReason" => "disposal_reasons",
     "ReturnReason" => "return_reasons",
     "ShipmentReturn" => "returns",
