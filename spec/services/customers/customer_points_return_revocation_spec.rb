@@ -339,6 +339,82 @@ RSpec.describe "Customers::CustomerPoints return revocation" do
     expect(transactions_for(order).map(&:kind)).to eq(%w[earned revoked])
   end
 
+
+  it "deducts what it can and records only the remainder as debt" do
+    customer = build_customer
+    order = build_order(customer: customer, quantity: 4,
+                        product: stocked_product(code: "RV-PARTIAL-DEBT"))
+    box = pack_and_ship(order).sole
+    customer.reload
+    spend_order(customer: customer, used_points: 2, code: "RV-SPEND-PARTIAL")
+    expect(customer.reload.point_balance).to eq(2)
+
+    record = return_box(box)
+    expect(customer.reload.point_balance).to eq(0)
+    expect(customer.point_revocation_debt).to eq(2)
+    expect(lots_total(customer)).to eq(0)
+
+    # 未回収分があるまま返品を取り消すと、復元は未回収分の解消と
+    # 残高への戻しに分かれる
+    record.destroy!
+    expect(customer.reload.point_balance).to eq(2)
+    expect(customer.point_revocation_debt).to eq(0)
+    expect(lots_total(customer)).to eq(2)
+  end
+
+  it "restores by clearing only the debt when nothing was deducted" do
+    customer = build_customer
+    order = build_order(customer: customer, quantity: 4,
+                        product: stocked_product(code: "RV-DEBT-ONLY"))
+    box = pack_and_ship(order).sole
+    customer.reload
+    spend_order(customer: customer, used_points: 4, code: "RV-SPEND-ALL")
+    record = return_box(box)
+    expect(customer.reload.point_revocation_debt).to eq(4)
+
+    record.destroy!
+    expect(customer.reload.point_balance).to eq(0)
+    expect(customer.point_revocation_debt).to eq(0)
+    expect(lots_total(customer)).to eq(0)
+    expect(transactions_for(order).last.kind).to eq("revocation_restored")
+  end
+
+  it "does nothing for an order that earned no points" do
+    customer = build_customer
+    # 価格未設定の商品は付与されず、返品しても取消は発生しない
+    product = create_stocked_product(code: "RV-UNPRICED", quantity: 10,
+                                    shelf: shelves(:a001_001))[:product]
+    order = build_order(customer: customer, quantity: 1, product: product)
+    box = pack_and_ship(order).sole
+    expect(order.reload.earned_points).to eq(0)
+
+    return_box(box)
+    expect(customer.reload.point_balance).to eq(0)
+    expect(customer.point_revocation_debt).to eq(0)
+    expect(transactions_for(order)).to be_empty
+  end
+
+  it "offsets only part of a refund when the debt is smaller" do
+    customer = build_customer
+    order = build_order(customer: customer, quantity: 2,
+                        product: stocked_product(code: "RV-REFUND-PARTIAL"))
+    box = pack_and_ship(order).sole
+    customer.reload
+    pending = spend_order(customer: customer, used_points: 2, code: "RV-SPEND-REFUND")
+    # 残高2ptを別注文で使い切ってから返品し、未回収2ptを作る
+    return_box(box)
+    expect(customer.reload.point_revocation_debt).to eq(2)
+
+    Customers::CustomerPoints::Adjust.call(customer, direction: "increase", points: 1)
+    expect(customer.reload.point_revocation_debt).to eq(1)
+
+    pending.cancel!
+    # 返還2ptのうち1ptが未回収分と相殺され、1ptが残高へ戻る
+    expect(customer.reload.point_balance).to eq(1)
+    expect(customer.point_revocation_debt).to eq(0)
+    expect(lots_total(customer)).to eq(1)
+  end
+
   describe "rank cumulative amount net of returns" do
     it "deducts returned amounts and restores them on return cancellation" do
       customer = build_customer

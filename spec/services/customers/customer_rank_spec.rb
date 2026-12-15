@@ -95,6 +95,13 @@ RSpec.describe Customers::CustomerRank do
       expect(described_class.cumulative_amount(customer)).to eq(436)
     end
 
+    it "counts a zero-priced shipped order as zero" do
+      customer = build_customer
+      build_order(customer: customer, unit_price: 0)
+
+      expect(described_class.cumulative_amount(customer)).to eq(0)
+    end
+
     it "aggregates multiple customers at once, defaulting to zero" do
       rich = build_customer
       poor = build_customer
