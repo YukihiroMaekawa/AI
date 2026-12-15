@@ -412,7 +412,7 @@ RSpec.describe "Api::V1 orders" do
     expect(response_json["errors"]).to eq([ "注文番号 ORD-9999-999 の注文が見つかりません" ])
   end
 
-  it "update cannot change the customer or used points" do
+  it "update cannot change the customer, but can change used points while pending" do
     order = orders(:ord_001)
     patch api_v1_order_path(order.order_number),
           params: { customer_code: "CUS-002" },
@@ -420,11 +420,13 @@ RSpec.describe "Api::V1 orders" do
     expect(response).to have_http_status(:unprocessable_entity)
     expect(order.reload.customer).to eq(customers(:cus_one))
 
+    # 未出荷の間は使用ポイントを変更でき、差分が残高へ返る
     patch api_v1_order_path(order.order_number),
           params: { used_points: 1 },
           headers: auth_headers, as: :json
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(order.reload.used_points).to eq(10)
+    expect(response).to have_http_status(:success)
+    expect(order.reload.used_points).to eq(1)
+    expect(customers(:cus_one).reload.point_balance).to eq(100)
   end
 
   # ---- 削除（論理削除） ----

@@ -3,6 +3,7 @@
 # 顧客ポイントの名前空間。残高増減と台帳記録は操作ごとの
 # 実行クラス（.call）が担い、呼び出し側はそちらを直接呼ぶ:
 # - 利用: Redeem / RecordRedemption
+# - 未出荷中の使用ポイント変更の差分精算: AdjustRedemption
 # - 返還: Refund、付与: Earn、失効: ExpireOverdue、手動増減: Adjust
 # - 返品時の付与取消・復元: ReconcileReturnRevocation
 # ロット操作（付与・FEFO消費・残高整合）は Lots が担う。

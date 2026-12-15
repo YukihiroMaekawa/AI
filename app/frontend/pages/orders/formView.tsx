@@ -39,6 +39,22 @@ export type OrderAmounts = {
   total_amount: number | null
 }
 
+// ポイント表示（残高・期限・利用可能上限・付与見込み。計算はサーバー側）
+export type OrderPointPreview = {
+  customer_id: number
+  point_balance: number
+  current_used_points: number
+  available_points: number
+  expiring_soon_points: number
+  expiring_soon_days: number
+  nearest_point_expires_on: string | null
+  rank_label: string
+  point_rate_percent: number
+  total_before_points: number | null
+  usable_limit: number | null
+  earned_points_estimate: number | null
+}
+
 export type OrderFormData = {
   order_number: string
   customer_id: number | string
@@ -65,6 +81,9 @@ export default function OrderFormView({
   amounts,
   customerReadOnly,
   readOnly,
+  pointPreview,
+  pointPreviewError,
+  onUseAllPoints,
   onFieldChange,
   onLineChange,
   onAddLine,
@@ -82,6 +101,9 @@ export default function OrderFormView({
   amounts?: OrderAmounts
   customerReadOnly?: boolean
   readOnly?: boolean
+  pointPreview?: OrderPointPreview | null
+  pointPreviewError?: string | null
+  onUseAllPoints?: () => void
   onFieldChange: (field: string, value: string | number) => void
   onLineChange: (index: number, field: keyof OrderLineForm, value: string | number) => void
   onAddLine: () => void
@@ -104,7 +126,9 @@ export default function OrderFormView({
           <NativeSelect
             label="顧客"
             description={
-              customerReadOnly ? '顧客と使用ポイントは注文登録後に変更できません' : undefined
+              customerReadOnly
+                ? '顧客は注文登録後に変更できません。使用ポイントは未出荷の間だけ変更できます'
+                : undefined
             }
             value={String(data.customer_id ?? '')}
             disabled={customerReadOnly}
@@ -112,18 +136,32 @@ export default function OrderFormView({
             data={selectOptions(customers, '選択してください')}
             error={errText(errors.customer_id ?? errors.customer)}
           />
-          <NumberInput
-            label="使用ポイント"
-            description="1pt＝1円の割引として注文合計から引きます。使えるのは残高と注文金額（クーポン割引後）の小さい方までです"
-            value={data.used_points}
-            min={0}
-            allowDecimal={false}
-            disabled={customerReadOnly}
-            onChange={(value) =>
-              onFieldChange('used_points', typeof value === 'number' ? value : 0)
-            }
-            error={errText(errors.used_points)}
-          />
+          <Group align="flex-end" wrap="nowrap">
+            <NumberInput
+              label="使用ポイント"
+              description="1pt＝1円の割引として注文合計から引きます。使えるのは残高と注文金額（クーポン割引後）の小さい方までです"
+              value={data.used_points}
+              min={0}
+              allowDecimal={false}
+              onChange={(value) =>
+                onFieldChange('used_points', typeof value === 'number' ? value : 0)
+              }
+              error={errText(errors.used_points)}
+              style={{ flex: 1 }}
+            />
+            <Button
+              variant="light"
+              onClick={onUseAllPoints}
+              disabled={
+                !pointPreview ||
+                pointPreview.usable_limit === null ||
+                pointPreview.usable_limit <= 0
+              }
+            >
+              全額利用
+            </Button>
+          </Group>
+          <PointPreviewSummary preview={pointPreview} error={pointPreviewError} />
 
           <LineItemsEditor
             title="注文明細（商品×個数）"
@@ -185,6 +223,65 @@ export default function OrderFormView({
         </Stack>
       </fieldset>
     </FormPaper>
+  )
+}
+
+// 選択中顧客のポイント表示（残高・期限・利用可能上限・付与見込み）。
+// 値はすべてサーバー側（Orders::PointPreview）の計算結果をそのまま出す
+function PointPreviewSummary({
+  preview,
+  error,
+}: {
+  preview?: OrderPointPreview | null
+  error?: string | null
+}) {
+  if (error) {
+    return (
+      <Text size="sm" c="red">
+        {error}
+      </Text>
+    )
+  }
+  if (!preview) return null
+  return (
+    <Paper withBorder radius="md" p="sm">
+      <Stack gap={2}>
+        <Group justify="space-between">
+          <Text size="sm">ポイント残高</Text>
+          <Text size="sm">
+            {formatNumber(preview.point_balance)}pt
+            {preview.current_used_points > 0 &&
+              `（現在の使用分 ${formatNumber(preview.current_used_points)}pt を含めると利用可能 ${formatNumber(preview.available_points)}pt）`}
+          </Text>
+        </Group>
+        <Group justify="space-between">
+          <Text size="sm">期限が近いポイント（{preview.expiring_soon_days}日以内）</Text>
+          <Text size="sm">
+            {formatNumber(preview.expiring_soon_points)}pt
+            {preview.nearest_point_expires_on &&
+              `（最短の有効期限 ${preview.nearest_point_expires_on}）`}
+          </Text>
+        </Group>
+        <Group justify="space-between">
+          <Text size="sm">利用可能上限</Text>
+          <Text size="sm">
+            {preview.usable_limit === null
+              ? '明細を入力すると表示されます'
+              : `${formatNumber(preview.usable_limit)}pt`}
+          </Text>
+        </Group>
+        <Group justify="space-between">
+          <Text size="sm">
+            付与見込み（{preview.rank_label}・還元率{preview.point_rate_percent}%）
+          </Text>
+          <Text size="sm">
+            {preview.earned_points_estimate === null
+              ? '明細を入力すると表示されます'
+              : `${formatNumber(preview.earned_points_estimate)}pt`}
+          </Text>
+        </Group>
+      </Stack>
+    </Paper>
   )
 }
 

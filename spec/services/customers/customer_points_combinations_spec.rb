@@ -100,7 +100,7 @@ RSpec.describe "Customers::CustomerPoints combinations" do
   end
 
   describe "immutability after registration" do
-    it "rejects changing the customer or used points, allows same values" do
+    it "rejects changing the customer, allows used points change while pending" do
       customer = build_customer(balance: 20)
       other = build_customer(balance: 20)
       order = build_order(customer: customer, used_points: 5)
@@ -109,12 +109,13 @@ RSpec.describe "Customers::CustomerPoints combinations" do
       expect(order.update(customer: other)).to be_falsey
       expect(order.errors[:customer_id]).to be_present
       order.reload
-      expect(order.update(used_points: 6)).to be_falsey
-      expect(order.errors[:used_points]).to be_present
+      # 未出荷の間は使用ポイントを変更でき、差分だけ残高から引かれる
+      expect(order.update(used_points: 6)).to be_truthy
+      expect(customer.reload.point_balance).to eq(14)
       order.reload
-      expect(order.update(customer: customer, used_points: 5,
+      expect(order.update(customer: customer, used_points: 6,
                           recipient_name: "変更太郎")).to be_truthy
-      expect(customer.reload.point_balance).to eq(15)
+      expect(customer.reload.point_balance).to eq(14)
       expect(other.reload.point_balance).to eq(20)
     end
   end
