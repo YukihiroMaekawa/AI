@@ -104,7 +104,7 @@ export default function OrderFormView({
   pointPreview?: OrderPointPreview | null
   pointPreviewError?: string | null
   onUseAllPoints?: () => void
-  onFieldChange: (field: string, value: string | number) => void
+  onFieldChange: (field: keyof OrderFormData, value: string | number) => void
   onLineChange: (index: number, field: keyof OrderLineForm, value: string | number) => void
   onAddLine: () => void
   onRemoveLine: (index: number) => void

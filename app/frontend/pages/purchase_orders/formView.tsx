@@ -52,7 +52,7 @@ export default function PurchaseOrderFormView({
   products: PurchaseOrderProductOption[]
   taxRates: ValueOption<number>[]
   submitLabel: string
-  onFieldChange: (field: string, value: string | number) => void
+  onFieldChange: (field: keyof PurchaseOrderFormData, value: string | number) => void
   onLineChange: (index: number, field: keyof PurchaseOrderLineForm, value: string | number) => void
   onAddLine: () => void
   onRemoveLine: (index: number) => void

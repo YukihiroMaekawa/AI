@@ -12,6 +12,7 @@ export default function SegmentSectionView({
   expiringSoonDays,
   form,
   selectedIds,
+  allSelected,
   onFormChange,
   onSearch,
   onToggle,
@@ -23,6 +24,7 @@ export default function SegmentSectionView({
   expiringSoonDays: number
   form: SegmentConditions
   selectedIds: number[]
+  allSelected: boolean
   onFormChange: (form: SegmentConditions) => void
   onSearch: () => void
   onToggle: (id: number) => void
@@ -115,7 +117,7 @@ export default function SegmentSectionView({
                 <Table.Th w={36}>
                   <Checkbox
                     aria-label="送信可能な顧客をすべて選択"
-                    checked={mailableCount > 0 && selectedIds.length === mailableCount}
+                    checked={allSelected}
                     onChange={onToggleAll}
                   />
                 </Table.Th>

@@ -4,9 +4,11 @@
 # 紐付けの検証（期間重複・クーポンフラグ）と保存の流れはモデル側が持ち、
 # ここはパラメータ解釈だけを行う。
 class CouponsController < ApplicationController
-  wrap_parameters :coupon, include: [ :code, :name, :discount_type, :discount_value,
-                                      :starts_on, :ends_on, :all_customers,
-                                      :customer_ids, :product_ids ]
+  # フォーム項目の正。wrap_parameters の include と permit で共用する
+  # （customer_ids / product_ids は配列のため permit 側の形式が異なり、wrap にだけ列挙する）
+  FORM_FIELDS = %i[code name discount_type discount_value starts_on ends_on all_customers].freeze
+
+  wrap_parameters :coupon, include: [ *FORM_FIELDS, :customer_ids, :product_ids ]
 
   def index
     scope = Coupon.includes(:customers, :products, :coupon_customers, :product_coupons)
@@ -67,8 +69,7 @@ class CouponsController < ApplicationController
   end
 
   def coupon_attributes
-    params.require(:coupon).permit(:code, :name, :discount_type, :discount_value,
-                                   :starts_on, :ends_on, :all_customers)
+    params.require(:coupon).permit(*FORM_FIELDS)
   end
 
   def customer_ids

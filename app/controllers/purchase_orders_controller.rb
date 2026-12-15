@@ -3,11 +3,14 @@
 # 発注画面（一覧・詳細・登録・編集・削除・状態遷移・発注書PDF）。
 # 入庫予定とは別管理で、金額・税額の計算と操作可否の判定はモデル側が持つ。
 class PurchaseOrdersController < ApplicationController
+  # フォーム項目の正。wrap_parameters の include と permit で共用する。
   # wrap_parameters の include はモデル属性の代替になるため、フォームが送る
   # 全項目を列挙する。lines は PurchaseOrder のカラムではないので、
   # 含めないと params[:purchase_order] から明細が落ちてしまう
-  wrap_parameters :purchase_order, include: [ :supplier_id, :warehouse_id,
-                                             :order_date, :desired_delivery_date, :lines ]
+  HEADER_FIELDS = %i[supplier_id warehouse_id order_date desired_delivery_date].freeze
+  LINE_FIELDS = %i[product_id quantity unit_price tax_rate].freeze
+
+  wrap_parameters :purchase_order, include: [ *HEADER_FIELDS, :lines ]
 
   before_action :set_purchase_order, only: %i[show edit update destroy
                                               place_order complete cancel pdf]
@@ -113,15 +116,13 @@ class PurchaseOrdersController < ApplicationController
   end
 
   def header_params
-    params.require(:purchase_order).permit(:supplier_id, :warehouse_id,
-                                           :order_date, :desired_delivery_date)
+    params.require(:purchase_order).permit(*HEADER_FIELDS)
   end
 
   # 明細パラメータ [{ product_id:, quantity:, unit_price:, tax_rate: }, ...]
   # （正規化は PurchaseOrder.normalize_lines）
   def line_params
-    raw = params.require(:purchase_order)
-                .permit(lines: [ :product_id, :quantity, :unit_price, :tax_rate ])[:lines] || []
+    raw = params.require(:purchase_order).permit(lines: LINE_FIELDS)[:lines] || []
     PurchaseOrder.normalize_lines(raw)
   end
 

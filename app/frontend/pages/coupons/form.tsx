@@ -1,10 +1,10 @@
-import { useForm } from '@inertiajs/react'
+import { useMasterForm } from '../../lib/useMasterForm'
 import CouponFormView, { CouponFormData } from './formView'
 import type { LabeledOption, ValueOption } from '../../types'
 
 export type { CouponFormData } from './formView'
 
-// コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
+// コンテナコンポーネント: useMasterForm による状態と送信を担当し、描画は View に委ねる
 export default function CouponForm({
   initial,
   discountTypes,
@@ -24,12 +24,7 @@ export default function CouponForm({
   submitLabel: string
   codeReadOnly?: boolean
 }) {
-  const { data, setData, post, patch, processing, errors } = useForm<CouponFormData>(initial)
-
-  const submit = () => {
-    if (method === 'post') post(url)
-    else patch(url)
-  }
+  const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
 
   return (
     <CouponFormView
@@ -41,7 +36,7 @@ export default function CouponForm({
       couponProducts={couponProducts}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
-      onFieldChange={(field, value) => setData(field, value as CouponFormData[typeof field])}
+      onFieldChange={onFieldChange}
       onSubmit={submit}
     />
   )
