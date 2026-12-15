@@ -298,6 +298,7 @@ class AuditLog < ApplicationRecord
     when PointTransaction
       record.order_number.present? ? "ポイント履歴 #{record.order_number}" : "ポイント履歴（#{record.kind_label}）"
     when PointLot then "ポイントロット ##{record.id}"
+    when PointLotConsumption then "ポイントロット消費 ##{record.id}"
     when PurchaseOrderLine
       "発注明細 #{record.purchase_order.order_number} #{record.product.code}"
     when ShortageSimulationRun then "欠品シミュレーション ##{record.id}"
