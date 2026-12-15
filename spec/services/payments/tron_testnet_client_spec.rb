@@ -64,5 +64,28 @@ RSpec.describe Payments::TronTestnetClient do
     allow(http).to receive(:request).and_raise(SocketError, "dns")
     expect { described_class.new.broadcast({}) }
       .to raise_error(described_class::Error, /接続できません/)
+
+    allow(http).to receive(:request).and_raise(EOFError)
+    expect { described_class.new.broadcast({}) }
+      .to raise_error(described_class::Error, /接続できません/)
+  end
+
+  it "raises on HTTP errors with a non-JSON body" do
+    stub_http(code: 502, body: "<html>Bad Gateway</html>")
+    expect { described_class.new.broadcast({}) }
+      .to raise_error(described_class::Error, /HTTP 502/)
+  end
+
+  it "raises on responses that are not JSON objects" do
+    [ "[]", '"result"', "123", "null", "true" ].each do |body|
+      stub_http(code: 200, body: body)
+      expect { described_class.new.broadcast({}) }
+        .to raise_error(described_class::Error, /読み取れません/)
+    end
+  end
+
+  it "raises Error instead of leaking exceptions for a bad API URL" do
+    expect { described_class.new(api_url: "ht tp://bad url").broadcast({}) }
+      .to raise_error(described_class::Error, /接続できません/)
   end
 end

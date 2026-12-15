@@ -32,7 +32,8 @@ RSpec.describe Payments::TronUsdtPaymentTest do
 
     result = call
     expect(result.success?).to be(true)
-    expect(result.tx_id).to eq("ab" * 32)
+    # 取引IDはノードの返値ではなく署名前に検証した txID が正
+    expect(result.tx_id).to eq(transaction["txID"])
     expect(client).to have_received(:trigger_transfer).with(
       hash_including(
         owner_address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC",
@@ -94,7 +95,61 @@ RSpec.describe Payments::TronUsdtPaymentTest do
     )
     result = call
     expect(result.success?).to be(false)
+    expect(result.tx_id).to eq(transaction["txID"])
     expect(result.message).to include("insufficient balance")
+  end
+
+  it "トランザクション作成応答の形状が不正なら署名・送信せず失敗を返す" do
+    allow(client).to receive(:broadcast)
+    [
+      {},
+      { "result" => { "result" => true }, "transaction" => "not-a-hash" },
+      { "result" => "ok", "transaction" => transaction },
+      { "result" => { "result" => "true" }, "transaction" => transaction },
+      { "transaction" => transaction }
+    ].each do |response|
+      allow(client).to receive(:trigger_transfer).and_return(response)
+
+      result = call
+      expect(result.success?).to be(false)
+      expect(result.tx_id).to be_nil
+    end
+    expect(client).not_to have_received(:broadcast)
+  end
+
+  it "ノードのエラーメッセージが文字列でなくても例外を漏らさない" do
+    allow(client).to receive(:trigger_transfer).and_return(
+      { "result" => { "result" => false, "message" => { "code" => 1 } },
+        "message" => [ "boom" ] }
+    )
+
+    result = call
+    expect(result.success?).to be(false)
+    expect(result.message).to include("トランザクションを作成できませんでした")
+  end
+
+  it "broadcast自体が失敗したら取引ID付きで再送前の確認を促す" do
+    allow(client).to receive(:trigger_transfer)
+      .and_return({ "result" => { "result" => true }, "transaction" => transaction })
+    allow(client).to receive(:broadcast)
+      .and_raise(Payments::TronTestnetClient::Error, "応答を読み取れませんでした")
+
+    result = call
+    expect(result.success?).to be(false)
+    expect(result.tx_id).to eq(transaction["txID"])
+    expect(result.message).to include("応答を読み取れませんでした")
+    expect(result.message).to include("再送前に取引IDで着金を確認")
+  end
+
+  it "broadcast応答にresultが無ければ結果不明として取引IDを返す" do
+    allow(client).to receive(:trigger_transfer)
+      .and_return({ "result" => { "result" => true }, "transaction" => transaction })
+    allow(client).to receive(:broadcast).and_return({ "txid" => "ab" * 32 })
+
+    result = call
+    expect(result.success?).to be(false)
+    expect(result.tx_id).to eq(transaction["txID"])
+    expect(result.message).to include("再送前に取引IDで着金を確認")
   end
 
   it "ノードが別送金のトランザクションを返したら署名・送信せず失敗を返す" do
