@@ -18,8 +18,10 @@ class Order < ApplicationRecord
   include AuditLoggable
   include HasLabels
   include OrderBoxStatus
-  include OrderPointHandling
+  # クーポン確定（割引額の算出）をポイント上限の検証より先に走らせるため、
+  # OrderCouponHandling を OrderPointHandling より前に置く
   include OrderCouponHandling
+  include OrderPointHandling
   include OrderSearch
 
   has_label :status
@@ -137,11 +139,11 @@ class Order < ApplicationRecord
 
   # 金額計算（Orders::OrderAmount へ委譲。金額未確定の扱いもそちらが正）
   def amount_calculation
-    Orders::OrderAmount.new(order_lines)
+    Orders::OrderAmount.new(order_lines, used_points: used_points)
   end
 
   delegate :priced?, :subtotal, :tax_breakdown, :tax_total, :discount_total,
-           :total_amount,
+           :total_before_points, :point_discount_amount, :total_amount,
            to: :amount_calculation
 
   # 明細の組み立て（HasLines のオーバーライド）。編集で明細を作り直すとき、

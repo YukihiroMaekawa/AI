@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 # 出荷完了時の付与（税込金額 × ランク別還元率、1pt未満切り捨て）。
+# 基礎額は注文合計（クーポン割引後・ポイント割引後）で、ポイントで
+# 支払った分には付与しない。
 # ランクは当該注文を含む累計購入金額で判定する（Customers::CustomerRank 参照）。
 # 価格未設定の注文は金額未確定のため付与しない。
 # 全箱出荷完了の遷移で1回だけ呼ぶ想定だが、
@@ -40,7 +42,7 @@ class Customers::CustomerPoints
       order.points_earned_at = earned_at
     end
 
-    # 付与ポイント数（税込金額 × 還元率、切り捨て）。
+    # 付与ポイント数（ポイント割引後の税込金額 × 還元率、切り捨て）。
     # 金額未確定（価格未設定）の注文は0
     def self.earn_points(order, customer)
       total_amount = order.total_amount

@@ -57,7 +57,8 @@ class OrdersController < ApplicationController
       carriers: Order.carrier_options,
       editable: order.editable?,
       # 金額表示用（明細の単価スナップショットと税込合計。計算はサーバー側）
-      amounts: serialize(order).slice(:lines, :subtotal, :tax_breakdown, :tax_total, :discount_total, :total_amount)
+      amounts: serialize(order).slice(:lines, :subtotal, :tax_breakdown, :tax_total, :discount_total,
+                   :point_discount_amount, :total_amount)
     }
   end
 

@@ -38,6 +38,12 @@ RSpec.describe "Customers::CustomerPoints return revocation" do
     boxes
   end
 
+  # 残高を使い切るための注文（価格設定済み商品でポイント割引上限内にする）
+  def spend_order(customer:, used_points:, code:)
+    build_order(customer: customer, used_points: used_points, quantity: 1,
+                product: stocked_product(code: code))
+  end
+
   def return_box(box)
     ShipmentReturn.create!(shipment_box: box, return_reason: return_reasons(:defective))
   end
@@ -146,7 +152,7 @@ RSpec.describe "Customers::CustomerPoints return revocation" do
     expect(customer.reload.point_balance).to eq(4)
 
     # 付与分を使い切ってから全返品する
-    build_order(customer: customer, used_points: 4, quantity: 1)
+    spend_order(customer: customer, used_points: 4, code: "RV-SPEND-#{SecureRandom.hex(2).upcase}")
     expect(customer.reload.point_balance).to eq(0)
 
     return_box(box)
@@ -185,7 +191,7 @@ RSpec.describe "Customers::CustomerPoints return revocation" do
                         product: stocked_product(code: "RV-OFFSET"))
     box = pack_and_ship(order).sole
     customer.reload
-    pending = build_order(customer: customer, used_points: 4, quantity: 1)
+    pending = spend_order(customer: customer, used_points: 4, code: "RV-SPEND-#{SecureRandom.hex(2).upcase}")
     return_box(box)
     expect(customer.reload.point_revocation_debt).to eq(4)
 
@@ -205,7 +211,7 @@ RSpec.describe "Customers::CustomerPoints return revocation" do
                         product: stocked_product(code: "RV-MANUAL"))
     box = pack_and_ship(order).sole
     customer.reload
-    build_order(customer: customer, used_points: 4, quantity: 1)
+    spend_order(customer: customer, used_points: 4, code: "RV-SPEND-#{SecureRandom.hex(2).upcase}")
     return_box(box)
     expect(customer.reload.point_revocation_debt).to eq(4)
 
@@ -227,7 +233,7 @@ RSpec.describe "Customers::CustomerPoints return revocation" do
                         product: stocked_product(code: "RV-RESTORE"))
     box = pack_and_ship(order).sole
     customer.reload
-    build_order(customer: customer, used_points: 4, quantity: 1)
+    spend_order(customer: customer, used_points: 4, code: "RV-SPEND-#{SecureRandom.hex(2).upcase}")
     record = return_box(box)
     expect(customer.reload.point_revocation_debt).to eq(4)
 

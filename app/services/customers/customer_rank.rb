@@ -4,7 +4,8 @@
 # ランクは累計購入金額で自動判定し、閾値と還元率はここでのみ定義する。
 #
 # 累計購入金額の定義:
-# - 出荷完了した注文（出荷済・一部返品・全返品）の税込合計（クーポン割引後）の総和
+# - 出荷完了した注文（出荷済・一部返品・全返品）の税込合計
+#   （クーポン割引後・ポイント割引後。注文の total_amount と同じ定義）の総和
 # - 返品分は引く（純額）。注文ごとに、税込合計へ「返品されていない
 #   明細金額（税抜）の割合」を掛けた額を数える。返品割合の定義は
 #   付与取消（ReconcileReturnRevocation）と揃える。全返品の注文は0円
@@ -31,12 +32,14 @@ class Customers::CustomerRank
   CUMULATIVE_AMOUNTS_SQL = <<~SQL.squish
     SELECT customer_id,
            SUM(CASE WHEN line_amount_total > 0
-                 THEN total_amount
+                 THEN GREATEST(total_before_points - used_points, 0)
                       * GREATEST(line_amount_total - returned_line_amount, 0)
                       / line_amount_total
-                 ELSE total_amount END) AS cumulative_amount
+                 ELSE GREATEST(total_before_points - used_points, 0)
+                 END) AS cumulative_amount
     FROM (
       SELECT orders.customer_id AS customer_id,
+             orders.used_points AS used_points,
              SUM(order_lines.quantity * order_lines.unit_price) AS line_amount_total,
              COALESCE((
                SELECT SUM(items.quantity * returned_lines.unit_price)
@@ -60,7 +63,7 @@ class Customers::CustomerRank
                  WHERE lines.order_id = orders.id
                  GROUP BY lines.tax_rate
                ) AS tax_groups
-             ), 0), 0) AS total_amount
+             ), 0), 0) AS total_before_points
       FROM orders
       INNER JOIN order_lines ON order_lines.order_id = orders.id
       WHERE orders.customer_id IN (:customer_ids)
@@ -69,7 +72,7 @@ class Customers::CustomerRank
           SELECT 1 FROM order_lines AS unpriced
           WHERE unpriced.order_id = orders.id AND unpriced.unit_price IS NULL
         )
-      GROUP BY orders.id, orders.customer_id
+      GROUP BY orders.id, orders.customer_id, orders.used_points
     ) AS order_totals
     GROUP BY customer_id
   SQL

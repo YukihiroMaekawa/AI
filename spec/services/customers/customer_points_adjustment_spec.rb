@@ -166,7 +166,10 @@ RSpec.describe "Customers::CustomerPoints manual adjustment" do
         recipient_name: "調整太郎", recipient_address: "東京都千代田区1-1-1",
         delivery_date: Date.new(2026, 12, 20), status: "pending"
       )
-      order.order_lines.build(product: products(:one), quantity: 1)
+      # ポイント利用は金額確定注文のみのため、商品に価格を付ける
+      product = products(:one)
+      product.update!(price: 1000, tax_rate: 10) if product.price.nil?
+      order.order_lines.build(product: product, quantity: 1)
       order
     end
 

@@ -189,10 +189,14 @@ RSpec.describe "Api::V1 orders" do
   end
 
   it "create with used_points redeems from the customer balance" do
+    # ポイント利用は金額確定注文のみ（valid_payload は2個。税込2,200円）
+    products(:one).update!(price: 1000, tax_rate: 10)
     post api_v1_orders_path, params: valid_payload(used_points: 11),
          headers: auth_headers, as: :json
     expect(response).to have_http_status(:created)
     expect(response_json["used_points"]).to eq(11)
+    expect(response_json["point_discount_amount"]).to eq(11)
+    expect(response_json["total_amount"]).to eq(2189)
     expect(customers(:cus_one).reload.point_balance).to eq(80)
     tx = PointTransaction.find_by!(order_number: NEW_ORDER_NUMBER)
     expect(tx.kind).to eq("redeemed")
@@ -200,6 +204,7 @@ RSpec.describe "Api::V1 orders" do
   end
 
   it "create with used_points over the balance is unprocessable" do
+    products(:one).update!(price: 1000, tax_rate: 10)
     expect {
       post api_v1_orders_path, params: valid_payload(used_points: 92),
            headers: auth_headers, as: :json
@@ -232,6 +237,8 @@ RSpec.describe "Api::V1 orders" do
   # ---- 更新 ----
 
   it "update pending order replaces header fields and lines" do
+    # ord_001 は使用ポイント10ptのため、差し替え先も金額確定商品にする
+    products(:two).update!(price: 1000, tax_rate: 10)
     order = orders(:ord_001)
     patch api_v1_order_path(order.order_number),
           params: {
@@ -243,8 +250,11 @@ RSpec.describe "Api::V1 orders" do
 
     body = response_json
     expect(body["recipient_name"]).to eq("変更花子")
-    expect(body["lines"]).to eq([ { "product_code" => "SKU-002", "product_name" => "商品B", "quantity" => 7, "unit_price" => nil, "tax_rate" => nil, "amount" => nil,
+    expect(body["lines"]).to eq([ { "product_code" => "SKU-002", "product_name" => "商品B", "quantity" => 7, "unit_price" => 1000, "tax_rate" => 10, "amount" => 7000,
               "coupon_code" => nil, "coupon_discount_amount" => 0 } ])
+    # 税込7,700円 - 使用ポイント10pt
+    expect(body["point_discount_amount"]).to eq(10)
+    expect(body["total_amount"]).to eq(7690)
 
     order.reload
     expect(order.recipient_name).to eq("変更花子")

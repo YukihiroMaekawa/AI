@@ -147,6 +147,8 @@ RSpec.describe "Orders CSV import" do
   end
 
   it "redeems used points from the customer balance" do
+    # ポイント利用は金額確定注文のみ（税抜1,000円×2個・税込2,200円）
+    products(:one).update!(price: 1000, tax_rate: 10)
     content = <<~CSV
       order_number,customer_code,used_points,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date
       ORD-CSV-922,CUS-002,20,SKU-001,2,CSV太郎,東京都千代田区1-1-1,,2026-12-20
@@ -154,7 +156,9 @@ RSpec.describe "Orders CSV import" do
     result = Orders::OrderCsvImporter.new.call(content)
     expect(result.imported).to eq(1)
     expect(customers(:cus_two).reload.point_balance).to eq(30)
-    expect(Order.find_by!(order_number: "ORD-CSV-922").used_points).to eq(20)
+    order = Order.find_by!(order_number: "ORD-CSV-922")
+    expect(order.used_points).to eq(20)
+    expect(order.total_amount).to eq(2180)
   end
 
   it "skips groups whose used points exceed the balance or are malformed" do
