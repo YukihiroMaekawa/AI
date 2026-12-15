@@ -7,7 +7,8 @@
 # points_refunded_at のみで判定する。
 # 返還分は返還日から6か月有効な新規ロットとして戻す
 # （元のロットの期限を引き継ぐと、返還時点で既に期限切れの
-#  ポイントが戻ってしまうため）。
+#  ポイントが戻ってしまうため）。付与取消の未回収分が残っている
+# 場合は返還分から先に相殺し、残りだけを残高とロットへ戻す。
 class Customers::CustomerPoints
   class Refund
     def self.call(order)
@@ -20,13 +21,21 @@ class Customers::CustomerPoints
 
       lots = Lots.new(customer)
       lots.prepare_balance!
-      customer.update!(point_balance: customer.point_balance + order.used_points)
+      offset = lots.debt_offset(order.used_points)
+      credited = order.used_points - offset
+      customer.update!(
+        point_balance: customer.point_balance + credited,
+        point_revocation_debt: customer.point_revocation_debt - offset
+      )
       transaction = PointTransaction.create!(
         customer: customer, order: order, order_number: order.order_number,
         kind: "refunded", points: order.used_points,
-        balance_after: customer.point_balance
+        balance_after: customer.point_balance,
+        reason: offset.positive? ? "付与取消の未回収分#{offset}ptと相殺" : nil
       )
-      lots.grant!(order.used_points, source_kind: "refunded", transaction: transaction)
+      if credited.positive?
+        lots.grant!(credited, source_kind: "refunded", transaction: transaction)
+      end
       order.update_columns(points_refunded_at: Time.current, updated_at: Time.current)
     end
   end

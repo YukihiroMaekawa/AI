@@ -192,8 +192,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.integer "point_balance", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "point_revocation_debt", default: 0, null: false
     t.index ["code"], name: "index_customers_on_code", unique: true
     t.check_constraint "point_balance >= 0", name: "customers_point_balance_non_negative"
+    t.check_constraint "point_revocation_debt >= 0", name: "customers_point_revocation_debt_non_negative"
   end
 
   create_table "disposal_reasons", force: :cascade do |t|

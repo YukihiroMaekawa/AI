@@ -18,8 +18,9 @@ class AllowMultiplePointRedemptionsPerOrder < ActiveRecord::Migration[8.1]
   def down
     remove_index :point_transactions, name: "index_point_transactions_on_order_id_earned_unique"
     remove_index :point_transactions, name: "index_point_transactions_on_order_id_and_kind"
+    # 付与取消（ポイント改善2）で一意制約は付与・利用・返還に絞られている
     add_index :point_transactions, %i[order_id kind], unique: true,
-              where: "order_id IS NOT NULL",
+              where: "order_id IS NOT NULL AND kind IN ('earned', 'redeemed', 'refunded')",
               name: "index_point_transactions_on_order_id_and_kind"
   end
 end

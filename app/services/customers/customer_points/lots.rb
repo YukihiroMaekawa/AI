@@ -42,6 +42,14 @@ class Customers::CustomerPoints
       raise "ポイントロットが不足しています（顧客 #{@customer.code}）" if remaining.positive?
     end
 
+    # 付与取消の未回収分と相殺できるポイント数（付与・返還・手動追加で
+    # 共用）。残高を増やす操作は、まず未回収分を返済してから残りを
+    # 残高へ入れる。実際の残高・未回収分の更新と台帳記録は呼び出し側が
+    # 行うため、ここでは相殺額の計算だけを担う。
+    def debt_offset(points)
+      [ @customer.point_revocation_debt, points ].min
+    end
+
     # 操作前の残高整合: 期限切れロットを失効させ、ロット合計と残高の
     # ずれを寄せる。
     def prepare_balance!

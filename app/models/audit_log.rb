@@ -184,6 +184,7 @@ class AuditLog < ApplicationRecord
     "phone" => "電話番号",
     "email" => "メールアドレス",
     "point_balance" => "ポイント残高",
+    "point_revocation_debt" => "ポイント未回収分",
     "used_points" => "使用ポイント",
     "earned_points" => "付与ポイント",
     "points_earned_at" => "ポイント付与日時",

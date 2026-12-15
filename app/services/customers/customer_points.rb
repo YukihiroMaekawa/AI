@@ -5,7 +5,12 @@
 # - 利用: Redeem / RecordRedemption
 # - 未出荷中の使用ポイント変更の差分精算: AdjustRedemption
 # - 返還: Refund、付与: Earn、失効: ExpireOverdue、手動増減: Adjust
+# - 返品時の付与取消・復元: ReconcileReturnRevocation
 # ロット操作（付与・FEFO消費・残高整合）は Lots が担う。
+#
+# 返品で付与を取り消す際、残高が不足した分はマイナス残高にせず
+# point_revocation_debt（未回収分）に残し、将来の付与・返還・
+# 手動追加から相殺する。
 #
 # お金に準ずる値のため、すべての増減で顧客行をロックしてから
 # 残高を確認・更新し、台帳（PointTransaction）を同じトランザクションで残す。
