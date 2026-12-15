@@ -58,8 +58,10 @@ RSpec.describe Customers::CustomerRank do
       expect(customer.rank).to eq(1)
     end
 
-    it "counts partially and fully returned orders without deducting returns" do
+    it "counts returned orders net of the returned boxes" do
       customer = build_customer
+      # 箱の実体が無い注文は返品割合0として数える（返品箱がある場合の
+      # 純額化は customer_points_return_revocation_spec で固定する）
       build_order(customer: customer, status: "partially_returned")
       build_order(customer: customer, status: "fully_returned")
 

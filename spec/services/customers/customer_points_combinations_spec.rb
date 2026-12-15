@@ -248,7 +248,7 @@ RSpec.describe "Customers::CustomerPoints combinations" do
       expect(transactions_for(order_b).map(&:kind)).to eq(%w[earned])
     end
 
-    it "earns when completion is reached with a returned box, and returns do not revoke points" do
+    it "earns when completion is reached with a returned box, revoking the returned share" do
       customer = build_customer(balance: 0)
       product = stocked_product(code: "PT-EARN-4", volume_rate: 60)
       order = build_order(customer: customer, quantity: 2, product: product)
@@ -264,14 +264,15 @@ RSpec.describe "Customers::CustomerPoints combinations" do
 
       Shipping::BoxShipper.new(boxes.last).call
       expect(order.reload.status).to eq("partially_returned")
-      expect(customer.reload.point_balance).to eq(2)
+      # 付与2ptのうち返品済み半分1ptは付与直後に取り消す
+      expect(customer.reload.point_balance).to eq(1)
 
-      # 出荷完了後の返品でも付与は取り消さない
+      # 出荷完了後の返品でも返品割合に応じて取り消す
       ShipmentReturn.create!(shipment_box: boxes.last,
                              return_reason: return_reasons(:defective))
       expect(order.reload.status).to eq("fully_returned")
-      expect(customer.reload.point_balance).to eq(2)
-      expect(transactions_for(order).map(&:kind)).to eq(%w[earned])
+      expect(customer.reload.point_balance).to eq(0)
+      expect(transactions_for(order).map(&:kind)).to eq(%w[earned revoked revoked])
     end
 
     it "does not earn on packing cancellation, earns after repacking and shipping" do

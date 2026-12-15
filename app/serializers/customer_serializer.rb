@@ -23,6 +23,7 @@ class CustomerSerializer
       phone: @customer.phone || "",
       email: @customer.email || "",
       point_balance: @customer.point_balance,
+      point_revocation_debt: @customer.point_revocation_debt,
       orders_count: @orders_count.nil? ? @customer.orders.count : @orders_count,
       rank: rank_info[:rank],
       rank_label: rank_info[:rank_label],
