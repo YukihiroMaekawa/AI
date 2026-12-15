@@ -29,41 +29,52 @@ module Authentication
   # ログインを確立する（セッション固定化対策にセッションを作り直す）。
   # ログイン時刻と、その時点のパスワード変更時刻をセッションへ記録し、
   # 期限・失効判定の起点にする。
-  # Action Cable の接続判定用に署名付きクッキーにもユーザーIDと
-  # パスワード変更時刻を置く（こちらもセッションと同じ12時間で切れる）。
+  # Action Cable の接続判定用に署名付きクッキーにもユーザーID・
+  # パスワード変更時刻・ログイン時刻を置く。接続側でもログイン時刻から
+  # 12時間を数えて判定するため、クッキーをコピーされても期限後は使えない。
   def sign_in(user)
     reset_session
+    signed_in_at = Time.current.to_i
     session[:user_id] = user.id
-    session[:signed_in_at] = Time.current.to_i
+    session[:signed_in_at] = signed_in_at
     session[:password_changed_at] = user.password_stamp
-    cookies.signed[:user_id] = { value: user.id, httponly: true, same_site: :lax,
-                                 expires: SESSION_LIFETIME.from_now }
-    cookies.signed[:password_stamp] = { value: user.password_stamp, httponly: true,
-                                        same_site: :lax, expires: SESSION_LIFETIME.from_now }
+    set_cable_cookies(user, signed_in_at)
     @current_user = user
     AuditContext.user = user
   end
 
   # 自分自身のパスワードを変更した直後は、自分のセッションだけ
-  # 失効させないよう記録を新しい変更時刻へ更新する
+  # 失効させないよう記録を新しい変更時刻へ更新する。
+  # ログイン時刻は元のまま（更新で期限を延ばさない）
   def refresh_session_password_stamp(user)
     return unless session[:user_id] == user.id
 
     session[:password_changed_at] = user.password_stamp
-    # クッキーの期限はログイン時刻基準のまま（更新で延ばさない）
-    expires_at = Time.zone.at(session[:signed_in_at].to_i) + SESSION_LIFETIME
+    set_cable_cookies(user, session[:signed_in_at].to_i)
+  end
+
+  # Action Cable 用クッキー一式。ブラウザ側期限もログインから12時間に
+  # 揃えるが、期限の正は接続側のログイン時刻判定
+  def set_cable_cookies(user, signed_in_at)
+    expires_at = Time.zone.at(signed_in_at) + SESSION_LIFETIME
     cookies.signed[:user_id] = { value: user.id, httponly: true, same_site: :lax,
                                  expires: expires_at }
     cookies.signed[:password_stamp] = { value: user.password_stamp, httponly: true,
                                         same_site: :lax, expires: expires_at }
+    cookies.signed[:signed_in_at] = { value: signed_in_at, httponly: true,
+                                      same_site: :lax, expires: expires_at }
   end
 
   def sign_out
+    user = current_user
     reset_session
     cookies.delete(:user_id)
     cookies.delete(:password_stamp)
+    cookies.delete(:signed_in_at)
     @current_user = nil
     AuditContext.user = nil
+    # 接続中の Action Cable も切る（再接続してもクッキーが無いため弾かれる）
+    Users::DisconnectCableConnections.call(user)
   end
 
   def require_login

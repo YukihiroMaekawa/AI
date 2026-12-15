@@ -55,6 +55,20 @@ class User < ApplicationRecord
 
   before_destroy :ensure_not_last_admin, prepend: true
 
+  # 無効化・パスワード変更・削除では、接続中の Action Cable も切る。
+  # 画面セッションは次回リクエストで失効するが、接続済みのままでは
+  # リアルタイム配信を受け続けられてしまうため。コミット後に切るのは、
+  # ロールバックした変更で接続だけ切らないため
+  # after_commit では saved_change_to_* が消えているため previous_changes で見る。
+  # 同じフィルタ名のコールバックは後勝ちで上書きされるため、削除も含めて1つに寄せる
+  after_commit :disconnect_cable_connections,
+               if: lambda {
+                     destroyed? ||
+                       (!previously_new_record? &&
+                         (previous_changes["active"] == [ true, false ] ||
+                           previous_changes.key?("password_digest")))
+                   }
+
   scope :ordered, -> { order(:email) }
   scope :active, -> { where(active: true) }
   scope :confirmed, -> { where.not(confirmed_at: nil) }
@@ -151,6 +165,10 @@ class User < ApplicationRecord
   end
 
   private
+
+  def disconnect_cable_connections
+    Users::DisconnectCableConnections.call(self)
+  end
 
   def stamp_password_changed_at
     self.password_changed_at = password_digest.present? ? Time.current : nil

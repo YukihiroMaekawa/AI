@@ -100,6 +100,21 @@ RSpec.describe "Sessions", :unauthenticated do
     expect(response).to redirect_to(login_path)
   end
 
+  it "issues cable cookies with the login time and disconnects cable on logout" do
+    user = create_admin_user
+    sign_in_as(user)
+
+    expect(response.cookies["user_id"]).to be_present
+    expect(response.cookies["password_stamp"]).to be_present
+    expect(response.cookies["signed_in_at"]).to be_present
+
+    expect(Users::DisconnectCableConnections).to receive(:call)
+      .with(an_object_having_attributes(id: user.id))
+    delete logout_path
+
+    expect(response).to redirect_to(login_path)
+  end
+
   it "forbids screens the role cannot access and hides them from shared props" do
     user = create_user_with_screens(%w[dashboard orders])
     sign_in_as(user)
