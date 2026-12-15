@@ -145,4 +145,35 @@ RSpec.describe User do
     expect(found.role.name).to eq(Role::ADMIN_NAME)
     expect(described_class.find_for_session(-1)).to be_nil
   end
+
+  describe "cable connection disconnect" do
+    it "disconnects when the user is deactivated" do
+      staff = create_user(role: Role.create!(name: "担当者"))
+      expect(Users::DisconnectCableConnections).to receive(:call).with(staff)
+
+      staff.update!(active: false)
+    end
+
+    it "disconnects when the password is changed" do
+      user = create_user
+      expect(Users::DisconnectCableConnections).to receive(:call).with(user)
+
+      user.update!(password: "new-password1234", password_confirmation: "new-password1234")
+    end
+
+    it "disconnects when the user is destroyed" do
+      staff = create_user(role: Role.create!(name: "担当者"))
+      expect(Users::DisconnectCableConnections).to receive(:call).with(staff)
+
+      staff.destroy!
+    end
+
+    it "does not disconnect on unrelated updates or reactivation" do
+      staff = create_user(role: Role.create!(name: "担当者"), active: false)
+      expect(Users::DisconnectCableConnections).not_to receive(:call)
+
+      staff.update!(name: "改名")
+      staff.update!(active: true)
+    end
+  end
 end
