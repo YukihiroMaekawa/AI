@@ -31,9 +31,28 @@ RSpec.describe Product do
   end
 
   it "flags default to false and can be saved" do
-    product = build_product(mail: true, cool: true)
+    product = build_product(mail: true)
     expect(product.save).to be_truthy
     expect(product.reload.mail_delivery).to be_truthy
-    expect(product.cool_delivery).to be_truthy
+    expect(product.cool_delivery).to be_falsey
+  end
+
+  # 両方付くと箱割りの配送種別判定でメール便が優先され、
+  # クール便の要件が黙って消えるため排他にする
+  it "mail and cool delivery cannot both be enabled" do
+    product = build_product(mail: true, cool: true)
+
+    expect(product.valid?).to be_falsey
+    expect(product.errors[:cool_delivery].join).to include("メール便対応と同時には設定できません")
+    expect(product.save).to be_falsey
+  end
+
+  it "database check constraint also rejects both flags" do
+    product = build_product(mail: true)
+    product.save!
+
+    expect {
+      product.update_columns(cool_delivery: true)
+    }.to raise_error(ActiveRecord::StatementInvalid)
   end
 end
