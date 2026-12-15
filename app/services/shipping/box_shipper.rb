@@ -25,7 +25,7 @@ class Shipping::BoxShipper
       member_orders = @box.member_orders
       member_orders.each(&:lock!)
       @box.lock!
-      raise NotPacked, "箱割り済みの箱のみ出庫できます" unless @box.status == "packed"
+      raise NotPacked, "箱割り済みの箱のみ出庫できます" unless @box.packed?
 
       items = @box.items.includes(allocation: :stock).to_a
       if items.any? { |item| !item.allocation.inspected? }

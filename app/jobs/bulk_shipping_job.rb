@@ -13,7 +13,7 @@ class BulkShippingJob < ApplicationJob
 
   def run_batch(batch)
     ids = Array(batch.input["box_ids"]).map(&:to_i)
-    targets = ShipmentBox.where(id: ids, status: "packed")
+    targets = ShipmentBox.where(id: ids).packed
               .joins(:order).order("orders.delivery_date", :id)
     details, success, failure = collect_results(
       targets,

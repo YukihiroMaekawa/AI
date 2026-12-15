@@ -62,11 +62,8 @@ class PackingListController < ApplicationController
 
   def order_row(order)
     base = OrderSerializer.new(order).base
-    # 箱割り取消の可否はサーバー側で判定する（一部出荷済み・出庫済みの箱がある場合は不可）
-    base = base.merge(
-      unpackable: order.packed? &&
-                  order.shipment_boxes.none? { |box| box.shipped? || box.returned? }
-    )
+    # 箱割り取消の可否はサーバー側で判定する（判定の正は Order#unpackable?）
+    base = base.merge(unpackable: order.unpackable?)
     if order.boxed?
       base.merge(boxes: order.shipment_boxes.map { |box| ShipmentBoxSerializer.new(box).packing_row })
     else

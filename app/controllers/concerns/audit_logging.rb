@@ -10,63 +10,31 @@
 module AuditLogging
   extend ActiveSupport::Concern
 
-  # コントローラから引く機能キー（AuditLog::FEATURES のキーへ寄せる）
-  FEATURE_BY_CONTROLLER = {
+  # コントローラから引く機能キー（AuditLog::FEATURES のキーへ寄せる）。
+  # 既定は画面カタログの対応（ScreenCatalog::CONTROLLER_SCREENS）で、
+  # 監査の機能キーが画面キーと異なる入口だけをここに上書きする。
+  # 画面に属さない入口（ログイン・認証・プロフィール）もここに置く。
+  # AuditLog::FEATURES のラベルは用途が違うため統合しない。
+  FEATURE_OVERRIDES = {
     "home" => "home",
-    "warehouses" => "warehouses",
-    "suppliers" => "suppliers",
-    "supplier_payment_destinations" => "suppliers",
-    "customers" => "customers",
-    "customer_point_adjustments" => "customers",
     "product_plans" => "products",
-    "products" => "products",
-    "coupons" => "coupons",
-    "locations" => "locations",
-    "shelves" => "shelves",
-    "shelf_qr_labels" => "shelves",
-    "disposal_reasons" => "disposal_reasons",
-    "return_reasons" => "return_reasons",
     "shipment_returns" => "returns",
-    "shortage_simulations" => "shortage_simulations",
-    "stock_days_reports" => "stock_days_reports",
-    "stagnant_stock_reports" => "stagnant_stock_reports",
-    "abc_reports" => "abc_reports",
     "sales_reports" => "sales",
-    "point_reports" => "point_reports",
-    "stocks" => "stocks",
-    "stock_exports" => "stocks",
-    "stock_disposals" => "stocks",
-    "stock_transfers" => "stock_transfers",
-    "inbound_schedules" => "inbound_schedules",
-    "inbound_imports" => "inbound_schedules",
-    "inbound_schedule_exports" => "inbound_schedules",
-    "inbound_receivings" => "inbound_schedules",
-    "purchase_orders" => "purchase_orders",
-    "orders" => "orders",
-    "order_point_previews" => "orders",
-    "order_imports" => "orders",
-    "order_exports" => "orders",
-    "allocations" => "allocations",
-    "allocation_list" => "allocations",
-    "packing_list" => "packings",
-    "slip_exports" => "slip_exports",
     "picking_lists" => "picking_lists",
     "delivery_slips" => "delivery_slips",
     "inspections" => "inspections",
-    "shipments" => "shipments",
-    "batch_runs" => "batch_runs",
-    "webhooks" => "webhooks",
-    "webhook_deliveries" => "webhooks",
-    "inquiries" => "inquiries",
-    "inquiry_messages" => "inquiries",
-    "ai_assistant" => "ai_assistant",
-    "customer_mails" => "customer_mails",
     "sessions" => "sessions",
-    "users" => "users",
     "user_confirmations" => "users",
-    "profiles" => "users",
-    "roles" => "roles"
+    "profiles" => "users"
   }.freeze
+
+  # コントローラキー（api/v1/ 接頭辞を除いたもの）→ 監査の機能キー。
+  # 対応が無い入口はコントローラキーそのまま（網羅はスペックで検出する）
+  def self.feature_for_controller(controller_key)
+    FEATURE_OVERRIDES[controller_key] ||
+      ScreenCatalog.screen_key_for_controller(controller_key) ||
+      controller_key
+  end
 
   # 書き込みメソッドでも中身は参照だけの操作（変更行が無くても失敗にしない）
   READ_LIKE_ACTIONS = %w[lookup login logout preview].freeze
@@ -111,8 +79,7 @@ module AuditLogging
   end
 
   def audit_feature
-    key = controller_path.sub(%r{\Aapi/v1/}, "")
-    FEATURE_BY_CONTROLLER[key] || key
+    AuditLogging.feature_for_controller(controller_path.sub(%r{\Aapi/v1/}, ""))
   end
 
   # 変更行が無いリクエストについて、リクエスト行を1件書く。

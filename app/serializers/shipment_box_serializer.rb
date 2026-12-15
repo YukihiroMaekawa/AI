@@ -31,7 +31,7 @@ class ShipmentBoxSerializer
       # 返品済みの箱はバッジを出し、登録導線を隠す
       returned: @box.returned?,
       # 追跡リンクは出庫済み・返品済みの箱だけに出す（伝票番号で業者の問い合わせページを検索する）
-      tracking_url: @box.status == "packed" ? nil : Shipping::CarrierTracking.url_for(order.effective_carrier, @box.slip_number)
+      tracking_url: @box.packed? ? nil : Shipping::CarrierTracking.url_for(order.effective_carrier, @box.slip_number)
     }
   end
 

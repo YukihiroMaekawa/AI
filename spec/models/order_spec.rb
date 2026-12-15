@@ -162,6 +162,23 @@ RSpec.describe Order do
     expect(order.any_box_shipped_or_returned?).to be_truthy
   end
 
+  it "unpackable? is true only for a packed order with no shipped or returned boxes" do
+    order = create_packed_order(order_number: "ORD-MDL-203", product: products(:one), quantity: 5)
+    expect(order.unpackable?).to be(true)
+
+    # 関連が読み込み済み（一覧表示）でも同じ判定になる
+    order.shipment_boxes.load
+    expect(order.unpackable?).to be(true)
+
+    order.shipment_boxes.first.update!(status: "shipped")
+    order.shipment_boxes.reset
+    expect(order.unpackable?).to be(false)
+
+    # 箱割り済みでなければ、箱の状態によらず取消できない
+    order.update!(status: "allocated")
+    expect(order.unpackable?).to be(false)
+  end
+
   it "box status checks read the latest DB state even when the association is loaded" do
     order = create_packed_order(order_number: "ORD-MDL-202", product: products(:one), quantity: 5)
     order.shipment_boxes.load # 関連をロード済みにしてメモリ上の状態を古くする

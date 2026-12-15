@@ -22,7 +22,22 @@ module OrderBoxStatus
   # 返品済みの箱は出庫を経ているため、出庫済みと同様に取消を止める）
   def any_box_shipped_or_returned?
     # 関連がロード済みだとメモリ上の古い状態を見るため、DBへ直接問い合わせる
-    containing_boxes.where(status: %w[shipped returned]).exists?
+    containing_boxes.shipped_or_returned.exists?
+  end
+
+  # 箱割り取消ができるか（表示側の判定の正。箱割り済みで、出庫を経た
+  # 箱が1つも無いこと）。一覧表示では関連が読み込み済みのため、その場合は
+  # メモリ上で判定して注文ごとのクエリ（N+1）を出さない。
+  # まとめ出荷の同梱注文側の箱まで含めた最終判定は、ロック後に
+  # Shipping::BoxUnpacker が行う（表示と実行で判定の定義はここに寄せる）
+  def unpackable?
+    return false unless packed?
+
+    if shipment_boxes.loaded?
+      shipment_boxes.none?(&:shipped_or_returned?)
+    else
+      !any_box_shipped_or_returned?
+    end
   end
 
   # 自分の商品が入っている箱のスコープ（まとめ出荷の共通箱を含む）。

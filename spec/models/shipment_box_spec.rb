@@ -66,6 +66,26 @@ RSpec.describe ShipmentBox do
     expect(box.shipped?).to be_truthy
   end
 
+  it "status predicates and shipped_or_returned scope share one definition" do
+    run = PackingRun.create!
+    packed = build_box(order: build_order("ORD-BOX-009"), run: run,
+                       slip_number: "DSP-BOX-009-01")
+    packed.save!
+    shipped = build_box(order: build_order("ORD-BOX-010"), run: run,
+                        slip_number: "DSP-BOX-010-01", status: "shipped")
+    shipped.save!
+    returned = build_box(order: build_order("ORD-BOX-011"), run: run,
+                         slip_number: "DSP-BOX-011-01", status: "returned")
+    returned.save!
+
+    expect(packed.packed?).to be(true)
+    expect(packed.shipped_or_returned?).to be(false)
+    expect(shipped.shipped_or_returned?).to be(true)
+    expect(returned.shipped_or_returned?).to be(true)
+    expect(ShipmentBox.shipped_or_returned).to contain_exactly(shipped, returned)
+    expect(ShipmentBox.packed).to contain_exactly(packed)
+  end
+
   it "ordered sorts boxes by sequence" do
     run = PackingRun.create!
     order = build_order("ORD-BOX-008")
