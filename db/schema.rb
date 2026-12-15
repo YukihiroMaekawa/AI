@@ -455,6 +455,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_092000) do
     t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sent'::character varying, 'failed'::character varying]::text[])", name: "point_expiry_notices_status_valid"
   end
 
+  create_table "point_lot_consumptions", force: :cascade do |t|
+    t.bigint "point_transaction_id", null: false
+    t.bigint "point_lot_id", null: false
+    t.integer "points", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["point_lot_id"], name: "index_point_lot_consumptions_on_point_lot_id"
+    t.index ["point_transaction_id", "point_lot_id"], name: "index_point_lot_consumptions_on_transaction_and_lot", unique: true
+    t.index ["point_transaction_id"], name: "index_point_lot_consumptions_on_point_transaction_id"
+    t.check_constraint "points > 0", name: "point_lot_consumptions_points_positive"
+  end
+
   create_table "point_lots", force: :cascade do |t|
     t.bigint "customer_id", null: false
     t.bigint "point_transaction_id"
@@ -855,6 +867,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_092000) do
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"
   add_foreign_key "point_expiry_notices", "point_lots"
+  add_foreign_key "point_lot_consumptions", "point_lots"
+  add_foreign_key "point_lot_consumptions", "point_transactions"
   add_foreign_key "point_lots", "customers"
   add_foreign_key "point_lots", "point_transactions", on_delete: :nullify
   add_foreign_key "point_transactions", "customers"

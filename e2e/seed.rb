@@ -50,6 +50,7 @@ CustomerMailCampaign.delete_all
 BatchRun.delete_all
 SalesRecord.delete_all
 PointExpiryNotice.delete_all
+PointLotConsumption.delete_all
 PointLot.delete_all
 PointTransaction.delete_all
 OrderLine.delete_all
