@@ -35,10 +35,19 @@ class ShipmentBox < ApplicationRecord
     "returned" => "返品済"
   }.freeze
 
+  # 出庫を経た箱（返品済みは出庫済みを経ている）。箱割り取消の可否や
+  # 出荷済み一覧など「出庫済み箱」の定義はここ1か所が正
+  SHIPPED_OR_RETURNED_STATUSES = %w[shipped returned].freeze
+
+  enum :status, { packed: "packed", shipped: "shipped", returned: "returned" },
+       validate: true
+
   validates :sequence, presence: true
   validates :delivery_type, presence: true, inclusion: { in: DELIVERY_TYPES.keys }
   validates :slip_number, presence: true, uniqueness: true
-  validates :status, presence: true, inclusion: { in: STATUSES.keys }
+  validates :status, presence: true
+
+  scope :shipped_or_returned, -> { where(status: SHIPPED_OR_RETURNED_STATUSES) }
 
   # この箱に商品が入っている注文の一覧（注文ID順）。
   # 明細が無い箱（手作業で作られた箱など）は代表注文だけを返す。
@@ -83,12 +92,9 @@ class ShipmentBox < ApplicationRecord
     end
   end
 
-  def shipped?
-    status == "shipped"
-  end
-
-  def returned?
-    status == "returned"
+  # 出庫を経た箱か（返品済み含む。定義は SHIPPED_OR_RETURNED_STATUSES）
+  def shipped_or_returned?
+    SHIPPED_OR_RETURNED_STATUSES.include?(status)
   end
 
   # 箱に入っている明細の合計個数
@@ -104,7 +110,7 @@ class ShipmentBox < ApplicationRecord
   # 出庫可能か（箱割り済で、引当があり、その全てが検品済みのときだけ true。
   # 出庫済・返品済の箱は検品済みでも出庫対象にしない）
   def ready_to_ship?
-    status == "packed" && allocations.size.positive? &&
+    packed? && allocations.size.positive? &&
       inspected_allocations_count == allocations.size
   end
 

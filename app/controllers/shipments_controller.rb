@@ -9,7 +9,7 @@ class ShipmentsController < ApplicationController
     # summary が使う注文の明細・商品・倉庫まで一括で読み込み、箱ごとのクエリを防ぐ
     # 出庫待ちもページングする（配送予定日の早い順に1ページ20件）。
     # 一括出庫の選択はページを跨いで保持され、対象は選択した箱のみ
-    waiting_scope = ShipmentBox.where(status: "packed").ordered
+    waiting_scope = ShipmentBox.packed.ordered
                     .includes(:shipment_return, :allocations,
                               items: { allocation: [ { stock: :product }, { order_line: :order } ] },
                               order: [ :warehouse, { order_lines: :product } ])
@@ -18,7 +18,7 @@ class ShipmentsController < ApplicationController
     page_waiting, pagination = paginate(waiting_scope)
     waiting = page_waiting.map { |box| ShipmentBoxSerializer.new(box).summary }
     # 出庫済みに加えて返品済みの箱も同じ一覧に出す（返品バッジで区別する）
-    shipped = ShipmentBox.where(status: %w[shipped returned])
+    shipped = ShipmentBox.shipped_or_returned
               .includes(:shipment_return, :allocations,
                         items: { allocation: [ { stock: :product }, { order_line: :order } ] },
                         order: [ :warehouse, { order_lines: :product } ])
@@ -30,7 +30,7 @@ class ShipmentsController < ApplicationController
 
   def show
     box = ShipmentBox.find(params[:id])
-    unless box.status == "packed"
+    unless box.packed?
       return redirect_to shipments_path, inertia: { errors: { base: "この箱は出庫済みです" } }
     end
 

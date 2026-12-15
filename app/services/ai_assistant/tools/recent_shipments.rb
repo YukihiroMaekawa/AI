@@ -11,7 +11,7 @@ class AiAssistant::Tools::RecentShipments < AiAssistant::Tools::Base
   end
 
   def call
-    boxes = ShipmentBox.where(status: %w[shipped returned])
+    boxes = ShipmentBox.shipped_or_returned
                        .where.not(shipped_at: nil)
                        .includes(:order, items: { allocation: { order_line: :order } })
                        .order(shipped_at: :desc, id: :desc)

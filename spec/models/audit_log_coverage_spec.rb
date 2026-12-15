@@ -46,15 +46,26 @@ RSpec.describe "audit log coverage" do
   end
 
   it "every routed controller has a feature key in FEATURES" do
-    # AuditLogging#audit_feature と同じく api/v1/ 接頭辞を除いて引く
+    # AuditLogging#audit_feature と同じく api/v1/ 接頭辞を除いて引く。
+    # 対応の正は画面カタログで、監査側は差分（FEATURE_OVERRIDES）だけを持つ
     controllers = routed_controllers_and_actions.map(&:first).uniq
                   .map { |controller| controller.sub(%r{\Aapi/v1/}, "") }.uniq
-    missing = controllers - excluded_controllers -
-              AuditLogging::FEATURE_BY_CONTROLLER.keys
+    covered = ScreenCatalog::CONTROLLER_SCREENS.keys |
+              AuditLogging::FEATURE_OVERRIDES.keys
+    missing = controllers - excluded_controllers - covered
     expect(missing).to be_empty
 
-    unknown = AuditLogging::FEATURE_BY_CONTROLLER.values - AuditLog::FEATURES.keys
+    features = (covered - excluded_controllers)
+               .map { |controller| AuditLogging.feature_for_controller(controller) }
+    unknown = features - AuditLog::FEATURES.keys
     expect(unknown).to be_empty
+  end
+
+  it "FEATURE_OVERRIDES only holds entries that differ from the screen catalog" do
+    redundant = AuditLogging::FEATURE_OVERRIDES.select { |controller, feature|
+      ScreenCatalog.screen_key_for_controller(controller) == feature
+    }
+    expect(redundant).to be_empty
   end
 
   it "every routed action has a label in ACTIONS" do

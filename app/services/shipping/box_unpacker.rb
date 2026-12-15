@@ -36,7 +36,7 @@ class Shipping::BoxUnpacker
   end
 
   def ensure_no_shipped_boxes!(boxes)
-    return unless boxes.any? { |box| %w[shipped returned].include?(box.status) }
+    return unless boxes.any?(&:shipped_or_returned?)
 
     raise Shipping::BoxPacker::AlreadyShipped, "出庫済みの箱があるため箱割りを取り消せません"
   end
