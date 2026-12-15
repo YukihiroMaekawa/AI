@@ -94,6 +94,22 @@ RSpec.describe "Customers::CustomerPoints redemption change" do
       expect(ledger(order).size).to eq(1)
     end
 
+    it "減らした分は付与取消の未回収分と先に相殺される" do
+      customer = build_customer(balance: 500)
+      order = create_order(customer: customer, used_points: 300)
+      customer.update!(point_revocation_debt: 150)
+
+      order.update!(used_points: 100)
+
+      # 差分200ptのうち150ptは未回収分と相殺され、残り50ptだけ戻る
+      expect(customer.reload.point_balance).to eq(250)
+      expect(customer.point_revocation_debt).to eq(0)
+      refunded = PointTransaction.where(order_id: order.id, kind: "refunded").sole
+      expect(refunded.reason).to include("未回収分150ptと相殺")
+      expect(customer.point_lots.where(source_kind: "refunded").sole.remaining_points).to eq(50)
+      expect_balance_matches_lots(customer)
+    end
+
     it "複数回変更しても差分だけが台帳に残る" do
       customer = build_customer(balance: 500)
       order = create_order(customer: customer, used_points: 100)
