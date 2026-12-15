@@ -16,6 +16,8 @@ export type Customer = {
   phone: string
   email: string
   point_balance: number
+  // 返品時の付与取消で残高が不足した未回収分（将来の付与等から相殺）
+  point_revocation_debt: number
   orders_count: number
   rank: number
   rank_label: string

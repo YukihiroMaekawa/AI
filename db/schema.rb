@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -192,8 +192,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
     t.integer "point_balance", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "point_revocation_debt", default: 0, null: false
     t.index ["code"], name: "index_customers_on_code", unique: true
     t.check_constraint "point_balance >= 0", name: "customers_point_balance_non_negative"
+    t.check_constraint "point_revocation_debt >= 0", name: "customers_point_revocation_debt_non_negative"
   end
 
   create_table "disposal_reasons", force: :cascade do |t|
@@ -467,7 +469,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_020000) do
     t.string "reason"
     t.index ["customer_id", "created_at"], name: "index_point_transactions_on_customer_id_and_created_at"
     t.index ["customer_id"], name: "index_point_transactions_on_customer_id"
-    t.index ["order_id", "kind"], name: "index_point_transactions_on_order_id_and_kind", unique: true, where: "(order_id IS NOT NULL)"
+    t.index ["order_id", "kind"], name: "index_point_transactions_on_order_id_and_kind", unique: true, where: "((order_id IS NOT NULL) AND ((kind)::text = ANY ((ARRAY['earned'::character varying, 'redeemed'::character varying, 'refunded'::character varying])::text[])))"
     t.index ["order_id"], name: "index_point_transactions_on_order_id"
     t.check_constraint "balance_after >= 0", name: "point_transactions_balance_after_non_negative"
     t.check_constraint "points > 0", name: "point_transactions_points_positive"

@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 # 顧客マスター。注文は顧客コードで必須参照し、ポイント残高は
-# 注文登録時の利用・キャンセル時の返還・出荷完了時の付与と、
-# 顧客詳細画面からの手動増減で増減する。
+# 注文登録時の利用・キャンセル時の返還・出荷完了時の付与・返品時の
+# 付与取消と、顧客詳細画面からの手動増減で増減する。付与取消で残高が
+# 不足した分は point_revocation_debt（未回収分）に残し、残高は
+# マイナスにせず将来の付与・返還・手動追加から相殺する。
 # 残高の増減は Customers::CustomerPoints が台帳（PointTransaction）とセットで行い、
 # マスターの編集フォーム・APIからは直接変更できない。
 class Customer < ApplicationRecord
@@ -38,6 +40,8 @@ class Customer < ApplicationRecord
   validates :name, presence: true
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :point_balance, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :point_revocation_debt,
+            numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_referenced, prepend: true
