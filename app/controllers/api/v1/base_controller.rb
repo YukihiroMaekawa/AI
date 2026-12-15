@@ -78,6 +78,21 @@ module Api
         render_not_found("注文番号 #{params[number_param]} の注文が見つかりません")
       end
 
+      # 必須のマスターコード（倉庫・仕入先・顧客など）をコードで解決する。
+      # 戻り値は [レコード, エラー文字列の配列]。コードは前後空白を除いて
+      # 探し、エラー文言にも除去後のコードを表示する（入口ごとに揃える）。
+      # 任意項目（商品APIの既定仕入先など）は呼び出し側で未指定・空を
+      # 先に処理し、コードがある場合だけここへ渡す
+      def resolve_master_by_code(model, code, param_key:, label:)
+        code = code.to_s.strip
+        return [ nil, [ "#{param_key}: #{label}を指定してください" ] ] if code.blank?
+
+        record = model.find_by(code: code)
+        return [ nil, [ "#{param_key}: #{label}「#{code}」が存在しません" ] ] unless record
+
+        [ record, [] ]
+      end
+
       # モデルの検証エラーを「項目: メッセージ」の形に整える（:base はそのまま）
       def model_errors(record)
         record.errors.map do |error|

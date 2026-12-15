@@ -1,7 +1,8 @@
-import { Alert, Button, Card, Group, SegmentedControl, Table, Text, TextInput } from '@mantine/core'
+import { Alert, Button, Card, Group, SegmentedControl, Table, Text } from '@mantine/core'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import Pager from '../../components/Pager'
+import ReportPeriodFormView from '../../components/ReportPeriodFormView'
 import { formatNumber } from '../../lib/format'
 import { Download, TriangleAlert } from 'lucide-react'
 import type { Pagination, ValueOption } from '../../types'
@@ -93,22 +94,15 @@ export default function SalesReportsIndexView({
         </Alert>
       )}
 
-      <Group mb="md" align="flex-end">
-        <TextInput
-          label="売上日（から）"
-          type="date"
-          value={formFrom}
-          onChange={(e) => onFormFromChange(e.target.value)}
-        />
-        <TextInput
-          label="売上日（まで）"
-          type="date"
-          value={formTo}
-          onChange={(e) => onFormToChange(e.target.value)}
-        />
-        <Button variant="default" onClick={onApplyPeriod}>
-          表示
-        </Button>
+      <ReportPeriodFormView
+        fromLabel="売上日（から）"
+        toLabel="売上日（まで）"
+        formFrom={formFrom}
+        formTo={formTo}
+        onFormFromChange={onFormFromChange}
+        onFormToChange={onFormToChange}
+        onApplyPeriod={onApplyPeriod}
+      >
         <div>
           <Text size="sm" mb={4}>
             集計軸
@@ -127,7 +121,7 @@ export default function SalesReportsIndexView({
             />
           </div>
         )}
-      </Group>
+      </ReportPeriodFormView>
 
       <Card withBorder radius="lg" padding="lg">
         {rows.length === 0 ? (

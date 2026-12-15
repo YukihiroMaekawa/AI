@@ -11,7 +11,8 @@ module Api
       # POST /api/v1/orders
       def create
         lines, errors = OrderLinesResolver.call(lines_param_required)
-        customer, customer_errors = resolve_customer(order_params[:customer_code])
+        customer, customer_errors = resolve_master_by_code(Customer, order_params[:customer_code],
+                                                           param_key: :customer_code, label: "顧客コード")
         errors += customer_errors
         return render_unprocessable(errors) if errors.any?
 
@@ -36,7 +37,9 @@ module Api
         return render_conflict(@order, "変更") unless @order.pending?
 
         if order_params.key?(:customer_code)
-          customer, customer_errors = resolve_customer(order_params[:customer_code])
+          customer, customer_errors = resolve_master_by_code(
+            Customer, order_params[:customer_code], param_key: :customer_code, label: "顧客コード"
+          )
           return render_unprocessable(customer_errors) if customer_errors.any?
 
           @resolved_customer = customer
@@ -98,16 +101,6 @@ module Api
         attrs[:customer] = @resolved_customer if @resolved_customer
         attrs[:carrier] = Order::DEFAULT_CARRIER if attrs.key?(:carrier) && attrs[:carrier].blank?
         attrs
-      end
-
-      # 顧客コードは必須。存在しないコードは注文を作らずエラーにする
-      def resolve_customer(code)
-        return [ nil, [ "customer_code: 顧客コードを指定してください" ] ] if code.blank?
-
-        customer = Customer.find_by(code: code.to_s.strip)
-        return [ nil, [ "customer_code: 顧客コード「#{code}」が存在しません" ] ] unless customer
-
-        [ customer, [] ]
       end
 
       def lines_param_required

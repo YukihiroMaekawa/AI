@@ -12,8 +12,11 @@ module Api
 
       # POST /api/v1/inbound_schedules
       def create
-        supplier, errors = resolve_supplier(schedule_params[:supplier_code])
-        warehouse, warehouse_errors = resolve_warehouse(schedule_params[:warehouse_code])
+        supplier, errors = resolve_master_by_code(Supplier, schedule_params[:supplier_code],
+                                                  param_key: :supplier_code, label: "仕入先コード")
+        warehouse, warehouse_errors = resolve_master_by_code(
+          Warehouse, schedule_params[:warehouse_code], param_key: :warehouse_code, label: "倉庫コード"
+        )
         lines, line_errors = OrderLinesResolver.call(lines_param_required)
         errors += warehouse_errors + line_errors
         return render_unprocessable(errors) if errors.any?
@@ -88,12 +91,16 @@ module Api
         attributes[:scheduled_date] = schedule_params[:scheduled_date] if schedule_params.key?(:scheduled_date)
         errors = []
         if schedule_params.key?(:supplier_code)
-          supplier, supplier_errors = resolve_supplier(schedule_params[:supplier_code])
+          supplier, supplier_errors = resolve_master_by_code(
+            Supplier, schedule_params[:supplier_code], param_key: :supplier_code, label: "仕入先コード"
+          )
           errors += supplier_errors
           attributes[:supplier] = supplier if supplier
         end
         if schedule_params.key?(:warehouse_code)
-          warehouse, warehouse_errors = resolve_warehouse(schedule_params[:warehouse_code])
+          warehouse, warehouse_errors = resolve_master_by_code(
+            Warehouse, schedule_params[:warehouse_code], param_key: :warehouse_code, label: "倉庫コード"
+          )
           errors += warehouse_errors
           attributes[:warehouse] = warehouse if warehouse
         end
@@ -102,30 +109,6 @@ module Api
 
       def lines_param_required
         schedule_params[:lines] || []
-      end
-
-      # 仕入先コードを仕入先マスターで解決する。
-      # 戻り値は [仕入先, エラー文字列の配列]。
-      def resolve_supplier(code)
-        code = code.to_s.strip
-        return [ nil, [ "supplier_code: 仕入先コードを指定してください" ] ] if code.blank?
-
-        supplier = Supplier.find_by(code: code)
-        return [ nil, [ "supplier_code: 仕入先コード「#{code}」が存在しません" ] ] unless supplier
-
-        [ supplier, [] ]
-      end
-
-      # 倉庫コードを倉庫マスターで解決する。
-      # 戻り値は [倉庫, エラー文字列の配列]。
-      def resolve_warehouse(code)
-        code = code.to_s.strip
-        return [ nil, [ "warehouse_code: 倉庫コードを指定してください" ] ] if code.blank?
-
-        warehouse = Warehouse.find_by(code: code)
-        return [ nil, [ "warehouse_code: 倉庫コード「#{code}」が存在しません" ] ] unless warehouse
-
-        [ warehouse, [] ]
       end
 
       # 「予定」でない入庫予定（=入庫済み）への変更ガード。

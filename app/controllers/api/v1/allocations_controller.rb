@@ -14,7 +14,8 @@ module Api
       def create
         return render_create_conflict unless @order.pending?
 
-        warehouse, errors = resolve_warehouse
+        warehouse, errors = resolve_master_by_code(Warehouse, params[:warehouse_code],
+                                                 param_key: :warehouse_code, label: "倉庫コード")
         return render_unprocessable(errors) if errors.any?
 
         allocator = Orders::OrderAllocator.new(@order, warehouse: warehouse)
@@ -41,18 +42,6 @@ module Api
       end
 
       private
-
-      # 倉庫コードを倉庫マスターで解決する。
-      # 戻り値は [倉庫, エラー文字列の配列]。
-      def resolve_warehouse
-        code = params[:warehouse_code].to_s.strip
-        return [ nil, [ "warehouse_code: 倉庫コードを指定してください" ] ] if code.blank?
-
-        warehouse = Warehouse.find_by(code: code)
-        return [ nil, [ "warehouse_code: 倉庫コード「#{code}」が存在しません" ] ] unless warehouse
-
-        [ warehouse, [] ]
-      end
 
       # 在庫不足の明細を、商品コード・必要数・引当可能数が分かる形で返す
       def shortage_errors(shortages)

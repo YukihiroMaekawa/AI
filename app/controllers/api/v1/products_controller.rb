@@ -88,11 +88,11 @@ module Api
       def resolve_code(attributes, errors, param_key, model, attribute, label)
         return [ attributes, errors ] unless product_params.key?(param_key)
 
-        code = product_params[param_key].to_s.strip
-        return [ attributes.merge(attribute => nil), errors ] if code.blank?
+        return [ attributes.merge(attribute => nil), errors ] if product_params[param_key].to_s.strip.blank?
 
-        record = model.find_by(code: code)
-        return [ attributes, errors + [ "#{param_key}: #{label}「#{code}」が存在しません" ] ] unless record
+        record, resolve_errors = resolve_master_by_code(model, product_params[param_key],
+                                                        param_key: param_key, label: label)
+        return [ attributes, errors + resolve_errors ] if resolve_errors.any?
 
         [ attributes.merge(attribute => record), errors ]
       end
