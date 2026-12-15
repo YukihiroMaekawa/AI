@@ -87,6 +87,7 @@ class AuditLog < ApplicationRecord
     "delivery_slip" => "伝票表示",
     "pdf" => "PDF表示",
     "lookup" => "伝票照合",
+    "preview" => "ポイント表示プレビュー",
     "check" => "検品",
     "ship" => "出庫",
     "bulk_ship" => "一括出庫",

@@ -72,6 +72,7 @@ class ScreenCatalog
     "inbound_schedule_exports" => "inbound_schedules",
     "inbound_receivings" => "inbound_schedules",
     "orders" => "orders",
+    "order_point_previews" => "orders",
     "order_imports" => "orders",
     "order_exports" => "orders",
     "allocations" => "allocations",

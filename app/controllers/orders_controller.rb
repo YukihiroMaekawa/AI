@@ -56,6 +56,13 @@ class OrdersController < ApplicationController
       customers: Customer.labeled_options,
       carriers: Order.carrier_options,
       editable: order.editable?,
+      # ポイント表示の初期値（残高・期限・利用可能上限・付与見込み）。
+      # 入力変更後は point_preview へ問い合わせて更新する
+      point_preview: Orders::PointPreview.call(
+        customer: order.customer,
+        lines: order.order_lines.map { |line| { product_id: line.product_id, quantity: line.quantity } },
+        used_points: order.used_points, order: order
+      ),
       # 金額表示用（明細の単価スナップショットと税込合計。計算はサーバー側）
       amounts: serialize(order).slice(:lines, :subtotal, :tax_breakdown, :tax_total, :discount_total,
                    :point_discount_amount, :total_amount)

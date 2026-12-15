@@ -41,6 +41,7 @@ module AuditLogging
     "inbound_receivings" => "inbound_schedules",
     "purchase_orders" => "purchase_orders",
     "orders" => "orders",
+    "order_point_previews" => "orders",
     "order_imports" => "orders",
     "order_exports" => "orders",
     "allocations" => "allocations",
@@ -65,7 +66,7 @@ module AuditLogging
   }.freeze
 
   # 書き込みメソッドでも中身は参照だけの操作（変更行が無くても失敗にしない）
-  READ_LIKE_ACTIONS = %w[lookup login logout].freeze
+  READ_LIKE_ACTIONS = %w[lookup login logout preview].freeze
 
   included do
     around_action :record_audit_log

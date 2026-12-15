@@ -8,6 +8,9 @@
 # 利用ポイントは 1pt = 1円の割引として注文合計から引く（計算は
 # Orders::OrderAmount が正）。使える上限は「顧客のポイント残高」と
 # 「注文金額（税込・クーポン割引後）」の小さい方。
+# 使用ポイントは未出荷（pending）の間だけ変更でき、差分だけを
+# 追加利用／返還する（Customers::CustomerPoints::AdjustRedemption）。
+# 顧客は登録後に変更できない。
 module OrderPointHandling
   extend ActiveSupport::Concern
 
@@ -16,12 +19,15 @@ module OrderPointHandling
               numericality: { only_integer: true, greater_than_or_equal_to: 0 }
     validate :used_points_within_limits, on: :create
     validate :used_points_within_order_amount_on_lines_replaced, on: :update
-    validate :customer_and_used_points_immutable, on: :update
+    validate :customer_immutable, on: :update
+    validate :used_points_change_within_limits, on: :update
     validate :cancelled_is_terminal, on: :update
 
     # ポイント利用は注文保存直前に残高から引き、台帳は保存後に残す
     before_create :redeem_points
     after_create :record_point_redemption
+    # 未出荷中の使用ポイント変更は、保存直前に差分だけ精算する
+    before_update :adjust_used_points_difference
     # キャンセルへの遷移で利用ポイントを返す
     after_update :refund_points_if_cancelled
     before_destroy :refund_points_before_destroy
@@ -45,8 +51,8 @@ module OrderPointHandling
   end
 
   # 明細差し替え（注文編集）で注文金額が利用ポイントを下回る変更は
-  # 受け付けない。利用ポイント自体は登録後に変更できないため、合計が
-  # 負になる編集をここで止める。明細を作り直していない更新
+  # 受け付けない。合計が負になる編集をここで止める（使用ポイントを
+  # 同時に下げれば通る）。明細を作り直していない更新
   # （ステータス遷移など）は対象外で、既存注文の業務フローは止めない
   def used_points_within_order_amount_on_lines_replaced
     return if used_points.to_i <= 0
@@ -95,12 +101,32 @@ module OrderPointHandling
     end
   end
 
-  # 顧客と利用ポイントは登録時に精算済みのため、後から変更できない
-  def customer_and_used_points_immutable
-    if customer_id_changed?
-      errors.add(:customer_id, "は注文登録後に変更できません")
+  # 顧客は登録時に精算済みのため、後から変更できない
+  def customer_immutable
+    errors.add(:customer_id, "は注文登録後に変更できません") if customer_id_changed?
+  end
+
+  # 使用ポイントの変更は未出荷の間だけ。変更後の上限は
+  # 「現在の残高＋変更前の使用ポイント（既に差し引き済み）」と
+  # 注文金額（クーポン割引後）の小さい方。明細差し替え時の金額上限は
+  # used_points_within_order_amount_on_lines_replaced が見るため、
+  # ここでは明細を作り直していない場合だけ金額も確認する
+  def used_points_change_within_limits
+    return unless used_points_changed?
+    return errors.add(:used_points, "は未出荷の間だけ変更できます") unless pending? && status_was == "pending"
+    if points_earned_at.present? || points_refunded_at.present?
+      return errors.add(:used_points, "はポイント精算済みの注文では変更できません")
     end
-    errors.add(:used_points, "は注文登録後に変更できません") if used_points_changed?
+    return if customer.nil?
+
+    available = customer.point_balance + used_points_was.to_i
+    if used_points > available
+      errors.add(:used_points, "がポイント残高（利用可能 #{available}pt）を超えています")
+    end
+    # 金額上限は増やす場合だけ見る（減らす変更は金額未確定でも通す）
+    if used_points.to_i > used_points_was.to_i && order_lines.none?(&:new_record?)
+      validate_used_points_within_order_amount
+    end
   end
 
   # キャンセルは終端状態（返還済みポイントの再利用を防ぐ）
@@ -116,6 +142,15 @@ module OrderPointHandling
 
   def record_point_redemption
     Customers::CustomerPoints::RecordRedemption.call(self)
+  end
+
+  def adjust_used_points_difference
+    return unless used_points_changed?
+
+    adjusted = Customers::CustomerPoints::AdjustRedemption.call(
+      self, from: used_points_was, to: used_points
+    )
+    throw(:abort) unless adjusted
   end
 
   def refund_points_if_cancelled
