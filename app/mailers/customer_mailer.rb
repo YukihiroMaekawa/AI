@@ -8,4 +8,14 @@ class CustomerMailer < ApplicationMailer
     @body = delivery.customer_mail_campaign.body
     mail(to: delivery.email, subject: delivery.customer_mail_campaign.subject)
   end
+
+  # ポイント失効前通知。対象ロットの残りポイントと有効期限を知らせる
+  def point_expiry_notice(notice)
+    @notice = notice
+    @lot = notice.point_lot
+    @customer = @lot.customer
+    mail(to: notice.email,
+         subject: "ポイントの有効期限が近づいています" \
+                  "（#{@lot.remaining_points}pt・#{@lot.expires_on}まで）")
+  end
 end

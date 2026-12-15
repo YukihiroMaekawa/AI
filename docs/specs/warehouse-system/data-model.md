@@ -143,6 +143,7 @@
 | customers | code（UNIQUE）, name, address, phone, email, point_balance（>= 0）, point_revocation_debt（>= 0） | 顧客マスター。ポイント残高は付与・利用・返還・手動増減・失効・付与取消でのみ増減する（直接編集しない）。point_revocation_debt は返品時の付与取消で残高が不足した未回収分で、将来の付与・返還・手動追加から相殺する |
 | point_transactions | customer_id, order_id（任意）, order_number（任意）, kind（earned / redeemed / refunded / manual_increase / manual_decrease / expired / revoked / revocation_restored）, points（> 0）, balance_after, reason（任意） | ポイント台帳。注文削除後も注文番号を残す。手動増減・失効は注文に紐付かず、手動増減は理由を残す。付与・利用・返還は注文に1回だけ（部分一意インデックス）、付与取消・復元は返品箱ごとに複数行 |
 | point_lots | customer_id, point_transaction_id（任意）, source_kind, granted_points（> 0）, remaining_points（0〜granted_points）, expires_on | ポイントの付与単位ロット。有効期限は付与から6か月で、消費は期限の早い順（FEFO）。期限を過ぎた残りは失効する |
+| point_expiry_notices | point_lot_id, notice_days（> 0）, status（queued / sent / failed）, email, sent_at, error_message | ポイント失効前通知（30日前・7日前）の送信履歴。ロット×通知タイミングで一意で、重複送信を防ぐ |
 | point_lot_consumptions | point_transaction_id, point_lot_id, points（> 0） | ポイント利用時のロット消費内訳。返還時に元のロット（元の有効期限）へ戻すために記録する |
 | customer_mail_campaigns | subject, body, segment_conditions（JSONB）, batch_run_id（任意） | メール通知の配信単位 |
 | customer_mail_deliveries | customer_mail_campaign_id, customer_id, email, status（queued / sent / failed）, sent_at, error_message | 顧客ごとの送信履歴。同一配信で顧客は一意 |

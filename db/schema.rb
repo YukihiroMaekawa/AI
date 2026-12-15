@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_091000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_092000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -440,6 +440,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_091000) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "point_expiry_notices", force: :cascade do |t|
+    t.bigint "point_lot_id", null: false
+    t.integer "notice_days", null: false
+    t.string "status", default: "queued", null: false
+    t.string "email", null: false
+    t.datetime "sent_at"
+    t.text "error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["point_lot_id", "notice_days"], name: "index_point_expiry_notices_unique_lot_timing", unique: true
+    t.index ["point_lot_id"], name: "index_point_expiry_notices_on_point_lot_id"
+    t.check_constraint "notice_days > 0", name: "point_expiry_notices_notice_days_positive"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sent'::character varying, 'failed'::character varying]::text[])", name: "point_expiry_notices_status_valid"
+  end
+
   create_table "point_lot_consumptions", force: :cascade do |t|
     t.bigint "point_transaction_id", null: false
     t.bigint "point_lot_id", null: false
@@ -851,6 +866,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_091000) do
   add_foreign_key "order_lines", "products"
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"
+  add_foreign_key "point_expiry_notices", "point_lots"
   add_foreign_key "point_lot_consumptions", "point_lots"
   add_foreign_key "point_lot_consumptions", "point_transactions"
   add_foreign_key "point_lots", "customers"
