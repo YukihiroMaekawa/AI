@@ -20,6 +20,7 @@ class PointLot < ApplicationRecord
     "earned" => "付与",
     "refunded" => "返還",
     "manual_increase" => "手動追加",
+    "revocation_restored" => "付与取消の復元",
     "migration" => "移行残高"
   }.freeze
 

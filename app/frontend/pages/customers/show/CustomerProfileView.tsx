@@ -18,6 +18,12 @@ export default function CustomerProfileView({ customer }: { customer: CustomerDe
         <Text size="lg" fw={700}>
           ポイント残高: {formatNumber(customer.point_balance)}pt
         </Text>
+        {customer.point_revocation_debt > 0 && (
+          <Text size="sm" c="red">
+            {`付与取消の未回収ポイント: ${formatNumber(customer.point_revocation_debt)}pt`}
+            （将来の付与・返還・手動追加から相殺されます）
+          </Text>
+        )}
         {customer.expiring_soon_points > 0 && (
           <Text size="sm" c="orange">
             {`期限が近いポイント（${customer.expiring_soon_days}日以内）: `}

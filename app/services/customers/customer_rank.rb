@@ -5,8 +5,10 @@
 #
 # 累計購入金額の定義:
 # - 出荷完了した注文（出荷済・一部返品・全返品）の税込合計
-#   （クーポン割引後・ポイント割引後）の総和。注文の total_amount と同じ定義
-# - 返品分は引かない（付与済みポイントを取り消さない方針と揃える）
+#   （クーポン割引後・ポイント割引後。注文の total_amount と同じ定義）の総和
+# - 返品分は引く（純額）。注文ごとに、税込合計へ「返品されていない
+#   明細金額（税抜）の割合」を掛けた額を数える。返品割合の定義は
+#   付与取消（ReconcileReturnRevocation）と揃える。全返品の注文は0円
 # - 価格未設定の明細を含む注文は金額未確定のため含めない
 # - キャンセル・未出荷・引当済・箱割り済・一部出荷済みの注文は含めない
 #
@@ -25,13 +27,32 @@ class Customers::CustomerRank
   # 累計購入金額に数える注文ステータス（出荷完了したもの）
   PURCHASED_STATUSES = %w[shipped partially_returned fully_returned].freeze
 
-  # 累計購入金額の集計SQL（注文単位の税込合計を顧客ごとに合計する）
+  # 累計購入金額の集計SQL（注文単位の税込合計へ返品されていない
+  # 明細金額の割合を掛けた純額を、顧客ごとに合計する）
   CUMULATIVE_AMOUNTS_SQL = <<~SQL.squish
     SELECT customer_id,
-           SUM(GREATEST(total_before_points - used_points, 0)) AS cumulative_amount
+           SUM(CASE WHEN line_amount_total > 0
+                 THEN GREATEST(total_before_points - used_points, 0)
+                      * GREATEST(line_amount_total - returned_line_amount, 0)
+                      / line_amount_total
+                 ELSE GREATEST(total_before_points - used_points, 0)
+                 END) AS cumulative_amount
     FROM (
       SELECT orders.customer_id AS customer_id,
              orders.used_points AS used_points,
+             SUM(order_lines.quantity * order_lines.unit_price) AS line_amount_total,
+             COALESCE((
+               SELECT SUM(items.quantity * returned_lines.unit_price)
+               FROM shipment_box_items AS items
+               INNER JOIN shipment_boxes
+                 ON shipment_boxes.id = items.shipment_box_id
+               INNER JOIN allocations
+                 ON allocations.id = items.allocation_id
+               INNER JOIN order_lines AS returned_lines
+                 ON returned_lines.id = allocations.order_line_id
+               WHERE returned_lines.order_id = orders.id
+                 AND shipment_boxes.status = 'returned'
+             ), 0) AS returned_line_amount,
              GREATEST(SUM(order_lines.quantity * order_lines.unit_price)
                - COALESCE(SUM(order_lines.coupon_discount_amount), 0) + COALESCE((
                SELECT SUM(taxable * tax_rate / 100)

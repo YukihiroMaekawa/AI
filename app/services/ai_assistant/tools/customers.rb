@@ -52,6 +52,7 @@ class AiAssistant::Tools::Customers < AiAssistant::Tools::Base
       code: customer.code,
       name: customer.name,
       point_balance: customer.point_balance,
+      point_revocation_debt: customer.point_revocation_debt,
       rank: rank_info[:rank],
       point_rate_percent: rank_info[:point_rate_percent],
       cumulative_purchase_amount: rank_info[:cumulative_purchase_amount],
