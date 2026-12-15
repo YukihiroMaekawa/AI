@@ -31,6 +31,8 @@ RSpec.describe "User confirmations", :unauthenticated do
     expect(response).to have_http_status(:success)
     expect(inertia_component).to eq("user_confirmations/show")
     expect(inertia_props["valid"]).to be(true)
+    expect(inertia_props["title"]).to eq("アカウント認証")
+    expect(inertia_props["submit_label"]).to eq("認証して有効化する")
     expect(user.reload.confirmation_code_digest).not_to eq(code)
 
     post confirmation_path, params: { token: token, confirmation_code: code,

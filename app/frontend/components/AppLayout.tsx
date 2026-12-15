@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react'
+import { Link, router } from '@inertiajs/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   ActionIcon,
@@ -76,13 +76,20 @@ export default function AppLayout({
   )
 
   useEffect(() => {
-    const remove = router.on('navigate', (event) => {
-      setPathname(new URL(event.detail.page.url, window.location.origin).pathname)
-      setAuth((event.detail.page.props as { auth?: AuthProps }).auth ?? null)
-      setFlash(event.detail.page.flash ?? {})
+    const update = (page: { url: string; props: object; flash?: FlashData }) => {
+      setPathname(new URL(page.url, window.location.origin).pathname)
+      setAuth((page.props as { auth?: AuthProps }).auth ?? null)
+      setFlash(page.flash ?? {})
       setMobileNavOpened(false)
-    })
-    return () => remove()
+    }
+    // 同じURLへの redirect（プロフィールの名前変更など）では navigate が
+    // 発火しないため、success でも同じ更新を行う（両方発火しても冪等）
+    const removeNavigate = router.on('navigate', (event) => update(event.detail.page))
+    const removeSuccess = router.on('success', (event) => update(event.detail.page))
+    return () => {
+      removeNavigate()
+      removeSuccess()
+    }
   }, [])
 
   const closeFlash = (key: keyof FlashData) =>
@@ -129,7 +136,7 @@ export default function AppLayout({
               aria-label="ナビゲーションを開閉"
             />
             <Text fw={700} size="lg">
-              {current?.title ?? '倉庫管理システム'}
+              {pathname === '/profile' ? 'プロフィール' : (current?.title ?? '倉庫管理システム')}
             </Text>
           </Group>
           <Group gap="md">
@@ -137,7 +144,8 @@ export default function AppLayout({
             <Text size="sm" c="dimmed" visibleFrom="md">
               {today}
             </Text>
-            <Text size="sm" visibleFrom="md">
+            {/* ユーザー名から本人のプロフィール画面を開く */}
+            <Text component={Link} href="/profile" size="sm" td="none" c="inherit">
               {auth.user.name}（{auth.user.role_name}）
             </Text>
             <Button

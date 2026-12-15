@@ -1,6 +1,6 @@
 <p><%= @user.name %> 様</p>
 
-<p>アカウント認証の確認コードです。認証画面に入力してください。</p>
+<p><%= @password_reset ? "パスワード再設定" : "アカウント認証" %>の確認コードです。画面に入力してください。</p>
 
 <p style="font-size: 24px; font-weight: bold; letter-spacing: 4px;"><%= @code %></p>
 

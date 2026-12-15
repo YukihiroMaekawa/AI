@@ -7,6 +7,9 @@ export default function UserConfirmationsShow({
   token,
   email,
   valid,
+  title,
+  submit_label,
+  password_label,
   code_ttl_seconds,
   notice,
   errors,
@@ -14,6 +17,9 @@ export default function UserConfirmationsShow({
   token: string
   email: string | null
   valid: boolean
+  title: string
+  submit_label: string
+  password_label: string
   code_ttl_seconds: number
   notice: string | null
   errors: Record<string, string | string[]>
@@ -27,10 +33,13 @@ export default function UserConfirmationsShow({
 
   return (
     <>
-      <Head title="アカウント認証" />
+      <Head title={title} />
       <UserConfirmationShowView
         email={email}
         valid={valid}
+        title={title}
+        submitLabel={submit_label}
+        passwordLabel={password_label}
         codeTtlSeconds={code_ttl_seconds}
         notice={notice}
         error={errText(errors?.base)}

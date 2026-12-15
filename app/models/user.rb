@@ -4,6 +4,9 @@
 # 管理者が登録した直後は未認証（confirmed_at なし・パスワードなし）で
 # ログインできず、認証リンク（有効期限1時間）と6桁確認コード
 # （制限時間60秒）を経て本人がパスワードを設定して初めて有効化される。
+# 同じリンク＋コードの仕組みを、認証済み本人のパスワード再設定
+# （プロフィール画面から申請）でも共用し、用途は confirmation_purpose
+# （confirmation / password_reset）で区別する。
 # パスワードは has_secure_password（bcrypt）でハッシュ化して保存し、
 # 平文は持たない。画面アクセス可否はロールで決まる。
 # 最後の有効な管理者は削除・無効化・ロール変更できない（締め出し防止）。
@@ -19,6 +22,9 @@ class User < ApplicationRecord
   CONFIRMATION_CODE_RESEND_COOLDOWN = 30.seconds
   CONFIRMATION_CODE_MAX_ISSUES = 5
   CONFIRMATION_CODE_MAX_TOTAL_ATTEMPTS = 15
+  # リンクの用途。アカウント認証（未認証→有効化）とパスワード再設定
+  # （認証済み本人の変更）で、発行条件と完了時の扱いが変わる
+  CONFIRMATION_PURPOSES = %w[confirmation password_reset].freeze
 
   # 存在しないメールアドレスでも bcrypt 照合と同じ時間をかけるための
   # ダミーダイジェスト（応答時間から登録有無を判定させない）。
@@ -33,7 +39,7 @@ class User < ApplicationRecord
   audit_excluded_attributes %i[confirmation_token_digest confirmation_sent_at
                                confirmation_code_digest confirmation_code_sent_at
                                confirmation_code_attempts confirmation_code_issue_count
-                               confirmation_code_total_attempts]
+                               confirmation_code_total_attempts confirmation_purpose]
 
   belongs_to :role
   has_many :ai_conversations, dependent: :destroy
@@ -46,6 +52,7 @@ class User < ApplicationRecord
                     format: { with: URI::MailTo::EMAIL_REGEXP,
                               message: "はメールアドレスの形式で入力してください" }
   validates :name, presence: true
+  validates :confirmation_purpose, inclusion: { in: CONFIRMATION_PURPOSES }, allow_nil: true
   validates :password, presence: true, if: -> { confirmed? && password_digest.blank? }
   validates :password, length: { maximum: 72 }, allow_blank: true
   validate :password_confirmation_matches
@@ -99,11 +106,13 @@ class User < ApplicationRecord
     email.to_s.strip.downcase
   end
 
-  # 認証トークン（平文）から未認証ユーザーを引く。DBにはダイジェストだけを持つ
+  # 認証トークン（平文）からユーザーを引く。DBにはダイジェストだけを持つ。
+  # 用途（アカウント認証／パスワード再設定）ごとの状態判定は
+  # confirmation_link_valid? が行う
   def self.find_by_confirmation_token(token)
     return nil if token.blank?
 
-    where(confirmed_at: nil).find_by(confirmation_token_digest: digest(token.to_s))
+    find_by(confirmation_token_digest: digest(token.to_s))
   end
 
   def self.digest(value)
@@ -137,10 +146,20 @@ class User < ApplicationRecord
     confirmed_at.present?
   end
 
-  # 認証リンクが有効（発行済みで期限内）かどうか
+  # 認証リンクが有効（発行済みで期限内、用途に合う状態）かどうか。
+  # アカウント認証は未認証のときだけ、パスワード再設定は有効かつ
+  # 認証済みのときだけ使える（無効化されたら発行済みリンクも使えない）
   def confirmation_link_valid?(now = Time.current)
-    !confirmed? && confirmation_token_digest.present? &&
-      confirmation_sent_at.present? && confirmation_sent_at > now - CONFIRMATION_TOKEN_TTL
+    return false unless CONFIRMATION_PURPOSES.include?(confirmation_purpose)
+    return false unless confirmation_token_digest.present? && confirmation_sent_at.present?
+    return false unless confirmation_sent_at > now - CONFIRMATION_TOKEN_TTL
+
+    password_reset_link? ? (active? && confirmed?) : !confirmed?
+  end
+
+  # 発行中のリンクがパスワード再設定用かどうか
+  def password_reset_link?
+    confirmation_purpose == "password_reset"
   end
 
   # 発行済みの確認コードがまだ使える状態かどうか

@@ -119,6 +119,9 @@ class AuditLog < ApplicationRecord
     "reissue_confirmation" => "認証リンク再発行",
     "issue_confirmation_code" => "確認コード発行",
     "confirm_account" => "アカウント認証",
+    "issue_password_reset" => "パスワード再設定リンク発行",
+    "reset_password" => "パスワード再設定",
+    "request_password_reset" => "パスワード再設定リンク発行",
     "resend_code" => "確認コード再送",
     "session_expired" => "セッション期限切れログアウト",
     "session_invalidated" => "パスワード変更による強制ログアウト"

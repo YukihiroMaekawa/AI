@@ -14,6 +14,12 @@ Rails.application.routes.draw do
   post "confirmation", to: "user_confirmations#create"
   post "confirmation/resend_code", to: "user_confirmations#resend_code",
        as: :resend_confirmation_code
+  # 本人のプロフィール（ヘッダーのユーザー名から。名前変更と
+  # パスワード再設定リンクの発行。画面権限の対象外で本人だけが使う）
+  get "profile", to: "profiles#show", as: :profile
+  patch "profile", to: "profiles#update"
+  post "profile/password_reset", to: "profiles#request_password_reset",
+       as: :request_profile_password_reset
   resources :users, only: %i[index new create edit update destroy] do
     member do
       post :reissue_confirmation
