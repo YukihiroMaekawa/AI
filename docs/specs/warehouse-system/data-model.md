@@ -15,6 +15,13 @@
 階層は「倉庫 > ロケーション > 棚 > 在庫」。既定の倉庫はコード順の先頭
 （`Warehouse.default`）。
 
+## 商品マスターの階層（商品企画 → 商品 → 商品特性 → 商品戸籍）
+
+- `product_plans`（商品企画）: code（UNIQUE）・name・sales_start_on / sales_end_on（販売期間、片方だけ・両方未設定も可）。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）。企画未設定の商品は常時販売可
+- `products`（商品）: 商品コード・商品名を持ち、任意で企画に属する（`product_plan_id`）。在庫・注文・入庫・発注の単位は従来どおり商品
+- `product_variants`（商品特性）: product_id・sales_code（販売用商品CD、UNIQUE）・sku（UNIQUE）・color（色）・size（サイズ）・price（販売金額）。色×サイズごとの行が本来の姿で、代表特性は商品保存時に自動で用意され SKU は商品コード、販売金額は商品価格と同期する。画面・APIでは販売用商品CD・色・サイズを商品の項目として編集する
+- `product_registries`（商品戸籍）: product_variant_id（UNIQUE）・hazardous（危険物）・fragile（割れ物）。取扱属性の保存先で、商品からは `hazardous` / `fragile` として委譲で読み書きする（従来の products カラムから移行済み）
+
 ## products（商品マスター）
 
 | カラム | 型 | 制約 | 説明 |
@@ -27,13 +34,12 @@
 | packing_type | string (enum) | NOT NULL | 梱包区分。下表参照 |
 | mail_delivery | boolean | NOT NULL, 既定 false | メール便フラグ（記録用。箱割りでは配送種別の判定に使う） |
 | cool_delivery | boolean | NOT NULL, 既定 false | クール便フラグ（記録用。箱割りでは配送種別の判定に使う） |
-| fragile | boolean | NOT NULL, 既定 false | 割れ物フラグ（伝票表示のみ。同梱ルールには影響しない） |
-| hazardous | boolean | NOT NULL, 既定 false | 危険物フラグ（箱割りで通常品と同梱せず、危険物同士だけで箱を作る） |
 | volume_rate | integer | 任意（NULL 可）, 1〜100 | 容積率。箱の容量100に対する1個の割合。未設定なら容積を消費しない |
 | low_stock_threshold | integer | 任意（NULL 可）, >= 0 | 在庫下限数。全倉庫合計の未引当数（在庫数 − 引当済み数。期限切れ分を含む）がこの数を下回ると在庫アラート。未設定ならアラート対象外 |
 | price | integer | 任意（NULL 可）, >= 0 | 販売価格（税抜、円）。未設定の商品を含む注文は金額未確定 |
 | tax_rate | integer | NOT NULL, 既定 10, 10 / 8 | 消費税率（%） |
 | default_supplier_id | bigint | 任意, FK → suppliers | 既定仕入先（発注時の自動補完用） |
+| product_plan_id | bigint | 任意, FK → product_plans | 商品企画。販売期間外は注文登録不可 |
 | coupon | boolean | NOT NULL, 既定 false | クーポンフラグ。クーポン情報はこのフラグのある商品にだけ紐付けでき、紐付いている間は外せない（coupons.md） |
 | created_at / updated_at | datetime | NOT NULL | |
 
@@ -297,7 +303,7 @@
 | roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面アクセス可・編集不可 |
 | role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)） | カスタムロールの画面ごとのアクセス可否。行が無い画面はアクセス不可。管理者ロールは権限行を持たず判定で常に許可する |
 
-- 対象画面（screen_key）の正は `ScreenCatalog`（全34画面）
+- 対象画面（screen_key）の正は `ScreenCatalog`（全35画面）
 - 詳細は authentication.md を参照
 
 ## 売上まわり

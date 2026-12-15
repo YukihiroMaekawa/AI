@@ -41,6 +41,11 @@ export type Product = {
   units_per_box: number | null
   coupon: boolean
   image_url: string | null
+  product_plan_label: string | null
+  sales_code: string
+  color: string | null
+  size: string | null
+  orderable: boolean
 }
 
 export type ProductFilters = {
@@ -122,6 +127,8 @@ export default function ProductsIndexView({
                 <Table.Th>画像</Table.Th>
                 <Table.Th>商品コード</Table.Th>
                 <Table.Th>商品名</Table.Th>
+                <Table.Th>商品企画</Table.Th>
+                <Table.Th>色・サイズ</Table.Th>
                 <Table.Th>カテゴリ</Table.Th>
                 <Table.Th>重量（g）</Table.Th>
                 <Table.Th>梱包区分</Table.Th>
@@ -164,7 +171,18 @@ export default function ProductsIndexView({
                     )}
                   </Table.Td>
                   <Table.Td>{product.code}</Table.Td>
-                  <Table.Td>{product.name}</Table.Td>
+                  <Table.Td>
+                    {product.name}
+                    {!product.orderable && (
+                      <Badge size="xs" color="red" ml={4}>
+                        販売期間外
+                      </Badge>
+                    )}
+                  </Table.Td>
+                  <Table.Td>{product.product_plan_label ?? '−'}</Table.Td>
+                  <Table.Td>
+                    {[product.color, product.size].filter(Boolean).join(' / ') || '−'}
+                  </Table.Td>
                   <Table.Td>{product.category}</Table.Td>
                   <Table.Td>{product.weight_grams}</Table.Td>
                   <Table.Td>{product.packing_label}</Table.Td>

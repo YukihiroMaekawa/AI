@@ -322,6 +322,7 @@ class AuditLog < ApplicationRecord
     when Coupon then "クーポン #{record.code}"
     when CouponCustomer then "クーポン対象顧客 #{record.coupon.code} #{record.customer.code}"
     when ProductCoupon then "クーポン紐付け #{record.product.code} #{record.coupon.code}"
+    when ProductPlan then "商品企画 #{record.code}"
     end
   end
 

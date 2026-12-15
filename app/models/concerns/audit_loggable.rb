@@ -16,6 +16,7 @@ module AuditLoggable
     "Location" => "locations",
     "Shelf" => "shelves",
     "Product" => "products",
+    "ProductPlan" => "products",
     "Supplier" => "suppliers",
     "SupplierPaymentDestination" => "suppliers",
     "Customer" => "customers",

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_101000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -513,6 +513,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.index ["product_id"], name: "index_product_coupons_on_product_id"
   end
 
+  create_table "product_plans", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.date "sales_start_on"
+    t.date "sales_end_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_product_plans_on_code", unique: true
+    t.check_constraint "sales_start_on IS NULL OR sales_end_on IS NULL OR sales_end_on >= sales_start_on", name: "product_plans_sales_period_valid"
+  end
+
+  create_table "product_registries", force: :cascade do |t|
+    t.bigint "product_variant_id", null: false
+    t.boolean "hazardous", default: false, null: false
+    t.boolean "fragile", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["product_variant_id"], name: "index_product_registries_on_product_variant_id", unique: true
+  end
+
   create_table "product_stocks", force: :cascade do |t|
     t.bigint "product_id", null: false
     t.integer "quantity", default: 0, null: false
@@ -524,6 +544,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.index ["warehouse_id"], name: "index_product_stocks_on_warehouse_id"
     t.check_constraint "allocated_quantity >= 0", name: "product_stocks_allocated_quantity_non_negative"
     t.check_constraint "quantity >= 0", name: "product_stocks_quantity_non_negative"
+  end
+
+  create_table "product_variants", force: :cascade do |t|
+    t.bigint "product_id", null: false
+    t.string "sales_code", null: false
+    t.string "sku", null: false
+    t.string "color"
+    t.string "size"
+    t.integer "price"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["product_id"], name: "index_product_variants_on_product_id"
+    t.index ["sales_code"], name: "index_product_variants_on_sales_code", unique: true
+    t.index ["sku"], name: "index_product_variants_on_sku", unique: true
+    t.check_constraint "price >= 0", name: "product_variants_price_non_negative"
   end
 
   create_table "products", force: :cascade do |t|
@@ -538,14 +573,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.boolean "cool_delivery", default: false, null: false
     t.integer "volume_rate"
     t.integer "low_stock_threshold"
-    t.boolean "fragile", default: false, null: false
-    t.boolean "hazardous", default: false, null: false
     t.bigint "default_supplier_id"
     t.integer "price"
     t.integer "tax_rate", default: 10, null: false
     t.boolean "coupon", default: false, null: false
+    t.bigint "product_plan_id"
     t.index ["code"], name: "index_products_on_code", unique: true
     t.index ["default_supplier_id"], name: "index_products_on_default_supplier_id"
+    t.index ["product_plan_id"], name: "index_products_on_product_plan_id"
     t.check_constraint "low_stock_threshold >= 0", name: "products_low_stock_threshold_non_negative"
     t.check_constraint "price >= 0", name: "products_price_non_negative"
     t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "products_tax_rate_valid"
@@ -876,8 +911,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
   add_foreign_key "point_transactions", "orders", on_delete: :nullify
   add_foreign_key "product_coupons", "coupons"
   add_foreign_key "product_coupons", "products"
+  add_foreign_key "product_registries", "product_variants", on_delete: :cascade
   add_foreign_key "product_stocks", "products"
   add_foreign_key "product_stocks", "warehouses"
+  add_foreign_key "product_variants", "products", on_delete: :cascade
+  add_foreign_key "products", "product_plans"
   add_foreign_key "products", "suppliers", column: "default_supplier_id"
   add_foreign_key "purchase_order_lines", "products"
   add_foreign_key "purchase_order_lines", "purchase_orders"

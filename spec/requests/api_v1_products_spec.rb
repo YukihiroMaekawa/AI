@@ -139,6 +139,30 @@ RSpec.describe "Api::V1 products" do
     expect(response_json["hazardous"]).to eq(true)
   end
 
+  it "create and update round-trip product_plan_code and variant attributes" do
+    ProductPlan.create!(code: "2026SS", name: "2026春物", sales_end_on: Date.current - 1)
+    post api_v1_products_path,
+         params: valid_payload(product_plan_code: "2026SS", sales_code: "SALE-100",
+                               color: "赤", size: "M"),
+         headers: auth_headers, as: :json
+    expect(response).to have_http_status(:created)
+    expect(response_json["product_plan_code"]).to eq("2026SS")
+    expect(response_json["sales_code"]).to eq("SALE-100")
+    expect(response_json["sku"]).to eq("SKU-100")
+    expect(response_json["color"]).to eq("赤")
+    expect(response_json["size"]).to eq("M")
+    expect(response_json["orderable"]).to eq(false)
+
+    patch api_v1_product_path("SKU-100"), params: { product_plan_code: nil },
+          headers: auth_headers, as: :json
+    expect(response_json["product_plan_code"]).to be_nil
+    expect(response_json["orderable"]).to eq(true)
+
+    post api_v1_products_path, params: valid_payload(code: "SKU-101", product_plan_code: "NOPE"),
+         headers: auth_headers, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+  end
+
   it "flags default to false when omitted" do
     post api_v1_products_path, params: valid_payload,
          headers: auth_headers, as: :json
