@@ -32,6 +32,7 @@ module AuditLogging
     "stagnant_stock_reports" => "stagnant_stock_reports",
     "abc_reports" => "abc_reports",
     "sales_reports" => "sales",
+    "point_reports" => "point_reports",
     "stocks" => "stocks",
     "stock_exports" => "stocks",
     "stock_disposals" => "stocks",

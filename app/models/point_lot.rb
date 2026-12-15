@@ -31,6 +31,7 @@ class PointLot < ApplicationRecord
 
   belongs_to :customer
   belongs_to :point_transaction, optional: true
+  has_many :point_expiry_notices, dependent: :destroy, inverse_of: :point_lot
   has_many :point_lot_consumptions, dependent: :destroy
 
   validates :source_kind, inclusion: { in: SOURCE_KINDS.keys }

@@ -1,0 +1,10 @@
+<%= @customer.name %> 様
+
+お持ちのポイントの有効期限が近づいています。
+
+対象ポイント: <%= @lot.remaining_points %>pt
+有効期限: <%= @lot.expires_on %>（この日までご利用いただけます）
+現在のポイント残高: <%= @customer.point_balance %>pt
+
+有効期限を過ぎると対象ポイントは失効します。
+期限内にご利用ください。

@@ -13,6 +13,7 @@ export type Candidate = {
 
 export type SegmentConditions = {
   min_point_balance: string
+  has_expiring_points: string
   min_orders_count: string
   min_rank: string
   last_order_before_days: string

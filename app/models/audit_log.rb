@@ -54,6 +54,7 @@ class AuditLog < ApplicationRecord
     "stagnant_stock_reports" => "滞留在庫レポート",
     "abc_reports" => "ABC分析",
     "sales" => "売上管理",
+    "point_reports" => "ポイントレポート",
     "batch_runs" => "バッチ",
     "webhooks" => "Webhook",
     "inquiries" => "問い合わせ",
@@ -105,6 +106,7 @@ class AuditLog < ApplicationRecord
     "execute" => "バッチ実行",
     "refresh" => "期限切れ再計算",
     "expire_points" => "ポイント失効",
+    "notify_point_expiry" => "ポイント失効前通知",
     "deliver" => "Webhook送信",
     "resend" => "再送",
     "payment_test" => "支払いテスト",
@@ -298,6 +300,7 @@ class AuditLog < ApplicationRecord
     when PointTransaction
       record.order_number.present? ? "ポイント履歴 #{record.order_number}" : "ポイント履歴（#{record.kind_label}）"
     when PointLot then "ポイントロット ##{record.id}"
+    when PointExpiryNotice then "ポイント失効前通知 ##{record.id}"
     when PointLotConsumption then "ポイントロット消費 ##{record.id}"
     when PurchaseOrderLine
       "発注明細 #{record.purchase_order.order_number} #{record.product.code}"

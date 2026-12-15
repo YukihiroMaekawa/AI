@@ -9,6 +9,7 @@ export default function SegmentSectionView({
   candidates,
   candidatesTotal,
   candidatesHiddenCount,
+  expiringSoonDays,
   form,
   selectedIds,
   onFormChange,
@@ -19,6 +20,7 @@ export default function SegmentSectionView({
   candidates: Candidate[]
   candidatesTotal: number
   candidatesHiddenCount: number
+  expiringSoonDays: number
   form: SegmentConditions
   selectedIds: number[]
   onFormChange: (form: SegmentConditions) => void
@@ -46,6 +48,17 @@ export default function SegmentSectionView({
             min={0}
             value={form.min_point_balance}
             onChange={(e) => onFormChange({ ...form, min_point_balance: e.target.value })}
+          />
+          <Checkbox
+            label={`${expiringSoonDays}日以内に失効するポイントあり`}
+            checked={form.has_expiring_points === 'true'}
+            onChange={(e) =>
+              onFormChange({
+                ...form,
+                has_expiring_points: e.currentTarget.checked ? 'true' : '',
+              })
+            }
+            pb={8}
           />
           <TextInput
             label="注文件数（以上）"

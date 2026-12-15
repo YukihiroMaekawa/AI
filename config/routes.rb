@@ -75,6 +75,9 @@ Rails.application.routes.draw do
   # 売上管理（期間別・商品別・顧客別の集計表示とCSV書き出し）
   get "sales_report", to: "sales_reports#index", as: :sales_report
   get "sales_report/export", to: "sales_reports#export", as: :export_sales_report
+  # ポイント負債・利用状況レポート（表示とCSV書き出し）
+  get "point_report", to: "point_reports#index", as: :point_report
+  get "point_report/export", to: "point_reports#export", as: :export_point_report
   resources :audit_logs, only: %i[index]
   # 問い合わせ管理（画面登録のみ。やり取りはチャット形式のスレッド）
   resources :inquiries, only: %i[index show new create edit update] do

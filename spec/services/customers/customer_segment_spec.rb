@@ -18,6 +18,29 @@ RSpec.describe Customers::CustomerSegment do
     expect(codes(described_class.new(min_point_balance: "92"))).to be_empty
   end
 
+  it "filters by customers having points expiring within 30 days" do
+    expiring = Customer.create!(code: "CUS-EXP", name: "失効間近",
+                                email: "exp@example.com", point_balance: 50)
+    expiring.point_lots.create!(source_kind: "earned", granted_points: 50,
+                                remaining_points: 50,
+                                expires_on: Date.current + 30)
+    later = Customer.create!(code: "CUS-LATER", name: "まだ先",
+                             email: "later@example.com", point_balance: 50)
+    later.point_lots.create!(source_kind: "earned", granted_points: 50,
+                             remaining_points: 50,
+                             expires_on: Date.current + 31)
+    used = Customer.create!(code: "CUS-USED", name: "使用済み",
+                            email: "used@example.com", point_balance: 0)
+    used.point_lots.create!(source_kind: "earned", granted_points: 50,
+                            remaining_points: 0,
+                            expires_on: Date.current + 10)
+
+    segment = described_class.new(has_expiring_points: "true")
+    expect(codes(segment)).to eq(%w[CUS-EXP])
+    expect(segment.stored_conditions).to eq({ has_expiring_points: true })
+    expect(segment.candidates_with_total(limit: 10)[:total]).to eq(1)
+  end
+
   it "filters by minimum orders count" do
     expect(codes(described_class.new(min_orders_count: "2"))).to eq(%w[CUS-001])
   end
