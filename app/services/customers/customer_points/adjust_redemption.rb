@@ -2,7 +2,8 @@
 
 # 未出荷注文の使用ポイント変更に伴う差分精算。
 # 増えた分は残高から追加で引き（FEFO消費、台帳「利用」）、
-# 減った分は残高へ戻す（返還日から6か月有効な新規ロット、台帳「返還」）。
+# 減った分は残高へ戻す（利用時の消費内訳に沿って元のロットへ戻し、
+# 有効期限は延びない。台帳「返還」）。追加利用の消費内訳も記録する。
 # 付与取消の未回収分がある場合は、キャンセル返還と同様に減った分から
 # 先に相殺し、残りだけを残高とロットへ戻す。
 # 変更可否（未出荷のみ・上限）は OrderPointHandling の検証が正で、
@@ -37,9 +38,14 @@ class Customers::CustomerPoints
         return false
       end
 
-      lots.consume!(points)
+      breakdown = lots.consume!(points)
       customer.update!(point_balance: customer.point_balance - points)
-      record(order, customer, kind: "redeemed", points: points)
+      transaction = record(order, customer, kind: "redeemed", points: points)
+      breakdown.each do |consumed|
+        transaction.point_lot_consumptions.create!(
+          point_lot: consumed[:lot], points: consumed[:points]
+        )
+      end
       true
     end
     private_class_method :redeem_more
@@ -55,7 +61,7 @@ class Customers::CustomerPoints
         order, customer, kind: "refunded", points: points,
         reason: offset.positive? ? "付与取消の未回収分#{offset}ptと相殺" : nil
       )
-      lots.grant!(credited, source_kind: "refunded", transaction: transaction) if credited.positive?
+      lots.restore_for_order!(order, transaction: transaction, credited: credited)
     end
     private_class_method :refund_difference
 

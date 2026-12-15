@@ -106,7 +106,7 @@ RSpec.describe "Customers::CustomerPoints redemption change" do
       expect(customer.point_revocation_debt).to eq(0)
       refunded = PointTransaction.where(order_id: order.id, kind: "refunded").sole
       expect(refunded.reason).to include("未回収分150ptと相殺")
-      expect(customer.point_lots.where(source_kind: "refunded").sole.remaining_points).to eq(50)
+      expect(customer.point_lots.where(source_kind: "refunded")).to be_empty
       expect_balance_matches_lots(customer)
     end
 
@@ -269,14 +269,40 @@ RSpec.describe "Customers::CustomerPoints redemption change" do
       expect_balance_matches_lots(customer)
     end
 
-    it "減らした分は返還日から6か月有効なロットで戻る" do
-      customer = build_customer(balance: 500)
+    it "減らした分は元のロットへ戻り、有効期限は延びない" do
+      customer = build_customer(balance: 0)
+      early = grant(customer, 300, expires_on: Date.current + 10)
+      late = grant(customer, 200, expires_on: Date.current + 100)
       order = create_order(customer: customer, used_points: 300)
 
       order.update!(used_points: 100)
-      refunded_lot = customer.point_lots.where(source_kind: "refunded").sole
-      expect(refunded_lot.remaining_points).to eq(200)
-      expect(refunded_lot.expires_on).to eq(PointLot.expires_on_for(Date.current))
+      # 期限の近い消費分から戻るため、early に200pt戻り新規ロットは作らない
+      expect([ early.reload.remaining_points, late.reload.remaining_points ]).to eq([ 200, 200 ])
+      expect(customer.point_lots.where(source_kind: "refunded")).to be_empty
+      expect_balance_matches_lots(customer)
+
+      # 一部返還後のキャンセルでも同じ消費分を二重に戻さない
+      order.cancel!
+      expect(customer.reload.point_balance).to eq(500)
+      expect([ early.reload.remaining_points, late.reload.remaining_points ]).to eq([ 300, 200 ])
+      expect_balance_matches_lots(customer)
+    end
+
+    it "追加利用の消費内訳も記録され、減らすと元のロットへ戻る" do
+      customer = build_customer(balance: 0)
+      early = grant(customer, 30, expires_on: Date.current + 10)
+      late = grant(customer, 50, expires_on: Date.current + 100)
+      order = create_order(customer: customer, used_points: 10)
+
+      order.update!(used_points: 40)
+      redeemed = PointTransaction.where(order_id: order.id, kind: "redeemed").order(:id)
+      expect(redeemed.last.point_lot_consumptions.map { |c| [ c.point_lot_id, c.points ] })
+        .to eq([ [ early.id, 20 ], [ late.id, 10 ] ])
+
+      order.update!(used_points: 0)
+      expect(customer.reload.point_balance).to eq(80)
+      expect([ early.reload.remaining_points, late.reload.remaining_points ]).to eq([ 30, 50 ])
+      expect(customer.point_lots.where(source_kind: "refunded")).to be_empty
       expect_balance_matches_lots(customer)
     end
 

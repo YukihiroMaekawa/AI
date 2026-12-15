@@ -5,10 +5,16 @@
 # 未出荷中の使用ポイント変更で一部返還済み（台帳「返還」が既にある）
 # でも、現在の使用ポイント分はここで返す。二重返還の防止は
 # points_refunded_at のみで判定する。
-# 返還分は返還日から6か月有効な新規ロットとして戻す
-# （元のロットの期限を引き継ぐと、返還時点で既に期限切れの
-#  ポイントが戻ってしまうため）。付与取消の未回収分が残っている
-# 場合は返還分から先に相殺し、残りだけを残高とロットへ戻す。
+#
+# 付与取消の未回収分が残っている場合は返還分から先に相殺し、
+# 残りだけを残高とロットへ戻す。戻す分は利用時の消費内訳
+# （PointLotConsumption）に沿って元のロットへ戻すため、有効期限は
+# 元のまま延びない（注文登録とキャンセルの繰り返しで期限を
+# 延ばし続けることはできない）。返還時点で元のロットの期限を
+# 既に過ぎていた分だけ、返還日から PointLot::REFUND_GRACE_DAYS 日
+# 有効な猶予ロットとして戻す。消費内訳の無い注文（内訳記録の
+# 導入前に利用した注文）は、従来どおり返還日から6か月有効な
+# 新規ロットとして戻す。
 class Customers::CustomerPoints
   class Refund
     def self.call(order)
@@ -33,9 +39,7 @@ class Customers::CustomerPoints
         balance_after: customer.point_balance,
         reason: offset.positive? ? "付与取消の未回収分#{offset}ptと相殺" : nil
       )
-      if credited.positive?
-        lots.grant!(credited, source_kind: "refunded", transaction: transaction)
-      end
+      lots.restore_for_order!(order, transaction: transaction, credited: credited)
       order.update_columns(points_refunded_at: Time.current, updated_at: Time.current)
     end
   end
