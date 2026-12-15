@@ -20,6 +20,7 @@ module Api
           phone: @customer.phone,
           email: @customer.email,
           point_balance: @customer.point_balance,
+          point_revocation_debt: @customer.point_revocation_debt,
           rank: rank_info[:rank],
           point_rate_percent: rank_info[:point_rate_percent],
           cumulative_purchase_amount: rank_info[:cumulative_purchase_amount]

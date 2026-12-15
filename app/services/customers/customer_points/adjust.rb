@@ -5,7 +5,8 @@
 # points: 1以上の整数（整数文字列も可）。残高がマイナスになる減算は不可。
 # 追加分は追加日から6か月有効なロットになり、削減は期限の早い
 # ロットから消費する（FEFO）。期限切れ分は先に失効させるため、
-# 削減可能額は期限内の残高まで。
+# 削減可能額は期限内の残高まで。付与取消の未回収分が残っている
+# 場合は追加分から先に相殺し、残りだけを残高とロットへ入れる。
 class Customers::CustomerPoints
   class Adjust
     def self.call(customer, direction:, points:, reason: nil)
@@ -17,15 +18,21 @@ class Customers::CustomerPoints
       Customer.transaction do
         lots = Lots.new(customer)
         lots.prepare_balance!
-        new_balance = adjusted_balance!(customer, kind, amount)
+        offset = kind == "manual_increase" ? lots.debt_offset(amount) : 0
+        new_balance = adjusted_balance!(customer, kind, amount - offset)
         lots.consume!(amount) if kind == "manual_decrease"
-        customer.update!(point_balance: new_balance)
+        customer.update!(
+          point_balance: new_balance,
+          point_revocation_debt: customer.point_revocation_debt - offset
+        )
         transaction = PointTransaction.create!(
           customer: customer, kind: kind, points: amount,
-          balance_after: new_balance, reason: normalized_reason
+          balance_after: new_balance,
+          reason: reason_with_offset(normalized_reason, offset)
         )
-        if kind == "manual_increase"
-          lots.grant!(amount, source_kind: "manual_increase", transaction: transaction)
+        credited = amount - offset
+        if kind == "manual_increase" && credited.positive?
+          lots.grant!(credited, source_kind: "manual_increase", transaction: transaction)
         end
       end
       transaction
@@ -76,7 +83,16 @@ class Customers::CustomerPoints
       customer.point_balance - amount
     end
 
+    # 台帳の理由。未回収分と相殺した場合はその旨を添える
+    # （理由の上限255文字に収まるよう切り詰める）
+    def self.reason_with_offset(reason, offset)
+      return reason if offset <= 0
+
+      note = "付与取消の未回収分#{offset}ptと相殺"
+      [ reason, note ].compact.join(" / ").truncate(255)
+    end
+
     private_class_method :adjustment_kind!, :adjustment_amount!,
-                         :normalize_reason!, :adjusted_balance!
+                         :normalize_reason!, :adjusted_balance!, :reason_with_offset
   end
 end
