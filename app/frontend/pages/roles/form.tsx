@@ -1,9 +1,10 @@
-import { router, useForm } from '@inertiajs/react'
+import { router } from '@inertiajs/react'
+import { useMasterForm } from '../../lib/useMasterForm'
 import RoleFormView, { Operation, RoleFormData, ScreenGroup } from './formView'
 
 export type { Operation, RoleFormData, ScreenGroup } from './formView'
 
-// コンテナコンポーネント: useForm による状態と送信を担当する
+// コンテナコンポーネント: useMasterForm による状態と送信を担当する
 export default function RoleForm({
   initial,
   url,
@@ -21,15 +22,20 @@ export default function RoleForm({
   operations: Operation[]
   editable: boolean
 }) {
-  const { data, setData, post, patch, processing, errors } = useForm<RoleFormData>(initial)
+  const {
+    data,
+    setData,
+    errors,
+    processing,
+    submit: submitForm,
+  } = useMasterForm(initial, url, method)
 
   const submit = () => {
     if (!editable) {
       router.get('/roles')
       return
     }
-    if (method === 'post') post(url)
-    else patch(url)
+    submitForm()
   }
 
   // 参照が前提: 参照を外すと追加・編集・削除も外れる（サーバー側でも強制する）

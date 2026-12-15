@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react'
 import { useState } from 'react'
 import CustomerMailsIndexView, { CampaignSummary, Candidate, SegmentConditions } from './indexView'
 import { confirmAction } from '../../lib/confirm'
+import { useBulkSelection } from '../../lib/useBulkSelection'
 
 // コンテナコンポーネント: 状態と通信（セグメント検索・選択・送信）を担当し、
 // 描画は View に委ねる。候補の初期選択は送信可能な顧客すべて。
@@ -21,22 +22,15 @@ export default function CustomerMailsIndex({
   campaigns: CampaignSummary[]
 }) {
   const [form, setForm] = useState<SegmentConditions>(conditions)
-  const [selectedIds, setSelectedIds] = useState<number[]>(() =>
+  const { selectedIds, toggle, toggleAll, allSelected } = useBulkSelection(
+    candidates,
+    (candidate) => candidate.mailable,
     candidates.filter((candidate) => candidate.mailable).map((candidate) => candidate.id),
   )
   const mail = useForm({ subject: '', body: '' })
 
   const search = () => {
     router.get('/customer_mails', { ...form }, { preserveState: false })
-  }
-
-  const toggle = (id: number) => {
-    setSelectedIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
-  }
-
-  const toggleAll = () => {
-    const mailableIds = candidates.filter((c) => c.mailable).map((c) => c.id)
-    setSelectedIds(selectedIds.length === mailableIds.length ? [] : mailableIds)
   }
 
   const send = () => {
@@ -66,6 +60,7 @@ export default function CustomerMailsIndex({
         campaigns={campaigns}
         form={form}
         selectedIds={selectedIds}
+        allSelected={allSelected}
         subject={mail.data.subject}
         body={mail.data.body}
         errors={mail.errors}

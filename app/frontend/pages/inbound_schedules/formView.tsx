@@ -41,7 +41,7 @@ export default function InboundScheduleFormView({
   products: LabeledOption[]
   submitLabel: string
   numberReadOnly?: boolean
-  onFieldChange: (field: string, value: string | number) => void
+  onFieldChange: (field: keyof InboundScheduleFormData, value: string | number) => void
   onLineChange: (
     index: number,
     field: keyof InboundScheduleLineForm,

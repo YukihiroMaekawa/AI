@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
 class InboundSchedulesController < ApplicationController
+  # フォーム項目の正。wrap_parameters の include と permit で共用する。
   # wrap_parameters の include はモデル属性の代替になるため、フォームが送る
   # 全項目を列挙する。lines は InboundSchedule のカラムではないので、
   # 含めないと params[:inbound_schedule] から明細が落ちてしまう
-  wrap_parameters :inbound_schedule, include: [ :schedule_number, :supplier_id,
-                                                :warehouse_id, :scheduled_date, :lines ]
+  HEADER_FIELDS = %i[schedule_number supplier_id warehouse_id scheduled_date].freeze
+  LINE_FIELDS = %i[product_id quantity].freeze
+
+  wrap_parameters :inbound_schedule, include: [ *HEADER_FIELDS, :lines ]
 
   def index
     page_schedules, pagination = paginate(filtered_schedules.order(:scheduled_date, :schedule_number))
@@ -70,14 +73,13 @@ class InboundSchedulesController < ApplicationController
   private
 
   def header_params
-    params.require(:inbound_schedule).permit(:schedule_number, :supplier_id,
-                                             :warehouse_id, :scheduled_date)
+    params.require(:inbound_schedule).permit(*HEADER_FIELDS)
   end
 
   # 明細パラメータ [{ product_id:, quantity: }, ...]
   # （正規化は InboundSchedule.normalize_lines）
   def line_params
-    raw = params.require(:inbound_schedule).permit(lines: [ :product_id, :quantity ])[:lines] || []
+    raw = params.require(:inbound_schedule).permit(lines: LINE_FIELDS)[:lines] || []
     InboundSchedule.normalize_lines(raw)
   end
 

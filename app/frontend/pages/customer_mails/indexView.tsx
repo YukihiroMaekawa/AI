@@ -17,6 +17,7 @@ export default function CustomerMailsIndexView({
   campaigns,
   form,
   selectedIds,
+  allSelected,
   subject,
   body,
   errors,
@@ -36,6 +37,7 @@ export default function CustomerMailsIndexView({
   campaigns: CampaignSummary[]
   form: SegmentConditions
   selectedIds: number[]
+  allSelected: boolean
   subject: string
   body: string
   errors: Record<string, string | string[]>
@@ -58,6 +60,7 @@ export default function CustomerMailsIndexView({
         expiringSoonDays={expiringSoonDays}
         form={form}
         selectedIds={selectedIds}
+        allSelected={allSelected}
         onFormChange={onFormChange}
         onSearch={onSearch}
         onToggle={onToggle}

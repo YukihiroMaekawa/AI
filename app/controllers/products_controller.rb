@@ -3,21 +3,18 @@
 class ProductsController < ApplicationController
   include MasterCrud
 
+  # フォーム項目の正。wrap_parameters の include と permit（master_crud）で共用し、
+  # 片方だけ増減して「包まれない／保存されない」事故を防ぐ
+  FORM_FIELDS = %i[code name category weight_grams packing_type
+                   mail_delivery cool_delivery fragile hazardous volume_rate
+                   low_stock_threshold default_supplier_id price tax_rate coupon
+                   product_plan_id sales_code color size image remove_image].freeze
+
   # フォームは平坦に送る。画像アップロード時は multipart になるため、
   # JSON と同じく product 配下へ包む（既定の wrap は JSON のみ）
-  wrap_parameters :product,
-                  include: %i[code name category weight_grams packing_type
-                              mail_delivery cool_delivery fragile hazardous volume_rate
-                              low_stock_threshold default_supplier_id price tax_rate coupon
-                              product_plan_id sales_code color size image remove_image],
-                  format: %i[json multipart_form]
+  wrap_parameters :product, include: FORM_FIELDS, format: %i[json multipart_form]
 
-  master_crud Product,
-              permitted: %i[code name category weight_grams packing_type
-                            mail_delivery cool_delivery fragile hazardous volume_rate
-                            low_stock_threshold default_supplier_id price tax_rate coupon
-                            product_plan_id sales_code color size image remove_image],
-              immutable: %i[code]
+  master_crud Product, permitted: FORM_FIELDS, immutable: %i[code]
 
   def index
     scope = Product.with_attached_image.includes(:default_supplier, :product_plan, product_variants: :product_registry)

@@ -1,9 +1,9 @@
-import { useForm } from '@inertiajs/react'
+import { useMasterForm } from '../../lib/useMasterForm'
 import WebhookFormView, { EventGroup, WebhookFormData } from './formView'
 
 export type { EventGroup, WebhookFormData } from './formView'
 
-// コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる。
+// コンテナコンポーネント: useMasterForm による状態と送信を担当し、描画は View に委ねる。
 // 対象イベントは配列なので、チェックの切り替えはここで配列を組み直す
 export default function WebhookForm({
   initial,
@@ -18,16 +18,11 @@ export default function WebhookForm({
   submitLabel: string
   eventGroups: EventGroup[]
 }) {
-  const { data, setData, post, patch, processing, errors } = useForm<WebhookFormData>(initial)
-
-  const submit = () => {
-    if (method === 'post') post(url)
-    else patch(url)
-  }
-
-  const onFieldChange = (field: 'name' | 'url' | 'enabled', value: string | boolean) => {
-    setData(field, value as never)
-  }
+  const { data, setData, errors, processing, submit, onFieldChange } = useMasterForm(
+    initial,
+    url,
+    method,
+  )
 
   const onToggleEvent = (name: string, checked: boolean) => {
     setData(

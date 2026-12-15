@@ -5,11 +5,13 @@
 # スレッド（InquiryMessagesController）で積み上げる。
 # 状態遷移の可否判定とエラー文言はモデル側が持つ。
 class InquiriesController < ApplicationController
+  # フォーム項目の正。wrap_parameters の include と permit で共用する。
   # wrap_parameters の include はモデル属性の代替になるため、フォームが送る
   # 全項目を列挙する。related_order_number と body はカラムではないので、
-  # 含めないと params[:inquiry] から落ちてしまう
-  wrap_parameters :inquiry, include: [ :subject, :customer_name, :customer_contact,
-                                       :category, :related_order_number, :body ]
+  # 含めないと params[:inquiry] から落ちてしまう（body は登録時のみ使う）
+  FORM_FIELDS = %i[subject customer_name customer_contact category related_order_number].freeze
+
+  wrap_parameters :inquiry, include: [ *FORM_FIELDS, :body ]
 
   before_action :set_inquiry, only: %i[show edit update start complete mark_unhandled reopen]
 
@@ -107,8 +109,7 @@ class InquiriesController < ApplicationController
   end
 
   def inquiry_params
-    params.require(:inquiry).permit(:subject, :customer_name, :customer_contact,
-                                     :category, :related_order_number)
+    params.require(:inquiry).permit(*FORM_FIELDS)
   end
 
   def serialize(inquiry)

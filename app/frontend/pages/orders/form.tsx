@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react'
+import { useMasterForm } from '../../lib/useMasterForm'
 import { useEffect, useRef, useState } from 'react'
 import OrderFormView, { OrderAmounts, OrderFormData, OrderPointPreview } from './formView'
 import { useLineItems } from '../../lib/useLineItems'
@@ -22,7 +22,7 @@ async function fetchPointPreview(body: Record<string, unknown>): Promise<OrderPo
   return res.json()
 }
 
-// コンテナコンポーネント: useForm による状態と送信、ポイント表示
+// コンテナコンポーネント: useMasterForm による状態と送信、ポイント表示
 // プレビューの取得を担当し、描画は View に委ねる
 export default function OrderForm({
   initial,
@@ -53,7 +53,11 @@ export default function OrderForm({
   orderId?: number
   initialPointPreview?: OrderPointPreview | null
 }) {
-  const { data, setData, post, patch, processing, errors } = useForm<OrderFormData>(initial)
+  const { data, setData, errors, processing, submit, onFieldChange } = useMasterForm(
+    initial,
+    url,
+    method,
+  )
   const [pointPreview, setPointPreview] = useState<OrderPointPreview | null>(
     initialPointPreview ?? null,
   )
@@ -105,13 +109,10 @@ export default function OrderForm({
     return () => clearTimeout(timer)
   }, [customerId, usedPoints, lines, orderId, readOnly])
 
-  const submit = () => {
-    if (method === 'post') post(url)
-    else patch(url)
-  }
-
-  const { onLineChange, onAddLine, onRemoveLine } = useLineItems(data.lines, (lines) =>
-    setData('lines', lines),
+  const { onLineChange, onAddLine, onRemoveLine } = useLineItems(
+    data.lines,
+    (lines) => setData('lines', lines),
+    () => ({ product_id: '', quantity: 1 }),
   )
 
   return (
@@ -134,7 +135,7 @@ export default function OrderForm({
           setData('used_points', pointPreview.usable_limit)
         }
       }}
-      onFieldChange={(field, value) => setData(field as keyof OrderFormData, value as never)}
+      onFieldChange={onFieldChange}
       onLineChange={onLineChange}
       onAddLine={onAddLine}
       onRemoveLine={onRemoveLine}

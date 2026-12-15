@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
 class OrdersController < ApplicationController
+  # フォーム項目の正。wrap_parameters の include と permit で共用する。
   # wrap_parameters の include はモデル属性の代替になるため、フォームが送る
   # 全項目を列挙する。lines は Order のカラムではないので、含めないと
   # params[:order] から明細が落ちてしまう
-  wrap_parameters :order, include: [ :order_number, :customer_id, :used_points,
-                                     :recipient_name, :recipient_address, :recipient_phone,
-                                     :delivery_date, :carrier, :lines ]
+  HEADER_FIELDS = %i[order_number customer_id used_points recipient_name
+                     recipient_address recipient_phone delivery_date carrier].freeze
+  LINE_FIELDS = %i[product_id quantity].freeze
+
+  wrap_parameters :order, include: [ *HEADER_FIELDS, :lines ]
 
   def index
     page_orders, pagination = paginate(filtered_orders.order(:delivery_date, :order_number))
@@ -86,13 +89,12 @@ class OrdersController < ApplicationController
   def header_params
     # status は業務フローで遷移させるため受け付けない（直接変更で
     # 引当・箱・在庫の整合を壊さない）
-    params.require(:order).permit(:order_number, :customer_id, :used_points, :recipient_name,
-                                  :recipient_address, :recipient_phone, :delivery_date, :carrier)
+    params.require(:order).permit(*HEADER_FIELDS)
   end
 
   # 明細パラメータ [{ product_id:, quantity: }, ...]（正規化は Order.normalize_lines）
   def line_params
-    raw = params.require(:order).permit(lines: [ :product_id, :quantity ])[:lines] || []
+    raw = params.require(:order).permit(lines: LINE_FIELDS)[:lines] || []
     Order.normalize_lines(raw)
   end
 
