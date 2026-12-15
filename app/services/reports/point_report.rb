@@ -5,7 +5,7 @@
 # 現在の顧客ランク分布を集計する。集計と期間・粒度の正規化はここが担い、
 # 画面は表示に徹する。
 #
-# 失効率は「期間中の失効 ÷ 期間中の増加（付与＋返還＋手動追加）」とする。
+# 失効率は「期間中の失効 ÷ 期間中の増加（付与＋返還＋手動追加＋付与取消の復元）」とする。
 # 増加が無い期間は分母が定まらないため nil（画面では「—」）にする。
 class Reports::PointReport
   GRANULARITIES = {
@@ -17,13 +17,14 @@ class Reports::PointReport
   Summary = Struct.new(
     :liability_points, :customers_with_balance, :total_customers,
     :lot_remaining_points, :discrepancy_points, :expiring_soon_points,
-    :overdue_points, :has_discrepancy,
+    :overdue_points, :has_discrepancy, :revocation_debt_points,
     keyword_init: true
   )
 
   MovementRow = Struct.new(
     :key, :label, :earned_points, :redeemed_points, :refunded_points,
-    :expired_points, :manual_increase_points, :manual_decrease_points,
+    :expired_points, :revoked_points, :revocation_restored_points,
+    :manual_increase_points, :manual_decrease_points,
     :manual_net_points, :net_change_points, :expiry_rate_percent,
     keyword_init: true
   )
@@ -69,7 +70,8 @@ class Reports::PointReport
         discrepancy_points: discrepancy,
         expiring_soon_points: PointLot.expiring_soon(today).sum(:remaining_points),
         overdue_points: PointLot.overdue(today).sum(:remaining_points),
-        has_discrepancy: discrepancy != 0
+        has_discrepancy: discrepancy != 0,
+        revocation_debt_points: Customer.sum(:point_revocation_debt)
       )
     end
   end
@@ -177,9 +179,11 @@ class Reports::PointReport
     redeemed = sums.redeemed_points.to_i
     refunded = sums.refunded_points.to_i
     expired = sums.expired_points.to_i
+    revoked = sums.revoked_points.to_i
+    revocation_restored = sums.revocation_restored_points.to_i
     manual_increase = sums.manual_increase_points.to_i
     manual_decrease = sums.manual_decrease_points.to_i
-    increases = earned + refunded + manual_increase
+    increases = earned + refunded + manual_increase + revocation_restored
 
     MovementRow.new(
       key: key || period_key(period_start),
@@ -188,10 +192,12 @@ class Reports::PointReport
       redeemed_points: redeemed,
       refunded_points: refunded,
       expired_points: expired,
+      revoked_points: revoked,
+      revocation_restored_points: revocation_restored,
       manual_increase_points: manual_increase,
       manual_decrease_points: manual_decrease,
       manual_net_points: manual_increase - manual_decrease,
-      net_change_points: increases - redeemed - expired - manual_decrease,
+      net_change_points: increases - redeemed - expired - revoked - manual_decrease,
       expiry_rate_percent: increases.positive? ? percent(expired, increases) : nil
     )
   end

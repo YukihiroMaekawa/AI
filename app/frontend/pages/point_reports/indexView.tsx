@@ -28,6 +28,7 @@ export type PointSummary = {
   expiring_soon_days: number
   overdue_points: number
   has_discrepancy: boolean
+  revocation_debt_points: number
 }
 
 export type MovementRow = {
@@ -37,6 +38,8 @@ export type MovementRow = {
   redeemed_points: number
   refunded_points: number
   expired_points: number
+  revoked_points: number
+  revocation_restored_points: number
   manual_increase_points: number
   manual_decrease_points: number
   manual_net_points: number
@@ -99,6 +102,8 @@ function MovementCells({ row }: { row: MovementRow }) {
       <Table.Td>{points(row.redeemed_points)}</Table.Td>
       <Table.Td>{points(row.refunded_points)}</Table.Td>
       <Table.Td>{points(row.expired_points)}</Table.Td>
+      <Table.Td>{points(row.revoked_points)}</Table.Td>
+      <Table.Td>{points(row.revocation_restored_points)}</Table.Td>
       <Table.Td>{points(row.manual_increase_points)}</Table.Td>
       <Table.Td>{points(row.manual_decrease_points)}</Table.Td>
       <Table.Td>{signedPoints(row.manual_net_points)}</Table.Td>
@@ -195,6 +200,11 @@ export default function PointReportsIndexView({
           value={points(summary.overdue_points)}
           note="次回失効処理で残高から引かれます"
         />
+        <SummaryCard
+          label="付与取消の未回収分"
+          value={points(summary.revocation_debt_points)}
+          note="次回以降の付与・返還・手動追加から差し引かれます"
+        />
       </SimpleGrid>
 
       <Group mb="md" align="flex-end">
@@ -231,7 +241,7 @@ export default function PointReportsIndexView({
             期間中の増減
           </Title>
           <Text c="dimmed" size="sm" mb="md">
-            失効率は、失効ポイントを付与・返還・手動追加の合計で割った割合です
+            失効率は、失効ポイントを付与・返還・手動追加・付与取消の復元の合計で割った割合です
           </Text>
           {movementRows.length === 0 ? (
             <Text c="dimmed" size="sm">
@@ -246,6 +256,8 @@ export default function PointReportsIndexView({
                   <Table.Th>利用</Table.Th>
                   <Table.Th>返還</Table.Th>
                   <Table.Th>失効</Table.Th>
+                  <Table.Th>付与取消</Table.Th>
+                  <Table.Th>付与取消の復元</Table.Th>
                   <Table.Th>手動追加</Table.Th>
                   <Table.Th>手動削減</Table.Th>
                   <Table.Th>手動増減（純額）</Table.Th>

@@ -10,6 +10,7 @@ class Reports::PointCsvExporter < BaseCsvExporter
     period_from period_to granularity section key label
     customer_count lot_count point_balance
     earned_points redeemed_points refunded_points expired_points
+    revoked_points revocation_restored_points
     manual_increase_points manual_decrease_points manual_net_points
     net_change_points expiry_rate_percent share_percent
   ].freeze
@@ -22,19 +23,25 @@ class Reports::PointCsvExporter < BaseCsvExporter
   private
 
   def entries(report)
-    [ summary_entry(report.summary) ] +
+    summary_entries(report.summary) +
       report.movement_rows.map { |row| movement_entry(row) } +
       [ movement_entry(report.movement_total) ] +
       report.expiry_rows.map { |row| expiry_entry(row) } +
       report.rank_rows.map { |row| rank_entry(row) }
   end
 
-  def summary_entry(summary)
-    {
-      section: "summary", key: "liability", label: "未使用残高合計",
-      customer_count: summary.customers_with_balance,
-      point_balance: summary.liability_points
-    }
+  def summary_entries(summary)
+    [
+      {
+        section: "summary", key: "liability", label: "未使用残高合計",
+        customer_count: summary.customers_with_balance,
+        point_balance: summary.liability_points
+      },
+      {
+        section: "summary", key: "revocation_debt", label: "付与取消の未回収分",
+        point_balance: summary.revocation_debt_points
+      }
+    ]
   end
 
   def movement_entry(row)
@@ -44,6 +51,8 @@ class Reports::PointCsvExporter < BaseCsvExporter
       redeemed_points: row.redeemed_points,
       refunded_points: row.refunded_points,
       expired_points: row.expired_points,
+      revoked_points: row.revoked_points,
+      revocation_restored_points: row.revocation_restored_points,
       manual_increase_points: row.manual_increase_points,
       manual_decrease_points: row.manual_decrease_points,
       manual_net_points: row.manual_net_points,
@@ -74,7 +83,8 @@ class Reports::PointCsvExporter < BaseCsvExporter
       entry[:section], entry[:key], entry[:label],
       entry[:customer_count], entry[:lot_count], entry[:point_balance],
       entry[:earned_points], entry[:redeemed_points], entry[:refunded_points],
-      entry[:expired_points], entry[:manual_increase_points],
+      entry[:expired_points], entry[:revoked_points],
+      entry[:revocation_restored_points], entry[:manual_increase_points],
       entry[:manual_decrease_points], entry[:manual_net_points],
       entry[:net_change_points], entry[:expiry_rate_percent],
       entry[:share_percent]

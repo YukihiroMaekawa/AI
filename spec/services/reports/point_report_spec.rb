@@ -66,6 +66,8 @@ RSpec.describe Reports::PointReport do
     create_transaction(kind: "expired", points: 20, at: dec1 + 3.hours)
     create_transaction(kind: "manual_increase", points: 50, at: dec1 + 4.hours)
     create_transaction(kind: "manual_decrease", points: 5, at: dec1 + 5.hours)
+    create_transaction(kind: "revoked", points: 15, at: dec1 + 6.hours)
+    create_transaction(kind: "revocation_restored", points: 25, at: dec1 + 7.hours)
     # 増加が無く失効だけの日（失効率は定まらない）
     create_transaction(kind: "expired", points: 10,
                        at: Time.zone.local(2026, 12, 2, 12, 0), customer: customer_b)
@@ -91,6 +93,7 @@ RSpec.describe Reports::PointReport do
   end
 
   it "summarizes current liability, expiring soon and overdue points" do
+    customer_a.update!(point_revocation_debt: 12)
     summary = described_class.new(today: today).summary
 
     expect(summary.liability_points).to eq(500)
@@ -101,6 +104,7 @@ RSpec.describe Reports::PointReport do
     expect(summary.has_discrepancy).to be(false)
     expect(summary.expiring_soon_points).to eq(100)
     expect(summary.overdue_points).to eq(200)
+    expect(summary.revocation_debt_points).to eq(12)
   end
 
   it "reports the discrepancy between customer balances and lot remainders" do
@@ -132,15 +136,17 @@ RSpec.describe Reports::PointReport do
       expect(first.expired_points).to eq(20)
       expect(first.manual_increase_points).to eq(50)
       expect(first.manual_decrease_points).to eq(5)
+      expect(first.revoked_points).to eq(15)
+      expect(first.revocation_restored_points).to eq(25)
     end
 
     it "calculates manual net, net change and expiry rate for the day" do
       first = report.movement_rows.first
 
       expect(first.manual_net_points).to eq(45)
-      expect(first.net_change_points).to eq(105)
-      # 失効20 ÷ 増加（付与100＋返還10＋手動追加50）= 12.5%
-      expect(first.expiry_rate_percent).to eq(12.5)
+      expect(first.net_change_points).to eq(115)
+      # 失効20 ÷ 増加（付与100＋返還10＋手動追加50＋付与取消の復元25）≒ 10.81%
+      expect(first.expiry_rate_percent).to eq(10.81)
     end
 
     it "leaves the expiry rate undefined when there is no increase" do
@@ -157,8 +163,8 @@ RSpec.describe Reports::PointReport do
       expect(total.label).to eq("合計")
       expect(total.earned_points).to eq(100)
       expect(total.expired_points).to eq(30)
-      expect(total.net_change_points).to eq(95)
-      expect(total.expiry_rate_percent).to eq(18.75)
+      expect(total.net_change_points).to eq(105)
+      expect(total.expiry_rate_percent).to eq(16.22)
     end
   end
 

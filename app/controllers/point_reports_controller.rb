@@ -46,7 +46,8 @@ class PointReportsController < ApplicationController
       expiring_soon_points: summary.expiring_soon_points,
       expiring_soon_days: PointLot::EXPIRING_SOON_DAYS,
       overdue_points: summary.overdue_points,
-      has_discrepancy: summary.has_discrepancy
+      has_discrepancy: summary.has_discrepancy,
+      revocation_debt_points: summary.revocation_debt_points
     }
   end
 
@@ -58,6 +59,8 @@ class PointReportsController < ApplicationController
       redeemed_points: row.redeemed_points,
       refunded_points: row.refunded_points,
       expired_points: row.expired_points,
+      revoked_points: row.revoked_points,
+      revocation_restored_points: row.revocation_restored_points,
       manual_increase_points: row.manual_increase_points,
       manual_decrease_points: row.manual_decrease_points,
       manual_net_points: row.manual_net_points,
