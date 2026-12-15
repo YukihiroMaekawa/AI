@@ -297,7 +297,7 @@
 | roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面アクセス可・編集不可 |
 | role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)） | カスタムロールの画面ごとのアクセス可否。行が無い画面はアクセス不可。管理者ロールは権限行を持たず判定で常に許可する |
 
-- 対象画面（screen_key）の正は `ScreenCatalog`（全33画面）
+- 対象画面（screen_key）の正は `ScreenCatalog`（全34画面）
 - 詳細は authentication.md を参照
 
 ## 売上まわり
