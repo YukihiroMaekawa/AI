@@ -58,8 +58,10 @@ RSpec.describe Customers::CustomerRank do
       expect(customer.rank).to eq(1)
     end
 
-    it "counts partially and fully returned orders without deducting returns" do
+    it "counts returned orders net of the returned boxes" do
       customer = build_customer
+      # 箱の実体が無い注文は返品割合0として数える（返品箱がある場合の
+      # 純額化は customer_points_return_revocation_spec で固定する）
       build_order(customer: customer, status: "partially_returned")
       build_order(customer: customer, status: "fully_returned")
 
@@ -91,6 +93,13 @@ RSpec.describe Customers::CustomerRank do
       2.times { build_order(customer: customer, unit_price: 199, tax_rate: 10) }
 
       expect(described_class.cumulative_amount(customer)).to eq(436)
+    end
+
+    it "counts a zero-priced shipped order as zero" do
+      customer = build_customer
+      build_order(customer: customer, unit_price: 0)
+
+      expect(described_class.cumulative_amount(customer)).to eq(0)
     end
 
     it "aggregates multiple customers at once, defaulting to zero" do

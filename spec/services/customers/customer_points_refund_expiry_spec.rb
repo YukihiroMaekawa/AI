@@ -232,6 +232,42 @@ RSpec.describe "Customers::CustomerPoints refund expiry" do
     end
   end
 
+  describe "refund with revocation debt offset" do
+    it "offsets the debt from the later-expiring portion and restores only the credited part" do
+      customer = build_customer
+      early = grant(customer, 30, expires_on: Date.current + 10)
+      late = grant(customer, 50, expires_on: Date.current + 100)
+      order = build_order(customer: customer, used_points: 40)
+      order.save!
+      customer.update!(point_revocation_debt: 15)
+
+      order.cancel!
+
+      # 返還40ptのうち15ptは未回収分と相殺され、残り25ptだけ戻る。
+      # 相殺分は期限の遅い消費分から充てるため、期限の近いロットへ25pt戻る
+      expect(customer.reload.point_balance).to eq(65)
+      expect(customer.point_revocation_debt).to eq(0)
+      expect([ early.reload.remaining_points, late.reload.remaining_points ]).to eq([ 25, 40 ])
+      expect(customer.point_lots.where(source_kind: "refunded")).to be_empty
+      expect_balance_matches_lots(customer)
+    end
+
+    it "restores nothing when the debt covers the whole refund" do
+      customer = build_customer
+      lot = grant(customer, 30, expires_on: Date.current + 10)
+      order = build_order(customer: customer, used_points: 30)
+      order.save!
+      customer.update!(point_revocation_debt: 30)
+
+      order.cancel!
+
+      expect(customer.reload.point_balance).to eq(0)
+      expect(customer.point_revocation_debt).to eq(0)
+      expect(lot.reload.remaining_points).to eq(0)
+      expect_balance_matches_lots(customer)
+    end
+  end
+
   describe "guards" do
     it "rejects a consumption with non-positive points" do
       customer = build_customer

@@ -7,6 +7,8 @@
 # 注文ステータスは箱の状態から再計算する（一部返品／全返品／出荷済）。
 # 同じ箱への登録は1回まで（DBの一意制約とバリデーションの両方で担保する）。
 # 在庫戻し後は返品取消も戻しの取消もできない。
+# 付与済みポイントは返品割合に応じて取り消し、返品取消で復元する
+# （Customers::CustomerPoints::ReconcileReturnRevocation）。
 class ShipmentReturn < ApplicationRecord
   include AuditLoggable
   belongs_to :shipment_box
@@ -33,7 +35,11 @@ class ShipmentReturn < ApplicationRecord
   after_create :mark_box_returned
   # 返品分の売上マイナス計上（売上未計上の注文では計上時に拾う）
   after_create :record_return_sales
+  # 付与ポイントの取消（登録時）と復元（取消時）。箱ステータスを
+  # 先に連動させてから、現在の返品状態で取消目標を求め直す
+  after_create :reconcile_point_revocation
   after_destroy :mark_box_shipped
+  after_destroy :reconcile_point_revocation
   # Webhook 通知はコミット後に発火する（WebhookNotifiable と同じ流儀。
   # 在庫戻しの return.restocked は Shipping::ReturnRestocker が発火する）
   after_commit :dispatch_webhook_created, on: :create
@@ -91,6 +97,17 @@ class ShipmentReturn < ApplicationRecord
 
   def record_return_sales
     Sales::SalesRecorder::RecordReturn.call(self)
+  end
+
+  # 同梱した全注文について付与取消・復元を現在の返品状態へ寄せる。
+  # 箱ごと削除される経路では箱が既に無ければ何もしない
+  def reconcile_point_revocation
+    box = ShipmentBox.find_by(id: shipment_box_id)
+    return if box.nil?
+
+    box.member_orders.each do |order|
+      Customers::CustomerPoints::ReconcileReturnRevocation.call(order)
+    end
   end
 
   # 取消時は箱を出庫済へ戻し、注文ステータスも再計算する。
