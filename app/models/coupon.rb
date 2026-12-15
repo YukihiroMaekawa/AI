@@ -116,7 +116,44 @@ class Coupon < ApplicationRecord
     "#{code} #{name}"
   end
 
+  # 本体と対象顧客・商品紐付けを1トランザクションで保存する。
+  # クーポン行を先にロック（更新）してから紐付けを変えることで、
+  # 注文登録側のロック確認と競合しない。検証エラーは自身に集める。
+  def save_with_links(customer_ids:, product_ids:)
+    if !all_customers? && customer_ids.empty?
+      errors.add(:base, "対象顧客を選択するか、全顧客対象にしてください")
+      return false
+    end
+
+    transaction do
+      save!
+      lock!
+      replace_links(coupon_customers, :customer_id, all_customers? ? [] : customer_ids)
+      replace_links(product_coupons, :product_id, product_ids)
+    end
+    true
+  rescue ActiveRecord::RecordInvalid => e
+    copy_errors(e.record)
+    false
+  end
+
   private
+
+  # 紐付け（対象顧客／商品）を指定IDの集合へ差し替える
+  def replace_links(links, foreign_key, ids)
+    links.where.not(foreign_key => ids).destroy_all
+    (ids - links.pluck(foreign_key)).each do |id|
+      links.create!(foreign_key => id)
+    end
+  end
+
+  def copy_errors(record)
+    return if record.equal?(self)
+
+    record.errors.each do |error|
+      errors.add(:base, error.full_message)
+    end
+  end
 
   def ends_on_not_before_starts_on
     return if starts_on.nil? || ends_on.nil? || ends_on >= starts_on

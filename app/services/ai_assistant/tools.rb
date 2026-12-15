@@ -43,7 +43,7 @@ class AiAssistant::Tools
   # ツール → 対応する画面キー（ScreenCatalog）。この画面の権限が
   # 無いユーザーにはツールを渡さず、実行もしない。
   # propose_operation は操作の種類で画面が変わるため、引当・箱割りの
-  # どちらかの権限があれば渡し、種類ごとの判定は OperationExecutor が行う。
+  # どちらかの権限があれば渡し、種類ごとの判定は OperationValidator が行う。
   SCREEN_KEYS = {
     DashboardSummary => %w[dashboard],
     SearchStock => %w[stocks],

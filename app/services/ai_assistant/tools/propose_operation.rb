@@ -27,7 +27,7 @@ class AiAssistant::Tools::ProposeOperation < AiAssistant::Tools::Base
   end
 
   def call
-    validated = AiAssistant::OperationExecutor.validate!(
+    validated = AiAssistant::OperationValidator.call(
       kind: args["kind"].to_s, order_number: args["order_number"],
       warehouse_code: args["warehouse_code"], user: user
     )
@@ -41,7 +41,7 @@ class AiAssistant::Tools::ProposeOperation < AiAssistant::Tools::Base
       note: "まだ実行されていません。ユーザーが画面の確認ダイアログで承認すると実行されます。" \
             "回答では提案内容と、承認が必要なことを伝えてください"
     }
-  rescue AiAssistant::OperationExecutor::InvalidOperation => e
+  rescue AiAssistant::OperationValidator::InvalidOperation => e
     { error: e.message }
   end
 end

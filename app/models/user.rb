@@ -12,6 +12,8 @@
 # 最後の有効な管理者は削除・無効化・ロール変更できない（締め出し防止）。
 class User < ApplicationRecord
   include AuditLoggable
+  include UserConfirmation
+  include UserLastAdminGuard
 
   # 認証リンク・確認コードの期限と失敗上限（正はここ）
   CONFIRMATION_TOKEN_TTL = 1.hour
@@ -56,11 +58,6 @@ class User < ApplicationRecord
   validates :password, presence: true, if: -> { confirmed? && password_digest.blank? }
   validates :password, length: { maximum: 72 }, allow_blank: true
   validate :password_confirmation_matches
-  # 最後の管理者ガードの判定を直列化する（下の keep_at_least_one_admin 参照）
-  before_validation :lock_last_admin_guard, on: :update
-  validate :keep_at_least_one_admin, on: :update
-
-  before_destroy :ensure_not_last_admin, prepend: true
 
   # 無効化・パスワード変更・削除では、接続中の Action Cable も切る。
   # 画面セッションは次回リクエストで失効するが、接続済みのままでは
@@ -106,19 +103,6 @@ class User < ApplicationRecord
     email.to_s.strip.downcase
   end
 
-  # 認証トークン（平文）からユーザーを引く。DBにはダイジェストだけを持つ。
-  # 用途（アカウント認証／パスワード再設定）ごとの状態判定は
-  # confirmation_link_valid? が行う
-  def self.find_by_confirmation_token(token)
-    return nil if token.blank?
-
-    find_by(confirmation_token_digest: digest(token.to_s))
-  end
-
-  def self.digest(value)
-    Digest::SHA256.hexdigest(value)
-  end
-
   # セッションから現在のユーザーを引く（ロール込みで1クエリ）。
   # 全画面リクエストで通るため、ユーザーとロールを分けて引かない
   def self.find_for_session(id)
@@ -140,34 +124,6 @@ class User < ApplicationRecord
 
   def admin?
     role.admin?
-  end
-
-  def confirmed?
-    confirmed_at.present?
-  end
-
-  # 認証リンクが有効（発行済みで期限内、用途に合う状態）かどうか。
-  # アカウント認証は未認証のときだけ、パスワード再設定は有効かつ
-  # 認証済みのときだけ使える（無効化されたら発行済みリンクも使えない）
-  def confirmation_link_valid?(now = Time.current)
-    return false unless CONFIRMATION_PURPOSES.include?(confirmation_purpose)
-    return false unless confirmation_token_digest.present? && confirmation_sent_at.present?
-    return false unless confirmation_sent_at > now - CONFIRMATION_TOKEN_TTL
-
-    password_reset_link? ? (active? && confirmed?) : !confirmed?
-  end
-
-  # 発行中のリンクがパスワード再設定用かどうか
-  def password_reset_link?
-    confirmation_purpose == "password_reset"
-  end
-
-  # 発行済みの確認コードがまだ使える状態かどうか
-  def confirmation_code_valid?(now = Time.current)
-    confirmation_code_digest.present? && confirmation_code_sent_at.present? &&
-      confirmation_code_sent_at > now - CONFIRMATION_CODE_TTL &&
-      confirmation_code_attempts < CONFIRMATION_CODE_MAX_ATTEMPTS &&
-      confirmation_code_total_attempts < CONFIRMATION_CODE_MAX_TOTAL_ATTEMPTS
   end
 
   def can_access?(screen_key)
@@ -212,71 +168,5 @@ class User < ApplicationRecord
     return if password == password_confirmation
 
     errors.add(:password_confirmation, "がパスワードと一致しません")
-  end
-
-  # ログインできる（有効かつ認証済み）管理者かどうか
-  def loginable_admin?
-    admin? && active? && confirmed?
-  end
-
-  def other_loginable_admin_exists?
-    User.active.confirmed.joins(:role).where(roles: { admin: true }).where.not(id: id).exists?
-  end
-
-  # 変更前が「ログインできる管理者」かどうか（DB の変更前値で見る）
-  def was_loginable_admin?
-    active_was && confirmed_at_was.present? &&
-      Role.find_by(id: role_id_was)&.admin?
-  end
-
-  # DB 上の現在値で「ログインできる管理者」かどうか。
-  # 読み込み後に管理者へ昇格していた場合も拾うため、古いインスタンスの
-  # 変更前値だけでなく DB の現在値でも判定する
-  def loginable_admin_in_db?
-    User.active.confirmed.joins(:role)
-        .where(id: id, roles: { admin: true }).exists?
-  end
-
-  # この更新で「ログインできる管理者」でなくなるかどうか
-  def losing_loginable_admin?
-    (was_loginable_admin? || loginable_admin_in_db?) &&
-      !(active? && confirmed? && role&.admin?)
-  end
-
-  def acquire_last_admin_guard_lock
-    self.class.connection.execute(
-      "SELECT pg_advisory_xact_lock(hashtext('users:last_admin_guard'))"
-    )
-  end
-
-  # 管理者を減らす更新・削除同士を advisory lock で直列化する。
-  # ロック無しだと、管理者2人が同時に互いを無効化・降格・削除したときに
-  # 両方とも「他に管理者がいる」と判定して管理者0人になり得る。
-  # ロックはトランザクション終了まで保持され、後続は先行のコミット後に
-  # 判定し直す。管理者を減らさない更新では取らない
-  # （認証完了のように行ロック保持中の更新と競合させないため）
-  def lock_last_admin_guard
-    acquire_last_admin_guard_lock if losing_loginable_admin?
-  end
-
-  def keep_at_least_one_admin
-    # 変更前が「ログインできる管理者」で、他にログインできる管理者が
-    # いない場合に、無効化・未認証化・管理者ロール以外への変更を止める
-    return unless losing_loginable_admin?
-    return if other_loginable_admin_exists?
-
-    errors.add(:base, "最後の管理者は無効化・ロール変更できません")
-  end
-
-  def ensure_not_last_admin
-    return unless loginable_admin? || loginable_admin_in_db?
-
-    # 更新側と同じ advisory lock で直列化してから DB の現在値で判定し直す
-    acquire_last_admin_guard_lock
-    return unless loginable_admin_in_db?
-    return if other_loginable_admin_exists?
-
-    errors.add(:base, "最後の管理者は削除できません")
-    throw(:abort)
   end
 end
