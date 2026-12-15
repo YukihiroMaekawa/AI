@@ -213,6 +213,46 @@ RSpec.describe "Sessions", :unauthenticated do
     expect(response).to have_http_status(:success)
   end
 
+  it "clears the email failure count on successful login" do
+    create_admin_user
+    redis = FakeRedis.new
+    allow(ApiRateLimiter).to receive(:redis).and_return(redis)
+
+    # 上限手前まで失敗しても、成功すればそのメールアドレスの失敗回数は消える
+    2.times do
+      (SessionsController::LOGIN_FAILURE_LIMIT - 1).times do
+        post login_path, params: { email: "admin@example.com", password: "wrong-password" }
+      end
+      post login_path, params: { email: "admin@example.com",
+                                 password: AuthenticationHelpers::TEST_PASSWORD }
+      expect(response).to redirect_to(root_path)
+      delete logout_path
+    end
+  end
+
+  it "returns only the reserved IP slot on successful login, keeping other failures" do
+    create_admin_user
+    redis = FakeRedis.new
+    allow(ApiRateLimiter).to receive(:redis).and_return(redis)
+
+    # IP上限の1つ手前まで他メールアドレスで失敗させる
+    (SessionsController::LOGIN_FAILURE_IP_LIMIT - 1).times do |i|
+      post login_path, params: { email: "spray#{i}@example.com", password: "wrong-password" }
+    end
+    # 成功ログインは予約したIP枠を戻すだけなので、失敗回数は消えない
+    post login_path, params: { email: "admin@example.com",
+                               password: AuthenticationHelpers::TEST_PASSWORD }
+    expect(response).to redirect_to(root_path)
+    delete logout_path
+
+    post login_path, params: { email: "spray-last@example.com", password: "wrong-password" }
+    post login_path, params: { email: "admin@example.com",
+                               password: AuthenticationHelpers::TEST_PASSWORD }
+    expect(response).to redirect_to(login_path)
+    get products_path
+    expect(response).to redirect_to(login_path)
+  end
+
   it "blocks login attempts from an IP after failures across many emails" do
     create_admin_user
     redis = FakeRedis.new

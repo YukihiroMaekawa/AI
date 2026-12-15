@@ -11,6 +11,10 @@ module Users
       def delivered?
         status == :delivered
       end
+
+      def already_confirmed?
+        status == :already_confirmed
+      end
     end
 
     def self.call(user, reissue: false)
@@ -23,17 +27,21 @@ module Users
     end
 
     def call
-      token = SecureRandom.urlsafe_base64(32)
-      previous = confirmation_attributes
-      update_digest(token)
-      deliver(token)
-      ConfirmationAudit.record!(@user, audit_action)
-      Result.new(status: :delivered, token: token)
-    rescue => e
-      restore(previous, token)
-      Rails.logger.error("認証リンクの送信に失敗しました: #{e.class}: #{e.message}")
-      ConfirmationAudit.record!(@user, audit_action, result: "failure")
-      Result.new(status: :delivery_failed)
+      token = nil
+      previous = nil
+      # 認証完了・確認コード発行と同じ行ロック内で再読込して判定する。
+      # ロック待ちの間に認証が完了していたら、リンクを復活させない
+      @user.with_lock do
+        @user.reload
+        next if @user.confirmed?
+
+        previous = confirmation_attributes
+        token = SecureRandom.urlsafe_base64(32)
+        update_digest(token)
+      end
+      return Result.new(status: :already_confirmed) unless token
+
+      deliver(token, previous)
     end
 
     private
@@ -63,8 +71,15 @@ module Users
       )
     end
 
-    def deliver(token)
+    def deliver(token, previous)
       UserMailer.confirmation_link(@user, token).deliver_now
+      ConfirmationAudit.record!(@user, audit_action)
+      Result.new(status: :delivered, token: token)
+    rescue => e
+      restore(previous, token)
+      Rails.logger.error("認証リンクの送信に失敗しました: #{e.class}: #{e.message}")
+      ConfirmationAudit.record!(@user, audit_action, result: "failure")
+      Result.new(status: :delivery_failed)
     end
 
     # 送信失敗時は発行前の状態へ戻す。ただし、その間に別の再発行が

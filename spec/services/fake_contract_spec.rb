@@ -11,10 +11,17 @@ RSpec.describe "Hand-written fake contracts" do
     subject(:fake) { described_class.new }
 
     it "exposes only methods that exist on the real Redis client" do
-      %i[incr expire ttl get].each do |method_name|
+      %i[incr expire ttl get del eval].each do |method_name|
         expect(Redis.new).to respond_to(method_name)
         expect(fake).to respond_to(method_name)
       end
+    end
+
+    it "del removes the key and returns the deleted count, like Redis DEL" do
+      fake.incr("key-a")
+      expect(fake.del("key-a")).to eq(1)
+      expect(fake.get("key-a")).to be_nil
+      expect(fake.del("key-a")).to eq(0)
     end
 
     it "incr returns the incremented count per key, like Redis INCR" do
