@@ -71,6 +71,30 @@ class Customers::CustomerPoints
              expires_on: Date.current + PointLot::REFUND_GRACE_DAYS)
     end
 
+    # 注文の利用分を、まだ返還されていない消費内訳に沿って戻す
+    # （キャンセル返還と未出荷中の使用ポイント減少で共用）。
+    # 未回収分と相殺した分は戻さず、残高へ入る分（credited）だけを
+    # 戻す。相殺分は期限の遅い消費分から充てるため、期限の近い
+    # 消費分から順に credited まで戻す。返還内訳は返還台帳に
+    # 記録し、次回の返還で同じ消費分を二重に戻さない。
+    # 内訳の合計が credited に満たない分（内訳記録の導入前の注文
+    # など）は、従来どおり返還日から6か月有効な新規ロットとして戻す。
+    def restore_for_order!(order, transaction:, credited:)
+      return if credited <= 0
+
+      restoring = unrestored_consumptions(order, credited)
+      restoring.each do |consumption|
+        transaction.point_lot_consumptions.create!(
+          point_lot: consumption.point_lot, points: consumption.points
+        )
+      end
+      restore!(restoring, transaction: transaction)
+      remaining = credited - restoring.sum(&:points)
+      return if remaining <= 0
+
+      grant!(remaining, source_kind: "refunded", transaction: transaction)
+    end
+
     # 付与取消の未回収分と相殺できるポイント数（付与・返還・手動追加で
     # 共用）。残高を増やす操作は、まず未回収分を返済してから残りを
     # 残高へ入れる。実際の残高・未回収分の更新と台帳記録は呼び出し側が
@@ -87,6 +111,34 @@ class Customers::CustomerPoints
     end
 
     private
+
+    # まだ返還されていない消費内訳を、期限の近いロットから
+    # credited まで切り取る。返還済み分は返還台帳に記録された
+    # 内訳（restore_for_order! が残す）で差し引く。
+    def unrestored_consumptions(order, credited)
+      redeemed = consumption_totals(order, "redeemed")
+      restored = consumption_totals(order, "refunded")
+      restoring = []
+      remaining = credited
+      PointLot.where(id: redeemed.keys).order(:expires_on, :id).each do |lot|
+        break if remaining <= 0
+
+        unrestored = redeemed[lot.id] - restored.fetch(lot.id, 0)
+        next if unrestored <= 0
+
+        points = [ unrestored, remaining ].min
+        restoring << PointLotConsumption.new(point_lot: lot, points: points)
+        remaining -= points
+      end
+      restoring
+    end
+
+    def consumption_totals(order, kind)
+      PointLotConsumption
+        .joins(:point_transaction)
+        .where(point_transactions: { order_id: order.id, kind: kind })
+        .group(:point_lot_id).sum(:points)
+    end
 
     # 前提の担保。トランザクションの外では行ロックが保持できないため止め、
     # 中では顧客行をロックし直して最新値を読み直す。

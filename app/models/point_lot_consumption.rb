@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
-# ポイント利用時のロット消費内訳。注文登録で消費したロットと
-# ポイント数を、利用台帳（PointTransaction kind: redeemed）に
-# 紐付けて記録する。注文キャンセル時の返還では、この内訳に
-# 沿って元のロットへ戻すため、返還のたびに有効期限が延びない。
+# ポイント利用時のロット消費内訳。消費したロットとポイント数を
+# 利用台帳（PointTransaction kind: redeemed）に紐付けて記録し、
+# 返還した内訳も返還台帳（kind: refunded）に記録する。返還では
+# まだ返還されていない内訳に沿って元のロットへ戻すため、返還の
+# たびに有効期限が延びず、一部返還後のキャンセルでも二重に戻らない。
 class PointLotConsumption < ApplicationRecord
   include AuditLoggable
 

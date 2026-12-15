@@ -142,6 +142,8 @@ Rails.application.routes.draw do
   get "orders/import", to: "order_imports#import_form", as: :import_orders
   post "orders/import", to: "order_imports#import_csv"
   get "orders/template", to: "order_imports#template", as: :template_orders
+  # 注文画面のポイント表示プレビュー（読み取り専用、JSON）
+  post "orders/point_preview", to: "order_point_previews#preview", as: :order_point_preview
   resources :orders, only: %i[index new create edit update destroy] do
     resource :allocation, only: %i[show create destroy]
   end

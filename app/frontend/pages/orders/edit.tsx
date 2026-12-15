@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import { Alert } from '@mantine/core'
-import OrderForm, { OrderAmounts, OrderFormData } from './form'
+import OrderForm, { OrderAmounts, OrderFormData, OrderPointPreview } from './form'
 import type { LabeledOption, ValueOption } from '../../types'
 
 export default function OrderEdit({
@@ -11,9 +11,11 @@ export default function OrderEdit({
   carriers,
   amounts,
   editable,
+  point_preview,
 }: {
   order: OrderFormData & { id: number }
   amounts: OrderAmounts
+  point_preview: OrderPointPreview
   products: LabeledOption[]
   customers: LabeledOption[]
   carriers: ValueOption[]
@@ -40,6 +42,8 @@ export default function OrderEdit({
         amounts={amounts}
         customerReadOnly
         readOnly={!editable}
+        orderId={order.id}
+        initialPointPreview={point_preview}
       />
     </div>
   )

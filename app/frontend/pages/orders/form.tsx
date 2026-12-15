@@ -1,11 +1,29 @@
 import { useForm } from '@inertiajs/react'
-import OrderFormView, { OrderAmounts, OrderFormData } from './formView'
+import { useEffect, useRef, useState } from 'react'
+import OrderFormView, { OrderAmounts, OrderFormData, OrderPointPreview } from './formView'
 import { useLineItems } from '../../lib/useLineItems'
 import type { LabeledOption, ValueOption } from '../../types'
 
-export type { OrderAmounts, OrderFormData, OrderLineForm } from './formView'
+export type { OrderAmounts, OrderFormData, OrderLineForm, OrderPointPreview } from './formView'
 
-// コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
+const POINT_PREVIEW_ERROR =
+  'ポイント残高の取得に失敗しました。ネットワークやログイン状態を確認して、もう一度お試しください'
+
+// ポイント表示プレビューの取得。!res.ok はセッション切れやサーバーエラー
+// 等の本当の通信失敗だけを指すため、例外にしてメッセージ表示する
+async function fetchPointPreview(body: Record<string, unknown>): Promise<OrderPointPreview> {
+  const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content
+  const res = await fetch('/orders/point_preview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token || '' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return res.json()
+}
+
+// コンテナコンポーネント: useForm による状態と送信、ポイント表示
+// プレビューの取得を担当し、描画は View に委ねる
 export default function OrderForm({
   initial,
   products,
@@ -18,6 +36,8 @@ export default function OrderForm({
   amounts,
   customerReadOnly,
   readOnly,
+  orderId,
+  initialPointPreview,
 }: {
   initial: OrderFormData
   products: LabeledOption[]
@@ -30,8 +50,60 @@ export default function OrderForm({
   amounts?: OrderAmounts
   customerReadOnly?: boolean
   readOnly?: boolean
+  orderId?: number
+  initialPointPreview?: OrderPointPreview | null
 }) {
   const { data, setData, post, patch, processing, errors } = useForm<OrderFormData>(initial)
+  const [pointPreview, setPointPreview] = useState<OrderPointPreview | null>(
+    initialPointPreview ?? null,
+  )
+  const [pointPreviewError, setPointPreviewError] = useState<string | null>(null)
+  // 取得の競合で古い結果が新しい入力を上書きしないよう、連番で捨てる
+  const previewSeqRef = useRef(0)
+  // 編集画面の初期表示はサーバー側で計算済みのため、同じ入力では取り直さない
+  const initialPreviewKeyRef = useRef(
+    initialPointPreview
+      ? JSON.stringify({
+          customer_id: initial.customer_id,
+          used_points: initial.used_points,
+          lines: initial.lines,
+        })
+      : null,
+  )
+
+  const { customer_id: customerId, used_points: usedPoints, lines } = data
+  useEffect(() => {
+    if (readOnly) return
+    if (!customerId) {
+      setPointPreview(null)
+      setPointPreviewError(null)
+      return
+    }
+    const key = JSON.stringify({ customer_id: customerId, used_points: usedPoints, lines })
+    if (key === initialPreviewKeyRef.current) return
+    initialPreviewKeyRef.current = null
+
+    const seq = ++previewSeqRef.current
+    const timer = setTimeout(() => {
+      fetchPointPreview({
+        customer_id: customerId,
+        order_id: orderId,
+        used_points: usedPoints,
+        lines,
+      })
+        .then((preview) => {
+          if (previewSeqRef.current !== seq) return
+          setPointPreview(preview)
+          setPointPreviewError(null)
+        })
+        .catch(() => {
+          if (previewSeqRef.current !== seq) return
+          setPointPreview(null)
+          setPointPreviewError(POINT_PREVIEW_ERROR)
+        })
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [customerId, usedPoints, lines, orderId, readOnly])
 
   const submit = () => {
     if (method === 'post') post(url)
@@ -55,6 +127,13 @@ export default function OrderForm({
       amounts={amounts}
       customerReadOnly={customerReadOnly}
       readOnly={readOnly}
+      pointPreview={pointPreview}
+      pointPreviewError={pointPreviewError}
+      onUseAllPoints={() => {
+        if (pointPreview?.usable_limit !== null && pointPreview?.usable_limit !== undefined) {
+          setData('used_points', pointPreview.usable_limit)
+        }
+      }}
       onFieldChange={(field, value) => setData(field as keyof OrderFormData, value as never)}
       onLineChange={onLineChange}
       onAddLine={onAddLine}

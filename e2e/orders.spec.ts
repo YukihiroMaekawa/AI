@@ -82,4 +82,53 @@ test.describe('注文', () => {
     // 税抜1,000円×2個＋消費税10% = 2,200円
     await expect(row(page, orderNumber)).toContainText('2,200円')
   })
+
+  test('ポイント残高・上限・付与見込みを表示し、未出荷中は使用ポイントを変更できる', async ({
+    page,
+  }) => {
+    const orderNumber = `E2E-O-POINT-${uniqueSuffix()}`
+    await page.goto('/orders')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
+    await field(page, '注文番号').fill(orderNumber)
+    await selectField(page, '顧客').selectOption({
+      label: 'E2E-CUS E2E顧客（ポイント残高 100pt）',
+    })
+    await selectField(page, '商品').selectOption({ label: 'E2E-PRICED E2E価格あり商品' })
+
+    // 残高100pt・注文金額1,100円のため上限は100pt、付与見込みは1,100円×1%
+    await expect(page.getByText('ポイント残高', { exact: true })).toBeVisible()
+    await expect(page.getByText('100pt', { exact: true }).first()).toBeVisible()
+    await expect(page.getByText('利用可能上限')).toBeVisible()
+    await expect(page.getByText('11pt')).toBeVisible()
+
+    await page.getByRole('button', { name: '全額利用' }).click()
+    await expect(field(page, '使用ポイント')).toHaveValue('100')
+    // ポイント割引後1,000円×1%で付与見込みが更新される
+    await expect(page.getByText('10pt')).toBeVisible()
+
+    await field(page, '出荷先名').fill('E2Eポイント太郎')
+    await field(page, '出荷先住所').fill('東京都千代田区1-1-1')
+    await field(page, '配送予定日').fill(dateAfter(14))
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(row(page, orderNumber)).toContainText('1,000円')
+
+    // 未出荷の間は使用ポイントを変更でき、差分が金額に反映される
+    await clickLink(
+      row(page, orderNumber).getByRole('link', { name: '編集' }),
+      /\/orders\/\d+\/edit/,
+    )
+    await expect(page.getByText(/現在の使用分 100pt/)).toBeVisible()
+    await field(page, '使用ポイント').fill('40')
+    await page.getByRole('button', { name: '更新する' }).click()
+    await expect(row(page, orderNumber)).toContainText('1,060円')
+
+    // シード顧客の残高を戻すため、使用ポイントを0に戻す
+    await clickLink(
+      row(page, orderNumber).getByRole('link', { name: '編集' }),
+      /\/orders\/\d+\/edit/,
+    )
+    await field(page, '使用ポイント').fill('0')
+    await page.getByRole('button', { name: '更新する' }).click()
+    await expect(row(page, orderNumber)).toContainText('1,100円')
+  })
 })
