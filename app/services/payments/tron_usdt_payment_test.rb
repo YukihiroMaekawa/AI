@@ -6,6 +6,11 @@
 # 支払い予定・台帳は作らない。送金元は全仕入先共通の擬似アドレスで、
 # 秘密鍵は環境変数 TRON_TESTNET_PRIVATE_KEY から読む
 # （コードやリポジトリには書かない。未設定なら送金せず失敗を返す）。
+#
+# ノード応答の形状が想定と違う場合は例外を漏らさず失敗として返す。
+# broadcast 後の失敗は、署名前に検証済みの txID を取引IDとして返し、
+# 再送前の着金確認を促す（送金済みか分からない失敗を「ただの失敗」
+# として返すと二重送金の誘因になる）。
 class Payments::TronUsdtPaymentTest
   # Nile テストネットのテスト用 USDT（TRC-20）コントラクト。
   # メインネットの USDT とは別物で、価値はない
@@ -41,6 +46,7 @@ class Payments::TronUsdtPaymentTest
   rescue Payments::TronTransactionVerifier::Error => e
     failure(e.message)
   rescue Payments::TronTestnetClient::Error => e
+    # ここに来るのは送信前の失敗（トランザクション作成）
     failure(e.message)
   end
 
@@ -53,13 +59,18 @@ class Payments::TronUsdtPaymentTest
       parameter: transfer_parameter,
       fee_limit: FEE_LIMIT_SUN
     )
-    transaction = response["transaction"]
-    if transaction && response.dig("result", "result")
+    transaction = response.is_a?(Hash) ? response["transaction"] : nil
+    if transaction.is_a?(Hash) && trigger_succeeded?(response)
       verify_transaction(signer, transaction)
       return transaction
     end
 
     raise Payments::TronTestnetClient::Error, node_error_message(response, "トランザクションを作成できませんでした")
+  end
+
+  def trigger_succeeded?(response)
+    result = response["result"]
+    result.is_a?(Hash) && result["result"] == true
   end
 
   # 署名前に、ノードが返したトランザクションの中身が想定どおりか検証する
@@ -74,15 +85,36 @@ class Payments::TronUsdtPaymentTest
     )
   end
 
+  # broadcast 自体が失敗しても、ノードへ届いて受理された可能性は
+  # 否定できない。検証済み txID を取引IDとして返し、再送前の確認を促す。
+  # 取引IDはノードの返値ではなく、署名前に検証した txID を正とする
   def broadcast(signer, transaction)
     signed = transaction.merge("signature" => [ signer.sign(transaction["txID"]) ])
     response = @client.broadcast(signed)
-    if response["result"]
-      Payments::PaymentTest::Result.new(success: true, tx_id: response["txid"] || transaction["txID"],
+    return broadcast_result(response, transaction) if response.is_a?(Hash) && response.key?("result")
+
+    unknown_outcome_failure(transaction, "テストネットAPIの応答を読み取れませんでした")
+  rescue Payments::TronTestnetClient::Error => e
+    unknown_outcome_failure(transaction, e.message)
+  end
+
+  def broadcast_result(response, transaction)
+    if response["result"] == true
+      Payments::PaymentTest::Result.new(success: true, tx_id: transaction["txID"],
                  message: "テストネットへ #{AMOUNT_USDT} USDT を送金しました")
     else
-      failure(node_error_message(response, "送金が拒否されました"))
+      Payments::PaymentTest::Result.new(
+        success: false, tx_id: transaction["txID"],
+        message: node_error_message(response, "送金が拒否されました")
+      )
     end
+  end
+
+  def unknown_outcome_failure(transaction, message)
+    Payments::PaymentTest::Result.new(
+      success: false, tx_id: transaction["txID"],
+      message: "#{message}（送信済みの可能性もあります。再送前に取引IDで着金を確認してください）"
+    )
   end
 
   # transfer(address,uint256) の ABI パラメータ
@@ -96,11 +128,17 @@ class Payments::TronUsdtPaymentTest
   # ノードのエラー応答から表示用メッセージを取り出す
   # （message は16進エンコードされていることがある）
   def node_error_message(response, fallback)
-    raw = response["message"].presence || response.dig("result", "message").presence
+    return fallback unless response.is_a?(Hash)
+
+    raw = string_message(response["message"]) ||
+          string_message(response["result"].is_a?(Hash) ? response["result"]["message"] : nil)
     return fallback unless raw
 
-    decoded = decode_hex_message(raw)
-    "#{fallback}（#{decoded}）"
+    "#{fallback}（#{decode_hex_message(raw)}）"
+  end
+
+  def string_message(value)
+    value if value.is_a?(String) && value.present?
   end
 
   def decode_hex_message(raw)
