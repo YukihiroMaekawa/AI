@@ -49,6 +49,7 @@ CustomerMailDelivery.delete_all
 CustomerMailCampaign.delete_all
 BatchRun.delete_all
 SalesRecord.delete_all
+PointExpiryNotice.delete_all
 PointLotConsumption.delete_all
 PointLot.delete_all
 PointTransaction.delete_all
@@ -161,6 +162,17 @@ Shipping::BoxPacker.new(packed_order.reload).call
 inspection_order = build_order("E2E-ORD-007", [ [ p2, 2 ] ])
 Orders::OrderAllocator::Allocate.new(inspection_order, warehouse: main).call
 Shipping::BoxPacker.new(inspection_order.reload).call
+
+# ポイントレポート画面テスト用の残高・ロット・台帳（顧客残高100ptと一致させる）
+point_transaction = PointTransaction.create!(
+  customer: customer, kind: "earned", points: 100, balance_after: 100,
+  order_number: "E2E-ORD-POINTS"
+)
+PointLot.create!(
+  customer: customer, point_transaction: point_transaction, source_kind: "earned",
+  granted_points: 100, remaining_points: 100,
+  expires_on: PointLot.expires_on_for(Date.current)
+)
 
 # 売上管理画面テスト用の計上済み売上（当月分。売上1件と返品マイナス1件）。
 # 計上そのものの検証は RSpec（sales_recorder_spec）で担保するため、

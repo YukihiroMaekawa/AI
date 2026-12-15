@@ -21,7 +21,8 @@ module Ai
 
     # 定期実行（GoodJob cron）。孤児blob掃除を午前1時、ポイント失効を午前2時、
     # 期限切れ数の再計算を午前3時、欠品シミュレーションをその後（午前4時）に行う
-    # （期限切れ数を最新化してから判定するため）
+    # （期限切れ数を最新化してから判定するため）。
+    # ポイント失効前通知は顧客向けメールのため午前9時に行う
     config.good_job.enable_cron = true
     config.good_job.cron = {
       orphan_blob_cleanup: {
@@ -43,6 +44,11 @@ module Ai
         cron: "0 4 * * *",
         class: "ShortageSimulationScheduleJob",
         description: "未引当注文が在庫と入庫予定で賄えるかを判定する"
+      },
+      point_expiry_notice: {
+        cron: "0 9 * * *",
+        class: "PointExpiryNoticeJob",
+        description: "有効期限の30日前・7日前のポイントを顧客へメールで知らせる"
       }
     }
 

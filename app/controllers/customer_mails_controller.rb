@@ -26,6 +26,7 @@ class CustomerMailsController < ApplicationController
       candidates_total: result[:total],
       candidates_hidden_count: [ result[:total] - CANDIDATES_LIMIT, 0 ].max,
       conditions: segment.conditions,
+      expiring_soon_days: PointLot::EXPIRING_SOON_DAYS,
       campaigns: campaigns.map { |campaign| CustomerMailSerializer.new(campaign).summary }
     }
   end
