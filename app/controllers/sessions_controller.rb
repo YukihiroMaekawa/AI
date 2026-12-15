@@ -24,15 +24,20 @@ class SessionsController < ApplicationController
 
   def create
     email = params[:email].to_s.strip
-    return render_login_error("ログイン試行が多すぎます。しばらく待ってから再試行してください") if rate_limited?(email)
+    # 認証（bcrypt 照合）の前に試行枠を原子的に予約する。
+    # 先に数えないと、照合の窓に並行試行を流して上限をすり抜けられる。
+    # 失敗なら予約がそのまま失敗回数になり、成功なら下で戻す
+    unless reserve_login_attempt(email).allowed?
+      return render_login_error("ログイン試行が多すぎます。しばらく待ってから再試行してください")
+    end
 
     user = User.authenticate(email, params[:password])
     if user
+      clear_login_failures(email)
       return_to = safe_return_to(session[:return_to])
       sign_in(user)
       redirect_to return_to || root_path
     else
-      record_login_failure(email)
       render_login_error("メールアドレスまたはパスワードが正しくありません")
     end
   end
@@ -61,18 +66,22 @@ class SessionsController < ApplicationController
     "#{request.remote_ip}:#{User.normalize_email(email)}"
   end
 
-  def rate_limited?(email)
-    ApiRateLimiter.current_count(rate_limit_identifier(email),
-                                 key_prefix: RATE_LIMIT_KEY_PREFIX) >= LOGIN_FAILURE_LIMIT ||
-      ApiRateLimiter.current_count(ip_rate_limit_identifier,
-                                   key_prefix: RATE_LIMIT_KEY_PREFIX) >= LOGIN_FAILURE_IP_LIMIT
+  # 「IP＋メール」と「IP」の試行枠をまとめて予約する。
+  # どちらかが上限なら、どちらも消費せずに拒否される
+  def reserve_login_attempt(email)
+    ApiRateLimiter.reserve(
+      [ { identifier: rate_limit_identifier(email), limit: LOGIN_FAILURE_LIMIT },
+        { identifier: ip_rate_limit_identifier, limit: LOGIN_FAILURE_IP_LIMIT } ],
+      key_prefix: RATE_LIMIT_KEY_PREFIX
+    )
   end
 
-  def record_login_failure(email)
-    ApiRateLimiter.check(rate_limit_identifier(email),
-                         limit: LOGIN_FAILURE_LIMIT, key_prefix: RATE_LIMIT_KEY_PREFIX)
-    ApiRateLimiter.check(ip_rate_limit_identifier,
-                         limit: LOGIN_FAILURE_IP_LIMIT, key_prefix: RATE_LIMIT_KEY_PREFIX)
+  # ログイン成功時は、そのメールアドレスの失敗回数を消す。
+  # IP単位は予約分だけ戻す（他メールアドレスへの失敗回数まで
+  # 消すと、自分のアカウントでIP制限をリセットできてしまうため）
+  def clear_login_failures(email)
+    ApiRateLimiter.reset(rate_limit_identifier(email), key_prefix: RATE_LIMIT_KEY_PREFIX)
+    ApiRateLimiter.release(ip_rate_limit_identifier, key_prefix: RATE_LIMIT_KEY_PREFIX)
   end
 
   def ip_rate_limit_identifier

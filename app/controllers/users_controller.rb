@@ -70,6 +70,9 @@ class UsersController < ApplicationController
       result = Users::ConfirmationLinkIssuer.call(user, reissue: true)
       if result.delivered?
         redirect_to users_path, notice: "認証リンクを #{user.email} へ再送しました"
+      elsif result.already_confirmed?
+        # 確認と発行の間に認証が完了していた場合
+        redirect_to users_path, inertia: { errors: { base: "認証済みのユーザーには再発行できません" } }
       else
         redirect_to users_path,
                     alert: "認証リンクの送信に失敗しました。古いリンクはそのまま使えます。" \
@@ -94,7 +97,10 @@ class UsersController < ApplicationController
   # 送信失敗でリダイレクトした場合は true を返す
   def resend_confirmation_link_after_email_change(user)
     return false if user.confirmed? || !user.saved_change_to_email?
-    return false if Users::ConfirmationLinkIssuer.call(user, reissue: true).delivered?
+
+    result = Users::ConfirmationLinkIssuer.call(user, reissue: true)
+    # その間に認証が完了していたら再送は不要
+    return false if result.delivered? || result.already_confirmed?
 
     redirect_to users_path,
                 alert: "認証リンクの送信に失敗しました。" \

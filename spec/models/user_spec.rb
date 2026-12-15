@@ -109,6 +109,29 @@ RSpec.describe User do
     expect(admin.update(active: false)).to be(true)
   end
 
+  it "protects the last admin even through a stale instance loaded before promotion" do
+    admin_a = create_user(email: "admin-a@example.com")
+    admin_b = create_user(email: "admin-b@example.com")
+    custom = Role.create!(name: "担当者")
+    stale = create_user(email: "promoted@example.com", role: custom)
+
+    # 読み込み後に管理者へ昇格し、他の管理者が全員いなくなった状態
+    User.find(stale.id).update!(role: Role.admin_role)
+    admin_a.update!(active: false)
+    admin_b.update!(active: false)
+
+    expect(stale.update(active: false)).to be(false)
+    expect(stale.destroy).to be(false)
+    expect(User.find(stale.id).active?).to be(true)
+  end
+
+  it "protects the last admin from being unconfirmed" do
+    admin = create_user(email: "admin@example.com")
+
+    expect(admin.update(confirmed_at: nil)).to be(false)
+    expect(admin.reload.confirmed?).to be(true)
+  end
+
   it "inactive user has no screens" do
     user = create_user(active: false)
     expect(user.screen_keys).to eq([])

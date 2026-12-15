@@ -30,13 +30,13 @@ RSpec.describe ApiRateLimiter do
     expect(redis.counts.keys.grep(/#{api_key}/)).to be_empty
   end
 
-  it "sets the window expiry only on the first count" do
+  it "sets the window expiry on the first count and does not extend it later" do
     limiter.check(api_key)
     expect(redis.ttls[redis_key]).to eq(60) # 仕様: ウィンドウは60秒
 
-    redis.ttls.delete(redis_key)
+    redis.ttls[redis_key] = 30
     limiter.check(api_key)
-    expect(redis.ttls).not_to have_key(redis_key)
+    expect(redis.ttls[redis_key]).to eq(30)
   end
 
   it "allows requests within the limit" do
@@ -108,10 +108,99 @@ RSpec.describe ApiRateLimiter do
 
   it "fails open when redis is unavailable" do
     broken_redis = instance_double(Redis)
-    allow(broken_redis).to receive(:incr)
+    allow(broken_redis).to receive(:eval)
       .and_raise(Redis::CannotConnectError, "Error connecting to Redis")
     broken = described_class.new(redis: broken_redis)
 
     expect(broken.check(api_key)).to be_allowed
+  end
+
+  it "repairs a counter key that has no expiry instead of limiting forever" do
+    # 旧実装で INCR と EXPIRE の間に落ちたキーの再現（TTL 無し）
+    redis.counts[redis_key] = 5
+
+    limiter.check(api_key)
+
+    expect(redis.ttls[redis_key]).to eq(60)
+  end
+
+  it "reserves multiple identifiers atomically and consumes none when one is at the limit" do
+    entries = [ { identifier: "ip:192.0.2.1:admin@example.com", limit: 2 },
+                { identifier: "ip:192.0.2.1", limit: 3 } ]
+
+    expect(limiter.reserve(entries)).to be_allowed
+    expect(limiter.reserve(entries)).to be_allowed
+    # メール単位が上限に達したら、IP単位も消費しない
+    expect(limiter.reserve(entries)).not_to be_allowed
+    expect(limiter.current_count("ip:192.0.2.1:admin@example.com")).to eq(2)
+    expect(limiter.current_count("ip:192.0.2.1")).to eq(2)
+
+    # 別メールアドレスなら IP 単位の残り枠を使える
+    other = [ { identifier: "ip:192.0.2.1:other@example.com", limit: 2 },
+              { identifier: "ip:192.0.2.1", limit: 3 } ]
+    expect(limiter.reserve(other)).to be_allowed
+    expect(limiter.reserve(other)).not_to be_allowed
+  end
+
+  it "allows exactly the limit under concurrent reservations" do
+    entries = [ { identifier: "concurrent@example.com", limit: 10 } ]
+    ready = Queue.new
+    go = Queue.new
+    threads = Array.new(20) do
+      Thread.new do
+        ready << true
+        go.pop
+        limiter.reserve(entries).allowed?
+      end
+    end
+    20.times { ready.pop }
+    20.times { go << true }
+
+    expect(threads.map(&:value).count(true)).to eq(10)
+    expect(limiter.current_count("concurrent@example.com")).to eq(10)
+  end
+
+  it "release returns one reservation without going below zero" do
+    limiter.check(api_key)
+    limiter.check(api_key)
+
+    expect(limiter.release(api_key)).to be(true)
+    expect(limiter.current_count(api_key)).to eq(1)
+    limiter.release(api_key)
+    limiter.release(api_key)
+    expect(limiter.current_count(api_key)).to eq(0)
+    expect(redis.counts).not_to have_key(redis_key)
+  end
+
+  it "reset clears the counter" do
+    limiter.check(api_key)
+    limiter.check(api_key)
+
+    expect(limiter.reset(api_key)).to be(true)
+    expect(limiter.current_count(api_key)).to eq(0)
+  end
+
+  it "reserve, release and reset fail open when redis is unavailable" do
+    broken_redis = instance_double(Redis)
+    allow(broken_redis).to receive(:eval)
+      .and_raise(Redis::CannotConnectError, "Error connecting to Redis")
+    allow(broken_redis).to receive(:del)
+      .and_raise(Redis::CannotConnectError, "Error connecting to Redis")
+    broken = described_class.new(redis: broken_redis)
+
+    expect(broken.reserve([ { identifier: api_key, limit: 1 } ])).to be_allowed
+    expect(broken.release(api_key)).to be(false)
+    expect(broken.reset(api_key)).to be(false)
+  end
+
+  it "builds the shared redis client with an explicit timeout" do
+    described_class.instance_variable_set(:@redis, nil)
+    allow(Redis).to receive(:new).and_return(redis)
+
+    expect(described_class.redis).to eq(redis)
+    expect(Redis).to have_received(:new)
+      .with(hash_including(timeout: described_class::REDIS_TIMEOUT_SECONDS))
+  ensure
+    described_class.instance_variable_set(:@redis, nil)
   end
 end
