@@ -59,9 +59,20 @@ export type MenuGroup = {
   items: MenuItem[]
 }
 
-// ログイン中ユーザーとアクセスできる画面のメニュー（サーバー判定の結果）。
-// サイドバーの描画とヘッダーのユーザー表示に使う
+// 画面ごとの操作権限（参照・追加・編集・削除。サーバー判定の結果）。
+// ボタンの表示可否にだけ使い、実際の可否はサーバーが強制する
+export type ScreenPermissions = {
+  read: boolean
+  create: boolean
+  update: boolean
+  destroy: boolean
+}
+
+// ログイン中ユーザーと参照できる画面のメニュー、画面ごとの操作権限
+// （サーバー判定の結果）。サイドバーの描画とヘッダーのユーザー表示、
+// 操作ボタンの表示可否に使う
 export type AuthProps = {
   user: { name: string; email: string; role_name: string }
   menu: MenuGroup[]
+  permissions: Record<string, ScreenPermissions>
 } | null

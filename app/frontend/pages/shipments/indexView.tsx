@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import Pager from '../../components/Pager'
-import type { HandlingBadge, Pagination } from '../../types'
+import type { HandlingBadge, Pagination, ScreenPermissions } from '../../types'
 import { Anchor, Badge, Button, Checkbox, Group, Paper, Table, Text, Title } from '@mantine/core'
 import { CheckCheck } from 'lucide-react'
 import HandlingBadges from '../../components/HandlingBadges'
@@ -39,6 +39,7 @@ function DeliveryTypeCell({ shipment }: { shipment: ShipmentSummary }) {
 
 // 出庫待ち（引当済み）のテーブルと一括出庫ボタン
 function WaitingShipments({
+  permissions,
   waiting,
   selectedIds,
   allSelected,
@@ -47,6 +48,7 @@ function WaitingShipments({
   onToggleAll,
   onBulkShip,
 }: {
+  permissions: ScreenPermissions
   waiting: ShipmentSummary[]
   selectedIds: number[]
   allSelected: boolean
@@ -67,14 +69,16 @@ function WaitingShipments({
       ) : (
         <>
           <Group justify="flex-end" mb="sm">
-            <Button
-              size="xs"
-              leftSection={<CheckCheck size={15} />}
-              disabled={selectedIds.length === 0}
-              onClick={onBulkShip}
-            >
-              選択した{selectedIds.length}件を一括出庫
-            </Button>
+            {permissions.update && (
+              <Button
+                size="xs"
+                leftSection={<CheckCheck size={15} />}
+                disabled={selectedIds.length === 0}
+                onClick={onBulkShip}
+              >
+                選択した{selectedIds.length}件を一括出庫
+              </Button>
+            )}
           </Group>
           <Paper withBorder radius="md" mb="xl" style={{ overflow: 'hidden' }}>
             <ScrollableTable striped highlightOnHover>
@@ -216,6 +220,7 @@ function ShippedShipments({
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画する
 export default function ShipmentsIndexView({
+  permissions,
   waiting,
   shipped,
   recentShippedLimit,
@@ -228,6 +233,7 @@ export default function ShipmentsIndexView({
   pagination,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   waiting: ShipmentSummary[]
   shipped: ShipmentSummary[]
   recentShippedLimit: number
@@ -245,6 +251,7 @@ export default function ShipmentsIndexView({
       <PageTitle mb="lg">出庫登録</PageTitle>
 
       <WaitingShipments
+        permissions={permissions}
         waiting={waiting}
         selectedIds={selectedIds}
         allSelected={allSelected}

@@ -5,7 +5,7 @@ import { Badge, Button, Group, Paper, Table, Text, TextInput } from '@mantine/co
 import { Plus } from 'lucide-react'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
-import type { Pagination } from '../../types'
+import type { Pagination, ScreenPermissions } from '../../types'
 
 export type ProductPlan = {
   id: number
@@ -19,6 +19,7 @@ export type ProductPlanFilters = { code: string; name: string }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function ProductPlansIndexView({
+  permissions,
   productPlans,
   pagination,
   form,
@@ -27,6 +28,7 @@ export default function ProductPlansIndexView({
   onDelete,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   productPlans: ProductPlan[]
   pagination: Pagination
   form: ProductPlanFilters
@@ -39,9 +41,11 @@ export default function ProductPlansIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <PageTitle>商品企画マスター</PageTitle>
-        <Button component={Link} href="/product_plans/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/product_plans/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        )}
       </Group>
 
       <SearchPanel onSearch={onSearch}>
@@ -90,17 +94,26 @@ export default function ProductPlansIndexView({
                   </Table.Td>
                   <Table.Td>
                     <Group gap={2} wrap="nowrap">
-                      <Button
-                        component={Link}
-                        href={`/product_plans/${plan.id}/edit`}
-                        size="xs"
-                        variant="subtle"
-                      >
-                        編集
-                      </Button>
-                      <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(plan)}>
-                        削除
-                      </Button>
+                      {permissions.update && (
+                        <Button
+                          component={Link}
+                          href={`/product_plans/${plan.id}/edit`}
+                          size="xs"
+                          variant="subtle"
+                        >
+                          編集
+                        </Button>
+                      )}
+                      {permissions.destroy && (
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          onClick={() => onDelete(plan)}
+                        >
+                          削除
+                        </Button>
+                      )}
                     </Group>
                   </Table.Td>
                 </Table.Tr>

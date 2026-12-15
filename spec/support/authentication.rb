@@ -21,9 +21,12 @@ module AuthenticationHelpers
     user
   end
 
-  def create_user_with_screens(screen_keys, email: "staff@example.com", role_name: "担当者")
+  # 指定画面に全操作（参照・追加・編集・削除）権限を持つユーザーを作る。
+  # 操作を絞りたい場合は operations に操作キー配列を渡す
+  def create_user_with_screens(screen_keys, email: "staff@example.com", role_name: "担当者",
+                               operations: ScreenCatalog.operation_keys)
     role = Role.create!(name: role_name)
-    role.replace_screen_keys!(screen_keys)
+    role.replace_permissions!(screen_keys.to_h { |key| [ key, operations ] })
     User.create!(email: email, name: "担当者", role: role, confirmed_at: Time.current,
                  password: TEST_PASSWORD, password_confirmation: TEST_PASSWORD)
   end

@@ -17,7 +17,7 @@ import { Download, Plus, TriangleAlert } from 'lucide-react'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption, Pagination } from '../../types'
+import type { LabeledOption, Pagination, ScreenPermissions } from '../../types'
 
 export type StockRow = {
   id: number
@@ -99,9 +99,11 @@ function GroupTotal({ label, value }: { label: string; value: number }) {
 
 // 倉庫×商品のグループカード（合計と棚・ロット別の在庫行）
 function StockGroupCard({
+  permissions,
   group,
   onDelete,
 }: {
+  permissions: ScreenPermissions
   group: StockGroup
   onDelete: (row: StockRow) => void
 }) {
@@ -169,26 +171,32 @@ function StockGroupCard({
                   >
                     移動
                   </Button>
-                  <Button
-                    component={Link}
-                    href={`/stocks/${row.id}/disposal/new`}
-                    size="xs"
-                    variant="subtle"
-                    color="red"
-                  >
-                    廃棄
-                  </Button>
-                  <Button
-                    component={Link}
-                    href={`/stocks/${row.id}/edit`}
-                    size="xs"
-                    variant="subtle"
-                  >
-                    数量編集
-                  </Button>
-                  <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(row)}>
-                    削除
-                  </Button>
+                  {permissions.create && (
+                    <Button
+                      component={Link}
+                      href={`/stocks/${row.id}/disposal/new`}
+                      size="xs"
+                      variant="subtle"
+                      color="red"
+                    >
+                      廃棄
+                    </Button>
+                  )}
+                  {permissions.update && (
+                    <Button
+                      component={Link}
+                      href={`/stocks/${row.id}/edit`}
+                      size="xs"
+                      variant="subtle"
+                    >
+                      数量編集
+                    </Button>
+                  )}
+                  {permissions.destroy && (
+                    <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(row)}>
+                      削除
+                    </Button>
+                  )}
                 </Group>
               </Table.Td>
             </Table.Tr>
@@ -201,6 +209,7 @@ function StockGroupCard({
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function StocksIndexView({
+  permissions,
   groups,
   pagination,
   locations,
@@ -212,6 +221,7 @@ export default function StocksIndexView({
   onDelete,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   groups: StockGroup[]
   pagination: Pagination
   locations: LabeledOption[]
@@ -236,9 +246,11 @@ export default function StocksIndexView({
           >
             CSVダウンロード
           </Button>
-          <Button component={Link} href="/stocks/new" leftSection={<Plus size={16} />}>
-            在庫登録
-          </Button>
+          {permissions.create && (
+            <Button component={Link} href="/stocks/new" leftSection={<Plus size={16} />}>
+              在庫登録
+            </Button>
+          )}
         </Group>
       </Group>
 
@@ -257,6 +269,7 @@ export default function StocksIndexView({
           {groups.map((group) => (
             <StockGroupCard
               key={`${group.warehouse.id}-${group.product.id}`}
+              permissions={permissions}
               group={group}
               onDelete={onDelete}
             />

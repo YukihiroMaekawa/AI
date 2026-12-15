@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import SlipExportListView, { SlipExportRun } from './indexView'
 import { useBulkSelection } from '../../lib/useBulkSelection'
 import type { Pagination } from '../../types'
@@ -11,6 +12,7 @@ export default function SlipExportList({
   runs: SlipExportRun[]
   pagination: Pagination
 }) {
+  const permissions = useScreenPermissions('slip_exports')
   const { selectedIds, toggle, toggleAll, allSelected, isSelectable } = useBulkSelection(
     runs,
     (r) => r.exportable,
@@ -28,6 +30,7 @@ export default function SlipExportList({
     <>
       <Head title="伝票出力" />
       <SlipExportListView
+        permissions={permissions}
         runs={runs}
         pagination={pagination}
         selectedIds={selectedIds}

@@ -5,7 +5,7 @@ import Pager from '../../components/Pager'
 import { Button, Group, NativeSelect, Paper, Table, Text } from '@mantine/core'
 import { Plus, QrCode } from 'lucide-react'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption, Pagination } from '../../types'
+import type { LabeledOption, Pagination, ScreenPermissions } from '../../types'
 
 export type Shelf = {
   id: number
@@ -18,6 +18,7 @@ export type LocationOption = LabeledOption
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function ShelvesIndexView({
+  permissions,
   shelves,
   locations,
   filters,
@@ -26,6 +27,7 @@ export default function ShelvesIndexView({
   pagination,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   shelves: Shelf[]
   locations: LocationOption[]
   filters: { location_id: string }
@@ -47,9 +49,11 @@ export default function ShelvesIndexView({
           >
             棚QRラベル
           </Button>
-          <Button component={Link} href="/shelves/new" leftSection={<Plus size={16} />}>
-            新規登録
-          </Button>
+          {permissions.create && (
+            <Button component={Link} href="/shelves/new" leftSection={<Plus size={16} />}>
+              新規登録
+            </Button>
+          )}
         </Group>
       </Group>
       <NativeSelect
@@ -81,22 +85,26 @@ export default function ShelvesIndexView({
                   <Table.Td>{shelf.name}</Table.Td>
                   <Table.Td>
                     <Group gap="xs">
-                      <Button
-                        component={Link}
-                        href={`/shelves/${shelf.id}/edit`}
-                        size="xs"
-                        variant="subtle"
-                      >
-                        編集
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color="red"
-                        onClick={() => onDelete(shelf)}
-                      >
-                        削除
-                      </Button>
+                      {permissions.update && (
+                        <Button
+                          component={Link}
+                          href={`/shelves/${shelf.id}/edit`}
+                          size="xs"
+                          variant="subtle"
+                        >
+                          編集
+                        </Button>
+                      )}
+                      {permissions.destroy && (
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          onClick={() => onDelete(shelf)}
+                        >
+                          削除
+                        </Button>
+                      )}
                     </Group>
                   </Table.Td>
                 </Table.Tr>

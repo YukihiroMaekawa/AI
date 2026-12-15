@@ -1,13 +1,15 @@
 import { Head } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
-import RoleForm, { RoleFormData, ScreenGroup } from './form'
+import RoleForm, { Operation, RoleFormData, ScreenGroup } from './form'
 
 export default function RolesNew({
   role,
   screen_groups,
+  operations,
 }: {
   role: RoleFormData
   screen_groups: ScreenGroup[]
+  operations: Operation[]
 }) {
   return (
     <div>
@@ -19,6 +21,7 @@ export default function RolesNew({
         method="post"
         submitLabel="登録する"
         screenGroups={screen_groups}
+        operations={operations}
         editable
       />
     </div>

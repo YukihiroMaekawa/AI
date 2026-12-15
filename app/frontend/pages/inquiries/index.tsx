@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import InquiriesIndexView, { Inquiry, InquiryFilters } from './indexView'
 import { useListSearch } from '../../lib/useListSearch'
 import type { Pagination, ValueOption } from '../../types'
@@ -19,12 +20,14 @@ export default function InquiriesIndex({
   unhandled_count: number
   filters: InquiryFilters
 }) {
+  const permissions = useScreenPermissions('inquiries')
   const { form, setForm, search, movePage } = useListSearch('/inquiries', filters)
 
   return (
     <>
       <Head title="問い合わせ一覧" />
       <InquiriesIndexView
+        permissions={permissions}
         inquiries={inquiries}
         pagination={pagination}
         statuses={statuses}

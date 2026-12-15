@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import WarehousesIndexView, { Warehouse } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import type { Pagination } from '../../types'
@@ -11,6 +12,7 @@ export default function WarehousesIndex({
   warehouses: Warehouse[]
   pagination: Pagination
 }) {
+  const permissions = useScreenPermissions('warehouses')
   const movePage = (page: number) => {
     router.get('/warehouses', { page }, { preserveState: true })
   }
@@ -25,6 +27,7 @@ export default function WarehousesIndex({
     <>
       <Head title="倉庫マスター" />
       <WarehousesIndexView
+        permissions={permissions}
         warehouses={warehouses}
         pagination={pagination}
         onDelete={destroy}

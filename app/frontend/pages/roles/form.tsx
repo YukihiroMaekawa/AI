@@ -1,7 +1,7 @@
 import { router, useForm } from '@inertiajs/react'
-import RoleFormView, { RoleFormData, ScreenGroup } from './formView'
+import RoleFormView, { Operation, RoleFormData, ScreenGroup } from './formView'
 
-export type { RoleFormData, ScreenGroup } from './formView'
+export type { Operation, RoleFormData, ScreenGroup } from './formView'
 
 // コンテナコンポーネント: useForm による状態と送信を担当する
 export default function RoleForm({
@@ -10,6 +10,7 @@ export default function RoleForm({
   method,
   submitLabel,
   screenGroups,
+  operations,
   editable,
 }: {
   initial: RoleFormData
@@ -17,6 +18,7 @@ export default function RoleForm({
   method: 'post' | 'patch'
   submitLabel: string
   screenGroups: ScreenGroup[]
+  operations: Operation[]
   editable: boolean
 }) {
   const { data, setData, post, patch, processing, errors } = useForm<RoleFormData>(initial)
@@ -30,11 +32,18 @@ export default function RoleForm({
     else patch(url)
   }
 
-  const toggleScreen = (key: string, checked: boolean) => {
-    setData(
-      'screen_keys',
-      checked ? [...data.screen_keys, key] : data.screen_keys.filter((k) => k !== key),
-    )
+  // 参照が前提: 参照を外すと追加・編集・削除も外れる（サーバー側でも強制する）
+  const toggleOperation = (screenKey: string, operationKey: string, checked: boolean) => {
+    const current = data.permissions[screenKey] ?? []
+    let next: string[]
+    if (operationKey === 'read' && !checked) {
+      next = []
+    } else if (checked) {
+      next = [...current, operationKey]
+    } else {
+      next = current.filter((key) => key !== operationKey)
+    }
+    setData('permissions', { ...data.permissions, [screenKey]: next })
   }
 
   return (
@@ -44,9 +53,10 @@ export default function RoleForm({
       processing={processing}
       submitLabel={submitLabel}
       screenGroups={screenGroups}
+      operations={operations}
       editable={editable}
       onNameChange={(name) => setData('name', name)}
-      onScreenToggle={toggleScreen}
+      onOperationToggle={toggleOperation}
       onSubmit={submit}
     />
   )

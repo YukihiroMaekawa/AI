@@ -62,15 +62,16 @@ class AiAssistant::OperationExecutor
     @proposal
   end
 
-  # 操作に対応する画面権限が無ければ実行も提案もさせない
+  # 操作に対応する画面の編集権限が無ければ実行も提案もさせない
+  # （引当・箱割りは既存注文の状態変更のため参照だけでは足りない）
   def self.authorize!(kind, user)
     screen_key = SCREEN_KEYS[kind]
     return unless screen_key # 未知の操作は find_order! で弾く
-    return if user&.can_access?(screen_key)
+    return if user&.can?(screen_key, "update")
 
     raise InvalidOperation,
           "この操作はあなたの権限では実行できません" \
-          "（#{ScreenCatalog.label_for(screen_key)}画面の権限が必要です）"
+          "（#{ScreenCatalog.label_for(screen_key)}画面の編集権限が必要です）"
   end
 
   def self.find_order!(kind, order_number)

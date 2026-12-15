@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import ShipmentsIndexView, { ShipmentSummary } from './indexView'
 import { useBulkSelection } from '../../lib/useBulkSelection'
 import type { Pagination } from '../../types'
@@ -15,6 +16,7 @@ export default function ShipmentsIndex({
   shipped: ShipmentSummary[]
   recent_shipped_limit: number
 }) {
+  const permissions = useScreenPermissions('shipments')
   const { selectedIds, toggle, toggleAll, allSelected, isSelectable } = useBulkSelection(
     waiting,
     (o) => o.ready,
@@ -31,6 +33,7 @@ export default function ShipmentsIndex({
     <>
       <Head title="出庫登録" />
       <ShipmentsIndexView
+        permissions={permissions}
         waiting={waiting}
         pagination={pagination}
         shipped={shipped}

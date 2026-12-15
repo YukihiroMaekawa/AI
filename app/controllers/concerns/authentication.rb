@@ -139,16 +139,19 @@ module Authentication
     Rails.logger.error("監査ログの記録に失敗しました: #{e.class}: #{e.message}")
   end
 
-  # 画面権限の判定。入口コントローラに対応する画面キーが無い場合も
-  # 許可しない（対応漏れを黙って通さない）。
+  # 画面権限の判定。入口コントローラとアクションから画面と操作
+  # （参照・追加・編集・削除）を引き、その操作の権限が無ければ403。
+  # 対応が無い入口・アクションも許可しない（対応漏れを黙って通さない）。
   def authorize_screen
     return unless current_user
 
     screen_key = ScreenCatalog.screen_key_for_controller(controller_path)
-    return if screen_key && current_user.can_access?(screen_key)
+    operation = ScreenCatalog.operation_for(controller_path, action_name)
+    return if screen_key && operation && current_user.can?(screen_key, operation)
 
     render inertia: "sessions/forbidden", props: {
-      screen_label: screen_key ? ScreenCatalog.label_for(screen_key) : nil
+      screen_label: screen_key ? ScreenCatalog.label_for(screen_key) : nil,
+      operation_label: operation ? ScreenCatalog.operation_label_for(operation) : nil
     }, status: :forbidden
   end
 end

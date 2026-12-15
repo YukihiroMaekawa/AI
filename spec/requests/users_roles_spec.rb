@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe "Users and roles" do
   it "creates, edits and deletes a user with a role" do
     role = Role.create!(name: "出荷担当")
-    role.replace_screen_keys!(%w[orders])
+    role.replace_permissions!("orders" => ScreenCatalog.operation_keys)
 
     # 登録時は未認証で、パスワードは受け付けず認証リンクが送られる
     expect do
@@ -40,17 +40,32 @@ RSpec.describe "Users and roles" do
     expect(User.where(id: admin.id)).to exist
   end
 
-  it "creates a custom role with screen permissions and edits them" do
-    post roles_path, params: { role: { name: "閲覧担当", screen_keys: %w[dashboard orders] } }
+  it "creates a custom role with per-operation screen permissions and edits them" do
+    post roles_path, params: { role: { name: "閲覧担当",
+                                       permissions: { "dashboard" => %w[read],
+                                                      "orders" => %w[read create] } } }
     expect(response).to redirect_to(roles_path)
     role = Role.find_by!(name: "閲覧担当")
     expect(role.screen_keys).to contain_exactly("dashboard", "orders")
+    expect(role.can?("orders", "create")).to be(true)
+    expect(role.can?("orders", "update")).to be(false)
+    expect(role.can?("orders", "destroy")).to be(false)
 
-    patch role_path(role), params: { role: { name: "閲覧担当", screen_keys: %w[dashboard] } }
+    patch role_path(role), params: { role: { name: "閲覧担当",
+                                             permissions: { "dashboard" => %w[read] } } }
     expect(role.reload.screen_keys).to eq(%w[dashboard])
 
     delete role_path(role)
     expect(Role.where(name: "閲覧担当")).to be_empty
+  end
+
+  it "drops operations granted without read permission" do
+    post roles_path, params: { name: "参照なし担当",
+                               permissions: { "orders" => %w[create update destroy],
+                                              "shipments" => %w[read update] } }
+    role = Role.find_by!(name: "参照なし担当")
+    expect(role.screen_keys).to eq(%w[shipments])
+    expect(role.can?("orders", "create")).to be(false)
   end
 
   it "shows the admin role with all screens checked and rejects edits" do
@@ -59,9 +74,11 @@ RSpec.describe "Users and roles" do
     get edit_role_path(admin_role)
     expect(response).to have_http_status(:success)
     expect(inertia_props.dig("role", "editable")).to be(false)
-    expect(inertia_props.dig("role", "screen_keys")).to eq(ScreenCatalog.keys)
+    expect(inertia_props.dig("role", "permissions").keys).to eq(ScreenCatalog.keys)
+    expect(inertia_props.dig("role", "permissions", "orders"))
+      .to contain_exactly(*ScreenCatalog.operation_keys)
 
-    patch role_path(admin_role), params: { role: { name: "変更", screen_keys: [] } }
+    patch role_path(admin_role), params: { role: { name: "変更", permissions: {} } }
     expect(admin_role.reload.name).to eq(Role::ADMIN_NAME)
 
     delete role_path(admin_role)
@@ -82,7 +99,7 @@ RSpec.describe "Users and roles (validation and search)" do
     expect(response).to redirect_to(new_user_path)
     expect(User.where(email: "norole@example.com")).to be_empty
 
-    post roles_path, params: { role: { name: "", screen_keys: [] } }
+    post roles_path, params: { role: { name: "", permissions: {} } }
     expect(response).to redirect_to(new_role_path)
   end
 
@@ -112,10 +129,14 @@ RSpec.describe "Users and roles (validation and search)" do
 end
 
 RSpec.describe "Users and roles (flat form params)" do
-  it "accepts flat params from the Inertia form, including screen_keys" do
-    post roles_path, params: { name: "平坦ロール", screen_keys: %w[orders shipments] }
+  it "accepts flat params from the Inertia form, including permissions" do
+    post roles_path, params: { name: "平坦ロール",
+                               permissions: { "orders" => %w[read update],
+                                              "shipments" => %w[read] } }
     role = Role.find_by!(name: "平坦ロール")
     expect(role.screen_keys).to contain_exactly("orders", "shipments")
+    expect(role.can?("orders", "update")).to be(true)
+    expect(role.can?("shipments", "update")).to be(false)
 
     post users_path, params: { email: "flatuser@example.com", name: "平坦ユーザー",
                                role_id: role.id, active: true }
@@ -133,7 +154,7 @@ RSpec.describe "Users and roles (guards)" do
                                              active: true } }
     expect(response).to redirect_to(edit_user_path(user))
 
-    patch role_path(role), params: { role: { name: "", screen_keys: [] } }
+    patch role_path(role), params: { role: { name: "", permissions: {} } }
     expect(response).to redirect_to(edit_role_path(role))
 
     delete role_path(user.role)

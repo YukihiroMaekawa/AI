@@ -8,7 +8,13 @@ import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { formatNumber } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption, Pagination, ValueOption, StatusInfo } from '../../types'
+import type {
+  LabeledOption,
+  Pagination,
+  ValueOption,
+  StatusInfo,
+  ScreenPermissions,
+} from '../../types'
 
 export type PurchaseOrder = {
   id: number
@@ -39,6 +45,7 @@ export type PurchaseOrderFilters = {
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function PurchaseOrdersIndexView({
+  permissions,
   purchaseOrders,
   pagination,
   suppliers,
@@ -50,6 +57,7 @@ export default function PurchaseOrdersIndexView({
   onDelete,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   purchaseOrders: PurchaseOrder[]
   pagination: Pagination
   suppliers: LabeledOption[]
@@ -65,9 +73,11 @@ export default function PurchaseOrdersIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <PageTitle>発注一覧</PageTitle>
-        <Button component={Link} href="/purchase_orders/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/purchase_orders/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        )}
       </Group>
 
       <SearchPanel onSearch={onSearch}>
@@ -153,7 +163,7 @@ export default function PurchaseOrdersIndexView({
                   <Table.Td>
                     <Group gap={2} wrap="nowrap">
                       {/* 編集・削除はサーバー側が判定した editable / deletable のものだけ表示する */}
-                      {purchaseOrder.editable && (
+                      {purchaseOrder.editable && permissions.update && (
                         <Button
                           component={Link}
                           href={`/purchase_orders/${purchaseOrder.id}/edit`}
@@ -163,7 +173,7 @@ export default function PurchaseOrdersIndexView({
                           編集
                         </Button>
                       )}
-                      {purchaseOrder.deletable && (
+                      {purchaseOrder.deletable && permissions.destroy && (
                         <Button
                           size="xs"
                           variant="subtle"

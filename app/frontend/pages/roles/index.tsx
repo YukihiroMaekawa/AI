@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import { usePageErrors } from '../../lib/usePageErrors'
 import RolesIndexView, { RoleFilters, RoleRow } from './indexView'
 import { confirmAction } from '../../lib/confirm'
@@ -16,6 +17,7 @@ export default function RolesIndex({
   pagination: Pagination
   filters: RoleFilters
 }) {
+  const permissions = useScreenPermissions('roles')
   const { form, setForm, search, movePage } = useListSearch('/roles', filters)
   const errors = usePageErrors()
 
@@ -29,6 +31,7 @@ export default function RolesIndex({
     <>
       <Head title="ロール権限" />
       <RolesIndexView
+        permissions={permissions}
         roles={roles}
         pagination={pagination}
         form={form}

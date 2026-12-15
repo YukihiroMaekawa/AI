@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe BatchRunsChannel, type: :channel do
   def user_with_screens(screen_keys)
     role = Role.create!(name: "担当者#{screen_keys.join('-')}")
-    role.replace_screen_keys!(screen_keys)
+    role.replace_permissions!(screen_keys.to_h { |key| [ key, ScreenCatalog.operation_keys ] })
     User.create!(email: "staff-#{screen_keys.join('-')}@example.com", name: "担当者", role: role, confirmed_at: Time.current,
                  password: "password1234", password_confirmation: "password1234")
   end

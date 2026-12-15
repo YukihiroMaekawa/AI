@@ -8,7 +8,13 @@ import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { selectOptions } from '../../lib/selectOptions'
 import { formatNumber } from '../../lib/format'
-import type { LabeledOption, Pagination, ValueOption, StatusInfo } from '../../types'
+import type {
+  LabeledOption,
+  Pagination,
+  ScreenPermissions,
+  ValueOption,
+  StatusInfo,
+} from '../../types'
 
 export type Order = {
   id: number
@@ -51,6 +57,7 @@ export type OrderFilters = {
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない。
 // 画面はヘッダー・検索・一覧テーブルの3セクションに分ける。
 export default function OrdersIndexView({
+  permissions,
   orders,
   pagination,
   products,
@@ -63,6 +70,7 @@ export default function OrdersIndexView({
   onDelete,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   orders: Order[]
   pagination: Pagination
   products: LabeledOption[]
@@ -77,7 +85,7 @@ export default function OrdersIndexView({
 }) {
   return (
     <div>
-      <OrdersHeader exportHref={exportHref} />
+      <OrdersHeader permissions={permissions} exportHref={exportHref} />
       <OrderSearchSection
         products={products}
         customers={customers}
@@ -86,26 +94,34 @@ export default function OrdersIndexView({
         onFormChange={onFormChange}
         onSearch={onSearch}
       />
-      <OrdersTable orders={orders} onDelete={onDelete} />
+      <OrdersTable permissions={permissions} orders={orders} onDelete={onDelete} />
       <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
 }
 
 // 見出しとCSV・新規登録の操作
-function OrdersHeader({ exportHref }: { exportHref: string }) {
+function OrdersHeader({
+  permissions,
+  exportHref,
+}: {
+  permissions: ScreenPermissions
+  exportHref: string
+}) {
   return (
     <Group justify="space-between" mb="lg">
       <PageTitle>注文一覧</PageTitle>
       <Group gap="sm">
-        <Button
-          component={Link}
-          href="/orders/import"
-          variant="default"
-          leftSection={<Upload size={16} />}
-        >
-          CSV取り込み
-        </Button>
+        {permissions.create && (
+          <Button
+            component={Link}
+            href="/orders/import"
+            variant="default"
+            leftSection={<Upload size={16} />}
+          >
+            CSV取り込み
+          </Button>
+        )}
         <Button
           component="a"
           href={exportHref}
@@ -114,9 +130,11 @@ function OrdersHeader({ exportHref }: { exportHref: string }) {
         >
           CSVダウンロード
         </Button>
-        <Button component={Link} href="/orders/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/orders/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        )}
       </Group>
     </Group>
   )
@@ -185,7 +203,15 @@ function OrderSearchSection({
 }
 
 // 注文一覧テーブル（操作可否はサーバー側の判定フラグに従う）
-function OrdersTable({ orders, onDelete }: { orders: Order[]; onDelete: (order: Order) => void }) {
+function OrdersTable({
+  permissions,
+  orders,
+  onDelete,
+}: {
+  permissions: ScreenPermissions
+  orders: Order[]
+  onDelete: (order: Order) => void
+}) {
   const actionBtn = (href: string, label: string) => (
     <Button component={Link} href={href} size="xs" variant="subtle">
       {label}
@@ -263,8 +289,10 @@ function OrdersTable({ orders, onDelete }: { orders: Order[]; onDelete: (order: 
                       {actionBtn(`/shipments`, '出庫')}
                     </>
                   )}
-                  {order.editable && actionBtn(`/orders/${order.id}/edit`, '編集')}
-                  {order.deletable && (
+                  {order.editable &&
+                    permissions.update &&
+                    actionBtn(`/orders/${order.id}/edit`, '編集')}
+                  {order.deletable && permissions.destroy && (
                     <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(order)}>
                       削除
                     </Button>

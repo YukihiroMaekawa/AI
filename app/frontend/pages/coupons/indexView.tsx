@@ -5,7 +5,7 @@ import { Alert, Badge, Button, Group, Paper, Table, Text, TextInput } from '@man
 import { Plus } from 'lucide-react'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
-import type { Pagination } from '../../types'
+import type { Pagination, ScreenPermissions } from '../../types'
 
 export type Coupon = {
   id: number
@@ -23,6 +23,7 @@ export type CouponFilters = { code: string; name: string }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function CouponsIndexView({
+  permissions,
   coupons,
   pagination,
   form,
@@ -32,6 +33,7 @@ export default function CouponsIndexView({
   onDelete,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   coupons: Coupon[]
   pagination: Pagination
   form: CouponFilters
@@ -45,9 +47,11 @@ export default function CouponsIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <PageTitle>クーポン</PageTitle>
-        <Button component={Link} href="/coupons/new" leftSection={<Plus size={16} />}>
-          クーポンを発行
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/coupons/new" leftSection={<Plus size={16} />}>
+            クーポンを発行
+          </Button>
+        )}
       </Group>
 
       {errorText && (
@@ -106,22 +110,26 @@ export default function CouponsIndexView({
                   <Table.Td>{coupon.usage_count}件</Table.Td>
                   <Table.Td>
                     <Group gap="xs">
-                      <Button
-                        component={Link}
-                        href={`/coupons/${coupon.id}/edit`}
-                        size="xs"
-                        variant="subtle"
-                      >
-                        編集
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color="red"
-                        onClick={() => onDelete(coupon)}
-                      >
-                        削除
-                      </Button>
+                      {permissions.update && (
+                        <Button
+                          component={Link}
+                          href={`/coupons/${coupon.id}/edit`}
+                          size="xs"
+                          variant="subtle"
+                        >
+                          編集
+                        </Button>
+                      )}
+                      {permissions.destroy && (
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          onClick={() => onDelete(coupon)}
+                        >
+                          削除
+                        </Button>
+                      )}
                     </Group>
                   </Table.Td>
                 </Table.Tr>

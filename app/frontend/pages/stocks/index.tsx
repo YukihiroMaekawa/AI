@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import StocksIndexView, { StockFilters, StockGroup, StockRow } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { csvExportHref } from '../../lib/csvExportHref'
@@ -19,6 +20,7 @@ export default function StocksIndex({
   warehouses: LabeledOption[]
   filters: StockFilters
 }) {
+  const permissions = useScreenPermissions('stocks')
   const { form, setForm, search, movePage } = useListSearch('/stocks', filters)
 
   const exportHref = csvExportHref('/stocks', filters)
@@ -31,6 +33,7 @@ export default function StocksIndex({
     <>
       <Head title="在庫管理" />
       <StocksIndexView
+        permissions={permissions}
         groups={groups}
         pagination={pagination}
         locations={locations}

@@ -152,11 +152,21 @@ class User < ApplicationRecord
   end
 
   def can_access?(screen_key)
-    active? && confirmed? && role.can_access?(screen_key)
+    can?(screen_key, "read")
+  end
+
+  # 画面の操作（参照・追加・編集・削除）ができるかどうか
+  def can?(screen_key, operation)
+    active? && confirmed? && role.can?(screen_key, operation)
   end
 
   def screen_keys
     active? && confirmed? ? role.screen_keys : []
+  end
+
+  # 画面キー → 操作キー → 可否（フロントのボタン表示判定に渡す）
+  def permissions
+    active? && confirmed? ? role.permissions : {}
   end
 
   # 監査ログ等に残す表示名

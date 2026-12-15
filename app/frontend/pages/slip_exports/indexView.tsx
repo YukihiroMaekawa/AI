@@ -5,7 +5,7 @@ import { CheckCheck, ClipboardList, Printer } from 'lucide-react'
 import Pager from '../../components/Pager'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
-import type { Pagination } from '../../types'
+import type { Pagination, ScreenPermissions } from '../../types'
 
 export type SlipExportRun = {
   id: number
@@ -19,6 +19,7 @@ export type SlipExportRun = {
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画する
 export default function SlipExportListView({
+  permissions,
   runs,
   pagination,
   selectedIds,
@@ -30,6 +31,7 @@ export default function SlipExportListView({
   onBulkExport,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   runs: SlipExportRun[]
   pagination: Pagination
   selectedIds: number[]
@@ -52,14 +54,16 @@ export default function SlipExportListView({
       <Card withBorder radius="lg" padding="lg">
         <Group justify="space-between" mb="sm">
           <Text fw={600}>箱割り番号一覧（{pagination.total_count}件）</Text>
-          <Button
-            size="xs"
-            leftSection={<CheckCheck size={15} />}
-            disabled={selectedIds.length === 0}
-            onClick={onBulkExport}
-          >
-            選択した{selectedIds.length}件を一括出力
-          </Button>
+          {permissions.update && (
+            <Button
+              size="xs"
+              leftSection={<CheckCheck size={15} />}
+              disabled={selectedIds.length === 0}
+              onClick={onBulkExport}
+            >
+              選択した{selectedIds.length}件を一括出力
+            </Button>
+          )}
         </Group>
         {runs.length === 0 ? (
           <Text c="dimmed" size="sm">
@@ -123,14 +127,16 @@ export default function SlipExportListView({
                       >
                         ピッキングリスト
                       </Button>
-                      <Button
-                        size="xs"
-                        leftSection={<Printer size={14} />}
-                        disabled={!run.exportable}
-                        onClick={() => onExportOne(run.id)}
-                      >
-                        出力
-                      </Button>
+                      {permissions.update && (
+                        <Button
+                          size="xs"
+                          leftSection={<Printer size={14} />}
+                          disabled={!run.exportable}
+                          onClick={() => onExportOne(run.id)}
+                        >
+                          出力
+                        </Button>
+                      )}
                     </Group>
                   </Table.Td>
                 </Table.Tr>

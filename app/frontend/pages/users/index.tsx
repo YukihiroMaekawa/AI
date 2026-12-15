@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import { usePageErrors } from '../../lib/usePageErrors'
 import UsersIndexView, { UserFilters, UserRow } from './indexView'
 import { confirmAction } from '../../lib/confirm'
@@ -16,6 +17,7 @@ export default function UsersIndex({
   pagination: Pagination
   filters: UserFilters
 }) {
+  const permissions = useScreenPermissions('users')
   const { form, setForm, search, movePage } = useListSearch('/users', filters)
   const errors = usePageErrors()
 
@@ -36,6 +38,7 @@ export default function UsersIndex({
     <>
       <Head title="ユーザー管理" />
       <UsersIndexView
+        permissions={permissions}
         users={users}
         pagination={pagination}
         form={form}

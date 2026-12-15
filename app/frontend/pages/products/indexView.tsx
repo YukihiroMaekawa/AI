@@ -15,7 +15,7 @@ import {
 } from '@mantine/core'
 import { ImageOff, Plus } from 'lucide-react'
 import HandlingBadges from '../../components/HandlingBadges'
-import type { HandlingBadge } from '../../types'
+import type { HandlingBadge, ScreenPermissions } from '../../types'
 import Pager from '../../components/Pager'
 import { formatNumber } from '../../lib/format'
 import SearchPanel from '../../components/SearchPanel'
@@ -58,6 +58,7 @@ export type ProductFilters = {
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function ProductsIndexView({
+  permissions,
   products,
   pagination,
   filters,
@@ -67,6 +68,7 @@ export default function ProductsIndexView({
   onDelete,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   products: Product[]
   pagination: Pagination
   filters: ProductFilters
@@ -80,9 +82,11 @@ export default function ProductsIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <PageTitle>商品マスター</PageTitle>
-        <Button component={Link} href="/products/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/products/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        )}
       </Group>
 
       <SearchPanel onSearch={onSearch}>
@@ -222,22 +226,26 @@ export default function ProductsIndexView({
                   <Table.Td>{product.default_supplier_label ?? '−'}</Table.Td>
                   <Table.Td>
                     <Group gap="xs">
-                      <Button
-                        component={Link}
-                        href={`/products/${product.id}/edit`}
-                        size="xs"
-                        variant="subtle"
-                      >
-                        編集
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color="red"
-                        onClick={() => onDelete(product)}
-                      >
-                        削除
-                      </Button>
+                      {permissions.update && (
+                        <Button
+                          component={Link}
+                          href={`/products/${product.id}/edit`}
+                          size="xs"
+                          variant="subtle"
+                        >
+                          編集
+                        </Button>
+                      )}
+                      {permissions.destroy && (
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          onClick={() => onDelete(product)}
+                        >
+                          削除
+                        </Button>
+                      )}
                     </Group>
                   </Table.Td>
                 </Table.Tr>

@@ -135,6 +135,54 @@ RSpec.describe "Sessions", :unauthenticated do
     expect(Product.where(code: "SKU-X")).to be_empty
   end
 
+  it "enforces per-operation permissions on the server (read-only role)" do
+    warehouse = Warehouse.find_or_create_by!(code: "MAIN") { |w| w.name = "メイン倉庫" }
+    user = create_user_with_screens(%w[dashboard warehouses], operations: %w[read])
+    sign_in_as(user)
+
+    get warehouses_path
+    expect(response).to have_http_status(:success)
+    expect(inertia_props.dig("auth", "permissions", "warehouses"))
+      .to eq("read" => true, "create" => false, "update" => false, "destroy" => false)
+
+    get new_warehouse_path
+    expect(response).to have_http_status(:forbidden)
+    expect(inertia_props["operation_label"]).to eq("追加")
+
+    post warehouses_path, params: { warehouse: { code: "EAST", name: "東日本倉庫" } }
+    expect(response).to have_http_status(:forbidden)
+    expect(Warehouse.where(code: "EAST")).to be_empty
+
+    get edit_warehouse_path(warehouse)
+    expect(response).to have_http_status(:forbidden)
+    expect(inertia_props["operation_label"]).to eq("編集")
+
+    patch warehouse_path(warehouse), params: { warehouse: { name: "改名" } }
+    expect(response).to have_http_status(:forbidden)
+    expect(warehouse.reload.name).to eq(warehouse.name)
+
+    delete warehouse_path(warehouse)
+    expect(response).to have_http_status(:forbidden)
+    expect(Warehouse.where(id: warehouse.id)).to exist
+  end
+
+  it "allows only the granted operations (read + create role)" do
+    user = create_user_with_screens(%w[dashboard warehouses], operations: %w[read create])
+    sign_in_as(user)
+
+    post warehouses_path, params: { warehouse: { code: "EAST", name: "東日本倉庫" } }
+    expect(response).to redirect_to(warehouses_path)
+    warehouse = Warehouse.find_by!(code: "EAST")
+
+    patch warehouse_path(warehouse), params: { warehouse: { name: "改名" } }
+    expect(response).to have_http_status(:forbidden)
+    expect(warehouse.reload.name).to eq("東日本倉庫")
+
+    delete warehouse_path(warehouse)
+    expect(response).to have_http_status(:forbidden)
+    expect(Warehouse.where(id: warehouse.id)).to exist
+  end
+
   it "redirects to the top page when opening the login page while logged in" do
     sign_in_as(create_admin_user)
     get login_path
