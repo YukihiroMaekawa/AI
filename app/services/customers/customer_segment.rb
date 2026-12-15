@@ -5,13 +5,15 @@
 #
 # 条件:
 # - min_point_balance: ポイント残高がこの値以上
+# - has_expiring_points: 30日以内（PointLot::EXPIRING_SOON_DAYS）に
+#   失効するポイント（残りのあるロット）を持つ
 # - min_orders_count: 注文件数がこの値以上
 # - min_rank: 顧客ランクがこの値以上（判定は Customers::CustomerRank が正）
 # - last_order_before_days: 最終注文がこの日数以上前（休眠顧客の抽出）。
 #   include_never_ordered が真なら、注文が1件もない顧客も含める
 class Customers::CustomerSegment
-  CONDITIONS = %i[min_point_balance min_orders_count min_rank last_order_before_days
-                  include_never_ordered].freeze
+  CONDITIONS = %i[min_point_balance has_expiring_points min_orders_count min_rank
+                  last_order_before_days include_never_ordered].freeze
 
   def initialize(params = {})
     @params = params.to_h.with_indifferent_access
@@ -26,6 +28,7 @@ class Customers::CustomerSegment
   def stored_conditions
     {
       min_point_balance: min_point_balance,
+      has_expiring_points: has_expiring_points? || nil,
       min_orders_count: min_orders_count,
       min_rank: min_rank,
       last_order_before_days: last_order_before_days,
@@ -79,6 +82,9 @@ class Customers::CustomerSegment
   # 指定された条件だけを AND で重ねる
   def apply_conditions(scope)
     scope = scope.where(point_balance: min_point_balance..) if min_point_balance
+    if has_expiring_points?
+      scope = scope.where(id: PointLot.expiring_soon.select(:customer_id))
+    end
     if min_orders_count
       scope = scope.having("COUNT(orders.id) >= ?", min_orders_count)
     end
@@ -107,6 +113,10 @@ class Customers::CustomerSegment
 
   def min_point_balance
     parse_non_negative_integer(@params[:min_point_balance])
+  end
+
+  def has_expiring_points?
+    ActiveModel::Type::Boolean.new.cast(@params[:has_expiring_points]) || false
   end
 
   def min_orders_count

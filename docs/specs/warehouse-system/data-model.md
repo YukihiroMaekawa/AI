@@ -143,6 +143,7 @@
 | customers | code（UNIQUE）, name, address, phone, email, point_balance（>= 0） | 顧客マスター。ポイント残高は付与・利用・返還・手動増減・失効でのみ増減する（直接編集しない） |
 | point_transactions | customer_id, order_id（任意）, order_number（任意）, kind（earned / redeemed / refunded / manual_increase / manual_decrease / expired）, points（> 0）, balance_after, reason（任意） | ポイント台帳。注文削除後も注文番号を残す。手動増減・失効は注文に紐付かず、手動増減は理由を残す |
 | point_lots | customer_id, point_transaction_id（任意）, source_kind, granted_points（> 0）, remaining_points（0〜granted_points）, expires_on | ポイントの付与単位ロット。有効期限は付与から6か月で、消費は期限の早い順（FEFO）。期限を過ぎた残りは失効する |
+| point_expiry_notices | point_lot_id, notice_days（> 0）, status（queued / sent / failed）, email, sent_at, error_message | ポイント失効前通知（30日前・7日前）の送信履歴。ロット×通知タイミングで一意で、重複送信を防ぐ |
 | customer_mail_campaigns | subject, body, segment_conditions（JSONB）, batch_run_id（任意） | メール通知の配信単位 |
 | customer_mail_deliveries | customer_mail_campaign_id, customer_id, email, status（queued / sent / failed）, sent_at, error_message | 顧客ごとの送信履歴。同一配信で顧客は一意 |
 

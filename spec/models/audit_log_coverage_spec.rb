@@ -133,6 +133,7 @@ RSpec.describe "audit log coverage" do
         PointTransaction.new(order_number: "ORD-1"), "ポイント履歴 ORD-1"
       ],
       "PointLot" => [ PointLot.new(id: 1), "ポイントロット #1" ],
+      "PointExpiryNotice" => [ PointExpiryNotice.new(id: 1), "ポイント失効前通知 #1" ],
       "Warehouse" => [ warehouse, "倉庫 WH-1" ],
       "Webhook" => [ Webhook.new(name: "通知先"), "Webhook 通知先" ],
       "CustomerMailCampaign" => [
