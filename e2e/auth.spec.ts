@@ -21,8 +21,9 @@ test('未ログインではログイン画面へ誘導され、ログインし�
   await page.getByRole('link', { name: '新規登録' }).click()
   await page.waitForURL('**/roles/new')
   await page.locator('main').getByLabel('ロール名').fill(roleName)
-  await page.getByLabel('ダッシュボード').check()
-  await page.getByLabel('注文', { exact: true }).check()
+  await page.getByLabel('ダッシュボードの参照権限').check()
+  await page.getByLabel('注文の参照権限').check()
+  await page.getByLabel('注文の編集権限').check()
   await page.getByRole('button', { name: '登録する' }).click()
   await page.waitForURL('**/roles')
   await expect(page.locator('tr', { hasText: roleName })).toBeVisible()
@@ -32,9 +33,12 @@ test('未ログインではログイン画面へ誘導され、ログインし�
   const adminRow = page.locator('tr', { hasText: '管理者' }).first()
   await adminRow.getByRole('link', { name: '権限を見る' }).click()
   await page.waitForURL(/\/roles\/\d+\/edit/)
-  await expect(page.getByText('管理者ロールは全画面にアクセスでき、編集できません。')).toBeVisible()
-  await expect(page.getByLabel('ユーザー管理')).toBeChecked()
-  await expect(page.getByLabel('ユーザー管理')).toBeDisabled()
+  await expect(
+    page.getByText('管理者ロールは全画面・全操作が可能で、編集できません。'),
+  ).toBeVisible()
+  await expect(page.getByLabel('ユーザー管理の参照権限')).toBeChecked()
+  await expect(page.getByLabel('ユーザー管理の削除権限')).toBeChecked()
+  await expect(page.getByLabel('ユーザー管理の参照権限')).toBeDisabled()
 
   // ユーザー管理: 作成したロールでユーザーを登録する
   const email = `staff${suffix.toLowerCase()}@example.com`

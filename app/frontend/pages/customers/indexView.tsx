@@ -6,7 +6,7 @@ import { Plus } from 'lucide-react'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { formatNumber } from '../../lib/format'
-import type { Pagination } from '../../types'
+import type { Pagination, ScreenPermissions } from '../../types'
 
 export type Customer = {
   id: number
@@ -29,6 +29,7 @@ export type CustomerFilters = { code: string; name: string }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function CustomersIndexView({
+  permissions,
   customers,
   pagination,
   form,
@@ -37,6 +38,7 @@ export default function CustomersIndexView({
   onDelete,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   customers: Customer[]
   pagination: Pagination
   form: CustomerFilters
@@ -49,9 +51,11 @@ export default function CustomersIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <PageTitle>顧客マスター</PageTitle>
-        <Button component={Link} href="/customers/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/customers/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        )}
       </Group>
 
       <SearchPanel onSearch={onSearch}>
@@ -110,22 +114,26 @@ export default function CustomersIndexView({
                       >
                         詳細
                       </Button>
-                      <Button
-                        component={Link}
-                        href={`/customers/${customer.id}/edit`}
-                        size="xs"
-                        variant="subtle"
-                      >
-                        編集
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color="red"
-                        onClick={() => onDelete(customer)}
-                      >
-                        削除
-                      </Button>
+                      {permissions.update && (
+                        <Button
+                          component={Link}
+                          href={`/customers/${customer.id}/edit`}
+                          size="xs"
+                          variant="subtle"
+                        >
+                          編集
+                        </Button>
+                      )}
+                      {permissions.destroy && (
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          onClick={() => onDelete(customer)}
+                        >
+                          削除
+                        </Button>
+                      )}
                     </Group>
                   </Table.Td>
                 </Table.Tr>

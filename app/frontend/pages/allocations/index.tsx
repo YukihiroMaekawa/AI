@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import AllocationListView, { AllocationOrderRow, AllocationResult } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useBulkSelection } from '../../lib/useBulkSelection'
@@ -18,6 +19,7 @@ export default function AllocationList({
   warehouses: LabeledOption[]
   warehouse_id: number | null
 }) {
+  const permissions = useScreenPermissions('allocations')
   const { selectedIds, setSelectedIds, toggle, toggleAll, allSelected, isSelectable } =
     useBulkSelection(orders, (o) => o.allocatable)
 
@@ -46,6 +48,7 @@ export default function AllocationList({
     <>
       <Head title="在庫引当" />
       <AllocationListView
+        permissions={permissions}
         orders={orders}
         pagination={pagination}
         result={result}

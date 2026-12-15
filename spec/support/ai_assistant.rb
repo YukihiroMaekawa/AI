@@ -20,7 +20,7 @@ module AiAssistantHelpers
 
   def ai_user_with_screens(screen_keys, email: "ai-staff@example.com")
     role = Role.create!(name: "AI担当-#{email}")
-    role.replace_screen_keys!(screen_keys)
+    role.replace_permissions!(screen_keys.to_h { |key| [ key, ScreenCatalog.operation_keys ] })
     User.create!(email: email, name: "担当者", role: role, confirmed_at: Time.current,
                  password: AuthenticationHelpers::TEST_PASSWORD)
   end

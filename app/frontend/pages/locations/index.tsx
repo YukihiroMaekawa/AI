@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import LocationsIndexView, { Location } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import type { Pagination } from '../../types'
@@ -11,6 +12,7 @@ export default function LocationsIndex({
   locations: Location[]
   pagination: Pagination
 }) {
+  const permissions = useScreenPermissions('locations')
   const movePage = (page: number) => {
     router.get('/locations', { page }, { preserveState: true })
   }
@@ -25,6 +27,7 @@ export default function LocationsIndex({
     <>
       <Head title="ロケーションマスター" />
       <LocationsIndexView
+        permissions={permissions}
         locations={locations}
         pagination={pagination}
         onDelete={destroy}

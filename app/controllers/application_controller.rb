@@ -14,9 +14,10 @@ class ApplicationController < ActionController::Base
   # ログイン認証と画面ごとのアクセス判定（Authentication concern）
   include Authentication
 
-  # サイドバー表示とヘッダーのユーザー表示に使う共通 props。
-  # メニューはアクセスできる画面だけを ScreenCatalog から組み立てて渡し、
-  # フロントはアイコン対応と描画だけに使う。
+  # サイドバー表示とヘッダーのユーザー表示、操作ボタンの表示可否に使う
+  # 共通 props。メニューは参照できる画面だけを ScreenCatalog から
+  # 組み立て、permissions は画面ごとの操作可否（サーバー判定の結果）を
+  # 渡す。フロントはアイコン対応と描画だけに使う。
   inertia_share auth: -> {
     if current_user
       {
@@ -25,7 +26,8 @@ class ApplicationController < ActionController::Base
           email: current_user.email,
           role_name: current_user.role.name
         },
-        menu: ScreenCatalog.menu_for(current_user.screen_keys)
+        menu: ScreenCatalog.menu_for(current_user.screen_keys),
+        permissions: current_user.permissions
       }
     end
   }

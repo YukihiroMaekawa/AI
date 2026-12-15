@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import PurchaseOrdersIndexView, { PurchaseOrder, PurchaseOrderFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useListSearch } from '../../lib/useListSearch'
@@ -20,6 +21,7 @@ export default function PurchaseOrdersIndex({
   statuses: ValueOption[]
   filters: PurchaseOrderFilters
 }) {
+  const permissions = useScreenPermissions('purchase_orders')
   const { form, setForm, search, movePage } = useListSearch('/purchase_orders', filters)
 
   const destroy = (purchaseOrder: PurchaseOrder) => {
@@ -32,6 +34,7 @@ export default function PurchaseOrdersIndex({
     <>
       <Head title="発注一覧" />
       <PurchaseOrdersIndexView
+        permissions={permissions}
         purchaseOrders={purchase_orders}
         pagination={pagination}
         suppliers={suppliers}

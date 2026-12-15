@@ -3,6 +3,8 @@
 # 画面のカタログ（ロール権限の対象画面の正）。
 # サイドバーのメニュー構成と対応し、権限設定画面のチェックボックス、
 # サーバー側のアクセス判定、フロントのメニュー表示がすべてここを参照する。
+# 権限は画面ごとに操作別（参照・追加・編集・削除）で、参照が前提になる。
+# どのアクションがどの操作に当たるかもここが正（対応漏れはスペックで検出する）。
 # 新しい画面を追加したら、ここへ1行足し、CONTROLLER_SCREENS にも
 # 入口コントローラを割り当てること（対応漏れはスペックで検出する）。
 class ScreenCatalog
@@ -47,6 +49,64 @@ class ScreenCatalog
   ].freeze
 
   KEYS = SCREENS.map { |screen| screen[:key] }.freeze
+
+  # 操作（参照・追加・編集・削除）。参照が前提で、参照なしに
+  # 追加・編集・削除だけを付けることはできない。
+  OPERATIONS = [
+    { key: "read", label: "参照" },
+    { key: "create", label: "追加" },
+    { key: "update", label: "編集" },
+    { key: "destroy", label: "削除" }
+  ].freeze
+
+  OPERATION_KEYS = OPERATIONS.map { |operation| operation[:key] }.freeze
+
+  # アクション名 → 操作の既定対応。状態遷移など既存レコードを
+  # 変える操作は「編集」、新規レコードを作る操作は「追加」に寄せる。
+  ACTION_OPERATIONS = {
+    "index" => "read",
+    "show" => "read",
+    "export" => "read",
+    "pdf" => "read",
+    "template" => "read",
+    "preview" => "read",
+    "lookup" => "read",
+    "new" => "create",
+    "create" => "create",
+    "import_form" => "create",
+    "import_csv" => "create",
+    "edit" => "update",
+    "update" => "update",
+    "destroy" => "destroy"
+  }.freeze
+
+  # 既定対応と異なるアクション（コントローラ単位で上書きする）。
+  # 引当・入庫確定・出庫のように、REST 上は create/destroy でも
+  # 業務上は既存レコードの状態変更であるものは「編集」とする。
+  CONTROLLER_ACTION_OPERATIONS = {
+    # AIへの質問は会話への追加、操作提案の承認・却下は編集
+    "ai_assistant" => { "ask" => "create", "execute_operation" => "update",
+                        "reject_operation" => "update" },
+    "allocation_list" => { "allocate" => "update", "bulk_allocate" => "update",
+                           "release" => "update" },
+    "allocations" => { "create" => "update", "destroy" => "update" },
+    "customer_point_adjustments" => { "create" => "update" },
+    "inbound_receivings" => { "create" => "update", "destroy" => "update" },
+    "inquiries" => { "start" => "update", "complete" => "update",
+                     "mark_unhandled" => "update", "reopen" => "update" },
+    "inspections" => { "check" => "update" },
+    "packing_list" => { "pack" => "update", "unpack" => "update", "bulk_pack" => "update" },
+    "purchase_orders" => { "place_order" => "update", "complete" => "update",
+                           "cancel" => "update" },
+    "shipment_returns" => { "restock" => "update" },
+    "shipments" => { "create" => "update", "bulk_ship" => "update" },
+    # 伝票出力は出力済みへの状態変更を伴うため編集（CSV書き出しの参照とは別）
+    "slip_exports" => { "export" => "update", "bulk_export" => "update" },
+    "supplier_payment_destinations" => { "payment_test" => "update" },
+    "users" => { "reissue_confirmation" => "update" },
+    "webhook_deliveries" => { "resend" => "update" },
+    "webhooks" => { "regenerate_secret" => "update" }
+  }.freeze
 
   # 入口コントローラ → 画面キー。画面に付随する入口（CSV取り込み・
   # 検品・伝票表示など）は、その画面の権限で判定する。
@@ -111,6 +171,24 @@ class ScreenCatalog
 
   def self.key?(key)
     KEYS.include?(key)
+  end
+
+  def self.operations
+    OPERATIONS
+  end
+
+  def self.operation_keys
+    OPERATION_KEYS
+  end
+
+  def self.operation_label_for(key)
+    OPERATIONS.find { |operation| operation[:key] == key }&.fetch(:label)
+  end
+
+  # アクションに対応する操作キー（対応が無いアクションは nil＝判定で拒否する）
+  def self.operation_for(controller_path, action_name)
+    CONTROLLER_ACTION_OPERATIONS.dig(controller_path, action_name) ||
+      ACTION_OPERATIONS[action_name]
   end
 
   def self.label_for(key)

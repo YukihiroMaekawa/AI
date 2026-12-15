@@ -3,7 +3,7 @@ import PageTitle from '../../components/PageTitle'
 import { Play } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
-import type { StatusInfo } from '../../types'
+import type { StatusInfo, ScreenPermissions } from '../../types'
 
 export type SimulationRun = {
   id: number
@@ -138,6 +138,7 @@ function RunResults({
 // プレゼンテーションコンポーネント: props だけで描画し、判定や集計はしない
 // （判定はサーバー側の Orders::ShortageSimulator が決める）
 export default function ShortageSimulationsIndexView({
+  permissions,
   run,
   results,
   resultsTotal,
@@ -147,6 +148,7 @@ export default function ShortageSimulationsIndexView({
   onExecute,
   onSelectRun,
 }: {
+  permissions: ScreenPermissions
   run: SimulationRun | null
   results: SimulationResult[]
   resultsTotal: number
@@ -160,9 +162,11 @@ export default function ShortageSimulationsIndexView({
     <div>
       <Group justify="space-between" mb="xs">
         <PageTitle>欠品シミュレーション</PageTitle>
-        <Button leftSection={<Play size={16} />} onClick={onExecute} disabled={running}>
-          {running ? '実行中…' : '今すぐ実行'}
-        </Button>
+        {permissions.create && (
+          <Button leftSection={<Play size={16} />} onClick={onExecute} disabled={running}>
+            {running ? '実行中…' : '今すぐ実行'}
+          </Button>
+        )}
       </Group>
       <Text c="dimmed" size="sm" mb="lg">
         未引当の注文が、在庫と入庫予定で配送予定日までに賄えるかを判定します。毎日午前4時に自動実行されます

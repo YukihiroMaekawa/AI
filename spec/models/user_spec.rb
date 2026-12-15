@@ -85,7 +85,7 @@ RSpec.describe User do
     expect(admin.can_access?("audit_logs")).to be(true)
 
     role = Role.create!(name: "出荷担当")
-    role.replace_screen_keys!(%w[orders shipments])
+    role.replace_permissions!("orders" => ScreenCatalog.operation_keys, "shipments" => ScreenCatalog.operation_keys)
     staff = create_user(email: "shipper@example.com", role: role)
     expect(staff.screen_keys).to contain_exactly("orders", "shipments")
     expect(staff.can_access?("orders")).to be(true)

@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import { usePageErrors } from '../../lib/usePageErrors'
 import { errText } from '../../lib/format'
 import ShipmentReturnsIndexView, { ShipmentReturn } from './indexView'
@@ -13,6 +14,7 @@ export default function ShipmentReturnsIndex({
   shipment_returns: ShipmentReturn[]
   pagination: Pagination
 }) {
+  const permissions = useScreenPermissions('shipment_returns')
   const errors = usePageErrors()
 
   const restock = (record: ShipmentReturn) => {
@@ -36,6 +38,7 @@ export default function ShipmentReturnsIndex({
     <>
       <Head title="返品履歴" />
       <ShipmentReturnsIndexView
+        permissions={permissions}
         shipmentReturns={shipment_returns}
         pagination={pagination}
         baseError={errText(errors.base)}

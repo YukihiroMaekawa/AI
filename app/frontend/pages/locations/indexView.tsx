@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import Pager from '../../components/Pager'
-import type { Pagination } from '../../types'
+import type { Pagination, ScreenPermissions } from '../../types'
 import { Button, Group, Paper, Table, Text } from '@mantine/core'
 import { Plus } from 'lucide-react'
 
@@ -17,11 +17,13 @@ export type Location = {
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function LocationsIndexView({
+  permissions,
   locations,
   onDelete,
   pagination,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   locations: Location[]
   onDelete: (location: Location) => void
   pagination: Pagination
@@ -31,9 +33,11 @@ export default function LocationsIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <PageTitle>ロケーションマスター</PageTitle>
-        <Button component={Link} href="/locations/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/locations/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        )}
       </Group>
       {locations.length === 0 ? (
         <Text c="dimmed">ロケーションが登録されていません</Text>
@@ -60,22 +64,26 @@ export default function LocationsIndexView({
                   <Table.Td>{location.shelves_count}</Table.Td>
                   <Table.Td>
                     <Group gap="xs">
-                      <Button
-                        component={Link}
-                        href={`/locations/${location.id}/edit`}
-                        size="xs"
-                        variant="subtle"
-                      >
-                        編集
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color="red"
-                        onClick={() => onDelete(location)}
-                      >
-                        削除
-                      </Button>
+                      {permissions.update && (
+                        <Button
+                          component={Link}
+                          href={`/locations/${location.id}/edit`}
+                          size="xs"
+                          variant="subtle"
+                        >
+                          編集
+                        </Button>
+                      )}
+                      {permissions.destroy && (
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          onClick={() => onDelete(location)}
+                        >
+                          削除
+                        </Button>
+                      )}
                     </Group>
                   </Table.Td>
                 </Table.Tr>

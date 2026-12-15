@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import Pager from '../../components/Pager'
-import type { Pagination } from '../../types'
+import type { Pagination, ScreenPermissions } from '../../types'
 import { Button, Group, Paper, Table, Text } from '@mantine/core'
 import { Plus } from 'lucide-react'
 
@@ -10,11 +10,13 @@ export type Warehouse = { id: number; code: string; name: string; locations_coun
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function WarehousesIndexView({
+  permissions,
   warehouses,
   onDelete,
   pagination,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   warehouses: Warehouse[]
   onDelete: (warehouse: Warehouse) => void
   pagination: Pagination
@@ -24,9 +26,11 @@ export default function WarehousesIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <PageTitle>倉庫マスター</PageTitle>
-        <Button component={Link} href="/warehouses/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/warehouses/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        )}
       </Group>
       {warehouses.length === 0 ? (
         <Text c="dimmed">倉庫が登録されていません</Text>
@@ -49,22 +53,26 @@ export default function WarehousesIndexView({
                   <Table.Td>{warehouse.locations_count}</Table.Td>
                   <Table.Td>
                     <Group gap="xs">
-                      <Button
-                        component={Link}
-                        href={`/warehouses/${warehouse.id}/edit`}
-                        size="xs"
-                        variant="subtle"
-                      >
-                        編集
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color="red"
-                        onClick={() => onDelete(warehouse)}
-                      >
-                        削除
-                      </Button>
+                      {permissions.update && (
+                        <Button
+                          component={Link}
+                          href={`/warehouses/${warehouse.id}/edit`}
+                          size="xs"
+                          variant="subtle"
+                        >
+                          編集
+                        </Button>
+                      )}
+                      {permissions.destroy && (
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          onClick={() => onDelete(warehouse)}
+                        >
+                          削除
+                        </Button>
+                      )}
                     </Group>
                   </Table.Td>
                 </Table.Tr>

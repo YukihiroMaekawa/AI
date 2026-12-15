@@ -4,7 +4,7 @@ import Pager from '../../components/Pager'
 import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Table, Text } from '@mantine/core'
 import { CheckCheck, Package, Undo2 } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
-import type { Pagination, StatusInfo } from '../../types'
+import type { Pagination, StatusInfo, ScreenPermissions } from '../../types'
 
 type PackingBox = {
   id: number
@@ -94,14 +94,17 @@ function BoxChips({ order }: { order: PackingOrderRow }) {
 }
 
 function RowAction({
+  permissions,
   order,
   onPackOne,
   onUnpack,
 }: {
+  permissions: ScreenPermissions
   order: PackingOrderRow
   onPackOne: (id: number) => void
   onUnpack: (order: PackingOrderRow) => void
 }) {
+  if (!permissions.update) return null
   if (order.packable) {
     return (
       <Button size="xs" leftSection={<Package size={14} />} onClick={() => onPackOne(order.id)}>
@@ -127,6 +130,7 @@ function RowAction({
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画する
 export default function PackingListView({
+  permissions,
   orders,
   result,
   selectedIds,
@@ -140,6 +144,7 @@ export default function PackingListView({
   pagination,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   orders: PackingOrderRow[]
   result: PackingResult | null
   selectedIds: number[]
@@ -165,14 +170,16 @@ export default function PackingListView({
       <Card withBorder radius="lg" padding="lg">
         <Group justify="space-between" mb="sm">
           <Text fw={600}>箱割り対象の注文（{orders.length}件）</Text>
-          <Button
-            size="xs"
-            leftSection={<CheckCheck size={15} />}
-            disabled={selectedIds.length === 0}
-            onClick={onBulkPack}
-          >
-            選択した{selectedIds.length}件を一括箱割り
-          </Button>
+          {permissions.update && (
+            <Button
+              size="xs"
+              leftSection={<CheckCheck size={15} />}
+              disabled={selectedIds.length === 0}
+              onClick={onBulkPack}
+            >
+              選択した{selectedIds.length}件を一括箱割り
+            </Button>
+          )}
         </Group>
         {orders.length === 0 ? (
           <Text c="dimmed" size="sm">
@@ -221,7 +228,12 @@ export default function PackingListView({
                   </Table.Td>
                   <Table.Td>{order.boxed ? <BoxChips order={order} /> : '−'}</Table.Td>
                   <Table.Td>
-                    <RowAction order={order} onPackOne={onPackOne} onUnpack={onUnpack} />
+                    <RowAction
+                      permissions={permissions}
+                      order={order}
+                      onPackOne={onPackOne}
+                      onUnpack={onUnpack}
+                    />
                   </Table.Td>
                 </Table.Tr>
               ))}

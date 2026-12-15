@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import WebhooksIndexView, { WebhookSummary } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import type { Pagination } from '../../types'
@@ -11,6 +12,7 @@ export default function WebhooksIndex({
   webhooks: WebhookSummary[]
   pagination: Pagination
 }) {
+  const permissions = useScreenPermissions('webhooks')
   const movePage = (page: number) => {
     router.get('/webhooks', { page }, { preserveState: true })
   }
@@ -25,6 +27,7 @@ export default function WebhooksIndex({
     <>
       <Head title="Webhook管理" />
       <WebhooksIndexView
+        permissions={permissions}
         webhooks={webhooks}
         pagination={pagination}
         onDelete={destroy}

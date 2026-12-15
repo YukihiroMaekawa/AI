@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import { usePageErrors } from '../../lib/usePageErrors'
 import CouponsIndexView, { Coupon, CouponFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
@@ -16,6 +17,7 @@ export default function CouponsIndex({
   pagination: Pagination
   filters: CouponFilters
 }) {
+  const permissions = useScreenPermissions('coupons')
   const { form, setForm, search, movePage } = useListSearch('/coupons', filters)
   const errors = usePageErrors()
 
@@ -29,6 +31,7 @@ export default function CouponsIndex({
     <>
       <Head title="クーポン" />
       <CouponsIndexView
+        permissions={permissions}
         coupons={coupons}
         pagination={pagination}
         form={form}

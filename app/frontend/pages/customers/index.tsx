@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import CustomersIndexView, { Customer, CustomerFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useListSearch } from '../../lib/useListSearch'
@@ -14,6 +15,7 @@ export default function CustomersIndex({
   pagination: Pagination
   filters: CustomerFilters
 }) {
+  const permissions = useScreenPermissions('customers')
   const { form, setForm, search, movePage } = useListSearch('/customers', filters)
 
   const destroy = (customer: Customer) => {
@@ -26,6 +28,7 @@ export default function CustomersIndex({
     <>
       <Head title="顧客マスター" />
       <CustomersIndexView
+        permissions={permissions}
         customers={customers}
         pagination={pagination}
         form={form}

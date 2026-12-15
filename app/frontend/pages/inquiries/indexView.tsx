@@ -6,7 +6,7 @@ import { StatusBadge, ScrollableTable } from '../../components/ui'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { formatDateTime } from '../../lib/format'
-import type { Pagination, ValueOption, StatusInfo } from '../../types'
+import type { Pagination, ValueOption, StatusInfo, ScreenPermissions } from '../../types'
 
 export type Inquiry = {
   id: number
@@ -35,6 +35,7 @@ export type InquiryFilters = {
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない。
 // 並び順・未対応件数などの判定はサーバー側の結果をそのまま表示する
 export default function InquiriesIndexView({
+  permissions,
   inquiries,
   pagination,
   statuses,
@@ -45,6 +46,7 @@ export default function InquiriesIndexView({
   onSearch,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   inquiries: Inquiry[]
   pagination: Pagination
   statuses: ValueOption[]
@@ -64,9 +66,11 @@ export default function InquiriesIndexView({
             未対応 {unhandledCount}件
           </Badge>
         </Group>
-        <Button component={Link} href="/inquiries/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/inquiries/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        )}
       </Group>
 
       <SearchPanel onSearch={onSearch}>

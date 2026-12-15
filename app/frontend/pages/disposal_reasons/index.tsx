@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import DisposalReasonsIndexView, { DisposalReason, DisposalReasonFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useListSearch } from '../../lib/useListSearch'
@@ -14,6 +15,7 @@ export default function DisposalReasonsIndex({
   pagination: Pagination
   filters: DisposalReasonFilters
 }) {
+  const permissions = useScreenPermissions('disposal_reasons')
   const { form, setForm, search, movePage } = useListSearch('/disposal_reasons', filters)
 
   const destroy = (reason: DisposalReason) => {
@@ -26,6 +28,7 @@ export default function DisposalReasonsIndex({
     <>
       <Head title="廃棄理由マスター" />
       <DisposalReasonsIndexView
+        permissions={permissions}
         disposalReasons={disposal_reasons}
         pagination={pagination}
         form={form}

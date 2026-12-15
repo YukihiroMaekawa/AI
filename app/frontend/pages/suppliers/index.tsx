@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import { Head, router } from '@inertiajs/react'
 import SuppliersIndexView, { PaymentDestination, Supplier, SupplierFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
@@ -17,6 +18,7 @@ export default function SuppliersIndex({
   filters: SupplierFilters
   payment_test_amount: number
 }) {
+  const permissions = useScreenPermissions('suppliers')
   const { form, setForm, search, movePage } = useListSearch('/suppliers', filters)
   // 支払いテスト送信中の支払い先（連打防止にボタンを無効化する）
   const [sendingDestinationId, setSendingDestinationId] = useState<number | null>(null)
@@ -45,6 +47,7 @@ export default function SuppliersIndex({
     <>
       <Head title="仕入先マスター" />
       <SuppliersIndexView
+        permissions={permissions}
         suppliers={suppliers}
         pagination={pagination}
         form={form}

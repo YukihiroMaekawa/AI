@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import PackingListView, { PackingOrderRow, PackingResult } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useBulkSelection } from '../../lib/useBulkSelection'
@@ -14,6 +15,7 @@ export default function PackingList({
   pagination: Pagination
   result: PackingResult | null
 }) {
+  const permissions = useScreenPermissions('packings')
   const { selectedIds, toggle, toggleAll, allSelected, isSelectable } = useBulkSelection(
     orders,
     (o) => o.packable,
@@ -39,6 +41,7 @@ export default function PackingList({
     <>
       <Head title="箱割り" />
       <PackingListView
+        permissions={permissions}
         orders={orders}
         pagination={pagination}
         result={result}

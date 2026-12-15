@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import ReturnReasonsIndexView, { ReturnReason, ReturnReasonFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useListSearch } from '../../lib/useListSearch'
@@ -14,6 +15,7 @@ export default function ReturnReasonsIndex({
   pagination: Pagination
   filters: ReturnReasonFilters
 }) {
+  const permissions = useScreenPermissions('return_reasons')
   const { form, setForm, search, movePage } = useListSearch('/return_reasons', filters)
 
   const destroy = (reason: ReturnReason) => {
@@ -26,6 +28,7 @@ export default function ReturnReasonsIndex({
     <>
       <Head title="返品理由マスター" />
       <ReturnReasonsIndexView
+        permissions={permissions}
         returnReasons={return_reasons}
         pagination={pagination}
         form={form}

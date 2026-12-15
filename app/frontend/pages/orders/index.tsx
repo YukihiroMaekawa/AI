@@ -3,6 +3,7 @@ import OrdersIndexView, { Order, OrderFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { csvExportHref } from '../../lib/csvExportHref'
 import { useListSearch } from '../../lib/useListSearch'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import type { LabeledOption, Pagination, ValueOption } from '../../types'
 
 // コンテナコンポーネント: 状態と通信（検索・削除・ページ移動）を担当し、描画は View に委ねる
@@ -21,6 +22,7 @@ export default function OrdersIndex({
   statuses: ValueOption[]
   filters: OrderFilters
 }) {
+  const permissions = useScreenPermissions('orders')
   const { form, setForm, search, movePage } = useListSearch('/orders', filters)
 
   const exportHref = csvExportHref('/orders', filters)
@@ -35,6 +37,7 @@ export default function OrdersIndex({
     <>
       <Head title="注文一覧" />
       <OrdersIndexView
+        permissions={permissions}
         orders={orders}
         pagination={pagination}
         products={products}

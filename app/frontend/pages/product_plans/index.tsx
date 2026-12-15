@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import ProductPlansIndexView, { ProductPlan, ProductPlanFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { useListSearch } from '../../lib/useListSearch'
@@ -14,6 +15,7 @@ export default function ProductPlansIndex({
   pagination: Pagination
   filters: ProductPlanFilters
 }) {
+  const permissions = useScreenPermissions('product_plans')
   const { form, setForm, search, movePage } = useListSearch('/product_plans', filters)
 
   const destroy = (plan: ProductPlan) => {
@@ -26,6 +28,7 @@ export default function ProductPlansIndex({
     <>
       <Head title="商品企画マスター" />
       <ProductPlansIndexView
+        permissions={permissions}
         productPlans={product_plans}
         pagination={pagination}
         form={form}

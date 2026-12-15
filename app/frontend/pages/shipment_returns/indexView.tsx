@@ -3,7 +3,7 @@ import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { AlertCircle } from 'lucide-react'
 import Pager from '../../components/Pager'
-import type { Pagination } from '../../types'
+import type { Pagination, ScreenPermissions } from '../../types'
 
 export type ShipmentReturn = {
   id: number
@@ -22,6 +22,7 @@ export type ShipmentReturn = {
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 // （在庫戻し・取消の可否判定はサーバー側が持ち、ここはフラグどおりに表示するだけ）
 export default function ShipmentReturnsIndexView({
+  permissions,
   shipmentReturns,
   pagination,
   baseError,
@@ -29,6 +30,7 @@ export default function ShipmentReturnsIndexView({
   onCancel,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   shipmentReturns: ShipmentReturn[]
   pagination: Pagination
   baseError?: string
@@ -91,12 +93,12 @@ export default function ShipmentReturnsIndexView({
                   </Table.Td>
                   <Table.Td>
                     <Group gap="xs" wrap="nowrap">
-                      {record.restockable && (
+                      {record.restockable && permissions.update && (
                         <Button size="xs" variant="subtle" onClick={() => onRestock(record)}>
                           在庫戻し
                         </Button>
                       )}
-                      {record.cancellable && (
+                      {record.cancellable && permissions.destroy && (
                         <Button
                           size="xs"
                           variant="subtle"

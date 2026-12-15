@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -452,7 +452,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_110000) do
     t.index ["point_lot_id", "notice_days"], name: "index_point_expiry_notices_unique_lot_timing", unique: true
     t.index ["point_lot_id"], name: "index_point_expiry_notices_on_point_lot_id"
     t.check_constraint "notice_days > 0", name: "point_expiry_notices_notice_days_positive"
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sent'::character varying, 'failed'::character varying]::text[])", name: "point_expiry_notices_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text])", name: "point_expiry_notices_status_valid"
   end
 
   create_table "point_lot_consumptions", force: :cascade do |t|
@@ -631,8 +631,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_110000) do
     t.string "screen_key", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "can_read", default: true, null: false
+    t.boolean "can_create", default: true, null: false
+    t.boolean "can_update", default: true, null: false
+    t.boolean "can_destroy", default: true, null: false
     t.index ["role_id", "screen_key"], name: "index_role_permissions_on_role_id_and_screen_key", unique: true
     t.index ["role_id"], name: "index_role_permissions_on_role_id"
+    t.check_constraint "can_read OR NOT can_create AND NOT can_update AND NOT can_destroy", name: "role_permissions_read_required_for_operations"
   end
 
   create_table "roles", force: :cascade do |t|

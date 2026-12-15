@@ -5,7 +5,7 @@ import { Button, Group, Paper, Stack, Table, Text, TextInput } from '@mantine/co
 import { Plus } from 'lucide-react'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
-import type { Pagination } from '../../types'
+import type { Pagination, ScreenPermissions } from '../../types'
 
 export type PaymentDestination = {
   id: number
@@ -26,6 +26,7 @@ export type SupplierFilters = { code: string; name: string }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function SuppliersIndexView({
+  permissions,
   suppliers,
   pagination,
   form,
@@ -36,6 +37,7 @@ export default function SuppliersIndexView({
   onPaymentTest,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   suppliers: Supplier[]
   pagination: Pagination
   form: SupplierFilters
@@ -50,9 +52,11 @@ export default function SuppliersIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <PageTitle>仕入先マスター</PageTitle>
-        <Button component={Link} href="/suppliers/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/suppliers/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        )}
       </Group>
 
       <SearchPanel onSearch={onSearch}>
@@ -93,37 +97,43 @@ export default function SuppliersIndexView({
                       {supplier.payment_destinations.map((destination) => (
                         <Group key={destination.id} gap="xs" wrap="nowrap">
                           <Text size="sm">{destination.label}</Text>
-                          <Button
-                            size="xs"
-                            variant="subtle"
-                            loading={sendingDestinationId === destination.id}
-                            disabled={sendingDestinationId !== null}
-                            onClick={() => onPaymentTest(supplier, destination)}
-                          >
-                            支払いテスト
-                          </Button>
+                          {permissions.update && (
+                            <Button
+                              size="xs"
+                              variant="subtle"
+                              loading={sendingDestinationId === destination.id}
+                              disabled={sendingDestinationId !== null}
+                              onClick={() => onPaymentTest(supplier, destination)}
+                            >
+                              支払いテスト
+                            </Button>
+                          )}
                         </Group>
                       ))}
                     </Stack>
                   </Table.Td>
                   <Table.Td>
                     <Group gap={2} wrap="wrap">
-                      <Button
-                        component={Link}
-                        href={`/suppliers/${supplier.id}/edit`}
-                        size="xs"
-                        variant="subtle"
-                      >
-                        編集
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color="red"
-                        onClick={() => onDelete(supplier)}
-                      >
-                        削除
-                      </Button>
+                      {permissions.update && (
+                        <Button
+                          component={Link}
+                          href={`/suppliers/${supplier.id}/edit`}
+                          size="xs"
+                          variant="subtle"
+                        >
+                          編集
+                        </Button>
+                      )}
+                      {permissions.destroy && (
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          onClick={() => onDelete(supplier)}
+                        >
+                          削除
+                        </Button>
+                      )}
                     </Group>
                   </Table.Td>
                 </Table.Tr>

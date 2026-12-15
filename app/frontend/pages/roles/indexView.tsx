@@ -5,7 +5,7 @@ import { Alert, Badge, Button, Group, Paper, Table, Text, TextInput } from '@man
 import { Plus } from 'lucide-react'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
-import type { Pagination } from '../../types'
+import type { Pagination, ScreenPermissions } from '../../types'
 
 export type RoleRow = {
   id: number
@@ -21,6 +21,7 @@ export type RoleFilters = { name: string }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画する
 export default function RolesIndexView({
+  permissions,
   roles,
   pagination,
   form,
@@ -30,6 +31,7 @@ export default function RolesIndexView({
   onDelete,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   roles: RoleRow[]
   pagination: Pagination
   form: RoleFilters
@@ -43,9 +45,11 @@ export default function RolesIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <PageTitle>ロール権限</PageTitle>
-        <Button component={Link} href="/roles/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/roles/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        )}
       </Group>
 
       {error && (
@@ -91,15 +95,17 @@ export default function RolesIndexView({
                   <Table.Td>{role.users_count}</Table.Td>
                   <Table.Td>
                     <Group gap={2} wrap="nowrap">
-                      <Button
-                        component={Link}
-                        href={`/roles/${role.id}/edit`}
-                        size="xs"
-                        variant="subtle"
-                      >
-                        {role.editable ? '編集' : '権限を見る'}
-                      </Button>
-                      {role.editable && (
+                      {permissions.update && (
+                        <Button
+                          component={Link}
+                          href={`/roles/${role.id}/edit`}
+                          size="xs"
+                          variant="subtle"
+                        >
+                          {role.editable ? '編集' : '権限を見る'}
+                        </Button>
+                      )}
+                      {role.editable && permissions.destroy && (
                         <Button
                           size="xs"
                           variant="subtle"

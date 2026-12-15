@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import InboundSchedulesIndexView, { InboundSchedule, InboundScheduleFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import { csvExportHref } from '../../lib/csvExportHref'
@@ -23,6 +24,7 @@ export default function InboundSchedulesIndex({
   statuses: ValueOption[]
   filters: InboundScheduleFilters
 }) {
+  const permissions = useScreenPermissions('inbound_schedules')
   const { form, setForm, search, movePage } = useListSearch('/inbound_schedules', filters)
 
   const exportHref = csvExportHref('/inbound_schedules', filters)
@@ -37,6 +39,7 @@ export default function InboundSchedulesIndex({
     <>
       <Head title="入庫予定一覧" />
       <InboundSchedulesIndexView
+        permissions={permissions}
         schedules={schedules}
         pagination={pagination}
         suppliers={suppliers}

@@ -5,7 +5,7 @@ import { Alert, Badge, Button, Group, Paper, Table, Text, TextInput } from '@man
 import { Plus } from 'lucide-react'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
-import type { Pagination } from '../../types'
+import type { Pagination, ScreenPermissions } from '../../types'
 
 export type UserRow = {
   id: number
@@ -25,6 +25,7 @@ export type UserFilters = { email: string; name: string }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画する
 export default function UsersIndexView({
+  permissions,
   users,
   pagination,
   form,
@@ -35,6 +36,7 @@ export default function UsersIndexView({
   onReissueConfirmation,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   users: UserRow[]
   pagination: Pagination
   form: UserFilters
@@ -49,9 +51,11 @@ export default function UsersIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <PageTitle>ユーザー管理</PageTitle>
-        <Button component={Link} href="/users/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/users/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        )}
       </Group>
 
       {error && (
@@ -106,7 +110,7 @@ export default function UsersIndexView({
                   </Table.Td>
                   <Table.Td>
                     <Group gap={2} wrap="nowrap">
-                      {user.can_reissue_confirmation && (
+                      {user.can_reissue_confirmation && permissions.update && (
                         <Button
                           size="xs"
                           variant="subtle"
@@ -115,15 +119,17 @@ export default function UsersIndexView({
                           認証リンク再発行
                         </Button>
                       )}
-                      <Button
-                        component={Link}
-                        href={`/users/${user.id}/edit`}
-                        size="xs"
-                        variant="subtle"
-                      >
-                        編集
-                      </Button>
-                      {!user.is_current_user && (
+                      {permissions.update && (
+                        <Button
+                          component={Link}
+                          href={`/users/${user.id}/edit`}
+                          size="xs"
+                          variant="subtle"
+                        >
+                          編集
+                        </Button>
+                      )}
+                      {!user.is_current_user && permissions.destroy && (
                         <Button
                           size="xs"
                           variant="subtle"

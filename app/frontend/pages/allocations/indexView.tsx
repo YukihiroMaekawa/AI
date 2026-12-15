@@ -16,7 +16,7 @@ import {
 import { ArrowRight, CheckCheck, CircleCheck, TriangleAlert } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption, Pagination, StatusInfo } from '../../types'
+import type { LabeledOption, Pagination, StatusInfo, ScreenPermissions } from '../../types'
 
 type AllocationLine = {
   product_label: string
@@ -101,6 +101,7 @@ function AllocationInfo({ order }: { order: AllocationOrderRow }) {
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画する
 export default function AllocationListView({
+  permissions,
   orders,
   result,
   warehouses,
@@ -117,6 +118,7 @@ export default function AllocationListView({
   pagination,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   orders: AllocationOrderRow[]
   result: AllocationResult | null
   warehouses: LabeledOption[]
@@ -154,14 +156,16 @@ export default function AllocationListView({
       <Card withBorder radius="lg" padding="lg">
         <Group justify="space-between" mb="sm">
           <Text fw={600}>引当対象の注文（{orders.length}件）</Text>
-          <Button
-            size="xs"
-            leftSection={<CheckCheck size={15} />}
-            disabled={selectedIds.length === 0}
-            onClick={onBulkAllocate}
-          >
-            選択した{selectedIds.length}件を一括引当
-          </Button>
+          {permissions.update && (
+            <Button
+              size="xs"
+              leftSection={<CheckCheck size={15} />}
+              disabled={selectedIds.length === 0}
+              onClick={onBulkAllocate}
+            >
+              選択した{selectedIds.length}件を一括引当
+            </Button>
+          )}
         </Group>
         {orders.length === 0 ? (
           <Text c="dimmed" size="sm">
@@ -215,13 +219,15 @@ export default function AllocationListView({
                   <Table.Td>
                     {order.awaiting_allocation ? (
                       <Group gap="xs" wrap="nowrap">
-                        <Button
-                          size="xs"
-                          disabled={!order.allocatable}
-                          onClick={() => onAllocateOne(order.id)}
-                        >
-                          引当する
-                        </Button>
+                        {permissions.update && (
+                          <Button
+                            size="xs"
+                            disabled={!order.allocatable}
+                            onClick={() => onAllocateOne(order.id)}
+                          >
+                            引当する
+                          </Button>
+                        )}
                         <Button
                           component={Link}
                           href={`/orders/${order.id}/allocation`}
@@ -243,14 +249,16 @@ export default function AllocationListView({
                         >
                           内訳を見る
                         </Button>
-                        <Button
-                          size="xs"
-                          variant="subtle"
-                          color="red"
-                          onClick={() => onRelease(order)}
-                        >
-                          引当取消
-                        </Button>
+                        {permissions.update && (
+                          <Button
+                            size="xs"
+                            variant="subtle"
+                            color="red"
+                            onClick={() => onRelease(order)}
+                          >
+                            引当取消
+                          </Button>
+                        )}
                       </Group>
                     )}
                   </Table.Td>

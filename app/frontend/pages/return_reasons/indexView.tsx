@@ -5,7 +5,7 @@ import { Button, Group, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Plus } from 'lucide-react'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
-import type { Pagination } from '../../types'
+import type { Pagination, ScreenPermissions } from '../../types'
 
 export type ReturnReason = {
   id: number
@@ -17,6 +17,7 @@ export type ReturnReasonFilters = { code: string; name: string }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function ReturnReasonsIndexView({
+  permissions,
   returnReasons,
   pagination,
   form,
@@ -25,6 +26,7 @@ export default function ReturnReasonsIndexView({
   onDelete,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   returnReasons: ReturnReason[]
   pagination: Pagination
   form: ReturnReasonFilters
@@ -37,9 +39,11 @@ export default function ReturnReasonsIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <PageTitle>返品理由マスター</PageTitle>
-        <Button component={Link} href="/return_reasons/new" leftSection={<Plus size={16} />}>
-          新規登録
-        </Button>
+        {permissions.create && (
+          <Button component={Link} href="/return_reasons/new" leftSection={<Plus size={16} />}>
+            新規登録
+          </Button>
+        )}
       </Group>
 
       <SearchPanel onSearch={onSearch}>
@@ -74,22 +78,26 @@ export default function ReturnReasonsIndexView({
                   <Table.Td>{reason.name}</Table.Td>
                   <Table.Td>
                     <Group gap={2} wrap="nowrap">
-                      <Button
-                        component={Link}
-                        href={`/return_reasons/${reason.id}/edit`}
-                        size="xs"
-                        variant="subtle"
-                      >
-                        編集
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="subtle"
-                        color="red"
-                        onClick={() => onDelete(reason)}
-                      >
-                        削除
-                      </Button>
+                      {permissions.update && (
+                        <Button
+                          component={Link}
+                          href={`/return_reasons/${reason.id}/edit`}
+                          size="xs"
+                          variant="subtle"
+                        >
+                          編集
+                        </Button>
+                      )}
+                      {permissions.destroy && (
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          onClick={() => onDelete(reason)}
+                        >
+                          削除
+                        </Button>
+                      )}
                     </Group>
                   </Table.Td>
                 </Table.Tr>

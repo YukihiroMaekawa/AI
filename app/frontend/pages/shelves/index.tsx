@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import ShelvesIndexView, { LocationOption, Shelf } from './indexView'
 import { confirmAction } from '../../lib/confirm'
 import type { Pagination } from '../../types'
@@ -15,6 +16,7 @@ export default function ShelvesIndex({
   locations: LocationOption[]
   filters: { location_id: string }
 }) {
+  const permissions = useScreenPermissions('shelves')
   const filterByLocation = (locationId: string) => {
     router.get('/shelves', { location_id: locationId }, { preserveState: true })
   }
@@ -33,6 +35,7 @@ export default function ShelvesIndex({
     <>
       <Head title="棚マスター" />
       <ShelvesIndexView
+        permissions={permissions}
         shelves={shelves}
         pagination={pagination}
         locations={locations}

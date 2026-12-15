@@ -300,8 +300,8 @@
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
 | users | email（UNIQUE、ログインID）, name, password_digest（未認証時は null）, role_id, active（既定 true）, confirmed_at, confirmation_token_digest, confirmation_sent_at, confirmation_code_digest, confirmation_code_sent_at, confirmation_code_attempts, confirmation_code_issue_count, confirmation_code_total_attempts, password_changed_at | ログインユーザー。パスワードは bcrypt でハッシュ化し、平文は保存しない。未認証・無効ユーザーはログインできない。認証トークン・確認コードはダイジェストだけを保存する |
-| roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面アクセス可・編集不可 |
-| role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)） | カスタムロールの画面ごとのアクセス可否。行が無い画面はアクセス不可。管理者ロールは権限行を持たず判定で常に許可する |
+| roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面・全操作可・編集不可 |
+| role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)）, can_read, can_create, can_update, can_destroy | カスタムロールの画面ごとの操作別権限（参照・追加・編集・削除）。参照が前提で、参照なしの後続権限は check 制約で禁止。行が無い画面は全操作不可。管理者ロールは権限行を持たず判定で常に許可する |
 
 - 対象画面（screen_key）の正は `ScreenCatalog`（全35画面）
 - 詳細は authentication.md を参照

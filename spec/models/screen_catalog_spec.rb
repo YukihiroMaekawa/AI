@@ -47,4 +47,39 @@ RSpec.describe ScreenCatalog do
     expect(unmapped).to be_empty
     expect(described_class::CONTROLLER_SCREENS.values - described_class.keys).to be_empty
   end
+
+  it "maps every routed screen action to an operation (参照・追加・編集・削除)" do
+    actions = Rails.application.routes.routes.filter_map { |route|
+      controller = route.defaults[:controller]
+      action = route.defaults[:action]
+      [ controller, action ] if controller && action
+    }.reject { |controller, _action|
+      controller.start_with?("api/", "rails/", "action_mailbox", "active_storage",
+                             "good_job", "inertia_rails", "turbo") ||
+        %w[sessions user_confirmations].include?(controller)
+    }.uniq
+    unmapped = actions.reject { |controller, action|
+      described_class.operation_for(controller, action)
+    }
+    expect(unmapped).to be_empty
+  end
+
+  it "classifies actions by operation, with state changes as update" do
+    expect(described_class.operation_for("orders", "index")).to eq("read")
+    expect(described_class.operation_for("orders", "new")).to eq("create")
+    expect(described_class.operation_for("orders", "create")).to eq("create")
+    expect(described_class.operation_for("orders", "edit")).to eq("update")
+    expect(described_class.operation_for("orders", "destroy")).to eq("destroy")
+    # 引当・入庫確定・出庫は既存レコードの状態変更なので編集
+    expect(described_class.operation_for("allocations", "create")).to eq("update")
+    expect(described_class.operation_for("allocations", "destroy")).to eq("update")
+    expect(described_class.operation_for("inbound_receivings", "create")).to eq("update")
+    expect(described_class.operation_for("shipments", "create")).to eq("update")
+    # CSV取り込みは追加、書き出しは参照
+    expect(described_class.operation_for("order_imports", "import_csv")).to eq("create")
+    expect(described_class.operation_for("order_exports", "export")).to eq("read")
+    expect(described_class.operation_for("orders", "unknown_action")).to be_nil
+    expect(described_class.operation_label_for("read")).to eq("参照")
+    expect(described_class.operation_label_for("destroy")).to eq("削除")
+  end
 end

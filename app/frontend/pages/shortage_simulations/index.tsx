@@ -1,4 +1,5 @@
 import { Head, router } from '@inertiajs/react'
+import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import { useEffect } from 'react'
 import ShortageSimulationsIndexView, {
   SimulationHistoryEntry,
@@ -24,6 +25,7 @@ export default function ShortageSimulationsIndex({
   history: SimulationHistoryEntry[]
   running: boolean
 }) {
+  const permissions = useScreenPermissions('shortage_simulations')
   useEffect(() => {
     return subscribeBatchRuns(
       (updated) => {
@@ -48,6 +50,7 @@ export default function ShortageSimulationsIndex({
     <>
       <Head title="欠品シミュレーション" />
       <ShortageSimulationsIndexView
+        permissions={permissions}
         run={run}
         results={results}
         resultsTotal={results_total}

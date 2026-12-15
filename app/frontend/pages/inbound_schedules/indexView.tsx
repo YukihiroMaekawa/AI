@@ -7,7 +7,13 @@ import { StatusBadge, ScrollableTable } from '../../components/ui'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { selectOptions } from '../../lib/selectOptions'
-import type { LabeledOption, Pagination, ValueOption, StatusInfo } from '../../types'
+import type {
+  LabeledOption,
+  Pagination,
+  ValueOption,
+  StatusInfo,
+  ScreenPermissions,
+} from '../../types'
 
 export type InboundSchedule = {
   id: number
@@ -37,6 +43,7 @@ export type InboundScheduleFilters = {
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function InboundSchedulesIndexView({
+  permissions,
   schedules,
   pagination,
   suppliers,
@@ -50,6 +57,7 @@ export default function InboundSchedulesIndexView({
   onDelete,
   onPageChange,
 }: {
+  permissions: ScreenPermissions
   schedules: InboundSchedule[]
   pagination: Pagination
   suppliers: LabeledOption[]
@@ -68,14 +76,16 @@ export default function InboundSchedulesIndexView({
       <Group justify="space-between" mb="lg">
         <PageTitle>入庫予定一覧</PageTitle>
         <Group gap="sm">
-          <Button
-            component={Link}
-            href="/inbound_schedules/import"
-            variant="default"
-            leftSection={<Upload size={16} />}
-          >
-            CSV取り込み
-          </Button>
+          {permissions.create && (
+            <Button
+              component={Link}
+              href="/inbound_schedules/import"
+              variant="default"
+              leftSection={<Upload size={16} />}
+            >
+              CSV取り込み
+            </Button>
+          )}
           <Button
             component="a"
             href={exportHref}
@@ -84,9 +94,11 @@ export default function InboundSchedulesIndexView({
           >
             CSVダウンロード
           </Button>
-          <Button component={Link} href="/inbound_schedules/new" leftSection={<Plus size={16} />}>
-            新規登録
-          </Button>
+          {permissions.create && (
+            <Button component={Link} href="/inbound_schedules/new" leftSection={<Plus size={16} />}>
+              新規登録
+            </Button>
+          )}
         </Group>
       </Group>
 
@@ -183,22 +195,26 @@ export default function InboundSchedulesIndexView({
                       {/* 編集・削除はサーバー側が判定した editable のものだけ表示する */}
                       {schedule.editable && (
                         <>
-                          <Button
-                            component={Link}
-                            href={`/inbound_schedules/${schedule.id}/edit`}
-                            size="xs"
-                            variant="subtle"
-                          >
-                            編集
-                          </Button>
-                          <Button
-                            size="xs"
-                            variant="subtle"
-                            color="red"
-                            onClick={() => onDelete(schedule)}
-                          >
-                            削除
-                          </Button>
+                          {permissions.update && (
+                            <Button
+                              component={Link}
+                              href={`/inbound_schedules/${schedule.id}/edit`}
+                              size="xs"
+                              variant="subtle"
+                            >
+                              編集
+                            </Button>
+                          )}
+                          {permissions.destroy && (
+                            <Button
+                              size="xs"
+                              variant="subtle"
+                              color="red"
+                              onClick={() => onDelete(schedule)}
+                            >
+                              削除
+                            </Button>
+                          )}
                         </>
                       )}
                     </Group>
