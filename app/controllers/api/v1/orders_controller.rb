@@ -51,8 +51,14 @@ module Api
           rescue ActiveRecord::RecordInvalid
             return render_unprocessable(model_errors(@order))
           end
-        elsif !@order.update(update_attributes)
-          return render_unprocessable(model_errors(@order))
+        else
+          begin
+            # 明細なし更新も注文行ロックの中で最新値を再確認してから
+            # 更新する（使用ポイント差分の二重精算防止。Order#update_header）
+            return render_conflict(@order, "変更") unless @order.update_header(update_attributes)
+          rescue ActiveRecord::RecordInvalid
+            return render_unprocessable(model_errors(@order))
+          end
         end
         render json: OrderSerializer.new(@order.reload).as_json
       end

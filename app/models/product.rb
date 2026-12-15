@@ -79,6 +79,7 @@ class Product < ApplicationRecord
             allow_nil: true
   validates :tax_rate, presence: true, inclusion: { in: ->(_) { TaxCalculator::RATES } }
 
+  validate :delivery_flags_exclusive
   validate :coupon_flag_kept_while_linked
   validate :default_variant_valid
   after_save :sync_default_variant
@@ -191,7 +192,8 @@ class Product < ApplicationRecord
   end
 
   # この商品の配送種別（箱割りで伝票を分ける単位）。
-  # ShipmentBox::DELIVERY_TYPES のキーに対応する。両フラグが付く商品はない前提
+  # ShipmentBox::DELIVERY_TYPES のキーに対応する。両フラグの同時ONは
+  # 検証とDB制約で禁止しているため、どちらか一方だけが付く
   def delivery_type
     return "mail" if mail_delivery
     return "cool" if cool_delivery
@@ -295,6 +297,15 @@ class Product < ApplicationRecord
   private_class_method :flag_param?
 
   private
+
+  # メール便とクール便は排他。両方付くと箱割りの配送種別判定で
+  # メール便が優先され、クール便の要件が黙って消えてしまう。
+  # DBのcheck制約でも同じ条件を担保する
+  def delivery_flags_exclusive
+    return unless mail_delivery && cool_delivery
+
+    errors.add(:cool_delivery, "はメール便対応と同時には設定できません")
+  end
 
   # 代表特性の検証エラーは商品のエラーとして返す（画面の項目名に寄せる）
   def default_variant_valid

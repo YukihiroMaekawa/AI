@@ -257,8 +257,10 @@ export default function ProductFormView({
         />
         <Checkbox
           label="クール便が必要"
+          description="メール便対応とは同時に設定できません"
           checked={data.cool_delivery}
           onChange={(e) => onFieldChange('cool_delivery', e.currentTarget.checked)}
+          error={errText(errors.cool_delivery)}
         />
         <Checkbox
           label="割れ物"

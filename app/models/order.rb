@@ -137,6 +137,24 @@ class Order < ApplicationRecord
     end
   end
 
+  # 明細を差し替えないヘッダーだけの更新（APIの明細なし更新）。
+  # 注文行をロックしてからDBの最新値を読み直し、未出荷かを確認して
+  # 更新する。使用ポイントの差分精算は読み込み時点の used_points_was
+  # から計算するため、ロックなしで並行更新すると同じ差分を二重に
+  # 精算してしまう。ロック順はキャンセル（cancel!）と同じ
+  # 注文→顧客に統一し、デッドロックを避ける。
+  # 更新できたら true、未出荷でなければ false を返す。
+  # 検証エラー時は ActiveRecord::RecordInvalid を raise する
+  def update_header(attributes)
+    transaction do
+      lock!
+      return false unless pending?
+
+      update!(attributes)
+      true
+    end
+  end
+
   # 金額計算（Orders::OrderAmount へ委譲。金額未確定の扱いもそちらが正）
   def amount_calculation
     Orders::OrderAmount.new(order_lines, used_points: used_points)
