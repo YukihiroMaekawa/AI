@@ -8,6 +8,7 @@ export default function ProductEdit({
   packing_types,
   tax_rates,
   suppliers,
+  product_plans,
   units_per_box,
   image_accept,
   box_capacity,
@@ -16,6 +17,7 @@ export default function ProductEdit({
   packing_types: ValueOption[]
   tax_rates: ValueOption<number>[]
   suppliers: LabeledOption[]
+  product_plans: LabeledOption[]
   units_per_box: number | null
   image_accept: string
   box_capacity: number
@@ -29,6 +31,7 @@ export default function ProductEdit({
         packingTypes={packing_types}
         taxRates={tax_rates}
         suppliers={suppliers}
+        productPlans={product_plans}
         unitsPerBox={units_per_box}
         imageAccept={image_accept}
         boxCapacity={box_capacity}

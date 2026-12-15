@@ -18,6 +18,7 @@ module AuditLogging
     "supplier_payment_destinations" => "suppliers",
     "customers" => "customers",
     "customer_point_adjustments" => "customers",
+    "product_plans" => "products",
     "products" => "products",
     "coupons" => "coupons",
     "locations" => "locations",

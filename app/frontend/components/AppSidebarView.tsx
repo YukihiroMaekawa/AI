@@ -46,6 +46,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   warehouses: Warehouse,
   suppliers: Factory,
   customers: Users,
+  product_plans: Package,
   products: Package,
   coupons: Ticket,
   locations: MapPin,

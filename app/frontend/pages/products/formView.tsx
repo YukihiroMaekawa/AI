@@ -32,6 +32,10 @@ export type ProductFormData = {
   price: number | string
   tax_rate: number
   coupon: boolean
+  product_plan_id: number | string
+  sales_code: string
+  color: string | null
+  size: string | null
   image_url: string | null
   image: File | null
   remove_image: boolean
@@ -49,6 +53,7 @@ export default function ProductFormView({
   packingTypes,
   taxRates,
   suppliers,
+  productPlans,
   unitsPerBox,
   imageAccept,
   boxCapacity,
@@ -64,6 +69,7 @@ export default function ProductFormView({
   packingTypes: ValueOption[]
   taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
+  productPlans: LabeledOption[]
   unitsPerBox: number | null
   imageAccept: string
   boxCapacity: number
@@ -91,6 +97,33 @@ export default function ProductFormView({
           value={data.name}
           onChange={(e) => onFieldChange('name', e.target.value)}
           error={errText(errors.name)}
+        />
+        <NativeSelect
+          label="商品企画"
+          description="販売期間外の企画の商品は注文登録できません（未設定は常時販売可）"
+          value={data.product_plan_id}
+          onChange={(e) => onFieldChange('product_plan_id', e.target.value)}
+          data={selectOptions(productPlans, '未設定')}
+          error={errText(errors.product_plan_id)}
+        />
+        <TextInput
+          label="販売用商品CD"
+          description="商品特性の販売用コード。未入力なら商品コードと同じになります"
+          value={data.sales_code}
+          onChange={(e) => onFieldChange('sales_code', e.target.value)}
+          error={errText(errors.sales_code)}
+        />
+        <TextInput
+          label="色"
+          value={data.color ?? ''}
+          onChange={(e) => onFieldChange('color', e.target.value)}
+          error={errText(errors.color)}
+        />
+        <TextInput
+          label="サイズ"
+          value={data.size ?? ''}
+          onChange={(e) => onFieldChange('size', e.target.value)}
+          error={errText(errors.size)}
         />
         <TextInput
           label="カテゴリ"

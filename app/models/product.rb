@@ -10,6 +10,10 @@ class Product < ApplicationRecord
 
   # 既定仕入先（発注時に商品を選ぶと発注先へ自動補完される。任意項目）
   belongs_to :default_supplier, class_name: "Supplier", optional: true
+  # 商品企画（任意。未設定なら常時販売可。期間外の企画の商品は注文登録不可）
+  belongs_to :product_plan, optional: true
+  # 商品特性（色×サイズごとのSKU行）。代表特性は保存時に自動で用意する
+  has_many :product_variants, dependent: :destroy, inverse_of: :product, autosave: false, validate: false
   has_many :stocks, dependent: :restrict_with_error
   has_many :order_lines, dependent: :restrict_with_error
   has_many :inbound_schedule_lines, dependent: :restrict_with_error
@@ -76,6 +80,8 @@ class Product < ApplicationRecord
   validates :tax_rate, presence: true, inclusion: { in: ->(_) { TaxCalculator::RATES } }
 
   validate :coupon_flag_kept_while_linked
+  validate :default_variant_valid
+  after_save :sync_default_variant
   validate :image_format_and_size
 
   before_validation :touch_for_image_removal
@@ -84,6 +90,78 @@ class Product < ApplicationRecord
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_referenced, prepend: true
+
+  # 代表の商品特性（無ければ組み立てる。保存は商品保存時の同期で行う）
+  def default_variant
+    @default_variant ||= product_variants.ordered.first ||
+                         product_variants.build(sku: code, sales_code: code)
+  end
+
+  def reload(*)
+    @default_variant = nil
+    super
+  end
+
+  # 商品戸籍（代表特性にぶら下がる属性情報。無ければ組み立てる）
+  def product_registry
+    variant = default_variant
+    variant.product_registry || variant.build_product_registry
+  end
+
+  # 取扱属性は商品戸籍が保存先（従来のカラムからは移行済み）
+  def hazardous
+    product_registry.hazardous
+  end
+
+  def hazardous=(value)
+    product_registry.hazardous = value
+  end
+
+  def hazardous?
+    !!hazardous
+  end
+
+  def fragile
+    product_registry.fragile
+  end
+
+  def fragile=(value)
+    product_registry.fragile = value
+  end
+
+  def fragile?
+    !!fragile
+  end
+
+  # 商品特性の編集用委譲（画面・APIは商品の項目として扱う）
+  def sales_code
+    default_variant.sales_code
+  end
+
+  def sales_code=(value)
+    default_variant.sales_code = value.presence || code
+  end
+
+  def color
+    default_variant.color
+  end
+
+  def color=(value)
+    default_variant.color = value.presence
+  end
+
+  def size
+    default_variant.size
+  end
+
+  def size=(value)
+    default_variant.size = value.presence
+  end
+
+  # 注文登録できるか（企画未設定は常時可、企画ありは販売期間内のみ）
+  def orderable_on?(date = Date.current)
+    product_plan.nil? || product_plan.sellable_on?(date)
+  end
 
   # 1箱に入る個数（容積率から導出。例: 容積率20 → 5個）。未設定なら nil
   # 計算ルールは Shipping::BoxCapacity に一元化されている
@@ -200,8 +278,12 @@ class Product < ApplicationRecord
     scope = scope.where("code ILIKE ?", "%#{code}%") if code.present?
     scope = scope.where("name ILIKE ?", "%#{name}%") if name.present?
     scope = scope.where("category ILIKE ?", "%#{category}%") if category.present?
-    scope = scope.where(fragile: true) if flag_param?(fragile)
-    scope = scope.where(hazardous: true) if flag_param?(hazardous)
+    if flag_param?(fragile) || flag_param?(hazardous)
+      scope = scope.joins(product_variants: :product_registry)
+      scope = scope.where(product_registries: { fragile: true }) if flag_param?(fragile)
+      scope = scope.where(product_registries: { hazardous: true }) if flag_param?(hazardous)
+      scope = scope.distinct
+    end
     scope = scope.where(coupon: true) if flag_param?(coupon)
     scope
   end
@@ -213,6 +295,33 @@ class Product < ApplicationRecord
   private_class_method :flag_param?
 
   private
+
+  # 代表特性の検証エラーは商品のエラーとして返す（画面の項目名に寄せる）
+  def default_variant_valid
+    variant = default_variant
+    variant.sku = code if code.present?
+    variant.sales_code = code if variant.sales_code.blank? && code.present?
+    return if variant.valid?
+
+    variant.errors.each do |error|
+      next if error.attribute == :product
+
+      errors.add(error.attribute == :sales_code ? :sales_code : :base, error.message)
+    end
+  end
+
+  # 代表特性と商品戸籍を商品と一緒に保存する（SKU・販売金額は商品と同期）
+  def sync_default_variant
+    variant = default_variant
+    variant.product = self
+    variant.sku = code
+    variant.sales_code = code if variant.sales_code.blank?
+    variant.price = price
+    variant.save!
+    registry = variant.product_registry || variant.build_product_registry
+    registry.product_variant = variant
+    registry.save! if registry.new_record? || registry.changed?
+  end
 
   # 画像は PNG / JPEG / GIF / WebP のみ、5MB まで
   def image_format_and_size

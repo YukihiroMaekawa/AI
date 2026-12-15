@@ -69,7 +69,10 @@ Stock.delete_all
 ProductStock.delete_all
 Shelf.delete_all
 Location.delete_all
+ProductRegistry.delete_all
+ProductVariant.delete_all
 Product.delete_all
+ProductPlan.delete_all
 Warehouse.delete_all
 
 # ログイン用管理者（fixtures.ts が admin@example.com / admin1234 でログインする）

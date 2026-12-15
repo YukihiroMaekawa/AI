@@ -68,24 +68,33 @@ module Api
       def product_params
         params.permit(:code, :name, :category, :weight_grams, :packing_type,
                       :mail_delivery, :cool_delivery, :fragile, :hazardous, :volume_rate,
-                      :low_stock_threshold, :default_supplier_code, :price, :tax_rate, :coupon)
+                      :low_stock_threshold, :default_supplier_code, :price, :tax_rate, :coupon,
+                      :product_plan_code, :sales_code, :color, :size)
       end
 
       # 既定仕入先は仕入先コードで解決する（任意項目。未指定なら変更なし、
       # null や空文字で未設定に戻せる）。戻り値は [属性, エラー文字列の配列]
       def resolved_attributes
-        attributes = product_params.except(:default_supplier_code).to_h
-        return [ attributes, [] ] unless product_params.key?(:default_supplier_code)
+        attributes = product_params.except(:default_supplier_code, :product_plan_code).to_h
+        errors = []
+        attributes, errors = resolve_code(attributes, errors, :default_supplier_code,
+                                          Supplier, :default_supplier, "仕入先コード")
+        resolve_code(attributes, errors, :product_plan_code,
+                     ProductPlan, :product_plan, "商品企画コード")
+      end
 
-        code = product_params[:default_supplier_code].to_s.strip
-        return [ attributes.merge(default_supplier: nil), [] ] if code.blank?
+      # コード指定の関連を解決する（任意項目。未指定なら変更なし、
+      # null や空文字で未設定に戻せる）
+      def resolve_code(attributes, errors, param_key, model, attribute, label)
+        return [ attributes, errors ] unless product_params.key?(param_key)
 
-        supplier = Supplier.find_by(code: code)
-        unless supplier
-          return [ attributes, [ "default_supplier_code: 仕入先コード「#{code}」が存在しません" ] ]
-        end
+        code = product_params[param_key].to_s.strip
+        return [ attributes.merge(attribute => nil), errors ] if code.blank?
 
-        [ attributes.merge(default_supplier: supplier), [] ]
+        record = model.find_by(code: code)
+        return [ attributes, errors + [ "#{param_key}: #{label}「#{code}」が存在しません" ] ] unless record
+
+        [ attributes.merge(attribute => record), errors ]
       end
     end
   end

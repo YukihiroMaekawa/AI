@@ -31,7 +31,14 @@ class ProductSerializer
       tax_rate: @product.tax_rate,
       coupon: @product.coupon,
       units_per_box: @product.units_per_box,
-      image_url: @product.image_path
+      image_url: @product.image_path,
+      product_plan_id: @product.product_plan_id,
+      product_plan_label: @product.product_plan&.label,
+      sales_code: @product.sales_code,
+      sku: @product.default_variant.sku,
+      color: @product.color,
+      size: @product.size,
+      orderable: @product.orderable_on?
     }
   end
 
@@ -42,6 +49,7 @@ class ProductSerializer
                low_stock_threshold: @product.low_stock_threshold || "",
                default_supplier_id: @product.default_supplier_id || "",
                price: @product.price || "",
+               product_plan_id: @product.product_plan_id || "",
                image: nil,
                remove_image: false)
   end

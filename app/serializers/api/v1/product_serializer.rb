@@ -27,7 +27,13 @@ module Api
           default_supplier_code: @product.default_supplier&.code,
           coupon: @product.coupon,
           units_per_box: @product.units_per_box,
-          image_url: @product.image_path
+          image_url: @product.image_path,
+          product_plan_code: @product.product_plan&.code,
+          sales_code: @product.sales_code,
+          sku: @product.default_variant.sku,
+          color: @product.color,
+          size: @product.size,
+          orderable: @product.orderable_on?
         }
       end
     end

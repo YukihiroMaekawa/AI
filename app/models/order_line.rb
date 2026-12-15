@@ -26,6 +26,7 @@ class OrderLine < ApplicationRecord
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
   before_validation :snapshot_price, on: :create
+  validate :product_orderable, on: :create
 
   # 価格が確定しているか（商品価格が未設定のまま注文された明細は未確定）
   def priced?
@@ -40,6 +41,13 @@ class OrderLine < ApplicationRecord
   end
 
   private
+
+  # 販売期間外の企画の商品は注文登録できない（企画未設定は常時可）
+  def product_orderable
+    return if product.nil? || product.orderable_on?
+
+    errors.add(:product, "は販売期間外の商品企画のため注文登録できません")
+  end
 
   # 商品マスターの現在価格を写す。単価が明示されている場合（注文編集で
   # 既存明細のスナップショットを引き継ぐ場合）は上書きしない

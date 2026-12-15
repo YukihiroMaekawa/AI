@@ -159,6 +159,7 @@ RSpec.describe "audit log coverage" do
                            customer: Customer.new(code: "CUS-1")),
         "クーポン対象顧客 CPN-1 CUS-1"
       ],
+      "ProductPlan" => [ ProductPlan.new(code: "2026SS"), "商品企画 2026SS" ],
       "ProductCoupon" => [
         ProductCoupon.new(product: product, coupon: Coupon.new(code: "CPN-1")),
         "クーポン紐付け SKU-1 CPN-1"
