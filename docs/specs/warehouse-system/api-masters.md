@@ -102,8 +102,8 @@
 | category | ○ | 分類 |
 | weight_grams | ○ | 重量（g、1以上の整数） |
 | packing_type | ○ | 梱包区分（small / medium / large / fragile） |
-| mail_delivery | | メール便フラグ（真偽値、未指定なら false） |
-| cool_delivery | | クール便フラグ（真偽値、未指定なら false） |
+| mail_delivery | | メール便フラグ（真偽値、未指定なら false。クール便フラグと同時ONは422） |
+| cool_delivery | | クール便フラグ（真偽値、未指定なら false。メール便フラグと同時ONは422） |
 | fragile | | 割れ物フラグ（真偽値、未指定なら false。伝票表示のみ） |
 | hazardous | | 危険物フラグ（真偽値、未指定なら false。箱割りで通常品と同梱しない） |
 | volume_rate | | 容積率（1〜100の整数、未指定なら null） |

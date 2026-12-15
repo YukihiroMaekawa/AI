@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_101000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -581,6 +581,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_101000) do
     t.index ["code"], name: "index_products_on_code", unique: true
     t.index ["default_supplier_id"], name: "index_products_on_default_supplier_id"
     t.index ["product_plan_id"], name: "index_products_on_product_plan_id"
+    t.check_constraint "NOT (mail_delivery AND cool_delivery)", name: "products_delivery_flags_exclusive"
     t.check_constraint "low_stock_threshold >= 0", name: "products_low_stock_threshold_non_negative"
     t.check_constraint "price >= 0", name: "products_price_non_negative"
     t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "products_tax_rate_valid"
