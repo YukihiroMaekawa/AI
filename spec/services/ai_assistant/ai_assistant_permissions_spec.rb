@@ -16,7 +16,7 @@ RSpec.describe "AI assistant permissions" do
   it "offers every tool to an admin" do
     names = AiAssistant::Tools.definitions(ai_admin).map { |d| d[:name] }
 
-    expect(names.size).to eq(AiAssistant::Tools::TOOLS.size)
+    expect(names.size).to eq(AiAssistant::Tools::SCREEN_KEYS.size)
   end
 
   it "refuses to execute a tool without the screen permission" do
@@ -33,7 +33,8 @@ RSpec.describe "AI assistant permissions" do
   end
 
   it "maps every tool to a screen key" do
-    expect(AiAssistant::Tools::SCREEN_KEYS.keys).to match_array(AiAssistant::Tools::TOOLS)
+    expect(AiAssistant::Tools::SCREEN_KEYS.keys.map { |tool| tool.definition[:name] })
+      .to all(be_present)
     AiAssistant::Tools::SCREEN_KEYS.each_value do |keys|
       expect(keys).to all(satisfy { |key| ScreenCatalog.key?(key) })
     end

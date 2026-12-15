@@ -24,7 +24,7 @@ class AiAssistant::Tools::BatchRuns < AiAssistant::Tools::Base
     runs = BatchRun.recent
     runs = runs.where(status: status) if status.present?
     {
-      running_count: BatchRun.where(status: %w[queued processing]).count,
+      running_count: BatchRun.running.count,
       failed_count: BatchRun.where(status: "failed").count,
       batch_runs: runs.limit(LIMIT).map do |run|
         {

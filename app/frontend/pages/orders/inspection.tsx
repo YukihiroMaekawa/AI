@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react'
 import { useEffect, useRef, useState } from 'react'
+import { postJson } from '../../lib/postJson'
 import { useQrScanner } from '../../lib/useQrScanner'
 import InspectionView, {
   InspectionData,
@@ -18,20 +19,6 @@ type LookupResponse = {
   ok: boolean
   message?: string
   line: InspectionLine | null
-}
-
-// 照合結果のNGもHTTP 200で返る（resultフィールドで判定する）ため、
-// !res.ok はセッション切れやサーバーエラー等の本当の通信失敗だけを指す。
-// その場合は例外にして、呼び出し側でメッセージ表示する（無言で失敗しない）
-async function postJson(url: string, body: Record<string, string>): Promise<unknown> {
-  const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token || '' },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  return res.json()
 }
 
 const COMMUNICATION_ERROR_MESSAGE =
@@ -69,9 +56,10 @@ export default function OrderInspection({ inspection }: { inspection: Inspection
       lookupCodeRef.current = code
       void (async () => {
         try {
-          const json = (await postJson(`/shipment_boxes/${data.box_id}/inspection/lookup`, {
-            slip_code: code,
-          })) as LookupResponse
+          const json = await postJson<LookupResponse>(
+            `/shipment_boxes/${data.box_id}/inspection/lookup`,
+            { slip_code: code },
+          )
           // 応答が返るまでの間にコードが変わっていたら古い結果は捨てる
           if (lookupCodeRef.current === code) setPendingLine(json.line)
         } catch {
@@ -90,10 +78,10 @@ export default function OrderInspection({ inspection }: { inspection: Inspection
     checkingRef.current = true
     setChecking(true)
     try {
-      const json = (await postJson(`/shipment_boxes/${data.box_id}/inspection/check`, {
-        slip_code: slipCode,
-        shelf_code: shelfCode,
-      })) as CheckResponse
+      const json = await postJson<CheckResponse>(
+        `/shipment_boxes/${data.box_id}/inspection/check`,
+        { slip_code: slipCode, shelf_code: shelfCode },
+      )
       setData(json.inspection)
       setMessage({ ok: json.ok, text: json.message })
       if (json.ok) {

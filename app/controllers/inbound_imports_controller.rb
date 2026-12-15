@@ -7,7 +7,6 @@ class InboundImportsController < ApplicationController
 
   self.csv_importer_class = Inbound::InboundCsvImporter
   self.csv_import_kind = "inbound_csv_import"
-  self.csv_import_job_class = InboundCsvImportJob
   self.csv_import_page = "inbound_schedules/import"
   self.csv_template_filename = "inbound_schedules_template.csv"
 

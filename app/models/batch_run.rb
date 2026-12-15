@@ -33,13 +33,17 @@ class BatchRun < ApplicationRecord
     "failed" => "失敗"
   }.freeze
 
+  # 実行中（待機中・処理中）のステータス集合の正
+  RUNNING_STATUSES = %w[queued processing].freeze
+
   validates :kind, presence: true, inclusion: { in: KINDS.keys }
   validates :status, presence: true, inclusion: { in: STATUSES.keys }
 
   scope :recent, -> { order(created_at: :desc) }
+  scope :running, -> { where(status: RUNNING_STATUSES) }
 
   def running?
-    %w[queued processing].include?(status)
+    RUNNING_STATUSES.include?(status)
   end
 
   def duration_seconds

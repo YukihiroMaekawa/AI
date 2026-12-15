@@ -4,6 +4,7 @@ import PageTitle from '../../components/PageTitle'
 import { Badge, NativeSelect, Paper, Table, Text, TextInput } from '@mantine/core'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
+import { valueSelectOptions } from '../../lib/selectOptions'
 import type { Pagination, ValueOption } from '../../types'
 
 export type AuditLogChange = {
@@ -88,13 +89,13 @@ export default function AuditLogsIndexView({
           label="機能"
           value={form.feature}
           onChange={(e) => onFormChange({ ...form, feature: e.target.value })}
-          data={[{ value: '', label: 'すべて' }, ...featureOptions]}
+          data={valueSelectOptions(featureOptions, 'すべて')}
         />
         <NativeSelect
           label="経路"
           value={form.channel}
           onChange={(e) => onFormChange({ ...form, channel: e.target.value })}
-          data={[{ value: '', label: 'すべて' }, ...channelOptions]}
+          data={valueSelectOptions(channelOptions, 'すべて')}
         />
       </SearchPanel>
 

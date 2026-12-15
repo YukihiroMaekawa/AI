@@ -6,6 +6,7 @@ import { StatusBadge, ScrollableTable } from '../../components/ui'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { formatDateTime } from '../../lib/format'
+import { valueSelectOptions } from '../../lib/selectOptions'
 import type { Pagination, ValueOption, StatusInfo, ScreenPermissions } from '../../types'
 
 export type Inquiry = {
@@ -84,13 +85,13 @@ export default function InquiriesIndexView({
           label="ステータス"
           value={form.status}
           onChange={(e) => onFormChange({ ...form, status: e.target.value })}
-          data={[{ value: '', label: 'すべて' }, ...statuses]}
+          data={valueSelectOptions(statuses, 'すべて')}
         />
         <NativeSelect
           label="分類"
           value={form.category}
           onChange={(e) => onFormChange({ ...form, category: e.target.value })}
-          data={[{ value: '', label: 'すべて' }, ...categories]}
+          data={valueSelectOptions(categories, 'すべて')}
         />
       </SearchPanel>
 

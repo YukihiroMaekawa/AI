@@ -14,6 +14,7 @@ export default function CustomerMailsIndexView({
   candidatesTotal,
   candidatesHiddenCount,
   expiringSoonDays,
+  maxRank,
   campaigns,
   form,
   selectedIds,
@@ -34,6 +35,7 @@ export default function CustomerMailsIndexView({
   candidatesTotal: number
   candidatesHiddenCount: number
   expiringSoonDays: number
+  maxRank: number
   campaigns: CampaignSummary[]
   form: SegmentConditions
   selectedIds: number[]
@@ -58,6 +60,7 @@ export default function CustomerMailsIndexView({
         candidatesTotal={candidatesTotal}
         candidatesHiddenCount={candidatesHiddenCount}
         expiringSoonDays={expiringSoonDays}
+        maxRank={maxRank}
         form={form}
         selectedIds={selectedIds}
         allSelected={allSelected}

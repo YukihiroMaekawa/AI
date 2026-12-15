@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react'
+import BulkResultAlert from '../../components/BulkResultAlert'
 import PageTitle from '../../components/PageTitle'
 import Pager from '../../components/Pager'
-import { Alert, Badge, Button, Card, Checkbox, Group, Stack, Table, Text } from '@mantine/core'
+import { Badge, Button, Card, Checkbox, Group, Stack, Table, Text } from '@mantine/core'
 import { CheckCheck, Package, Undo2 } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import type { Pagination, StatusInfo, ScreenPermissions } from '../../types'
@@ -37,24 +38,6 @@ export type PackingOrderRow = {
 export type PackingResult = {
   packed: string[]
   failed: { order_number: string; reason: string }[]
-}
-
-function ResultAlert({ result }: { result: PackingResult }) {
-  if (result.packed.length > 0) {
-    return (
-      <Alert color="teal" mb="md">
-        箱割りしました: {result.packed.join('、')}
-      </Alert>
-    )
-  }
-  if (result.failed.length > 0) {
-    return (
-      <Alert color="red" mb="md">
-        {result.failed.map((f) => `${f.order_number}: ${f.reason}`).join(' / ')}
-      </Alert>
-    )
-  }
-  return null
 }
 
 function boxBadgeColor(box: PackingBox) {
@@ -165,7 +148,12 @@ export default function PackingListView({
         引当済みの注文を配送種別（通常／メール便／クール便）と容積率で箱に分けます。箱が1枚の伝票になり、検品・出庫は箱単位で行います
       </Text>
 
-      {result && <ResultAlert result={result} />}
+      {result && (
+        <BulkResultAlert
+          result={{ succeeded: result.packed, failed: result.failed }}
+          successLabel="箱割りしました"
+        />
+      )}
 
       <Card withBorder radius="lg" padding="lg">
         <Group justify="space-between" mb="sm">

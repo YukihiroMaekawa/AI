@@ -47,7 +47,7 @@ class PackingListController < ApplicationController
   def bulk_pack
     ids = Array(params[:order_ids]).map(&:to_i)
     batch = BatchStarter.call(
-      kind: "box_packing", job: BoxPackingJob,
+      kind: "box_packing",
       total_count: ids.size,
       input: { order_ids: ids }
     )

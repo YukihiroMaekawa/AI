@@ -3,7 +3,7 @@
 # AIアシスタント照会ツールの基底クラス。
 # 各ツールは definition（Gemini へ渡す functionDeclaration）と
 # call（照会の実行。結果は Hash で返す）を実装し、
-# AiAssistant::Tools::TOOLS に登録する。読み取り専用で、書き込みはしない。
+# AiAssistant::Tools::SCREEN_KEYS に登録する。読み取り専用で、書き込みはしない。
 class AiAssistant::Tools::Base
   # 結果の件数上限（LLM へ渡す量を抑える）
   LIMIT = 20

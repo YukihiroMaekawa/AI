@@ -32,9 +32,6 @@ class PurchaseOrder < ApplicationRecord
     "cancelled" => "キャンセル"
   }.freeze
 
-  # 選択できる消費税率（%）。正は TaxCalculator::RATES
-  TAX_RATES = TaxCalculator::RATES
-
   enum :status, { draft: "draft", ordered: "ordered",
                   completed: "completed", cancelled: "cancelled" }, validate: true
 

@@ -22,7 +22,7 @@ RSpec.describe BatchStarter do
 
     expect {
       batch = described_class.call(
-        kind: "bulk_allocation", job: BulkAllocationJob, total_count: 2,
+        kind: "bulk_allocation", total_count: 2,
         input: { order_ids: [ 1, 2 ], warehouse_id: 3 }
       )
     }.to have_enqueued_job(BulkAllocationJob)
@@ -35,9 +35,13 @@ RSpec.describe BatchStarter do
     expect(BulkAllocationJob).to have_been_enqueued.with(batch.id)
   end
 
+  it "maps every batch kind to its job" do
+    expect(described_class::JOBS.keys).to match_array(BatchRun::KINDS.keys)
+  end
+
   it "stores the payload for jobs that need it (CSV import)" do
     batch = described_class.call(
-      kind: "csv_import", job: CsvImportJob, total_count: 5, payload: "a,b\n1,2\n"
+      kind: "csv_import", total_count: 5, payload: "a,b\n1,2\n"
     )
 
     expect(batch.payload).to eq("a,b\n1,2\n")
@@ -46,17 +50,16 @@ RSpec.describe BatchStarter do
 
   it "broadcasts the queued batch so the batch list updates in realtime" do
     expect {
-      described_class.call(kind: "bulk_allocation", job: BulkAllocationJob, total_count: 1)
+      described_class.call(kind: "bulk_allocation", total_count: 1)
     }.to have_broadcasted_to("batch_runs")
   end
 
   it "rolls back the batch run when enqueueing fails" do
-    failing_job = class_double(BulkAllocationJob)
-    allow(failing_job).to receive(:perform_later).and_raise(StandardError, "queue down")
+    allow(BulkAllocationJob).to receive(:perform_later).and_raise(StandardError, "queue down")
 
     expect {
       expect {
-        described_class.call(kind: "bulk_allocation", job: failing_job, total_count: 1)
+        described_class.call(kind: "bulk_allocation", total_count: 1)
       }.to raise_error(StandardError, "queue down")
     }.not_to change { BatchRun.count }
   end
@@ -64,7 +67,7 @@ RSpec.describe BatchStarter do
   it "does not enqueue anything when the batch run is invalid" do
     expect {
       expect {
-        described_class.call(kind: "unknown_kind", job: BulkAllocationJob, total_count: 1)
+        described_class.call(kind: "unknown_kind", total_count: 1)
       }.to raise_error(ActiveRecord::RecordInvalid)
     }.not_to have_enqueued_job(BulkAllocationJob)
   end

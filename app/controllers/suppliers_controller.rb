@@ -18,13 +18,15 @@ class SuppliersController < ApplicationController
 
   def new
     render inertia: "suppliers/new", props: {
-      supplier: { code: "", name: "", address: "", payment_destinations_attributes: [] }
+      supplier: { code: "", name: "", address: "", payment_destinations_attributes: [] },
+      currencies: Payments::AddressFormat::CURRENCIES
     }
   end
 
   def edit
     supplier = Supplier.includes(:payment_destinations).find(params[:id])
-    render inertia: "suppliers/edit", props: { supplier: serialize_form(supplier) }
+    render inertia: "suppliers/edit", props: { supplier: serialize_form(supplier),
+                                              currencies: Payments::AddressFormat::CURRENCIES }
   end
 
   private

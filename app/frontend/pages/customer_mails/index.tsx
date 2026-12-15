@@ -12,6 +12,7 @@ export default function CustomerMailsIndex({
   candidates_hidden_count,
   conditions,
   expiring_soon_days,
+  max_rank,
   campaigns,
 }: {
   candidates: Candidate[]
@@ -19,6 +20,7 @@ export default function CustomerMailsIndex({
   candidates_hidden_count: number
   conditions: SegmentConditions
   expiring_soon_days: number
+  max_rank: number
   campaigns: CampaignSummary[]
 }) {
   const [form, setForm] = useState<SegmentConditions>(conditions)
@@ -57,6 +59,7 @@ export default function CustomerMailsIndex({
         candidatesTotal={candidates_total}
         candidatesHiddenCount={candidates_hidden_count}
         expiringSoonDays={expiring_soon_days}
+        maxRank={max_rank}
         campaigns={campaigns}
         form={form}
         selectedIds={selectedIds}

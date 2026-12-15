@@ -25,6 +25,7 @@ export default function SupplierFormView({
   processing,
   submitLabel,
   codeReadOnly,
+  currencies,
   onFieldChange,
   onDestinationsChange,
   onSubmit,
@@ -34,6 +35,7 @@ export default function SupplierFormView({
   processing: boolean
   submitLabel: string
   codeReadOnly?: boolean
+  currencies: string[]
   onFieldChange: (field: keyof SupplierFormData, value: string) => void
   onDestinationsChange: (destinations: PaymentDestinationForm[]) => void
   onSubmit: () => void
@@ -92,9 +94,11 @@ export default function SupplierFormView({
               <Group key={destination.id ?? `new-${index}`} align="flex-start" wrap="nowrap">
                 <Select
                   label="通貨"
-                  data={['USDT', 'USDC']}
+                  data={currencies}
                   value={destination.currency}
-                  onChange={(value) => updateDestination(index, { currency: value ?? 'USDT' })}
+                  onChange={(value) =>
+                    updateDestination(index, { currency: value ?? currencies[0] })
+                  }
                   w={110}
                 />
                 <TextInput
@@ -130,7 +134,7 @@ export default function SupplierFormView({
               variant="light"
               leftSection={<Plus size={14} />}
               onClick={() =>
-                onDestinationsChange([...destinations, { currency: 'USDT', address: '' }])
+                onDestinationsChange([...destinations, { currency: currencies[0], address: '' }])
               }
             >
               支払い先を追加

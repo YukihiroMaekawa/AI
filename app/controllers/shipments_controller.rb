@@ -49,7 +49,7 @@ class ShipmentsController < ApplicationController
   def bulk_ship
     ids = Array(params[:box_ids]).map(&:to_i)
     batch = BatchStarter.call(
-      kind: "bulk_shipping", job: BulkShippingJob,
+      kind: "bulk_shipping",
       total_count: ids.size,
       input: { box_ids: ids }
     )

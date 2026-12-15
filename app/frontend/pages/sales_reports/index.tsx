@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react'
 import { useState } from 'react'
 import SalesReportsIndexView, { SalesRow } from './indexView'
+import { csvExportHref } from '../../lib/csvExportHref'
 import type { Pagination, ValueOption } from '../../types'
 
 // コンテナコンポーネント: 集計条件の変更を担当し、描画は View に委ねる。
@@ -39,8 +40,7 @@ export default function SalesReportsIndex({
     router.get('/sales_report', { from, to, group_by, granularity, ...params })
   }
 
-  const exportParams = new URLSearchParams({ from, to, group_by, granularity })
-  const exportHref = `/sales_report/export?${exportParams.toString()}`
+  const exportHref = csvExportHref('/sales_report', { from, to, group_by, granularity })
 
   return (
     <>

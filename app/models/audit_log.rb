@@ -298,7 +298,6 @@ class AuditLog < ApplicationRecord
     when Webhook then "Webhook #{record.name}"
     when DisposalReason then "廃棄理由 #{record.name}"
     when ReturnReason then "返品理由 #{record.name}"
-    when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"
     when StockDisposal then "在庫廃棄 ##{record.id}"
     when OrderLine then "注文明細 #{record.order.order_number} #{record.product.code}"
     when InboundScheduleLine
@@ -325,7 +324,6 @@ class AuditLog < ApplicationRecord
     when RolePermission then "ロール権限 #{record.role&.name} / #{record.screen_label}"
     when SupplierPaymentDestination
       "支払い先 #{record.supplier.code} #{record.currency}"
-    when Coupon then "クーポン #{record.code}"
     when CouponCustomer then "クーポン対象顧客 #{record.coupon.code} #{record.customer.code}"
     when ProductCoupon then "クーポン紐付け #{record.product.code} #{record.coupon.code}"
     when ProductPlan then "商品企画 #{record.code}"

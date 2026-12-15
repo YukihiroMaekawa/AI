@@ -3,6 +3,14 @@
 require "rails_helper"
 
 RSpec.describe "Suppliers CRUD" do
+  it "new and edit pass the supported currencies from the server definition" do
+    get new_supplier_path
+    expect(inertia_props.fetch("currencies")).to eq(Payments::AddressFormat::CURRENCIES)
+
+    get edit_supplier_path(suppliers(:sup_one))
+    expect(inertia_props.fetch("currencies")).to eq(Payments::AddressFormat::CURRENCIES)
+  end
+
   it "index lists suppliers" do
     get suppliers_path
     expect(response).to have_http_status(:success)

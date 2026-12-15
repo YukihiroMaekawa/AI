@@ -46,7 +46,7 @@ class AllocationListController < ApplicationController
   def bulk_allocate
     ids = Array(params[:order_ids]).map(&:to_i)
     batch = BatchStarter.call(
-      kind: "bulk_allocation", job: BulkAllocationJob,
+      kind: "bulk_allocation",
       total_count: ids.size,
       input: { order_ids: ids, warehouse_id: selected_warehouse&.id }
     )

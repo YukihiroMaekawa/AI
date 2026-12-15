@@ -61,14 +61,16 @@ RSpec.describe BatchRunBroadcaster do
       broadcaster = instance_double(BatchRunBroadcaster)
       allow(broadcaster).to receive(:call)
 
-      batch = BatchStarter.call(kind: "bulk_allocation", job: TestJobs::FinishingJob,
+      allow(BulkAllocationJob).to receive(:perform_later)
+      batch = BatchStarter.call(kind: "bulk_allocation",
                                   total_count: 2, broadcaster: broadcaster)
 
       expect(broadcaster).to have_received(:call).with(batch)
     end
 
     it "BatchStarter broadcasts the queued batch on creation" do
-      batch = BatchStarter.call(kind: "bulk_allocation", job: TestJobs::FinishingJob, total_count: 2)
+      allow(BulkAllocationJob).to receive(:perform_later)
+      batch = BatchStarter.call(kind: "bulk_allocation", total_count: 2)
 
       statuses = payloads_for(batch).map { |payload| payload[:batch][:status] }
       expect(statuses).to include("queued")

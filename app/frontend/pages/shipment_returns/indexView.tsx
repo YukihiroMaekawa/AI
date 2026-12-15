@@ -3,6 +3,7 @@ import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { AlertCircle } from 'lucide-react'
 import Pager from '../../components/Pager'
+import { formatDateTime } from '../../lib/format'
 import type { Pagination, ScreenPermissions } from '../../types'
 
 export type ShipmentReturn = {
@@ -68,7 +69,7 @@ export default function ShipmentReturnsIndexView({
             <Table.Tbody>
               {shipmentReturns.map((record) => (
                 <Table.Tr key={record.id}>
-                  <Table.Td>{new Date(record.returned_at).toLocaleString('ja-JP')}</Table.Td>
+                  <Table.Td>{formatDateTime(record.returned_at)}</Table.Td>
                   <Table.Td>{record.slip_number}</Table.Td>
                   <Table.Td>{record.order_numbers_label}</Table.Td>
                   <Table.Td>{record.delivery_type_label}</Table.Td>
@@ -85,7 +86,7 @@ export default function ShipmentReturnsIndexView({
                             在庫戻し済
                           </Badge>
                           <Text size="xs" c="dimmed">
-                            {new Date(record.restocked_at).toLocaleString('ja-JP')}
+                            {formatDateTime(record.restocked_at)}
                           </Text>
                         </>
                       )}

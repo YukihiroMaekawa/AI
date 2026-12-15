@@ -4,8 +4,10 @@ import SupplierForm, { SupplierFormData } from './form'
 
 export default function SupplierEdit({
   supplier,
+  currencies,
 }: {
   supplier: SupplierFormData & { id: number }
+  currencies: string[]
 }) {
   return (
     <div>
@@ -17,6 +19,7 @@ export default function SupplierEdit({
         method="patch"
         submitLabel="更新する"
         codeReadOnly
+        currencies={currencies}
       />
     </div>
   )

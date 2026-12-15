@@ -1,6 +1,7 @@
 import { useMasterForm } from '../../lib/useMasterForm'
 import { useEffect, useRef, useState } from 'react'
 import OrderFormView, { OrderAmounts, OrderFormData, OrderPointPreview } from './formView'
+import { postJson } from '../../lib/postJson'
 import { useLineItems } from '../../lib/useLineItems'
 import type { LabeledOption, ValueOption } from '../../types'
 
@@ -8,19 +9,6 @@ export type { OrderAmounts, OrderFormData, OrderLineForm, OrderPointPreview } fr
 
 const POINT_PREVIEW_ERROR =
   'ポイント残高の取得に失敗しました。ネットワークやログイン状態を確認して、もう一度お試しください'
-
-// ポイント表示プレビューの取得。!res.ok はセッション切れやサーバーエラー
-// 等の本当の通信失敗だけを指すため、例外にしてメッセージ表示する
-async function fetchPointPreview(body: Record<string, unknown>): Promise<OrderPointPreview> {
-  const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content
-  const res = await fetch('/orders/point_preview', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token || '' },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  return res.json()
-}
 
 // コンテナコンポーネント: useMasterForm による状態と送信、ポイント表示
 // プレビューの取得を担当し、描画は View に委ねる
@@ -89,7 +77,7 @@ export default function OrderForm({
 
     const seq = ++previewSeqRef.current
     const timer = setTimeout(() => {
-      fetchPointPreview({
+      postJson<OrderPointPreview>('/orders/point_preview', {
         customer_id: customerId,
         order_id: orderId,
         used_points: usedPoints,

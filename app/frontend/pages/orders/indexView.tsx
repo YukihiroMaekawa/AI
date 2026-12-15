@@ -6,7 +6,7 @@ import LineSummaryCells from '../../components/LineSummaryCells'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
-import { selectOptions } from '../../lib/selectOptions'
+import { selectOptions, valueSelectOptions } from '../../lib/selectOptions'
 import { formatNumber } from '../../lib/format'
 import type {
   LabeledOption,
@@ -184,7 +184,7 @@ function OrderSearchSection({
         label="ステータス"
         value={form.status}
         onChange={(e) => onFormChange({ ...form, status: e.target.value })}
-        data={[{ value: '', label: 'すべて' }, ...statuses]}
+        data={valueSelectOptions(statuses, 'すべて')}
       />
       <TextInput
         label="配送予定日（から）"

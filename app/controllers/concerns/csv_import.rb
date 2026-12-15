@@ -10,7 +10,7 @@ module CsvImport
   extend ActiveSupport::Concern
 
   included do
-    class_attribute :csv_importer_class, :csv_import_kind, :csv_import_job_class,
+    class_attribute :csv_importer_class, :csv_import_kind,
                     :csv_import_page, :csv_template_filename
   end
 
@@ -30,7 +30,7 @@ module CsvImport
     end
 
     batch = BatchStarter.call(
-      kind: self.class.csv_import_kind, job: self.class.csv_import_job_class,
+      kind: self.class.csv_import_kind,
       total_count: importer_class.data_row_count(content),
       payload: content
     )

@@ -154,7 +154,7 @@ export default function ProductFormView({
               : '未設定の場合は空欄'
           }
           min={1}
-          max={100}
+          max={boxCapacity}
           step={1}
           value={data.volume_rate === '' ? '' : Number(data.volume_rate)}
           onChange={(value) => onFieldChange('volume_rate', value === '' ? '' : Number(value))}

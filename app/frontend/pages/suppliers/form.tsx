@@ -10,12 +10,14 @@ export default function SupplierForm({
   method,
   submitLabel,
   codeReadOnly,
+  currencies,
 }: {
   initial: SupplierFormData
   url: string
   method: 'post' | 'patch'
   submitLabel: string
   codeReadOnly?: boolean
+  currencies: string[]
 }) {
   const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
 
@@ -30,6 +32,7 @@ export default function SupplierForm({
       processing={processing}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
+      currencies={currencies}
       onFieldChange={onFieldChange}
       onDestinationsChange={onDestinationsChange}
       onSubmit={submit}

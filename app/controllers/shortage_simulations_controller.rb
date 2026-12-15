@@ -20,7 +20,7 @@ class ShortageSimulationsController < ApplicationController
       results_total: results_total,
       results_hidden_count: [ results_total - RESULTS_LIMIT, 0 ].max,
       history: history.map { |entry| ShortageSimulationSerializer.run(entry) },
-      running: BatchRun.where(kind: "shortage_simulation", status: %w[queued processing]).exists?
+      running: BatchRun.running.where(kind: "shortage_simulation").exists?
     }
   end
 
@@ -28,7 +28,6 @@ class ShortageSimulationsController < ApplicationController
   def create
     BatchStarter.call(
       kind: "shortage_simulation",
-      job: ShortageSimulationJob,
       total_count: Order.pending.count,
       input: { trigger: "manual" }
     )

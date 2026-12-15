@@ -9,6 +9,7 @@ RSpec.describe "Customer mails" do
     get customer_mails_path, params: { min_point_balance: "50" }
     expect(response).to have_http_status(:success)
     expect(inertia_component).to eq("customer_mails/index")
+    expect(inertia_props.fetch("max_rank")).to eq(Customers::CustomerRank.ranks.max)
     expect(inertia_prop_values("candidates", "code")).to eq(%w[CUS-001 CUS-002])
     expect(inertia_prop_values("candidates", "mailable")).to eq([ true, true ])
 

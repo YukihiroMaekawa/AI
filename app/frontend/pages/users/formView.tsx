@@ -2,6 +2,7 @@ import { NativeSelect, PasswordInput, Stack, Switch, Text, TextInput } from '@ma
 import FormActions from '../../components/FormActions'
 import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type UserFormData = {
@@ -54,10 +55,7 @@ export default function UserFormView({
           onChange={(e) =>
             onFieldChange('role_id', e.target.value === '' ? null : Number(e.target.value))
           }
-          data={[
-            { value: '', label: '選択してください' },
-            ...roles.map((role) => ({ value: String(role.id), label: role.label })),
-          ]}
+          data={selectOptions(roles, '選択してください')}
           error={errText(errors.role_id)}
         />
         <Switch

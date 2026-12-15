@@ -1,8 +1,8 @@
 import { Link } from '@inertiajs/react'
+import BulkResultAlert from '../../components/BulkResultAlert'
 import PageTitle from '../../components/PageTitle'
 import Pager from '../../components/Pager'
 import {
-  Alert,
   Badge,
   Button,
   Card,
@@ -13,7 +13,7 @@ import {
   Table,
   Text,
 } from '@mantine/core'
-import { ArrowRight, CheckCheck, CircleCheck, TriangleAlert } from 'lucide-react'
+import { ArrowRight, CheckCheck } from 'lucide-react'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption, Pagination, StatusInfo, ScreenPermissions } from '../../types'
@@ -45,30 +45,6 @@ export type AllocationResult = {
   allocated: string[]
   failed: { order_number: string; reason: string }[]
   notice?: string | null
-}
-
-function ResultAlert({ result }: { result: AllocationResult }) {
-  const hasFailed = result.failed.length > 0
-  return (
-    <Alert
-      color={hasFailed ? 'yellow' : 'teal'}
-      icon={hasFailed ? <TriangleAlert size={16} /> : <CircleCheck size={16} />}
-      title={hasFailed ? '処理結果' : '完了しました'}
-      mb="lg"
-    >
-      <Stack gap={2}>
-        {result.notice && <Text size="sm">{result.notice}</Text>}
-        {result.allocated.length > 0 && (
-          <Text size="sm">引当しました: {result.allocated.join(', ')}</Text>
-        )}
-        {result.failed.map((f) => (
-          <Text size="sm" key={f.order_number}>
-            {f.order_number}: {f.reason}
-          </Text>
-        ))}
-      </Stack>
-    </Alert>
-  )
 }
 
 function AllocationInfo({ order }: { order: AllocationOrderRow }) {
@@ -151,7 +127,12 @@ export default function AllocationListView({
         />
       </Group>
 
-      {result && <ResultAlert result={result} />}
+      {result && (
+        <BulkResultAlert
+          result={{ succeeded: result.allocated, failed: result.failed, notice: result.notice }}
+          successLabel="引当しました"
+        />
+      )}
 
       <Card withBorder radius="lg" padding="lg">
         <Group justify="space-between" mb="sm">

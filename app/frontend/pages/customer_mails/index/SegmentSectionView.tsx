@@ -10,6 +10,7 @@ export default function SegmentSectionView({
   candidatesTotal,
   candidatesHiddenCount,
   expiringSoonDays,
+  maxRank,
   form,
   selectedIds,
   allSelected,
@@ -22,6 +23,7 @@ export default function SegmentSectionView({
   candidatesTotal: number
   candidatesHiddenCount: number
   expiringSoonDays: number
+  maxRank: number
   form: SegmentConditions
   selectedIds: number[]
   allSelected: boolean
@@ -73,7 +75,7 @@ export default function SegmentSectionView({
             label="ランク（以上）"
             type="number"
             min={1}
-            max={5}
+            max={maxRank}
             value={form.min_rank}
             onChange={(e) => onFormChange({ ...form, min_rank: e.target.value })}
           />
