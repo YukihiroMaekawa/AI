@@ -16,8 +16,7 @@ export type AbcStorage = {
 
 export type AbcRow = {
   sku: string
-  color: string | null
-  size: string | null
+  variant_label: string
   product_name: string
   shipped_quantity: number
   returned_quantity: number
@@ -107,8 +106,7 @@ export default function AbcReportsIndexView({
               <Table.Td>{row.sku}</Table.Td>
               <Table.Td>
                 {row.product_name}
-                {[row.color, row.size].filter(Boolean).length > 0 &&
-                  `（${[row.color, row.size].filter(Boolean).join(' / ')}）`}
+                {row.variant_label && `（${row.variant_label}）`}
               </Table.Td>
               <Table.Td>{row.net_shipped_quantity}</Table.Td>
               <Table.Td>{row.share_percent}%</Table.Td>

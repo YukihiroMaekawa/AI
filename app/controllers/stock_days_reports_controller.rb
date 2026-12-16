@@ -33,8 +33,6 @@ class StockDaysReportsController < ApplicationController
     {
       sku: row.product_variant.sku,
       product_name: row.product_variant.product_name,
-      color: row.product_variant.color,
-      size: row.product_variant.size,
       total_quantity: row.total_quantity,
       allocatable_quantity: row.allocatable_quantity,
       shipped_quantity: row.shipped_quantity,

@@ -130,6 +130,23 @@ RSpec.describe "Inspections" do
     expect(body["line"]).to be_nil
   end
 
+  it "inspection page carries the variant label (color and size) per line" do
+    variant = create_product(code: "VAR-LBL-INSP", name: "洋服", color: "白", size: "100",
+                             volume_rate: 20)
+    create_stocked_product(code: variant.sku, quantity: 10,
+                           shelf: shelves(:a001_001), product: variant)
+    order = create_packed_order(
+      order_number: "ORD-CHK-LBL", product: variant, quantity: 2,
+      recipient_name: "検品太郎", recipient_address: "東京都",
+      delivery_date: Date.new(2026, 12, 20), status: "pending"
+    )
+
+    get inspection_shipment_box_path(order.shipment_boxes.first)
+
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include('"variant_label":"白 100"')
+  end
+
   it "inspection page requires a packed order" do
     order = orders(:ord_001) # pending
     box = ShipmentBox.create!(order: order, sequence: 1, delivery_type: "normal",

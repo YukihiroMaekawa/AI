@@ -7,8 +7,7 @@ import { Camera, CheckCircle2, ScanLine, XCircle } from 'lucide-react'
 export type InspectionLine = {
   allocation_id: number
   sku: string
-  color: string | null
-  size: string | null
+  variant_label: string
   product_name: string
   location_label: string
   shelf_label: string
@@ -119,9 +118,8 @@ export default function InspectionView({
           {pendingLine && (
             <Alert color="blue" variant="light">
               対象明細: {pendingLine.sku} {pendingLine.product_name}
-              {[pendingLine.color, pendingLine.size].filter(Boolean).length > 0 &&
-                `（${[pendingLine.color, pendingLine.size].filter(Boolean).join(' / ')}）`}
-              （{pendingLine.location_label} / {pendingLine.shelf_label} / 数量:{' '}
+              {pendingLine.variant_label && `（${pendingLine.variant_label}）`}（
+              {pendingLine.location_label} / {pendingLine.shelf_label} / 数量:{' '}
               {pendingLine.quantity}）— この棚のQRを読み取ってください
             </Alert>
           )}
@@ -175,8 +173,7 @@ export default function InspectionView({
               <div>
                 <Text fw={600}>
                   {line.sku} {line.product_name}
-                  {[line.color, line.size].filter(Boolean).length > 0 &&
-                    `（${[line.color, line.size].filter(Boolean).join(' / ')}）`}
+                  {line.variant_label && `（${line.variant_label}）`}
                 </Text>
                 <Text size="sm" c="dimmed">
                   {line.location_label} / {line.shelf_label} / 数量: {line.quantity}

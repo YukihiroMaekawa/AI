@@ -69,7 +69,7 @@ class Inventory::StockGroupPaginator
       product_variant: {
         id: variant.id, sku: variant.sku, sales_code: variant.sales_code,
         product_code: variant.product_code, product_name: variant.product_name,
-        color: variant.color, size: variant.size, label: variant.sku_label
+        variant_label: variant.variant_label, label: variant.sku_label
       },
       total_quantity: summary&.quantity || 0,
       total_allocated: summary&.allocated_quantity || 0,

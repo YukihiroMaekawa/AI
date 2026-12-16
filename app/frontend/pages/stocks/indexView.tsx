@@ -39,8 +39,7 @@ export type StockGroup = {
     sales_code: string
     product_code: string
     product_name: string
-    color: string | null
-    size: string | null
+    variant_label: string
     label: string
   }
   total_quantity: number
@@ -121,8 +120,7 @@ function StockGroupCard({
       <Group justify="space-between" mb="sm">
         <Title order={4}>
           {group.product_variant.product_name}
-          {[group.product_variant.color, group.product_variant.size].filter(Boolean).length > 0 &&
-            `（${[group.product_variant.color, group.product_variant.size].filter(Boolean).join(' / ')}）`}
+          {group.product_variant.variant_label && `（${group.product_variant.variant_label}）`}
           <Text span size="sm" c="dimmed" ml="sm">
             SKU {group.product_variant.sku} / 販売用商品CD {group.product_variant.sales_code}
           </Text>

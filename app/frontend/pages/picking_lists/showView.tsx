@@ -18,8 +18,7 @@ export type PickingListRow = {
   shelf_code: string
   shelf_label: string
   sku: string
-  color: string | null
-  size: string | null
+  variant_label: string
   product_name: string
   lot_number: string | null
   expiry_date: string | null
@@ -77,8 +76,7 @@ export default function PickingListView({
                   <Table.Td>{row.shelf_label}</Table.Td>
                   <Table.Td>
                     {row.sku} {row.product_name}
-                    {[row.color, row.size].filter(Boolean).length > 0 &&
-                      `（${[row.color, row.size].filter(Boolean).join(' / ')}）`}
+                    {row.variant_label && `（${row.variant_label}）`}
                   </Table.Td>
                   <Table.Td>{row.lot_number ?? '-'}</Table.Td>
                   <Table.Td>{row.expiry_date ?? 'なし'}</Table.Td>

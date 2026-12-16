@@ -22,6 +22,12 @@ RSpec.describe AllocationSerializer do
     expect(@serializer.product_label).to include("SKU-001")
   end
 
+  it "variant_label joins color and size on the server side" do
+    @allocation.stock.product_variant.update!(color: "白", size: "100")
+
+    expect(AllocationSerializer.new(@allocation).variant_label).to eq("白 100")
+  end
+
   it "base hash has the shared keys" do
     base = @serializer.base
     expect(base[:location_label]).to eq("A001 第1倉庫")

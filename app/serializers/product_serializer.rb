@@ -64,8 +64,7 @@ class ProductSerializer
       id: variant.id,
       sales_code: variant.sales_code,
       sku: variant.sku,
-      color: variant.color,
-      size: variant.size,
+      variant_label: variant.variant_label,
       price: variant.price,
       tax_rate: variant.tax_rate,
       category: registry.category,
@@ -90,7 +89,7 @@ class ProductSerializer
 
   def variant_form(variant)
     registry = variant.registry
-    variant_base(variant).merge(
+    variant_base(variant).except(:variant_label).merge(
       _destroy: false,
       color: variant.color || "",
       size: variant.size || "",

@@ -7,8 +7,7 @@ import type { HandlingBadge } from '../../types'
 
 type SlipLine = {
   sku: string
-  color: string | null
-  size: string | null
+  variant_label: string
   product_name: string
   location_label: string
   shelf_label: string
@@ -94,8 +93,7 @@ export default function DeliverySlipView({ slip }: { slip: Slip }) {
                 <Group gap="xs">
                   <Text fw={600}>
                     {line.sku} {line.product_name}
-                    {[line.color, line.size].filter(Boolean).length > 0 &&
-                      `（${[line.color, line.size].filter(Boolean).join(' / ')}）`}
+                    {line.variant_label && `（${line.variant_label}）`}
                   </Text>
                   <HandlingBadges badges={line.handling_badges} />
                 </Group>

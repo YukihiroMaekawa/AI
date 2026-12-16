@@ -9,7 +9,7 @@ class Shipping::PickingListBuilder
     @packing_run = packing_run
   end
 
-  # [{ location_code:, shelf_code:, shelf_label:, sku:, product_name:,
+  # [{ location_code:, shelf_code:, shelf_label:, sku:, product_name:, variant_label:,
   #    lot_number:, expiry_date:, total_quantity:,
   #    slips: [{ slip_number:, quantity: }, ...] }, ...]
   def rows
@@ -51,6 +51,7 @@ class Shipping::PickingListBuilder
       shelf_label: shelf.full_label,
       sku: stock.product_variant.sku,
       product_name: stock.product_variant.product_name,
+      variant_label: stock.product_variant.variant_label,
       lot_number: stock.lot_number,
       expiry_date: stock.expiry_date,
       total_quantity: 0,

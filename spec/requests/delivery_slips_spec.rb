@@ -33,6 +33,24 @@ RSpec.describe "Delivery slips" do
     expect(response.body).to include('"component":"orders/delivery_slip"')
   end
 
+  it "slip page carries the variant label (color and size) per line" do
+    variant = create_product(code: "VAR-LBL-SLIP", name: "洋服", color: "白", size: "100",
+                             volume_rate: 20)
+    create_stocked_product(code: variant.sku, quantity: 10,
+                           shelf: shelves(:a001_001), product: variant)
+    order = create_packed_order(
+      order_number: "ORD-SLIP-LBL", product: variant, quantity: 2,
+      recipient_name: "伝票太郎", recipient_address: "東京都千代田区1-1-1",
+      recipient_phone: "090-0000-0000", delivery_date: Date.new(2026, 12, 20),
+      status: "pending", carrier: "sagawa"
+    )
+
+    get delivery_slip_shipment_box_path(order.shipment_boxes.first)
+
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include('"variant_label":"白 100"')
+  end
+
   it "pdf download returns a PDF file" do
     order = packed_order
     box = order.shipment_boxes.first

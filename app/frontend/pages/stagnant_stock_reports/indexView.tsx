@@ -5,8 +5,6 @@ import { ScrollableTable } from '../../components/ui'
 
 export type StagnantStockRow = {
   sku: string
-  color: string | null
-  size: string | null
   product_name: string
   total_quantity: number
   allocatable_quantity: number

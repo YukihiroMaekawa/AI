@@ -28,6 +28,24 @@ RSpec.describe "Picking lists" do
     expect(response.body).to include(order.shipment_boxes.first.slip_number)
   end
 
+  it "show carries the variant label (color and size) per row" do
+    variant = create_product(code: "VAR-LBL-PICK", name: "洋服", color: "白", size: "100",
+                             volume_rate: 20)
+    create_stocked_product(code: variant.sku, quantity: 10,
+                           shelf: shelves(:a001_001), product: variant)
+    order = create_packed_order(
+      order_number: "ORD-PICK-LBL", product: variant, quantity: 2,
+      recipient_name: "ピック太郎", recipient_address: "東京都千代田区1-1-1",
+      delivery_date: Date.new(2026, 12, 20), status: "pending"
+    )
+    run = order.shipment_boxes.first.packing_run
+
+    get picking_list_path(run)
+
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include('"variant_label":"白 100"')
+  end
+
   it "show is recorded in the audit log as a picking_lists view" do
     run = packed_order.shipment_boxes.first.packing_run
 

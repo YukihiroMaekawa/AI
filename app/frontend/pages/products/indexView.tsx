@@ -26,8 +26,7 @@ export type ProductVariant = {
   id: number
   sales_code: string
   sku: string
-  color: string | null
-  size: string | null
+  variant_label: string
   price: number | null
   tax_rate: number
   category: string
@@ -196,8 +195,7 @@ export default function ProductsIndexView({
                           <Stack gap={2}>
                             <Text size="sm">
                               {variant.sales_code} / SKU {variant.sku}
-                              {[variant.color, variant.size].filter(Boolean).length > 0 &&
-                                `（${[variant.color, variant.size].filter(Boolean).join(' / ')}）`}
+                              {variant.variant_label && `（${variant.variant_label}）`}
                             </Text>
                             <Text size="xs" c="dimmed">
                               {variant.category}・{variant.weight_grams}g・{variant.packing_label}

@@ -25,12 +25,9 @@ class AllocationSerializer
     @stock.product_variant.product_name
   end
 
-  def color
-    @stock.product_variant.color
-  end
-
-  def size
-    @stock.product_variant.size
+  # 色・サイズの表示名（組み立ては ProductVariant#variant_label が正）
+  def variant_label
+    @stock.product_variant.variant_label
   end
 
   def product_label
