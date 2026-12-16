@@ -18,7 +18,8 @@ export type SupplierFormData = {
   payment_destinations_attributes: PaymentDestinationForm[]
 }
 
-// プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない
+// プレゼンテーションコンポーネント: 値とコールバックだけで描画し、送信処理は持たない。
+// 支払い先のネスト状態操作はコンテナ側（useNestedItems）が持つ。
 export default function SupplierFormView({
   data,
   errors,
@@ -26,7 +27,9 @@ export default function SupplierFormView({
   submitLabel,
   codeReadOnly,
   onFieldChange,
-  onDestinationsChange,
+  onDestinationChange,
+  onAddDestination,
+  onRemoveDestination,
   onSubmit,
 }: {
   data: SupplierFormData
@@ -35,28 +38,11 @@ export default function SupplierFormView({
   submitLabel: string
   codeReadOnly?: boolean
   onFieldChange: (field: keyof SupplierFormData, value: string) => void
-  onDestinationsChange: (destinations: PaymentDestinationForm[]) => void
+  onDestinationChange: (index: number, patch: Partial<PaymentDestinationForm>) => void
+  onAddDestination: () => void
+  onRemoveDestination: (index: number) => void
   onSubmit: () => void
 }) {
-  const destinations = data.payment_destinations_attributes
-
-  const updateDestination = (index: number, patch: Partial<PaymentDestinationForm>) => {
-    onDestinationsChange(
-      destinations.map((destination, i) =>
-        i === index ? { ...destination, ...patch } : destination,
-      ),
-    )
-  }
-
-  const removeDestination = (index: number) => {
-    const destination = destinations[index]
-    if (destination.id) {
-      updateDestination(index, { _destroy: true })
-    } else {
-      onDestinationsChange(destinations.filter((_, i) => i !== index))
-    }
-  }
-
   return (
     <FormPaper onSubmit={onSubmit} maw={720}>
       <Stack>
@@ -87,20 +73,20 @@ export default function SupplierFormView({
           <Text size="xs" c="dimmed">
             通貨とアドレスを登録します。支払いテストの送金先になります
           </Text>
-          {destinations.map((destination, index) =>
+          {data.payment_destinations_attributes.map((destination, index) =>
             destination._destroy ? null : (
               <Group key={destination.id ?? `new-${index}`} align="flex-start" wrap="nowrap">
                 <Select
                   label="通貨"
                   data={['USDT', 'USDC']}
                   value={destination.currency}
-                  onChange={(value) => updateDestination(index, { currency: value ?? 'USDT' })}
+                  onChange={(value) => onDestinationChange(index, { currency: value ?? 'USDT' })}
                   w={110}
                 />
                 <TextInput
                   label="アドレス"
                   value={destination.address}
-                  onChange={(e) => updateDestination(index, { address: e.target.value })}
+                  onChange={(e) => onDestinationChange(index, { address: e.target.value })}
                   style={{ flex: 1 }}
                 />
                 <Button
@@ -108,7 +94,7 @@ export default function SupplierFormView({
                   color="red"
                   mt={26}
                   leftSection={<Trash2 size={14} />}
-                  onClick={() => removeDestination(index)}
+                  onClick={() => onRemoveDestination(index)}
                 >
                   削除
                 </Button>
@@ -126,13 +112,7 @@ export default function SupplierFormView({
             </Text>
           )}
           <Group>
-            <Button
-              variant="light"
-              leftSection={<Plus size={14} />}
-              onClick={() =>
-                onDestinationsChange([...destinations, { currency: 'USDT', address: '' }])
-              }
-            >
+            <Button variant="light" leftSection={<Plus size={14} />} onClick={onAddDestination}>
               支払い先を追加
             </Button>
           </Group>

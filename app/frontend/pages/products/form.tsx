@@ -1,11 +1,14 @@
 import { useEffect, useMemo } from 'react'
 import { useMasterForm } from '../../lib/useMasterForm'
-import ProductFormView, { ProductFormData, ProductVariantForm } from './formView'
+import { useNestedItems } from '../../lib/useNestedItems'
+import ProductFormView from './formView'
+import type { ProductFormData, ProductVariantForm } from './form/types'
 import type { LabeledOption, ValueOption } from '../../types'
 
-export type { ProductFormData, ProductVariantForm } from './formView'
+export type { ProductFormData, ProductVariantForm } from './form/types'
 
-// コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
+// コンテナコンポーネント: useForm による状態と送信、商品特性の
+// ネスト状態操作（useNestedItems）を担当し、描画は View に委ねる
 export default function ProductForm({
   initial,
   packingTypes,
@@ -33,11 +36,24 @@ export default function ProductForm({
   submitLabel: string
   codeReadOnly?: boolean
 }) {
-  const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
+  const { data, setData, errors, processing, submit, onFieldChange } = useMasterForm(
+    initial,
+    url,
+    method,
+  )
 
-  const onVariantsChange = (variants: ProductVariantForm[]) => {
-    onFieldChange('product_variants_attributes', variants as never)
-  }
+  const {
+    onItemChange: onVariantChange,
+    onAddItem: onAddVariant,
+    onRemoveItem: onRemoveVariant,
+  } = useNestedItems<ProductVariantForm>(
+    data.product_variants_attributes,
+    (variants) => setData('product_variants_attributes', variants),
+    () => ({
+      ...blankVariant,
+      product_registry_attributes: { ...blankVariant.product_registry_attributes },
+    }),
+  )
 
   // 特性ごとに選択中の画像ファイルのプレビューを作る
   const imagePreviewUrls = useMemo(
@@ -64,14 +80,15 @@ export default function ProductForm({
       taxRates={taxRates}
       suppliers={suppliers}
       productPlans={productPlans}
-      blankVariant={blankVariant}
       imageAccept={imageAccept}
       boxCapacity={boxCapacity}
       imagePreviewUrls={imagePreviewUrls}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
       onFieldChange={onFieldChange}
-      onVariantsChange={onVariantsChange}
+      onVariantChange={onVariantChange}
+      onAddVariant={onAddVariant}
+      onRemoveVariant={onRemoveVariant}
       onSubmit={submit}
     />
   )
