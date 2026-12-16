@@ -217,4 +217,24 @@ RSpec.describe "Orders CSV import" do
   ensure
     file&.close!
   end
+
+  # 商品コード・販売用商品CD・SKU が異なる商品で、注文CSVは販売用商品CDでだけ解決できる。
+  it "resolves sales_code only, not sku or product code" do
+    variant = create_product_with_distinct_codes(code: "0001", sales_code: "0001-1", sku: "1111")
+    header = "order_number,customer_code,used_points,sales_code,quantity,recipient_name," \
+             "recipient_address,recipient_phone,delivery_date"
+    date = (Date.current + 7).iso8601
+    row = ->(number, code) { "#{number},CUS-001,0,#{code},2,山田,東京,,#{date}" }
+    content = ([ header, row.call("ORD-DIST-1", "0001-1"), row.call("ORD-DIST-2", "1111"),
+                 row.call("ORD-DIST-3", "0001") ]).join("\n")
+
+    result = nil
+    expect { result = Orders::OrderCsvImporter.new.call(content) }
+      .to change { Order.count }.by(1)
+    expect(result.imported).to eq(1)
+    expect(result.skipped).to eq(2)
+    order = Order.find_by!(order_number: "ORD-DIST-1")
+    expect(order.order_lines.sole.product_variant).to eq(variant)
+    expect(result.errors.map { |e| e[:reason] }.join).to include("販売用商品CDが存在しません")
+  end
 end

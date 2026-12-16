@@ -101,4 +101,23 @@ RSpec.describe "Inbound schedules CSV import" do
     expect(result.imported).to eq(2)
     expect(result.skipped).to eq(5)
   end
+
+  # 商品コード・販売用商品CD・SKU が異なる商品で、入庫CSVはSKUでだけ解決できる。
+  it "resolves sku only, not sales_code or product code" do
+    variant = create_product_with_distinct_codes(code: "0001", sales_code: "0001-1", sku: "1111")
+    header = "schedule_number,supplier_code,warehouse_code,scheduled_date,sku,quantity"
+    date = (Date.current + 7).iso8601
+    row = ->(number, code) { "#{number},SUP-001,MAIN,#{date},#{code},5" }
+    content = ([ header, row.call("INB-DIST-1", "1111"), row.call("INB-DIST-2", "0001-1"),
+                 row.call("INB-DIST-3", "0001") ]).join("\n")
+
+    result = nil
+    expect { result = Inbound::InboundCsvImporter.new.call(content) }
+      .to change { InboundSchedule.count }.by(1)
+    expect(result.imported).to eq(1)
+    expect(result.skipped).to eq(2)
+    schedule = InboundSchedule.find_by!(schedule_number: "INB-DIST-1")
+    expect(schedule.inbound_schedule_lines.sole.product_variant).to eq(variant)
+    expect(result.errors.map { |e| e[:reason] }.join).to include("SKUが存在しません")
+  end
 end

@@ -85,6 +85,17 @@ RSpec.describe "product hierarchy" do
       expect(Product.search(fragile: "1").pluck(:code)).to eq([ "0001" ])
       expect(Product.search(coupon: "1")).to be_empty
     end
+
+    it "表示名は注文側が販売用商品CD、在庫側がSKUを使う" do
+      variant = create_product_with_distinct_codes(code: "0001", sales_code: "0001-1",
+                                                   sku: "1111", name: "洋服",
+                                                   color: "白", size: "100")
+
+      expect(variant.label).to eq("0001-1 洋服 白 100")
+      expect(variant.sku_label).to eq("1111 洋服 白 100")
+      expect(ProductVariant.sales_options.map { |o| o[:label] }).to include("0001-1 洋服 白 100")
+      expect(ProductVariant.sku_options.map { |o| o[:label] }).to include("1111 洋服 白 100")
+    end
   end
 
   describe "販売期間外の注文登録" do
