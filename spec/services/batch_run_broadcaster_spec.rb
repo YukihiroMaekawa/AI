@@ -6,6 +6,11 @@ require "rails_helper"
 # （BatchStarter の受付、BatchJob の処理中・完了・失敗）のテスト。
 # テストアダプタで配信の有無とペイロードを検証する（Redis は使わない）。
 RSpec.describe BatchRunBroadcaster do
+  # テストアダプタは配信を example 間で保持し続ける。フィクスチャ再投入で
+  # BatchRun の id が再利用されると、別 example の配信が同じ id で混ざるため、
+  # 各 example の前に消しておく
+  before { ActionCable.server.pubsub.clear_messages("batch_runs") }
+
   def broadcast_payloads
     # テストアダプタは配信を JSON 文字列で保持する
     ActionCable.server.pubsub.broadcasts("batch_runs").map { |raw| JSON.parse(raw).with_indifferent_access }
