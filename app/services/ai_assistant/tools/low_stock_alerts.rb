@@ -12,11 +12,11 @@ class AiAssistant::Tools::LowStockAlerts < AiAssistant::Tools::Base
 
   def call
     {
-      alerts: ProductVariant.low_stock_alerts(limit: LIMIT).map do |alert|
+      alerts: Inventory::LowStockAlerts.all(limit: LIMIT).map do |alert|
         {
           code: alert[:product_variant].sku, name: alert[:product_variant].product_name,
           unallocated_quantity: alert[:unallocated_quantity],
-          low_stock_threshold: alert[:product_variant].low_stock_threshold
+          low_stock_threshold: alert[:product_variant].product_registry.low_stock_threshold
         }
       end
     }

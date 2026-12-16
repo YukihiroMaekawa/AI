@@ -15,7 +15,7 @@ class ProductVariantCoupon < ApplicationRecord
   private
 
   def variant_is_coupon_product
-    return if product_variant.nil? || product_variant.coupon?
+    return if product_variant.nil? || product_variant.product_registry&.coupon?
 
     errors.add(:product_variant, "はクーポンフラグのある販売用商品CDだけ紐付けできます")
   end

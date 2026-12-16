@@ -6,14 +6,14 @@ class StocksController < ApplicationController
     # ページネーションは行ではなく「倉庫×SKU」グループ単位（Inventory::StockGroupPaginator）
     paginator = Inventory::StockGroupPaginator.new(filtered, page: params[:page])
     # 在庫アラートの判定はSKU単位（全倉庫合計）なので、グループへフラグとして渡す
-    alerts = ProductVariant.low_stock_alerts.index_by { |alert| alert[:product_variant].id }
+    alerts = Inventory::LowStockAlerts.all.index_by { |alert| alert[:product_variant].id }
     groups = paginator.groups.map do |group|
       alert = alerts[group[:product_variant][:id]]
       group.merge(
         stocks: group[:stocks].map { |stock| StockSerializer.new(stock).as_json },
         low_stock_alert: alert && {
           unallocated_quantity: alert[:unallocated_quantity],
-          low_stock_threshold: alert[:product_variant].low_stock_threshold
+          low_stock_threshold: alert[:product_variant].product_registry.low_stock_threshold
         }
       )
     end

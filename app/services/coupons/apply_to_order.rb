@@ -44,7 +44,8 @@ class Coupons::ApplyToOrder
   private
 
   def coupon_line?(line)
-    line.coupon_id.present? || line.coupon_code.present? || line.product_variant&.coupon?
+    line.coupon_id.present? || line.coupon_code.present? ||
+      line.product_variant&.product_registry&.coupon?
   end
 
   def clear_non_coupon_lines(lines)

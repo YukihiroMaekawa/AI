@@ -28,7 +28,8 @@ class Shipping::BoxPacker
   # 商品が属する箱分けグループ。危険物は通常品と同梱しないため、
   # 配送種別が同じでも危険物の有無で箱を分ける
   def self.packing_group(product_variant)
-    [ product_variant.delivery_type, product_variant.hazardous ]
+    registry = product_variant.product_registry
+    [ registry.delivery_type, registry.hazardous ]
   end
 
   # 同一出荷先の判定キー（SSoT）: 宛名・住所・配送予定日・配送業者・出荷元倉庫。

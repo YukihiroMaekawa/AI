@@ -73,7 +73,7 @@ module Api
         existing = existing_variant(raw)
         supplier, errors = resolve_supplier(raw, index)
         registry = raw.slice(*REGISTRY_FIELDS.map(&:to_s)).symbolize_keys
-        registry[:id] = existing.registry.id if existing
+        registry[:id] = existing.product_registry.id if existing
         registry[:default_supplier] = supplier if raw.key?("default_supplier_code")
         variant = raw.slice(*VARIANT_FIELDS.map(&:to_s)).symbolize_keys
         variant[:id] = existing.id if existing

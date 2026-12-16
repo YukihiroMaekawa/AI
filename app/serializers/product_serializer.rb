@@ -59,7 +59,7 @@ class ProductSerializer
   private
 
   def variant_base(variant)
-    registry = variant.registry
+    registry = variant.product_registry
     {
       id: variant.id,
       sales_code: variant.sales_code,
@@ -89,7 +89,7 @@ class ProductSerializer
   end
 
   def variant_form(variant)
-    registry = variant.registry
+    registry = variant.product_registry
     variant_base(variant).merge(
       _destroy: false,
       color: variant.color || "",

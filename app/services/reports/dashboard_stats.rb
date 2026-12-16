@@ -116,24 +116,24 @@ class Reports::DashboardStats
   end
 
   # 在庫アラート対象のSKU（下限数を設定したSKUのうち、全倉庫合計の
-  # 未引当数が下限を下回るもの）。判定は ProductVariant.low_stock_alerts が持ち、
+  # 未引当数が下限を下回るもの）。判定は Inventory::LowStockAlerts が持ち、
   # ここでは表示用の形に整えるだけ。表示はSKU順に
   # LOW_STOCK_ALERT_LIMIT 件までで、超過分は total / hidden_count で知らせる
   def low_stock_alerts
-    ProductVariant.low_stock_alerts(limit: LOW_STOCK_ALERT_LIMIT).map do |alert|
+    Inventory::LowStockAlerts.all(limit: LOW_STOCK_ALERT_LIMIT).map do |alert|
       variant = alert[:product_variant]
       {
         product_variant_id: variant.id,
         product_label: variant.sku_label,
         unallocated_quantity: alert[:unallocated_quantity],
-        low_stock_threshold: variant.low_stock_threshold
+        low_stock_threshold: variant.product_registry.low_stock_threshold
       }
     end
   end
 
   # 在庫アラートの対象総件数（表示上限で切り捨てる前の件数）
   def low_stock_alerts_total
-    @low_stock_alerts_total ||= ProductVariant.low_stock_alerts_count
+    @low_stock_alerts_total ||= Inventory::LowStockAlerts.count
   end
 
   # 表示上限を超えて隠れている在庫アラートの件数（0 なら全件表示）
