@@ -60,7 +60,7 @@
 
 - 在庫下限数は商品戸籍（SKU単位、0以上の整数、任意）。未設定ならアラート対象外
 - 判定: そのSKUの全倉庫合計の未引当数（在庫数 − 引当済み数。期限切れ分を含む）が
-  下限数を下回ったらアラート。判定はバックエンド（ProductVariant.low_stock_alerts）
+  下限数を下回ったらアラート。判定はバックエンド（Inventory::LowStockAlerts）
 - ダッシュボード（SKU順に20件まで）と在庫一覧のグループに表示する
 - 商品APIの variants にも low_stock_threshold を含める
 

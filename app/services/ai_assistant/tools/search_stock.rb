@@ -56,7 +56,7 @@ class AiAssistant::Tools::SearchStock < AiAssistant::Tools::Base
       allocated_quantity: row[2].to_i,
       expired_quantity: row[3].to_i,
       allocatable_quantity: allocatable[variant.id],
-      low_stock_threshold: variant.low_stock_threshold,
+      low_stock_threshold: variant.product_registry.low_stock_threshold,
       price: variant.price, tax_rate: variant.tax_rate
     }
   end

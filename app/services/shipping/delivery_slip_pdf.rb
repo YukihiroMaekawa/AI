@@ -73,7 +73,7 @@ class Shipping::DeliverySlipPdf < PdfDocument
     stock = alloc.stock
     y = pdf.cursor
     variant = stock.product_variant
-    handling = variant.handling_labels
+    handling = variant.product_registry.handling_labels
     name_line = handling.any? ? "#{variant.sku_label}【#{handling.join('・')}】" : variant.sku_label
     pdf.text_box(
       "#{name_line}\n" \

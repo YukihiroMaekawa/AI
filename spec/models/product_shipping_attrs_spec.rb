@@ -3,7 +3,7 @@
 require "rails_helper"
 
 # 商品戸籍の配送属性（メール便・クール便フラグ、容積率と1箱あたり個数）。
-# SKU単位で持ち、商品特性から委譲で読める。
+# SKU単位で持ち、商品戸籍（product_registry）から読む。
 RSpec.describe ProductRegistry, "配送属性" do
   def build_variant(volume_rate: nil, mail: false, cool: false)
     code = "SHIP-#{SecureRandom.hex(2).upcase}"
@@ -16,16 +16,16 @@ RSpec.describe ProductRegistry, "配送属性" do
   end
 
   it "units per box is derived from the volume rate" do
-    expect(build_variant(volume_rate: 20).units_per_box).to eq(5)
-    expect(build_variant(volume_rate: 100).units_per_box).to eq(1)
-    expect(build_variant(volume_rate: 33).units_per_box).to eq(3)
-    expect(build_variant(volume_rate: nil).units_per_box).to be_nil
+    expect(build_variant(volume_rate: 20).product_registry.units_per_box).to eq(5)
+    expect(build_variant(volume_rate: 100).product_registry.units_per_box).to eq(1)
+    expect(build_variant(volume_rate: 33).product_registry.units_per_box).to eq(3)
+    expect(build_variant(volume_rate: nil).product_registry.units_per_box).to be_nil
   end
 
   it "delivery type is derived from the delivery flags" do
-    expect(build_variant(mail: true).delivery_type).to eq("mail")
-    expect(build_variant(cool: true).delivery_type).to eq("cool")
-    expect(build_variant.delivery_type).to eq("normal")
+    expect(build_variant(mail: true).product_registry.delivery_type).to eq("mail")
+    expect(build_variant(cool: true).product_registry.delivery_type).to eq("cool")
+    expect(build_variant.product_registry.delivery_type).to eq("normal")
   end
 
   it "volume rate must be between 1 and 100 when present" do
@@ -38,8 +38,8 @@ RSpec.describe ProductRegistry, "配送属性" do
   it "flags default to false and can be saved" do
     variant = build_variant(mail: true)
     expect(variant.product.save).to be_truthy
-    expect(variant.reload.mail_delivery).to be_truthy
-    expect(variant.cool_delivery).to be_falsey
+    expect(variant.reload.product_registry.mail_delivery).to be_truthy
+    expect(variant.product_registry.cool_delivery).to be_falsey
   end
 
   # 両方付くと箱割りの配送種別判定でメール便が優先され、

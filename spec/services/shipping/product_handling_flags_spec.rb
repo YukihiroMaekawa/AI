@@ -21,16 +21,16 @@ RSpec.describe "product handling flags" do
   end
 
   it "handling labels list hazardous first, then fragile" do
-    expect(build_product(code: "HF-L1", fragile: true, hazardous: true).handling_labels)
+    expect(build_product(code: "HF-L1", fragile: true, hazardous: true).product_registry.handling_labels)
       .to eq(%w[危険物 割れ物])
-    expect(build_product(code: "HF-L2", fragile: true).handling_labels).to eq(%w[割れ物])
-    expect(build_product(code: "HF-L3").handling_labels).to eq([])
+    expect(build_product(code: "HF-L2", fragile: true).product_registry.handling_labels).to eq(%w[割れ物])
+    expect(build_product(code: "HF-L3").product_registry.handling_labels).to eq([])
   end
 
   it "handling badges carry the server-decided color" do
-    expect(build_product(code: "HF-B1", fragile: true, hazardous: true).handling_badges)
+    expect(build_product(code: "HF-B1", fragile: true, hazardous: true).product_registry.handling_badges)
       .to eq([ { label: "危険物", color: "red" }, { label: "割れ物", color: "orange" } ])
-    expect(build_product(code: "HF-B2").handling_badges).to eq([])
+    expect(build_product(code: "HF-B2").product_registry.handling_badges).to eq([])
   end
 
   it "hazardous items are packed separately from normal items, hazardous together" do

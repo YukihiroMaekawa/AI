@@ -61,9 +61,9 @@ RSpec.describe "product hierarchy" do
         [ "0001-2", "2222", "白", "110", 1100 ]
       ])
       expect(variants.first.product_registry.hazardous).to be(true)
-      expect(variants.first.volume_rate).to eq(20)
+      expect(variants.first.product_registry.volume_rate).to eq(20)
       expect(variants.second.product_registry.fragile).to be(true)
-      expect(variants.second.volume_rate).to eq(25)
+      expect(variants.second.product_registry.volume_rate).to eq(25)
     end
 
     it "商品削除で特性と戸籍も消え、企画は商品がある間削除できない" do
