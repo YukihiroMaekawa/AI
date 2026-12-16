@@ -44,6 +44,15 @@ module TestDataHelpers
     variant
   end
 
+  # 商品コード・販売用商品CD・SKU が全て異なる商品を作る。
+  # 既定の create_product は3コード同値のため、注文（販売用商品CD単位）と
+  # 在庫・入庫・発注（SKU単位）の解決を取り違えても検出できない。
+  # 単位の取り違えを固定したいテストはこちらを使う。
+  def create_product_with_distinct_codes(code: "0001", sales_code: nil, sku: nil, **attrs)
+    create_product(code: code, sales_code: sales_code || "#{code}-1",
+                   sku: sku || "SKU-#{code}", **attrs)
+  end
+
   # Product / ProductVariant のどちらを渡されても運用単位の特性へ寄せる
   def product_variant_of(record)
     return record if record.is_a?(ProductVariant)

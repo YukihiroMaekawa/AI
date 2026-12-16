@@ -353,4 +353,23 @@ RSpec.describe Sales::SalesRecorder do
     expect(record.order_line_id).to eq(order.order_lines.sole.id)
     expect(record.product_code).to eq("SR-13")
   end
+
+  # 商品コード・販売用商品CD・SKU が異なる商品で、売上スナップショットの
+  # 3コードが取り違えなく記録されることを固定する。
+  it "snapshots distinct product code, sales code and sku" do
+    variant = create_product_with_distinct_codes(code: "0001", sales_code: "0001-1", sku: "1111",
+                                                 name: "洋服", color: "白", size: "100",
+                                                 price: 1000, tax_rate: 10)
+    create_stocked_product(code: "0001", quantity: 100,
+                           shelf: shelves(:a001_001), product: variant)
+    order = build_packed_order(number: "ORD-SR-DIST", lines: [ [ variant, 2 ] ])
+    ship_all(order)
+
+    record = sale_records(order).sole
+    expect(record.product_code).to eq("0001")
+    expect(record.sales_code).to eq("0001-1")
+    expect(record.sku).to eq("1111")
+    expect(record.color).to eq("白")
+    expect(record.size).to eq("100")
+  end
 end
