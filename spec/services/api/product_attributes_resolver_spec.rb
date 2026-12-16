@@ -44,7 +44,7 @@ RSpec.describe Api::V1::ProductAttributesResolver do
     expect(errors).to eq([])
     variants = attributes[:product_variants_attributes]
     expect(variants.first[:id]).to eq(existing.id)
-    expect(variants.first[:product_registry_attributes][:id]).to eq(existing.registry.id)
+    expect(variants.first[:product_registry_attributes][:id]).to eq(existing.product_registry.id)
     expect(variants.last).to include("id" => other_variant.id, "_destroy" => true)
   end
 

@@ -78,7 +78,7 @@ class ShipmentBox < ApplicationRecord
   def handling_labels
     variants = items.map { |item| item.allocation.stock.product_variant }
     ProductRegistry::HANDLING_LABELS.filter_map do |flag, label|
-      label if variants.any? { |variant| variant.public_send(flag) }
+      label if variants.any? { |variant| variant.product_registry.public_send(flag) }
     end
   end
 
@@ -86,7 +86,7 @@ class ShipmentBox < ApplicationRecord
   def handling_badges
     variants = items.map { |item| item.allocation.stock.product_variant }
     ProductRegistry::HANDLING_LABELS.filter_map do |flag, label|
-      if variants.any? { |variant| variant.public_send(flag) }
+      if variants.any? { |variant| variant.product_registry.public_send(flag) }
         { label: label, color: ProductRegistry::HANDLING_COLORS[flag] }
       end
     end

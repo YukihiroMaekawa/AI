@@ -65,7 +65,7 @@ class ShipmentBoxSerializer
         {
           sku: serializer.sku,
           product_name: serializer.product_name,
-          handling_badges: alloc.stock.product_variant.handling_badges,
+          handling_badges: alloc.stock.product_variant.product_registry.handling_badges,
           qr_svg: QrCodeSvg.call(alloc.qr_payload, module_size: 3)
         }
       }

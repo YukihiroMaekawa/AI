@@ -22,7 +22,7 @@ module Api
       private
 
       def variant_json(variant)
-        registry = variant.registry
+        registry = variant.product_registry
         {
           sales_code: variant.sales_code,
           sku: variant.sku,

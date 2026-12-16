@@ -67,7 +67,7 @@ RSpec.describe "Api::V1 products" do
       product = products(:one).reload
       expect(product.code).to eq("SKU-001")
       expect(product.name).to eq("変更後の商品A")
-      expect(product.product_variants.first.weight_grams).to eq(500)
+      expect(product.product_variants.first.product_registry.weight_grams).to eq(500)
     }
   end
   let(:unknown_update_path) { api_v1_product_path("NO-SUCH-CODE") }
@@ -160,7 +160,7 @@ RSpec.describe "Api::V1 products" do
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:success)
     expect(first_variant["low_stock_threshold"]).to eq(3)
-    expect(ProductVariant.find_by!(sku: "SKU-100").low_stock_threshold).to eq(3)
+    expect(ProductVariant.find_by!(sku: "SKU-100").product_registry.low_stock_threshold).to eq(3)
   end
 
   it "create with negative low_stock_threshold is unprocessable" do
@@ -177,7 +177,7 @@ RSpec.describe "Api::V1 products" do
                                                 weight_grams: 0) ] },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(product_variants(:one).reload.weight_grams).to eq(500)
+    expect(product_variants(:one).reload.product_registry.weight_grams).to eq(500)
   end
 
   it "create and update round-trip fragile and hazardous flags" do
@@ -247,7 +247,7 @@ RSpec.describe "Api::V1 products" do
           params: { variants: [ variant_payload(default_supplier_code: nil) ] },
           headers: auth_headers, as: :json
     expect(first_variant["default_supplier_code"]).to be_nil
-    expect(ProductVariant.find_by!(sku: "SKU-100").default_supplier).to be_nil
+    expect(ProductVariant.find_by!(sku: "SKU-100").product_registry.default_supplier).to be_nil
   end
 
   it "unknown default_supplier_code is unprocessable" do

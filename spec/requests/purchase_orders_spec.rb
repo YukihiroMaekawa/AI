@@ -184,14 +184,15 @@ RSpec.describe "Purchase orders" do
       product_variants_attributes: [ {
         id: variant.id, sales_code: variant.sales_code, sku: variant.sku,
         product_registry_attributes: {
-          id: variant.product_registry.id, category: variant.category,
-          weight_grams: variant.weight_grams, packing_type: variant.packing_type,
+          id: variant.product_registry.id, category: variant.product_registry.category,
+          weight_grams: variant.product_registry.weight_grams,
+          packing_type: variant.product_registry.packing_type,
           default_supplier_id: suppliers(:sup_two).id
         }
       } ]
     } }
     expect(response).to redirect_to(products_path)
-    expect(variant.reload.default_supplier).to eq(suppliers(:sup_two))
+    expect(variant.reload.product_registry.default_supplier).to eq(suppliers(:sup_two))
 
     get products_path
     expect(response.body).to include("SUP-002 仕入先B")

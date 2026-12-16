@@ -96,17 +96,8 @@ class ProductVariant < ApplicationRecord
     product.nil? || product.orderable_on?(date)
   end
 
-  # 商品戸籍の属性は特性からそのまま読めるようにする
-  delegate :category, :weight_grams, :packing_type, :packing_label,
-           :mail_delivery, :cool_delivery, :volume_rate, :low_stock_threshold,
-           :default_supplier, :default_supplier_id, :coupon, :coupon?,
-           :hazardous, :hazardous?, :fragile, :fragile?,
-           :delivery_type, :handling_labels, :handling_badges, :units_per_box,
-           to: :registry
-
-  def registry
-    product_registry || build_product_registry
-  end
+  # 商品戸籍の属性は product_registry 経由で読む（戸籍は必須。
+  # 読み取り時に未保存の戸籍を build する互換層は置かない）
 
   def image_path
     return nil unless image.attached?
@@ -125,46 +116,6 @@ class ProductVariant < ApplicationRecord
     super
     record_image_filename_change(previous_filename, removed: remove_image) if remove_image
   end
-
-  # 全倉庫合計の未引当数（期限切れ分を含み、ロット単位の0丸めもしない）。
-  # 真実はSKU×倉庫の集計（product_variant_stocks）側にある
-  def total_unallocated_quantity
-    product_variant_stocks.sum("quantity - allocated_quantity")
-  end
-
-  def low_stock?
-    low_stock_threshold.present? && total_unallocated_quantity < low_stock_threshold
-  end
-
-  # 在庫アラート対象のSKU一覧をSKU順で返す
-  def self.low_stock_alerts(limit: nil)
-    scope = low_stock_alert_scope
-              .select("product_variants.*",
-                      "COALESCE(SUM(product_variant_stocks.quantity - " \
-                      "product_variant_stocks.allocated_quantity), 0) " \
-                      "AS unallocated_quantity_value")
-              .ordered_by_sku
-    scope = scope.limit(limit) if limit
-    scope.map do |variant|
-      { product_variant: variant,
-        unallocated_quantity: variant.unallocated_quantity_value.to_i }
-    end
-  end
-
-  def self.low_stock_alerts_count
-    from(low_stock_alert_scope.select("product_variants.id"), :product_variants).count
-  end
-
-  def self.low_stock_alert_scope
-    joins(:product_registry)
-      .where.not(product_registries: { low_stock_threshold: nil })
-      .left_joins(:product_variant_stocks)
-      .group("product_variants.id", "product_registries.low_stock_threshold")
-      .having("COALESCE(SUM(product_variant_stocks.quantity - " \
-              "product_variant_stocks.allocated_quantity), 0) " \
-              "< product_registries.low_stock_threshold")
-  end
-  private_class_method :low_stock_alert_scope
 
   private
 

@@ -30,12 +30,17 @@ RSpec.describe "Products" do
       price: current.price || "", tax_rate: current.tax_rate,
       product_registry_attributes: {
         id: current.product_registry.id,
-        category: current.category, weight_grams: current.weight_grams,
-        packing_type: current.packing_type, mail_delivery: current.mail_delivery,
-        cool_delivery: current.cool_delivery, hazardous: current.hazardous?,
-        fragile: current.fragile?, volume_rate: current.volume_rate || "",
-        low_stock_threshold: current.low_stock_threshold || "",
-        default_supplier_id: current.default_supplier_id || "", coupon: current.coupon?
+        category: current.product_registry.category,
+        weight_grams: current.product_registry.weight_grams,
+        packing_type: current.product_registry.packing_type,
+        mail_delivery: current.product_registry.mail_delivery,
+        cool_delivery: current.product_registry.cool_delivery,
+        hazardous: current.product_registry.hazardous?,
+        fragile: current.product_registry.fragile?,
+        volume_rate: current.product_registry.volume_rate || "",
+        low_stock_threshold: current.product_registry.low_stock_threshold || "",
+        default_supplier_id: current.product_registry.default_supplier_id || "",
+        coupon: current.product_registry.coupon?
       }.merge(registry)
     ).merge(variant)
   end
@@ -75,7 +80,7 @@ RSpec.describe "Products" do
 
     product = Product.find_by!(code: "0001")
     expect(product.name).to eq("洋服")
-    expect(product.product_variants.map { |v| [ v.sales_code, v.sku, v.price, v.volume_rate ] })
+    expect(product.product_variants.map { |v| [ v.sales_code, v.sku, v.price, v.product_registry.volume_rate ] })
       .to eq([ [ "0001-1", "1111", 1000, 20 ], [ "0001-2", "2222", 1100, 25 ] ])
   end
 
@@ -84,7 +89,7 @@ RSpec.describe "Products" do
       "SKU-210", "下限あり商品", registry: { low_stock_threshold: 8 }
     ) }
     product = Product.find_by!(code: "SKU-210")
-    expect(product.product_variants.first.low_stock_threshold).to eq(8)
+    expect(product.product_variants.first.product_registry.low_stock_threshold).to eq(8)
 
     patch product_path(product), params: { product: {
       name: product.name,
@@ -92,7 +97,7 @@ RSpec.describe "Products" do
         existing_variant_params(product, registry: { low_stock_threshold: "" })
       ]
     } }
-    expect(product.product_variants.first.reload.low_stock_threshold).to be_nil
+    expect(product.product_variants.first.reload.product_registry.low_stock_threshold).to be_nil
 
     patch product_path(product), params: { product: {
       name: product.name,
@@ -100,7 +105,7 @@ RSpec.describe "Products" do
         existing_variant_params(product, registry: { low_stock_threshold: -1 })
       ]
     } }
-    expect(product.product_variants.first.reload.low_stock_threshold).to be_nil
+    expect(product.product_variants.first.reload.product_registry.low_stock_threshold).to be_nil
   end
 
   it "create with duplicate code does not save" do
@@ -122,7 +127,7 @@ RSpec.describe "Products" do
     product.reload
     expect(product.code).to eq("SKU-001")
     expect(product.name).to eq("変更後")
-    expect(product.product_variants.first.weight_grams).to eq(900)
+    expect(product.product_variants.first.product_registry.weight_grams).to eq(900)
   end
 
   it "update with invalid params does not save" do
@@ -137,7 +142,7 @@ RSpec.describe "Products" do
     expect(response).to redirect_to(edit_product_path(product))
     product.reload
     expect(product.name).to eq("商品A")
-    expect(product.product_variants.first.weight_grams).to eq(500)
+    expect(product.product_variants.first.product_registry.weight_grams).to eq(500)
   end
 
   it "destroy removes the product, variants and registries" do
@@ -156,8 +161,8 @@ RSpec.describe "Products" do
       "SKU-220", "取扱あり商品", registry: { fragile: true, hazardous: true }
     ) }
     product = Product.find_by!(code: "SKU-220")
-    expect(product.product_variants.first.fragile?).to be(true)
-    expect(product.product_variants.first.hazardous?).to be(true)
+    expect(product.product_variants.first.product_registry.fragile?).to be(true)
+    expect(product.product_variants.first.product_registry.hazardous?).to be(true)
 
     patch product_path(product), params: { product: {
       name: product.name,
@@ -166,8 +171,8 @@ RSpec.describe "Products" do
       ]
     } }
     variant = product.product_variants.first.reload
-    expect(variant.fragile?).to be(false)
-    expect(variant.hazardous?).to be(false)
+    expect(variant.product_registry.fragile?).to be(false)
+    expect(variant.product_registry.hazardous?).to be(false)
   end
 
   it "index can be filtered by fragile, hazardous and coupon flags" do
