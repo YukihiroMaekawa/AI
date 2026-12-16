@@ -68,7 +68,10 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 ## テスト・CI
 
 - バックエンド: RSpec（`bundle exec rspec`）
-- E2E: Playwright（`e2e/`）
+- E2E: Playwright（`e2e/`、`npm run test:e2e`。前提やファイル単位の実行方法は
+  [e2e/README.md](e2e/README.md) を参照）
+- フロントエンドの型・lint・整形チェック: `npm run check`（tsc）、
+  `npm run lint`（ESLint）、`npm run format:check`（Prettier）
 - フロントエンド資産は、CIではテスト前に `bin/vite build --mode=test` で
   明示的にビルドし、テスト実行時は `VITE_RUBY_AUTO_BUILD=false` で
   autoBuild を無効化する。ローカルでも同じ形で回せる
@@ -79,7 +82,9 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 - CI: GitHub Actions（`.github/workflows/ci.yml`）で scan_ruby（brakeman /
   bundler-audit）、lint（RuboCop）、frontend（tsc / ESLint / Prettier）、
   test（RSpec。カバレッジの下限ガード付き）、
-  e2e（Playwright）の5ジョブを実行する
+  e2e（Playwright）の5ジョブを実行する。本番 Dockerfile のビルド確認は
+  別ワークフロー（`.github/workflows/docker.yml`）で、関係ファイルの変更時と
+  週次に実行する
 
 ## ドキュメント
 
