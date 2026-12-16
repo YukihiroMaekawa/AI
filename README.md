@@ -93,3 +93,8 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 - [開発ルール](docs/development-rules.md) — 設計・テスト・業務ルール・運用の約束事
 - [点検リスト](docs/audit-checklist.md) — 機能追加・修正のセルフチェックと定期点検の観点
 - [E2Eテスト](e2e/README.md) — Playwright の実行方法とテスト内容の一覧
+
+## ドス
+
+ドスッと積む、ドスッと出す。
+箱もPRも、下から順に積んで、下から順に片付けるのが倉庫の流儀です。
