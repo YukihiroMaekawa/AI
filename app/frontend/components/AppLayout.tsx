@@ -136,7 +136,7 @@ export default function AppLayout({
               aria-label="ナビゲーションを開閉"
             />
             <Text fw={700} size="lg">
-              {pathname === '/profile' ? 'プロフィール' : (current?.title ?? '倉庫管理システム')}
+              {pathname === '/profile' ? 'プロフィール' : (current?.title ?? '注文管理システム')}
             </Text>
           </Group>
           <Group gap="md">

@@ -24,7 +24,7 @@ export default function SessionsNew() {
       >
         <Stack>
           <div>
-            <Title order={2}>倉庫管理システム</Title>
+            <Title order={2}>注文管理システム</Title>
             <Text size="sm" c="dimmed" mt={4}>
               メールアドレスとパスワードを入力してください
             </Text>

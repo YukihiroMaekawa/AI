@@ -51,7 +51,7 @@ export default function Home({
 }) {
   return (
     <>
-      <Head title="倉庫管理システム" />
+      <Head title="注文管理システム" />
       <HomeView
         stats={stats}
         dailyOrders={daily_orders}
