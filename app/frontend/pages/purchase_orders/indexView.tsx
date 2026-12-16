@@ -128,7 +128,7 @@ export default function PurchaseOrdersIndexView({
                 <Table.Th>発注番号</Table.Th>
                 <Table.Th>仕入先</Table.Th>
                 <Table.Th>納品先倉庫</Table.Th>
-                <Table.Th>商品</Table.Th>
+                <Table.Th>SKU</Table.Th>
                 <Table.Th>個数</Table.Th>
                 <Table.Th>合計金額（税込）</Table.Th>
                 <Table.Th>発注日</Table.Th>

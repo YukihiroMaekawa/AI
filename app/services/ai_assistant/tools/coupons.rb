@@ -7,7 +7,7 @@ class AiAssistant::Tools::Coupons < AiAssistant::Tools::Base
     {
       name: "coupons",
       description: "クーポンの一覧を照会する（クーポン番号・名称・定額/定率の割引・" \
-                   "有効期間・状態・対象顧客・紐付いたクーポン商品・利用件数。" \
+                   "有効期間・状態・対象顧客・紐付いたクーポン対象・利用件数。" \
                    "keyword で番号・名称を絞り込める）",
       parameters: {
         type: "OBJECT",
@@ -19,7 +19,7 @@ class AiAssistant::Tools::Coupons < AiAssistant::Tools::Base
   end
 
   def call
-    scope = Coupon.includes(:customers, :products).ordered
+    scope = Coupon.includes(:customers, :product_variants).ordered
     keyword = args["keyword"].to_s.strip
     if keyword.present?
       pattern = "%#{escape_like(keyword)}%"
@@ -45,7 +45,7 @@ class AiAssistant::Tools::Coupons < AiAssistant::Tools::Base
       status_label: coupon.status_label,
       all_customers: coupon.all_customers,
       customer_codes: coupon.customers.map(&:code),
-      product_codes: coupon.products.map(&:code),
+      sales_codes: coupon.product_variants.map(&:sales_code),
       usage_count: usage_counts.fetch(coupon.id, 0)
     }
   end

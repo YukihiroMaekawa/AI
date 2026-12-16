@@ -85,7 +85,8 @@ RSpec.describe "Webhook business events" do
       expect(data["sale_date"]).to eq(Time.zone.today.iso8601)
       expect(data["lines"].size).to eq(1)
       expect(data["lines"].first).to include(
-        "product_code" => "SKU-WH-SALE-001", "quantity" => 2,
+        "product_code" => "SKU-WH-SALE-001", "sales_code" => "SKU-WH-SALE-001",
+        "sku" => "SKU-WH-SALE-001", "quantity" => 2,
         "unit_price" => 1000, "tax_rate" => 10,
         "amount_excluding_tax" => 2000, "tax_amount" => 200,
         "amount_including_tax" => 2200

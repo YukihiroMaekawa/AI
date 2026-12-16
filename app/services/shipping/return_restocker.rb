@@ -15,7 +15,7 @@
 #   （取消ガードは ShipmentReturn モデル側）
 #
 # 全体を1つのトランザクションで囲み、返品レコードと在庫行はロックしてから
-# 更新する（引当・出庫・入庫と同じ流儀）。商品単位の集計（product_stocks）は
+# 更新する（引当・出庫・入庫と同じ流儀）。SKU単位の集計（product_variant_stocks）は
 # Stock のコールバックで追随する。
 class Shipping::ReturnRestocker
   class Error < StandardError; end
@@ -51,11 +51,11 @@ class Shipping::ReturnRestocker
   private
 
   # 箱の中身をロット（商品 × 元の棚 × 賞味期限）ごとに合算する。
-  # 戻り値は { [product_id, shelf_id, expiry_date] => 数量 }
+  # 戻り値は { [product_variant_id, shelf_id, expiry_date] => 数量 }
   def restock_groups
     items = @shipment_return.shipment_box.items.includes(allocation: :order_line)
     items.each_with_object(Hash.new(0)) do |item, groups|
-      key = [ item.allocation.order_line.product_id, item.source_shelf_id,
+      key = [ item.allocation.order_line.product_variant_id, item.source_shelf_id,
               item.source_expiry_date ]
       groups[key] += item.quantity
     end
@@ -63,10 +63,10 @@ class Shipping::ReturnRestocker
 
   # ロットごとの既存在庫行を引く（無いロットは nil。後で再作成する）
   def resolve_stocks(groups)
-    groups.keys.to_h do |product_id, shelf_id, expiry_date|
-      stock = Stock.lot_for(product_id: product_id, shelf_id: shelf_id,
+    groups.keys.to_h do |product_variant_id, shelf_id, expiry_date|
+      stock = Stock.lot_for(product_variant_id: product_variant_id, shelf_id: shelf_id,
                             expiry_date: expiry_date)
-      [ [ product_id, shelf_id, expiry_date ], stock ]
+      [ [ product_variant_id, shelf_id, expiry_date ], stock ]
     end
   end
 
@@ -80,10 +80,10 @@ class Shipping::ReturnRestocker
   # stock はロック順序のために先に引いたもので、加算自体は
   # Stock.add_to_lot! がロットを引き直して行う
   def add_to_stock!(key, quantity, _stock)
-    product_id, shelf_id, expiry_date = key
+    product_variant_id, shelf_id, expiry_date = key
     # 廃棄で在庫数が引当済み数を下回っているロットへ戻す場合も、
     # 戻し自体は止めない（在庫数は増える方向のため）
-    Stock.add_to_lot!(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date,
+    Stock.add_to_lot!(product_variant_id: product_variant_id, shelf_id: shelf_id, expiry_date: expiry_date,
                       quantity: quantity, allow_quantity_below_allocated: true)
   end
 end

@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe "Stocks" do
-  it "index groups stocks by product with totals per location and shelf" do
+  it "index groups stocks by sku with totals per location and shelf" do
     get stocks_path
     expect(response).to have_http_status(:success)
     expect(response.body).to include("商品A")
@@ -11,35 +11,35 @@ RSpec.describe "Stocks" do
     expect(response.body).to include('"shelf_code":"001"')
   end
 
-  it "index marks groups whose product is below its low stock threshold" do
+  it "index marks groups whose sku is below its low stock threshold" do
     # フィクスチャ: 商品A は未引当30。下限31でアラート、下限30ではアラートにしない
-    products(:one).update!(low_stock_threshold: 31)
+    product_registries(:one).update!(low_stock_threshold: 31)
     get stocks_path
     groups = inertia_props.fetch("groups")
-    group_a = groups.find { |group| group.dig("product", "code") == "SKU-001" }
+    group_a = groups.find { |group| group.dig("product_variant", "sku") == "SKU-001" }
     expect(group_a.fetch("low_stock_alert")).to eq(
       "unallocated_quantity" => 30, "low_stock_threshold" => 31
     )
     # 下限未設定の商品B のグループは null
-    group_b = groups.find { |group| group.dig("product", "code") == "SKU-002" }
+    group_b = groups.find { |group| group.dig("product_variant", "sku") == "SKU-002" }
     expect(group_b.fetch("low_stock_alert")).to be_nil
 
-    products(:one).update!(low_stock_threshold: 30)
+    product_registries(:one).update!(low_stock_threshold: 30)
     get stocks_path
-    group_a = inertia_props.fetch("groups").find { |group| group.dig("product", "code") == "SKU-001" }
+    group_a = inertia_props.fetch("groups").find { |group| group.dig("product_variant", "sku") == "SKU-001" }
     expect(group_a.fetch("low_stock_alert")).to be_nil
   end
 
-  it "same product can be stocked on multiple shelves" do
+  it "same sku can be stocked on multiple shelves" do
     product = products(:one)
     expect(product.stocks.count).to eq(2)
     expect(product.stocks.sum(&:quantity)).to eq(30)
   end
 
-  it "duplicate product, shelf and expiry merges into the existing lot" do
+  it "duplicate sku, shelf and expiry merges into the existing lot" do
     expect {
       post stocks_path, params: { stock: {
-        product_id: products(:one).id, shelf_id: shelves(:a001_001).id, quantity: 3
+        product_variant_id: product_variants(:one).id, shelf_id: shelves(:a001_001).id, quantity: 3
       } }
     }.not_to change { Stock.count }
     expect(stocks(:a_001).reload.quantity).to eq(13)
@@ -48,10 +48,10 @@ RSpec.describe "Stocks" do
   it "create stock on a new shelf and update quantity" do
     expect {
       post stocks_path, params: { stock: {
-        product_id: products(:two).id, shelf_id: shelves(:a001_001).id, quantity: 7
+        product_variant_id: product_variants(:two).id, shelf_id: shelves(:a001_001).id, quantity: 7
       } }
     }.to change { Stock.count }.by(1)
-    stock = Stock.find_by(product: products(:two), shelf: shelves(:a001_001))
+    stock = Stock.find_by(product_variant: product_variants(:two), shelf: shelves(:a001_001))
     patch stock_path(stock), params: { stock: { quantity: 9 } }
     expect(stock.reload.quantity).to eq(9)
   end
@@ -74,7 +74,7 @@ RSpec.describe "Stocks" do
     }.not_to change { Shelf.count }
   end
 
-  it "index paginates by warehouse and product group without splitting groups" do
+  it "index paginates by warehouse and sku group without splitting groups" do
     warehouse = Warehouse.create!(code: "PGWH", name: "ページング倉庫")
     location = Location.create!(warehouse: warehouse, code: "PGL", name: "ページングロケ")
     shelf = Shelf.create!(location: location, code: "001", name: "棚1")
@@ -90,8 +90,8 @@ RSpec.describe "Stocks" do
     (1..(total_groups / 20.0).ceil).each do |page|
       get stocks_path, params: { page: page }
       expect(response).to have_http_status(:success)
-      page_sizes << response.body.scan(/"product":\{"id":/).size
-      seen.concat(response.body.scan(/"product":\{"id":\d+,"code":"([^"]+)"/).flatten)
+      page_sizes << response.body.scan(/"product_variant":\{"id":/).size
+      seen.concat(response.body.scan(/"product_variant":\{"id":\d+,"sku":"([^"]+)"/).flatten)
     end
     expect(page_sizes.first).to eq(20)
     expect((seen & codes).sort).to eq(codes.sort)
@@ -108,17 +108,17 @@ RSpec.describe "Stocks" do
   it "registering and editing stock reflects the expired quantity immediately" do
     travel_to Date.new(2026, 12, 10) do
       post stocks_path, params: { stock: {
-        product_id: products(:one).id, shelf_id: shelves(:a001_001).id,
+        product_variant_id: product_variants(:one).id, shelf_id: shelves(:a001_001).id,
         quantity: 4, expiry_date: "2026-12-09"
       } }
-      stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001),
+      stock = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001),
                              expiry_date: Date.new(2026, 12, 9))
       expect(stock.quantity).to eq(4)
       expect(stock.expired_quantity).to eq(4)
 
       # 同じロットへの合算でも期限切れ数が追随する
       post stocks_path, params: { stock: {
-        product_id: products(:one).id, shelf_id: shelves(:a001_001).id,
+        product_variant_id: product_variants(:one).id, shelf_id: shelves(:a001_001).id,
         quantity: 6, expiry_date: "2026-12-09"
       } }
       expect(stock.reload.quantity).to eq(10)

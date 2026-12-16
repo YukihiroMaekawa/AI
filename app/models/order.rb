@@ -93,7 +93,7 @@ class Order < ApplicationRecord
 
   # 一覧・CSVエクスポート共通の絞り込みキー（ListFilters が参照する正。
   # 絞り込み自体は OrderSearch.filtered が担う）
-  FILTER_KEYS = %i[order_number customer_id product_id recipient_name status
+  FILTER_KEYS = %i[order_number customer_id product_variant_id recipient_name status
                    delivery_from delivery_to].freeze
 
   validates :order_number, presence: true, uniqueness: true
@@ -171,7 +171,7 @@ class Order < ApplicationRecord
   def build_lines(lines)
     snapshots = @line_snapshots || {}
     super(lines.map do |line|
-      snapshot = snapshots[line[:product_id].to_i]
+      snapshot = snapshots[line[:product_variant_id].to_i]
       snapshot ? line.merge(snapshot) : line
     end)
   end
@@ -181,7 +181,7 @@ class Order < ApplicationRecord
   # （同じ商品の明細は確定済みクーポンを引き継ぎ、割引額だけ再計算する）
   def update_with_lines(attributes, lines)
     @line_snapshots = order_lines.to_h do |line|
-      [ line.product_id,
+      [ line.product_variant_id,
         { unit_price: line.unit_price, tax_rate: line.tax_rate,
           coupon_id: line.coupon_id, coupon_code: line.coupon_code,
           coupon_discount_type: line.coupon_discount_type,

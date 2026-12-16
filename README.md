@@ -3,7 +3,7 @@
 AIに関する実験やメモを置くためのリポジトリです。
 現在は倉庫管理システムを開発中です（仕様: `docs/specs/warehouse-system/`）。
 
-倉庫管理システムは、マスター管理（倉庫・ロケーション・棚・商品・仕入先・顧客・
+倉庫管理システムは、マスター管理（倉庫・ロケーション・棚・商品企画・商品・商品特性・商品戸籍・仕入先・顧客・
 廃棄理由・返品理由）と顧客ポイント、注文・引当（FEFO）・箱割り・伝票出力・検品・出庫
 （一括出庫を含む）・返品記録、入庫予定・入庫確定までを扱う
 Webアプリケーションです。公開API・Webhook・監査ログ・バッチ処理も備えます。
@@ -61,7 +61,7 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 | `ETHEREUM_SEPOLIA_RPC_URL` | Ethereumテストネット（Sepolia）の接続先 | `https://ethereum-sepolia-rpc.publicnode.com` |
 | `SOLANA_DEVNET_PRIVATE_KEY` | 仕入先USDC支払いテストの送金元秘密鍵（devnet専用）。未設定では送金不可 | （なし） |
 | `SOLANA_DEVNET_RPC_URL` | Solana devnet の接続先 | `https://api.devnet.solana.com` |
-| `GCS_PROJECT` / `GCS_BUCKET` / `GOOGLE_APPLICATION_CREDENTIALS` | 本番の商品画像保存先 GCS（プロジェクト／バケット／サービスアカウント鍵ファイルのパス） | （なし） |
+| `GCS_PROJECT` / `GCS_BUCKET` / `GOOGLE_APPLICATION_CREDENTIALS` | 本番の商品特性画像保存先 GCS（プロジェクト／バケット／サービスアカウント鍵ファイルのパス） | （なし） |
 | `ACTIVE_STORAGE_SERVICE` | 本番の画像保存先の上書き（検証用に `local` へ戻す場合） | `google` |
 | `WEBHOOK_ALLOW_PRIVATE_URLS` | Webhook 送信先に内部アドレス（localhost 等）を許可する。開発用 | （なし） |
 

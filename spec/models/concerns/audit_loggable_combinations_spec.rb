@@ -38,10 +38,10 @@ RSpec.describe "AuditLoggable combinations" do
 
   it "honors model-specific excluded attributes in the recorded changes" do
     product = products(:one)
-    Product.audit_excluded_attributes(%w[category])
+    Product.audit_excluded_attributes(%w[code])
     begin
       AuditContext.set(channel: "screen", feature: "products", action: "update") do
-        product.update!(name: "除外つき変更", category: "飲料")
+        product.update!(name: "除外つき変更", code: "SKU-EXCLUDED")
       end
     ensure
       Product.instance_variable_set(:@audit_excluded_attributes, nil)
@@ -49,6 +49,6 @@ RSpec.describe "AuditLoggable combinations" do
 
     log = AuditLog.where(subject_type: "Product", subject_id: product.id).last
     expect(log.field_changes).to have_key("name")
-    expect(log.field_changes).not_to have_key("category")
+    expect(log.field_changes).not_to have_key("code")
   end
 end

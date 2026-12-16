@@ -6,7 +6,7 @@ class AiAssistant::Tools::SalesSummary < AiAssistant::Tools::Base
     {
       name: "sales_summary",
       description: "売上集計（注文の出荷完了時に計上した売上の期間合計と、" \
-                   "期間別・商品別・顧客別の内訳。返品分はマイナス計上で差し引き済み。" \
+                   "期間別・販売用商品CD別・顧客別の内訳。返品分はマイナス計上で差し引き済み。" \
                    "金額は円）",
       parameters: {
         type: "OBJECT",
@@ -14,7 +14,7 @@ class AiAssistant::Tools::SalesSummary < AiAssistant::Tools::Base
           from: { type: "STRING", description: "集計開始日（YYYY-MM-DD、既定は当月1日）" },
           to: { type: "STRING", description: "集計終了日（YYYY-MM-DD、既定は今日）" },
           group_by: { type: "STRING",
-                      description: "内訳の集計軸（period=期間別, product=商品別, " \
+                      description: "内訳の集計軸（period=期間別, product=販売用商品CD別, " \
                                    "customer=顧客別。既定は product）" },
           granularity: { type: "STRING",
                          description: "期間別の粒度（day=日別, month=月別。既定は day）" }

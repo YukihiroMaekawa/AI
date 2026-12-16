@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_193000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -327,15 +327,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
 
   create_table "inbound_schedule_lines", force: :cascade do |t|
     t.bigint "inbound_schedule_id", null: false
-    t.bigint "product_id", null: false
     t.integer "quantity", null: false
     t.bigint "shelf_id"
     t.datetime "received_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.date "expiry_date"
-    t.index ["inbound_schedule_id", "product_id"], name: "index_inbound_schedule_lines_on_schedule_and_product", unique: true
-    t.index ["product_id"], name: "index_inbound_schedule_lines_on_product_id"
+    t.bigint "product_variant_id", null: false
+    t.index ["inbound_schedule_id", "product_variant_id"], name: "index_inbound_lines_on_schedule_and_variant", unique: true
+    t.index ["product_variant_id"], name: "index_inbound_schedule_lines_on_product_variant_id"
     t.index ["shelf_id"], name: "index_inbound_schedule_lines_on_shelf_id"
     t.check_constraint "quantity > 0", name: "inbound_schedule_lines_quantity_positive"
   end
@@ -389,7 +389,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
 
   create_table "order_lines", force: :cascade do |t|
     t.bigint "order_id", null: false
-    t.bigint "product_id", null: false
     t.integer "quantity", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -400,9 +399,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
     t.string "coupon_discount_type"
     t.integer "coupon_discount_value"
     t.integer "coupon_discount_amount", default: 0, null: false
+    t.bigint "product_variant_id", null: false
     t.index ["coupon_id"], name: "index_order_lines_on_coupon_id"
-    t.index ["order_id", "product_id"], name: "index_order_lines_on_order_id_and_product_id", unique: true
-    t.index ["product_id"], name: "index_order_lines_on_product_id"
+    t.index ["order_id", "product_variant_id"], name: "index_order_lines_on_order_id_and_product_variant_id", unique: true
+    t.index ["product_variant_id"], name: "index_order_lines_on_product_variant_id"
     t.check_constraint "coupon_discount_amount >= 0", name: "order_lines_coupon_discount_non_negative"
     t.check_constraint "coupon_discount_value >= 0", name: "order_lines_coupon_discount_value_non_negative"
     t.check_constraint "quantity > 0", name: "order_lines_quantity_positive"
@@ -503,16 +503,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
     t.check_constraint "points > 0", name: "point_transactions_points_positive"
   end
 
-  create_table "product_coupons", force: :cascade do |t|
-    t.bigint "product_id", null: false
-    t.bigint "coupon_id", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["coupon_id"], name: "index_product_coupons_on_coupon_id"
-    t.index ["product_id", "coupon_id"], name: "index_product_coupons_on_product_id_and_coupon_id", unique: true
-    t.index ["product_id"], name: "index_product_coupons_on_product_id"
-  end
-
   create_table "product_plans", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -530,20 +520,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
     t.boolean "fragile", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "category", null: false
+    t.integer "weight_grams", null: false
+    t.string "packing_type", null: false
+    t.boolean "mail_delivery", default: false, null: false
+    t.boolean "cool_delivery", default: false, null: false
+    t.integer "volume_rate"
+    t.integer "low_stock_threshold"
+    t.bigint "default_supplier_id"
+    t.boolean "coupon", default: false, null: false
+    t.index ["default_supplier_id"], name: "index_product_registries_on_default_supplier_id"
     t.index ["product_variant_id"], name: "index_product_registries_on_product_variant_id", unique: true
+    t.check_constraint "NOT (mail_delivery AND cool_delivery)", name: "product_registries_delivery_flags_exclusive"
+    t.check_constraint "low_stock_threshold >= 0", name: "product_registries_low_stock_threshold_non_negative"
+    t.check_constraint "volume_rate >= 1 AND volume_rate <= 100", name: "product_registries_volume_rate_range"
+    t.check_constraint "weight_grams > 0", name: "product_registries_weight_grams_positive"
   end
 
-  create_table "product_stocks", force: :cascade do |t|
-    t.bigint "product_id", null: false
+  create_table "product_variant_coupons", force: :cascade do |t|
+    t.bigint "coupon_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "product_variant_id", null: false
+    t.index ["coupon_id"], name: "index_product_variant_coupons_on_coupon_id"
+    t.index ["product_variant_id", "coupon_id"], name: "index_product_variant_coupons_on_variant_and_coupon", unique: true
+    t.index ["product_variant_id"], name: "index_product_variant_coupons_on_product_variant_id"
+  end
+
+  create_table "product_variant_stocks", force: :cascade do |t|
     t.integer "quantity", default: 0, null: false
     t.integer "allocated_quantity", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "warehouse_id", null: false
-    t.index ["product_id", "warehouse_id"], name: "index_product_stocks_on_product_id_and_warehouse_id", unique: true
-    t.index ["warehouse_id"], name: "index_product_stocks_on_warehouse_id"
-    t.check_constraint "allocated_quantity >= 0", name: "product_stocks_allocated_quantity_non_negative"
-    t.check_constraint "quantity >= 0", name: "product_stocks_quantity_non_negative"
+    t.bigint "product_variant_id", null: false
+    t.index ["product_variant_id", "warehouse_id"], name: "index_product_variant_stocks_on_variant_and_warehouse", unique: true
+    t.index ["product_variant_id"], name: "index_product_variant_stocks_on_product_variant_id"
+    t.index ["warehouse_id"], name: "index_product_variant_stocks_on_warehouse_id"
+    t.check_constraint "allocated_quantity >= 0", name: "product_variant_stocks_allocated_quantity_non_negative"
+    t.check_constraint "quantity >= 0", name: "product_variant_stocks_quantity_non_negative"
   end
 
   create_table "product_variants", force: :cascade do |t|
@@ -555,49 +570,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
     t.integer "price"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "tax_rate", default: 10, null: false
     t.index ["product_id"], name: "index_product_variants_on_product_id"
     t.index ["sales_code"], name: "index_product_variants_on_sales_code", unique: true
     t.index ["sku"], name: "index_product_variants_on_sku", unique: true
     t.check_constraint "price >= 0", name: "product_variants_price_non_negative"
+    t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "product_variants_tax_rate_valid"
   end
 
   create_table "products", force: :cascade do |t|
     t.string "code"
     t.string "name"
-    t.string "category"
-    t.integer "weight_grams", null: false
-    t.string "packing_type"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.boolean "mail_delivery", default: false, null: false
-    t.boolean "cool_delivery", default: false, null: false
-    t.integer "volume_rate"
-    t.integer "low_stock_threshold"
-    t.bigint "default_supplier_id"
-    t.integer "price"
-    t.integer "tax_rate", default: 10, null: false
-    t.boolean "coupon", default: false, null: false
     t.bigint "product_plan_id"
     t.index ["code"], name: "index_products_on_code", unique: true
-    t.index ["default_supplier_id"], name: "index_products_on_default_supplier_id"
     t.index ["product_plan_id"], name: "index_products_on_product_plan_id"
-    t.check_constraint "NOT (mail_delivery AND cool_delivery)", name: "products_delivery_flags_exclusive"
-    t.check_constraint "low_stock_threshold >= 0", name: "products_low_stock_threshold_non_negative"
-    t.check_constraint "price >= 0", name: "products_price_non_negative"
-    t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "products_tax_rate_valid"
-    t.check_constraint "volume_rate >= 1 AND volume_rate <= 100", name: "products_volume_rate_range"
-    t.check_constraint "weight_grams > 0", name: "products_weight_grams_positive"
   end
 
   create_table "purchase_order_lines", force: :cascade do |t|
     t.bigint "purchase_order_id", null: false
-    t.bigint "product_id", null: false
     t.integer "quantity", null: false
     t.integer "unit_price", null: false
     t.integer "tax_rate", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["product_id"], name: "index_purchase_order_lines_on_product_id"
+    t.bigint "product_variant_id", null: false
+    t.index ["product_variant_id"], name: "index_purchase_order_lines_on_product_variant_id"
     t.index ["purchase_order_id"], name: "index_purchase_order_lines_on_purchase_order_id"
     t.check_constraint "quantity > 0", name: "purchase_order_lines_quantity_positive"
     t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "purchase_order_lines_tax_rate_valid"
@@ -656,7 +655,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
     t.bigint "order_id"
     t.string "order_number", null: false
     t.bigint "order_line_id"
-    t.bigint "product_id"
     t.string "product_code", null: false
     t.string "product_name", null: false
     t.bigint "shipment_return_id"
@@ -668,13 +666,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
     t.integer "amount_including_tax", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "product_variant_id"
+    t.string "sales_code", null: false
+    t.string "sku", null: false
+    t.string "color"
+    t.string "size"
     t.index ["customer_id", "sale_date"], name: "index_sales_records_on_customer_id_and_sale_date"
     t.index ["customer_id"], name: "index_sales_records_on_customer_id"
     t.index ["order_id"], name: "index_sales_records_on_order_id"
     t.index ["order_line_id"], name: "index_sales_records_on_order_line_id"
     t.index ["order_line_id"], name: "index_sales_records_on_sale_order_line", unique: true, where: "(((kind)::text = 'sale'::text) AND (order_line_id IS NOT NULL))"
-    t.index ["product_id", "sale_date"], name: "index_sales_records_on_product_id_and_sale_date"
-    t.index ["product_id"], name: "index_sales_records_on_product_id"
+    t.index ["product_variant_id", "sale_date"], name: "index_sales_records_on_product_variant_id_and_sale_date"
+    t.index ["product_variant_id"], name: "index_sales_records_on_product_variant_id"
     t.index ["sale_date"], name: "index_sales_records_on_sale_date"
     t.index ["shipment_return_id", "order_line_id"], name: "index_sales_records_on_return_and_order_line", unique: true, where: "(((kind)::text = 'return'::text) AND (shipment_return_id IS NOT NULL) AND (order_line_id IS NOT NULL))"
     t.index ["shipment_return_id"], name: "index_sales_records_on_shipment_return_id"
@@ -776,7 +779,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
   end
 
   create_table "stocks", force: :cascade do |t|
-    t.bigint "product_id", null: false
     t.bigint "shelf_id", null: false
     t.integer "quantity", null: false
     t.datetime "created_at", null: false
@@ -785,9 +787,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
     t.string "lot_number"
     t.date "expiry_date"
     t.integer "expired_quantity", default: 0, null: false
+    t.bigint "product_variant_id", null: false
     t.index ["expiry_date"], name: "index_stocks_on_expiry_date", where: "(expiry_date IS NOT NULL)"
     t.index ["lot_number"], name: "index_stocks_on_lot_number", unique: true
-    t.index ["product_id", "shelf_id", "expiry_date"], name: "index_stocks_on_product_id_and_shelf_id_and_expiry_date", unique: true, nulls_not_distinct: true
+    t.index ["product_variant_id", "shelf_id", "expiry_date"], name: "index_stocks_on_variant_shelf_and_expiry", unique: true, nulls_not_distinct: true
+    t.index ["product_variant_id"], name: "index_stocks_on_product_variant_id"
     t.index ["shelf_id"], name: "index_stocks_on_shelf_id"
     t.check_constraint "allocated_quantity >= 0", name: "stocks_allocated_quantity_non_negative"
     t.check_constraint "expired_quantity >= 0", name: "stocks_expired_quantity_non_negative"
@@ -835,7 +839,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
     t.index ["confirmation_token_digest"], name: "index_users_on_confirmation_token_digest", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["role_id"], name: "index_users_on_role_id"
-    t.check_constraint "confirmation_purpose IS NULL OR (confirmation_purpose::text = ANY (ARRAY['confirmation'::character varying, 'password_reset'::character varying]::text[]))", name: "users_confirmation_purpose_valid"
+    t.check_constraint "confirmation_purpose IS NULL OR (confirmation_purpose::text = ANY (ARRAY['confirmation'::character varying::text, 'password_reset'::character varying::text]))", name: "users_confirmation_purpose_valid"
   end
 
   create_table "warehouses", force: :cascade do |t|
@@ -898,7 +902,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
   add_foreign_key "customer_mail_deliveries", "customer_mail_campaigns"
   add_foreign_key "customer_mail_deliveries", "customers"
   add_foreign_key "inbound_schedule_lines", "inbound_schedules"
-  add_foreign_key "inbound_schedule_lines", "products"
+  add_foreign_key "inbound_schedule_lines", "product_variants"
   add_foreign_key "inbound_schedule_lines", "shelves"
   add_foreign_key "inbound_schedules", "suppliers"
   add_foreign_key "inbound_schedules", "warehouses"
@@ -907,7 +911,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
   add_foreign_key "locations", "warehouses"
   add_foreign_key "order_lines", "coupons", on_delete: :nullify
   add_foreign_key "order_lines", "orders"
-  add_foreign_key "order_lines", "products"
+  add_foreign_key "order_lines", "product_variants"
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"
   add_foreign_key "point_expiry_notices", "point_lots"
@@ -917,15 +921,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
   add_foreign_key "point_lots", "point_transactions", on_delete: :nullify
   add_foreign_key "point_transactions", "customers"
   add_foreign_key "point_transactions", "orders", on_delete: :nullify
-  add_foreign_key "product_coupons", "coupons"
-  add_foreign_key "product_coupons", "products"
   add_foreign_key "product_registries", "product_variants", on_delete: :cascade
-  add_foreign_key "product_stocks", "products"
-  add_foreign_key "product_stocks", "warehouses"
+  add_foreign_key "product_registries", "suppliers", column: "default_supplier_id"
+  add_foreign_key "product_variant_coupons", "coupons"
+  add_foreign_key "product_variant_coupons", "product_variants"
+  add_foreign_key "product_variant_stocks", "product_variants"
+  add_foreign_key "product_variant_stocks", "warehouses"
   add_foreign_key "product_variants", "products", on_delete: :cascade
   add_foreign_key "products", "product_plans"
-  add_foreign_key "products", "suppliers", column: "default_supplier_id"
-  add_foreign_key "purchase_order_lines", "products"
+  add_foreign_key "purchase_order_lines", "product_variants"
   add_foreign_key "purchase_order_lines", "purchase_orders"
   add_foreign_key "purchase_orders", "suppliers"
   add_foreign_key "purchase_orders", "warehouses"
@@ -933,7 +937,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
   add_foreign_key "sales_records", "customers"
   add_foreign_key "sales_records", "order_lines", on_delete: :nullify
   add_foreign_key "sales_records", "orders", on_delete: :nullify
-  add_foreign_key "sales_records", "products", on_delete: :nullify
+  add_foreign_key "sales_records", "product_variants", on_delete: :nullify
   add_foreign_key "sales_records", "shipment_returns", on_delete: :cascade
   add_foreign_key "shelves", "locations"
   add_foreign_key "shipment_box_items", "allocations"
@@ -948,7 +952,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_230000) do
   add_foreign_key "shortage_simulation_runs", "batch_runs"
   add_foreign_key "stock_disposals", "disposal_reasons"
   add_foreign_key "stock_disposals", "stocks"
-  add_foreign_key "stocks", "products"
+  add_foreign_key "stocks", "product_variants"
   add_foreign_key "stocks", "shelves"
   add_foreign_key "supplier_payment_destinations", "suppliers"
   add_foreign_key "users", "roles"

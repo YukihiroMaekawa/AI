@@ -5,7 +5,7 @@ class Stock < ApplicationRecord
   include AuditLoggable
   include StockSearch
 
-  belongs_to :product
+  belongs_to :product_variant
   belongs_to :shelf
   has_many :allocations, dependent: :restrict_with_error
   has_many :stock_disposals, dependent: :restrict_with_error
@@ -53,7 +53,7 @@ class Stock < ApplicationRecord
   def self.expiry_alerts(today = Date.current, within_days: EXPIRY_ALERT_DAYS)
     where(expiry_date: ..(today + within_days))
       .where(quantity: 1..)
-      .includes(:product, shelf: { location: :warehouse })
+      .includes(product_variant: :product, shelf: { location: :warehouse })
       .order(:expiry_date, :lot_number, :id)
   end
 
@@ -67,10 +67,10 @@ class Stock < ApplicationRecord
     where("expiry_date IS NULL OR expiry_date >= ?", today)
   end
 
-  # ロット（商品 × 棚 × 賞味期限）の検索。在庫の一意キーそのもので、
+  # ロット（SKU × 棚 × 賞味期限）の検索。在庫の一意キーそのもので、
   # 入庫・在庫移動・在庫登録の「既存ロットへ合算」はこの検索を共有する
-  def self.lot_for(product_id:, shelf_id:, expiry_date:)
-    find_by(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date)
+  def self.lot_for(product_variant_id:, shelf_id:, expiry_date:)
+    find_by(product_variant_id: product_variant_id, shelf_id: shelf_id, expiry_date: expiry_date)
   end
 
   # ロットへ数量を加算する。既存ロットがあれば行ロックを取ってから合算し、
@@ -81,14 +81,14 @@ class Stock < ApplicationRecord
   # 期限切れ数は保存時の同期（sync_expired_quantity）で即時反映される。
   # 同じロットを同時に新規作成した場合は一意制約（または一意性検証）で
   # 競合するため、セーブポイントで受けて既存ロットへ合算し直す
-  def self.add_to_lot!(product_id:, shelf_id:, expiry_date:, quantity:,
+  def self.add_to_lot!(product_variant_id:, shelf_id:, expiry_date:, quantity:,
                        allow_quantity_below_allocated: false)
-    stock = lot_for(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date)
+    stock = lot_for(product_variant_id: product_variant_id, shelf_id: shelf_id, expiry_date: expiry_date)
     return add_to_existing_lot!(stock, quantity, allow_quantity_below_allocated) if stock
 
     begin
       transaction(requires_new: true) do
-        create!(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date,
+        create!(product_variant_id: product_variant_id, shelf_id: shelf_id, expiry_date: expiry_date,
                 quantity: quantity)
       end
     rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid => e
@@ -98,7 +98,7 @@ class Stock < ApplicationRecord
         raise
       end
 
-      stock = lot_for(product_id: product_id, shelf_id: shelf_id, expiry_date: expiry_date)
+      stock = lot_for(product_variant_id: product_variant_id, shelf_id: shelf_id, expiry_date: expiry_date)
       raise unless stock
 
       add_to_existing_lot!(stock, quantity, allow_quantity_below_allocated)
@@ -113,16 +113,16 @@ class Stock < ApplicationRecord
   end
   private_class_method :add_to_existing_lot!
 
-  # 商品ごとの全倉庫合計の引当可能数（{ product_id => 数量 }）。
+  # SKUごとの全倉庫合計の引当可能数（{ product_variant_id => 数量 }）。
   # ロットごとに #allocatable_quantity で丸めてから合計するのが定義で、
   # 欠品シミュレーション・在庫日数レポートなどの集計はここを共有する。
-  # 在庫のない商品はキーを持たず、参照すると0になる
-  # product_ids を渡すと対象商品だけに絞る（AI照会のように表示対象が
+  # 在庫のないSKUはキーを持たず、参照すると0になる
+  # product_variant_ids を渡すと対象SKUだけに絞る（AI照会のように表示対象が
   # 限られる場合に全在庫を集計しないため）。集計はSQL側で行い、
   # ロットごとの丸め（#allocatable_quantity）と同じ GREATEST を使う
-  def self.allocatable_totals_by_product(product_ids: nil)
-    scope = product_ids ? where(product_id: product_ids) : all
-    totals = scope.group(:product_id).sum(
+  def self.allocatable_totals_by_product_variant(product_variant_ids: nil)
+    scope = product_variant_ids ? where(product_variant_id: product_variant_ids) : all
+    totals = scope.group(:product_variant_id).sum(
       Arel.sql("GREATEST(quantity - allocated_quantity - expired_quantity, 0)")
     )
     Hash.new(0).merge!(totals)
@@ -140,8 +140,8 @@ class Stock < ApplicationRecord
   validates :expired_quantity, presence: true,
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :lot_number, uniqueness: true, allow_nil: true
-  # 在庫は「商品 × 棚 × 賞味期限（ロット）」で一意。期限が違えば別ロットになる
-  validates :shelf_id, uniqueness: { scope: %i[product_id expiry_date] }
+  # 在庫は「SKU × 棚 × 賞味期限（ロット）」で一意。期限が違えば別ロットになる
+  validates :shelf_id, uniqueness: { scope: %i[product_variant_id expiry_date] }
   validate :quantity_not_below_allocated
 
   # 期限切れ数の即時同期。期限切れロットは残数全量が期限切れ数、
@@ -155,9 +155,9 @@ class Stock < ApplicationRecord
   before_save :sync_expired_quantity, if: :expired_quantity_sync_needed?
   after_save :clear_expired_quantity_assignment
 
-  # 商品単位の集計（product_stocks）を合計に追随させる
-  after_save :sync_product_stock
-  after_destroy :sync_product_stock
+  # SKU単位の集計（product_variant_stocks）を合計に追随させる
+  after_save :sync_product_variant_stock
+  after_destroy :sync_product_variant_stock
 
   # ロット番号はシステムが自動採番する（Inventory::LotNumber が形式のSSOT）
   after_create :assign_lot_number
@@ -198,7 +198,7 @@ class Stock < ApplicationRecord
   def webhook_update_event
     return if saved_change_to_allocated_quantity?
     return "stock.updated" if saved_change_to_quantity?
-    return "stock.updated" if (saved_changes.keys & %w[product_id shelf_id expiry_date]).any?
+    return "stock.updated" if (saved_changes.keys & %w[product_variant_id shelf_id expiry_date]).any?
 
     # 期限切れ数だけの変更（再計算・即時同期のみ）は発火しない。
     # 在庫数・賞味期限の変更に伴って期限切れ数も変わった場合は
@@ -220,8 +220,8 @@ class Stock < ApplicationRecord
     update!(lot_number: Inventory::LotNumber.for_stock(self))
   end
 
-  def sync_product_stock
-    ProductStock.sync_for!(product, shelf.location.warehouse)
+  def sync_product_variant_stock
+    ProductVariantStock.sync_for!(product_variant, shelf.location.warehouse)
   end
 
   # 一覧・CSVエクスポート共通の絞り込みキー（ListFilters が参照する正）

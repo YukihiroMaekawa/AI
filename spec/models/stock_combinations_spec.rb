@@ -28,7 +28,7 @@ RSpec.describe "Stock combinations" do
 
   it "keeps a lot number that was set before creation instead of assigning a new one" do
     data = create_stocked_product(code: "SKU-STC-LOT", quantity: 3)
-    stock = Stock.create!(product: data[:product], shelf: shelves(:a001_001), quantity: 2,
+    stock = Stock.create!(product_variant: data[:product], shelf: shelves(:a001_001), quantity: 2,
                           lot_number: "LOT-PRESET-001")
 
     expect(stock.reload.lot_number).to eq("LOT-PRESET-001")

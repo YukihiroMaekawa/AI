@@ -18,7 +18,7 @@ class AiAssistant::Tools::OrderDetail < AiAssistant::Tools::Base
 
   def call
     order_number = args["order_number"]
-    order = Order.includes(:customer, order_lines: :product, warehouse: []).find_by(order_number: order_number)
+    order = Order.includes(:customer, order_lines: { product_variant: :product }, warehouse: []).find_by(order_number: order_number)
     return { error: "注文が見つかりません: #{order_number}" } unless order
 
     order_summary(order).merge(
@@ -30,7 +30,7 @@ class AiAssistant::Tools::OrderDetail < AiAssistant::Tools::Base
       tax_total: order.tax_total,
       discount_total: order.discount_total,
       lines: order.order_lines.map do |line|
-        { product_code: line.product.code, product_name: line.product.name,
+        { sales_code: line.product_variant.sales_code, product_name: line.product_variant.product_name,
           quantity: line.quantity, unit_price: line.unit_price,
           tax_rate: line.tax_rate, amount: line.amount,
           coupon_code: line.coupon_code,

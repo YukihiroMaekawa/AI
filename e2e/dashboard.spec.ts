@@ -57,7 +57,7 @@ test.describe('ダッシュボード', () => {
     // 在庫を2個だけ登録する（未引当2 < 下限5 でアラート対象になる）
     await page.goto('/stocks')
     await clickLink(page.getByRole('link', { name: '在庫登録' }), '**/stocks/new')
-    await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
+    await selectField(page, 'SKU').selectOption({ label: `${productCode} ${productName}` })
     await page
       .getByLabel('棚', { exact: true })
       .selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })
@@ -90,7 +90,7 @@ test.describe('ダッシュボード', () => {
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
     await field(page, '注文番号').fill(orderNumber)
     await selectField(page, '顧客').selectOption({ index: 1 })
-    await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
+    await selectField(page, '販売用商品CD').selectOption({ label: 'E2E-001 E2E通常商品' })
     await field(page, '個数').fill('1')
     await field(page, '出荷先名').fill('E2E遅延テスト')
     await field(page, '出荷先住所').fill('東京都千代田区1-1-1')
@@ -125,7 +125,7 @@ test.describe('ダッシュボード', () => {
     // 賞味期限3日後の在庫を登録する
     await page.goto('/stocks')
     await clickLink(page.getByRole('link', { name: '在庫登録' }), '**/stocks/new')
-    await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
+    await selectField(page, 'SKU').selectOption({ label: `${productCode} ${productName}` })
     await page
       .getByLabel('棚', { exact: true })
       .selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })

@@ -19,7 +19,7 @@ RSpec.describe Reports::StockDaysReport do
   end
 
   def row_for(rows, code)
-    rows.find { |row| row.product.code == code }
+    rows.find { |row| row.product_variant.sku == code }
   end
 
   it "calculates stock days from allocatable quantity and daily shipments" do
@@ -83,7 +83,7 @@ RSpec.describe Reports::StockDaysReport do
   it "floors allocatable quantity per lot when expired exceeds a lot" do
     data = shipped_product(code: "SD-005", shipped_quantity: 40,
                            quantity: 10, expired_quantity: 20)
-    Stock.create!(product: data[:product], shelf: shelves(:a001_002),
+    Stock.create!(product_variant: data[:product], shelf: shelves(:a001_002),
                   quantity: 50, allocated_quantity: 10)
 
     row = row_for(described_class.new(period_days: 30).rows, "SD-005")
@@ -98,7 +98,7 @@ RSpec.describe Reports::StockDaysReport do
     shipped_product(code: "SD-MID", shipped_quantity: 30, quantity: 20)
     create_stocked_product(code: "SD-NONE", quantity: 10)
 
-    codes = described_class.new(period_days: 30).rows.map { |row| row.product.code }
+    codes = described_class.new(period_days: 30).rows.map { |row| row.product_variant.sku }
 
     expect(codes.index("SD-LOW")).to be < codes.index("SD-MID")
     expect(codes.index("SD-MID")).to be < codes.index("SD-NONE")
@@ -133,10 +133,10 @@ RSpec.describe Reports::StockDaysReport do
   context "with stubbed shipment totals" do
     def stubbed_report(totals_by_code, period_days: 30)
       totals = totals_by_code.to_h do |code, pair|
-        [ Product.find_by!(code: code).id, pair ]
+        [ ProductVariant.find_by!(sku: code).id, pair ]
       end
       source = class_double(Reports::NetShipmentTotals)
-      allow(source).to receive(:by_product).and_return(totals)
+      allow(source).to receive(:by_product_variant).and_return(totals)
       described_class.new(period_days: period_days, shipment_totals_source: source)
     end
 

@@ -10,7 +10,7 @@ export default function InboundScheduleImport({ limits_text }: { limits_text: st
       <Head title="入庫予定CSV取り込み" />
       <CsvImportView
         title="入庫予定CSV取り込み"
-        columnsText="CSVの列: schedule_number, supplier_code, warehouse_code, scheduled_date, product_code, quantity（同じ入庫予定番号の行は1件に集約されます）"
+        columnsText="CSVの列: schedule_number, supplier_code, warehouse_code, scheduled_date, sku, quantity（同じ入庫予定番号の行は1件に集約されます）"
         limitsText={limits_text}
         templateUrl="/inbound_schedules/template"
         backUrl="/inbound_schedules"

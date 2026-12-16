@@ -48,7 +48,7 @@ RSpec.describe "Api::V1 orders" do
       expect(response).to have_http_status(:created)
 
       order = Order.find_by!(order_number: ApiV1OrderHelpers::NEW_ORDER_NUMBER)
-      expect(order.order_lines.first.product).to eq(products(:one))
+      expect(order.order_lines.first.product_variant).to eq(product_variants(:one))
       expect(order.carrier).to eq("yamato")
     end
 
@@ -75,7 +75,7 @@ RSpec.describe "Api::V1 orders" do
 
       it "returns the resolved lines" do
         expect(response_json["lines"]).to eq(
-          [ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 2,
+          [ { "sales_code" => "SKU-001", "product_name" => "商品A", "quantity" => 2,
               "unit_price" => nil, "tax_rate" => nil, "amount" => nil,
               "coupon_code" => nil, "coupon_discount_amount" => 0 } ]
         )
@@ -92,12 +92,12 @@ RSpec.describe "Api::V1 orders" do
 
   it "create order merges duplicate product codes into one line" do
     payload = valid_payload(lines: [
-                              { product_code: "SKU-001", quantity: 2 },
-                              { product_code: "SKU-001", quantity: 3 }
+                              { sales_code: "SKU-001", quantity: 2 },
+                              { sales_code: "SKU-001", quantity: 3 }
                             ])
     post api_v1_orders_path, params: payload, headers: auth_headers, as: :json
     expect(response).to have_http_status(:created)
-    expect(response_json["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 5, "unit_price" => nil, "tax_rate" => nil, "amount" => nil,
+    expect(response_json["lines"]).to eq([ { "sales_code" => "SKU-001", "product_name" => "商品A", "quantity" => 5, "unit_price" => nil, "tax_rate" => nil, "amount" => nil,
               "coupon_code" => nil, "coupon_discount_amount" => 0 } ])
   end
 
@@ -112,14 +112,14 @@ RSpec.describe "Api::V1 orders" do
 
   it "create with unknown product code is unprocessable and identifies the line" do
     payload = valid_payload(lines: [
-                              { product_code: "SKU-001", quantity: 1 },
-                              { product_code: "NO-SUCH-CODE", quantity: 1 }
+                              { sales_code: "SKU-001", quantity: 1 },
+                              { sales_code: "NO-SUCH-CODE", quantity: 1 }
                             ])
     expect {
       post api_v1_orders_path, params: payload, headers: auth_headers, as: :json
     }.not_to change { Order.count }
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"]).to eq([ "lines[1].product_code: 商品コード「NO-SUCH-CODE」が存在しません" ])
+    expect(response_json["errors"]).to eq([ "lines[1].sales_code: 販売用商品CD「NO-SUCH-CODE」が存在しません" ])
   end
 
   it "create without required fields is unprocessable" do
@@ -142,7 +142,7 @@ RSpec.describe "Api::V1 orders" do
   end
 
   it "create with invalid quantity is unprocessable" do
-    payload = valid_payload(lines: [ { product_code: "SKU-001", quantity: 0 } ])
+    payload = valid_payload(lines: [ { sales_code: "SKU-001", quantity: 0 } ])
     expect {
       post api_v1_orders_path, params: payload, headers: auth_headers, as: :json
     }.not_to change { Order.count }
@@ -172,7 +172,7 @@ RSpec.describe "Api::V1 orders" do
 
   it "create with used_points redeems from the customer balance" do
     # ポイント利用は金額確定注文のみ（valid_payload は2個。税込2,200円）
-    products(:one).update!(price: 1000, tax_rate: 10)
+    product_variants(:one).update!(price: 1000, tax_rate: 10)
     post api_v1_orders_path, params: valid_payload(used_points: 11),
          headers: auth_headers, as: :json
     expect(response).to have_http_status(:created)
@@ -186,7 +186,7 @@ RSpec.describe "Api::V1 orders" do
   end
 
   it "create with used_points over the balance is unprocessable" do
-    products(:one).update!(price: 1000, tax_rate: 10)
+    product_variants(:one).update!(price: 1000, tax_rate: 10)
     expect {
       post api_v1_orders_path, params: valid_payload(used_points: 92),
            headers: auth_headers, as: :json
@@ -200,7 +200,7 @@ RSpec.describe "Api::V1 orders" do
 
   context "creating an order for a priced product" do
     before do
-      products(:one).update!(price: 1000, tax_rate: 10)
+      product_variants(:one).update!(price: 1000, tax_rate: 10)
       post api_v1_orders_path, params: valid_payload, headers: auth_headers, as: :json
     end
 

@@ -5,7 +5,7 @@
 // 必要な場合は、setLines の第2引数 change（変更した行・項目・値）で判定する。
 
 export type FormLine = {
-  product_id: number | string
+  product_variant_id: number | string
   quantity: number
 }
 

@@ -1,17 +1,17 @@
 # frozen_string_literal: true
 
-# クーポン管理（発行・対象顧客選択・クーポン商品への紐付け）。
+# クーポン管理（発行・対象顧客選択・販売用商品CDへの紐付け）。
 # 紐付けの検証（期間重複・クーポンフラグ）と保存の流れはモデル側が持ち、
 # ここはパラメータ解釈だけを行う。
 class CouponsController < ApplicationController
   # フォーム項目の正。wrap_parameters の include と permit で共用する
-  # （customer_ids / product_ids は配列のため permit 側の形式が異なり、wrap にだけ列挙する）
+  # （customer_ids / product_variant_ids は配列のため permit 側の形式が異なり、wrap にだけ列挙する）
   FORM_FIELDS = %i[code name discount_type discount_value starts_on ends_on all_customers].freeze
 
-  wrap_parameters :coupon, include: [ *FORM_FIELDS, :customer_ids, :product_ids ]
+  wrap_parameters :coupon, include: [ *FORM_FIELDS, :customer_ids, :product_variant_ids ]
 
   def index
-    scope = Coupon.includes(:customers, :products, :coupon_customers, :product_coupons)
+    scope = Coupon.includes(:customers, :product_variants, :coupon_customers, :product_variant_coupons)
                   .search(**filter_params_for(Coupon))
     coupons, pagination = paginate(scope)
     render inertia: "coupons/index", props: {
@@ -25,13 +25,13 @@ class CouponsController < ApplicationController
     render inertia: "coupons/new", props: form_props(
       code: "", name: "", discount_type: "fixed", discount_value: "",
       starts_on: Time.zone.today.iso8601, ends_on: "", all_customers: false,
-      customer_ids: [], product_ids: []
+      customer_ids: [], product_variant_ids: []
     )
   end
 
   def create
     coupon = Coupon.new(coupon_attributes)
-    if coupon.save_with_links(customer_ids: customer_ids, product_ids: product_ids)
+    if coupon.save_with_links(customer_ids: customer_ids, product_variant_ids: product_variant_ids)
       redirect_to coupons_path
     else
       redirect_with_errors(new_coupon_path, coupon)
@@ -39,14 +39,14 @@ class CouponsController < ApplicationController
   end
 
   def edit
-    coupon = Coupon.includes(:coupon_customers, :product_coupons).find(params[:id])
+    coupon = Coupon.includes(:coupon_customers, :product_variant_coupons).find(params[:id])
     render inertia: "coupons/edit", props: form_props(CouponSerializer.new(coupon).form)
   end
 
   def update
     coupon = Coupon.find(params[:id])
     coupon.assign_attributes(coupon_attributes.except(:code))
-    if coupon.save_with_links(customer_ids: customer_ids, product_ids: product_ids)
+    if coupon.save_with_links(customer_ids: customer_ids, product_variant_ids: product_variant_ids)
       redirect_to coupons_path
     else
       redirect_with_errors(edit_coupon_path(coupon), coupon)
@@ -64,7 +64,7 @@ class CouponsController < ApplicationController
       coupon: coupon,
       discount_types: Coupon.discount_type_options,
       customers: Customer.labeled_options,
-      coupon_products: Product.where(coupon: true).labeled_options
+      coupon_variants: ProductVariant.coupon_options
     }
   end
 
@@ -77,8 +77,8 @@ class CouponsController < ApplicationController
       .reject(&:blank?).map(&:to_i).uniq
   end
 
-  def product_ids
-    Array(params.require(:coupon).permit(product_ids: [])[:product_ids])
+  def product_variant_ids
+    Array(params.require(:coupon).permit(product_variant_ids: [])[:product_variant_ids])
       .reject(&:blank?).map(&:to_i).uniq
   end
 end

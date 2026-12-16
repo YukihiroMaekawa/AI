@@ -7,11 +7,11 @@ require "rails_helper"
 RSpec.describe "Order point previews" do
   # 税抜1,000円・税率10%で1個税込1,100円の商品
   let(:item) do
-    Product.create!(code: "PT-PRV-ITEM", name: "プレビュー商品", category: "食品",
+    create_product(code: "PT-PRV-ITEM", name: "プレビュー商品", category: "食品",
                     weight_grams: 100, packing_type: "small", price: 1000, tax_rate: 10)
   end
   let(:unpriced) do
-    Product.create!(code: "PT-PRV-UNPRICED", name: "価格未設定商品", category: "食品",
+    create_product(code: "PT-PRV-UNPRICED", name: "価格未設定商品", category: "食品",
                     weight_grams: 100, packing_type: "small")
   end
   let(:customer) do
@@ -35,7 +35,7 @@ RSpec.describe "Order point previews" do
     grant(300, expires_on: Date.current + 100)
 
     body = preview(customer_id: customer.id, used_points: 100,
-                   lines: [ { product_id: item.id, quantity: 1 } ])
+                   lines: [ { product_variant_id: item.id, quantity: 1 } ])
 
     expect(response).to have_http_status(:success)
     expect(body["point_balance"]).to eq(500)
@@ -56,21 +56,21 @@ RSpec.describe "Order point previews" do
   it "利用可能上限は注文金額で頭打ちになる" do
     customer.update!(point_balance: 5000)
     body = preview(customer_id: customer.id, used_points: 0,
-                   lines: [ { product_id: item.id, quantity: 1 } ])
+                   lines: [ { product_variant_id: item.id, quantity: 1 } ])
     expect(body["usable_limit"]).to eq(1100)
     expect(body["earned_points_estimate"]).to eq(11)
   end
 
   it "明細未入力・価格未設定では金額系は nil で残高は返る" do
     body = preview(customer_id: customer.id, used_points: 0,
-                   lines: [ { product_id: "", quantity: 1 } ])
+                   lines: [ { product_variant_id: "", quantity: 1 } ])
     expect(body["point_balance"]).to eq(500)
     expect(body["total_before_points"]).to be_nil
     expect(body["usable_limit"]).to be_nil
     expect(body["earned_points_estimate"]).to be_nil
 
     body = preview(customer_id: customer.id, used_points: 0,
-                   lines: [ { product_id: unpriced.id, quantity: 1 } ])
+                   lines: [ { product_variant_id: unpriced.id, quantity: 1 } ])
     expect(body["usable_limit"]).to be_nil
     expect(body["earned_points_estimate"]).to be_nil
   end
@@ -80,12 +80,12 @@ RSpec.describe "Order point previews" do
                       order_number: "ORD-PRV-1", recipient_name: "プレビュー太郎",
                       recipient_address: "東京都千代田区1-1-1",
                       delivery_date: Date.current + 7, status: "pending")
-    order.build_lines([ { product_id: item.id, quantity: 1 } ])
+    order.build_lines([ { product_variant_id: item.id, quantity: 1 } ])
     order.save!
     expect(customer.reload.point_balance).to eq(200)
 
     body = preview(customer_id: customer.id, order_id: order.id, used_points: 300,
-                   lines: [ { product_id: item.id, quantity: 1 } ])
+                   lines: [ { product_variant_id: item.id, quantity: 1 } ])
     expect(body["point_balance"]).to eq(200)
     expect(body["current_used_points"]).to eq(300)
     expect(body["available_points"]).to eq(500)
@@ -98,11 +98,11 @@ RSpec.describe "Order point previews" do
                       order_number: "ORD-PRV-2", recipient_name: "別太郎",
                       recipient_address: "東京都千代田区1-1-1",
                       delivery_date: Date.current + 7, status: "pending")
-    order.build_lines([ { product_id: item.id, quantity: 1 } ])
+    order.build_lines([ { product_variant_id: item.id, quantity: 1 } ])
     order.save!
 
     body = preview(customer_id: customer.id, order_id: order.id, used_points: 0,
-                   lines: [ { product_id: item.id, quantity: 1 } ])
+                   lines: [ { product_variant_id: item.id, quantity: 1 } ])
     expect(body["current_used_points"]).to eq(0)
     expect(body["available_points"]).to eq(500)
   end
@@ -110,8 +110,8 @@ RSpec.describe "Order point previews" do
   it "明細が空・個数不正・存在しない商品では金額系は nil" do
     [
       [],
-      [ { product_id: item.id, quantity: 0 } ],
-      [ { product_id: 999_999, quantity: 1 } ]
+      [ { product_variant_id: item.id, quantity: 0 } ],
+      [ { product_variant_id: 999_999, quantity: 1 } ]
     ].each do |lines|
       body = preview(customer_id: customer.id, used_points: 0, lines: lines)
       expect(body["point_balance"]).to eq(500)
@@ -121,19 +121,19 @@ RSpec.describe "Order point previews" do
   end
 
   it "クーポン割引後の金額で上限と付与見込みを計算する" do
-    coupon_product = Product.create!(code: "PT-PRV-COUPON", name: "クーポン商品",
+    coupon_product = create_product(code: "PT-PRV-COUPON", name: "クーポン商品",
                                      category: "クーポン", weight_grams: 1,
                                      packing_type: "small", price: 0, tax_rate: 10,
                                      coupon: true)
     coupon = Coupon.create!(code: "PT-PRV-CPN", name: "プレビュークーポン",
                             discount_type: "fixed", discount_value: 500,
                             starts_on: Date.current - 1, all_customers: true)
-    ProductCoupon.create!(product: coupon_product, coupon: coupon)
+    ProductVariantCoupon.create!(product_variant: coupon_product, coupon: coupon)
     customer.update!(point_balance: 5000)
 
     body = preview(customer_id: customer.id, used_points: 100,
-                   lines: [ { product_id: item.id, quantity: 1 },
-                            { product_id: coupon_product.id, quantity: 1 } ])
+                   lines: [ { product_variant_id: item.id, quantity: 1 },
+                            { product_variant_id: coupon_product.id, quantity: 1 } ])
     # 税込1,100円 - クーポン500円 = 600円が上限、付与は500円×1%
     expect(body["total_before_points"]).to eq(600)
     expect(body["usable_limit"]).to eq(600)
@@ -150,7 +150,7 @@ RSpec.describe "Order point previews" do
                       order_number: "ORD-PRV-3", recipient_name: "プレビュー太郎",
                       recipient_address: "東京都千代田区1-1-1",
                       delivery_date: Date.current + 7, status: "pending")
-    order.build_lines([ { product_id: item.id, quantity: 1 } ])
+    order.build_lines([ { product_variant_id: item.id, quantity: 1 } ])
     order.save!
 
     get edit_order_path(order)

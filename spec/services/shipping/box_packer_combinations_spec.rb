@@ -14,8 +14,8 @@ RSpec.describe "Shipping::BoxPacker combinations" do
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
     lines.each do |product, quantity, shelf|
-      create_stocked_product(code: product.code, quantity: 100, shelf: shelf, product: product)
-      order.order_lines.build(product: product, quantity: quantity)
+      create_stocked_product(code: product.sku, quantity: 100, shelf: shelf, product: product)
+      order.order_lines.build(product_variant: product_variant_of(product), quantity: quantity)
     end
     order.save!
     Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
@@ -41,9 +41,9 @@ RSpec.describe "Shipping::BoxPacker combinations" do
     # 容積率の大きい順に詰めるため、未設定（0）は最後尾。
     # 1箱目: 容積率50を2個（ちょうど100）+ 容積を消費しない30個を同梱。2箱目: 残り1個
     expect(box_item_quantities(order)).to eq([ 32, 1 ])
-    first_box_products = boxes[0].items.map { |item| item.allocation.stock.product }.uniq
+    first_box_products = boxes[0].items.map { |item| item.allocation.stock.product_variant }.uniq
     expect(first_box_products).to contain_exactly(unrated, rated)
-    expect(boxes[1].items.map { |item| item.allocation.stock.product }).to eq([ rated ])
+    expect(boxes[1].items.map { |item| item.allocation.stock.product_variant }).to eq([ rated ])
   end
 
   it "breaks volume-rate ties by location and shelf order" do
@@ -62,9 +62,9 @@ RSpec.describe "Shipping::BoxPacker combinations" do
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(2)
     # 同率60同士は棚の若い順が先。1箱目: 若い棚の60 + 40、2箱目: 残りの60
-    expect(boxes[0].items.map { |item| item.allocation.stock.product })
+    expect(boxes[0].items.map { |item| item.allocation.stock.product_variant })
       .to contain_exactly(earlier_shelf, filler)
-    expect(boxes[1].items.map { |item| item.allocation.stock.product })
+    expect(boxes[1].items.map { |item| item.allocation.stock.product_variant })
       .to eq([ later_shelf ])
   end
 
@@ -117,7 +117,7 @@ RSpec.describe "Shipping::BoxPacker combinations" do
     expect(boxes.size).to eq(2)
     # 1箱目: 30×3 + 10×1 = ちょうど100。2箱目: 残りの10×1
     expect(box_item_quantities(order)).to eq([ 4, 1 ])
-    expect(boxes[0].items.map { |item| item.allocation.stock.product }.uniq)
+    expect(boxes[0].items.map { |item| item.allocation.stock.product_variant }.uniq)
       .to contain_exactly(first, second)
   end
 
@@ -133,8 +133,8 @@ RSpec.describe "Shipping::BoxPacker combinations" do
 
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(2)
-    expect(boxes[0].items.map { |item| item.allocation.stock.product }).to eq([ first ])
+    expect(boxes[0].items.map { |item| item.allocation.stock.product_variant }).to eq([ first ])
     expect(boxes[0].items.sum(&:quantity)).to eq(2)
-    expect(boxes[1].items.map { |item| item.allocation.stock.product }).to eq([ second ])
+    expect(boxes[1].items.map { |item| item.allocation.stock.product_variant }).to eq([ second ])
   end
 end

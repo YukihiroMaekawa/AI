@@ -18,7 +18,7 @@ RSpec.describe "Stagnant stock reports" do
     expect(response).to have_http_status(:success)
     expect(inertia_component).to eq("stagnant_stock_reports/index")
     expect(inertia_props.fetch("threshold_days")).to eq(30)
-    row = inertia_props.fetch("rows").find { |entry| entry["product_code"] == product.code }
+    row = inertia_props.fetch("rows").find { |entry| entry["sku"] == product.sku }
     expect(row.fetch("total_quantity")).to eq(10)
     expect(row.fetch("last_shipped_on")).to be_nil
     expect(row.fetch("stagnant_days")).to eq(100)
@@ -29,7 +29,7 @@ RSpec.describe "Stagnant stock reports" do
 
     get stagnant_stock_report_path, params: { threshold_days: 90 }
     expect(inertia_props.fetch("threshold_days")).to eq(90)
-    expect(inertia_prop_values("rows", "product_code")).to include(product.code)
+    expect(inertia_prop_values("rows", "sku")).to include(product.sku)
   end
 
   it "export downloads a CSV of stagnant products" do
@@ -40,8 +40,8 @@ RSpec.describe "Stagnant stock reports" do
     expect(response).to have_http_status(:success)
     expect(response.media_type).to eq("text/csv")
     lines = response.body.lines
-    expect(lines.first).to include("product_code,product_name,threshold_days")
-    expect(response.body).to include("#{product.code},#{product.name},60,10,10,実績なし,100")
+    expect(lines.first).to include("sku,product_name,color,size,threshold_days")
+    expect(response.body).to include("#{product.sku},#{product.product_name},,,60,10,10,実績なし,100")
   end
 
   it "records audit logs for viewing and CSV export" do

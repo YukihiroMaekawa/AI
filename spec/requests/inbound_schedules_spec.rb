@@ -9,7 +9,7 @@ RSpec.describe "Inbound schedules CRUD" do
       supplier_id: suppliers(:sup_one).id,
       warehouse_id: warehouses(:main).id,
       scheduled_date: "2026-12-20",
-      lines: [ { product_id: products(:one).id, quantity: 2 } ]
+      lines: [ { product_variant_id: product_variants(:one).id, quantity: 2 } ]
     } }
   end
 
@@ -70,7 +70,7 @@ RSpec.describe "Inbound schedules CRUD" do
         supplier_id: suppliers(:sup_one).id,
         warehouse_id: warehouses(:main).id,
         scheduled_date: "2026-12-20",
-        lines: [ { product_id: products(:one).id, quantity: 2 } ]
+        lines: [ { product_variant_id: product_variants(:one).id, quantity: 2 } ]
       }, as: :json
     }.to change { InboundSchedule.count }.by(1)
     expect(response).to redirect_to(inbound_schedules_path)
@@ -79,8 +79,8 @@ RSpec.describe "Inbound schedules CRUD" do
   it "create merges duplicate product lines" do
     params = valid_params
     params[:inbound_schedule][:lines] = [
-      { product_id: products(:one).id, quantity: 2 },
-      { product_id: products(:one).id, quantity: 3 }
+      { product_variant_id: product_variants(:one).id, quantity: 2 },
+      { product_variant_id: product_variants(:one).id, quantity: 3 }
     ]
     post inbound_schedules_path, params: params
     schedule = InboundSchedule.find_by!(schedule_number: "INB-2026-100")
@@ -98,7 +98,7 @@ RSpec.describe "Inbound schedules CRUD" do
 
   it "create without lines is rejected" do
     params = valid_params
-    params[:inbound_schedule][:lines] = [ { product_id: "", quantity: 1 } ]
+    params[:inbound_schedule][:lines] = [ { product_variant_id: "", quantity: 1 } ]
     expect {
       post inbound_schedules_path, params: params
     }.not_to change { InboundSchedule.count }
@@ -111,14 +111,14 @@ RSpec.describe "Inbound schedules CRUD" do
       supplier_id: suppliers(:sup_two).id,
       warehouse_id: warehouses(:sub).id,
       scheduled_date: "2026-12-25",
-      lines: [ { product_id: products(:two).id, quantity: 9 } ]
+      lines: [ { product_variant_id: product_variants(:two).id, quantity: 9 } ]
     } }
     expect(response).to redirect_to(inbound_schedules_path)
     schedule.reload
     expect(schedule.schedule_number).to eq("INB-2026-001")
     expect(schedule.supplier).to eq(suppliers(:sup_two))
     expect(schedule.total_quantity).to eq(9)
-    expect(schedule.inbound_schedule_lines.first.product).to eq(products(:two))
+    expect(schedule.inbound_schedule_lines.first.product_variant).to eq(product_variants(:two))
   end
 
   it "edit of a received schedule redirects to index" do
@@ -132,7 +132,7 @@ RSpec.describe "Inbound schedules CRUD" do
       supplier_id: suppliers(:sup_one).id,
       warehouse_id: warehouses(:main).id,
       scheduled_date: "2026-12-25",
-      lines: [ { product_id: products(:two).id, quantity: 9 } ]
+      lines: [ { product_variant_id: product_variants(:two).id, quantity: 9 } ]
     } }
     schedule.reload
     expect(schedule.supplier).to eq(suppliers(:sup_two))

@@ -43,7 +43,7 @@ RSpec.describe Shipping::PickingListPdf do
       {
         location_code: "A001", shelf_code: format("%03d", i + 1),
         shelf_label: "A001 第1倉庫 / 棚#{format('%03d', i + 1)}",
-        product_code: "SKU-001", product_name: "商品A",
+        sku: "SKU-001", product_name: "商品A",
         lot_number: format("LOT-20261211-%06d", i + 1), expiry_date: nil,
         total_quantity: 1,
         slips: [ { slip_number: format("DSP-20261211-%06d-01", i + 1), quantity: 1 } ]

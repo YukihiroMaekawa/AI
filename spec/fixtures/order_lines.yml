@@ -1,14 +1,14 @@
 ord_001_line:
   order: ord_001
-  product: one
+  product_variant: one
   quantity: 3
 
 ord_002_line:
   order: ord_002
-  product: two
+  product_variant: two
   quantity: 1
 
 ord_003_line:
   order: ord_003
-  product: one
+  product_variant: one
   quantity: 5

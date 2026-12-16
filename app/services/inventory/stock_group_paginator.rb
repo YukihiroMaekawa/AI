@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-# 在庫一覧の「倉庫×商品」グループ単位ページング。
+# 在庫一覧の「倉庫×SKU」グループ単位ページング。
 # グループがページを跨がないよう、まずグループのキーだけを並び順どおりに
 # 数えてページ分だけ切り出し、そのページ分の在庫を再取得してグループ化する。
-# 商品単位の集計（ProductStock）もここでマージする。
+# SKU単位の集計（ProductVariantStock）もここでマージする。
 #
 # groups の各要素は表示用ハッシュで、stocks だけは Stock レコードの配列
 # （シリアライズは呼び出し側の責務）。
@@ -34,26 +34,26 @@ class Inventory::StockGroupPaginator
 
   private
 
-  # 倉庫 > 商品 の2階層でグループ化する（在庫管理の上位キーは倉庫）
+  # 倉庫 > SKU の2階層でグループ化する（在庫管理の上位キーは倉庫）
   def grouped_keys
-    @scope.reorder(Arel.sql("MIN(warehouses.code)"), Arel.sql("MIN(products.code)"))
-          .group("locations.warehouse_id", "stocks.product_id")
+    @scope.reorder(Arel.sql("MIN(warehouses.code)"), Arel.sql("MIN(product_variants.sku)"))
+          .group("locations.warehouse_id", "stocks.product_variant_id")
   end
 
   def page_keys
     @page_keys ||= grouped_keys.limit(@per_page).offset((@page - 1) * @per_page)
-                               .pluck("locations.warehouse_id", "stocks.product_id")
+                               .pluck("locations.warehouse_id", "stocks.product_variant_id")
   end
 
   def build_groups
-    stocks = @scope.where(product_id: page_keys.map(&:last),
+    stocks = @scope.where(product_variant_id: page_keys.map(&:last),
                           locations: { warehouse_id: page_keys.map(&:first) }).to_a
-    stocks_by_group = stocks.group_by { |stock| [ stock.warehouse.id, stock.product_id ] }
-    summaries = ProductStock.where(product_id: stocks.map(&:product_id).uniq)
-                  .index_by { |ps| [ ps.product_id, ps.warehouse_id ] }
+    stocks_by_group = stocks.group_by { |stock| [ stock.warehouse.id, stock.product_variant_id ] }
+    summaries = ProductVariantStock.where(product_variant_id: stocks.map(&:product_variant_id).uniq)
+                  .index_by { |ps| [ ps.product_variant_id, ps.warehouse_id ] }
 
-    page_keys.filter_map do |(warehouse_id, product_id)|
-      build_group(stocks_by_group[[ warehouse_id, product_id ]], summaries)
+    page_keys.filter_map do |(warehouse_id, product_variant_id)|
+      build_group(stocks_by_group[[ warehouse_id, product_variant_id ]], summaries)
     end
   end
 
@@ -62,11 +62,15 @@ class Inventory::StockGroupPaginator
     return if stocks.nil?
 
     warehouse = stocks.first.warehouse
-    product = stocks.first.product
-    summary = summaries[[ product.id, warehouse.id ]]
+    variant = stocks.first.product_variant
+    summary = summaries[[ variant.id, warehouse.id ]]
     {
       warehouse: { id: warehouse.id, code: warehouse.code, name: warehouse.name },
-      product: { id: product.id, code: product.code, name: product.name },
+      product_variant: {
+        id: variant.id, sku: variant.sku, sales_code: variant.sales_code,
+        product_code: variant.product_code, product_name: variant.product_name,
+        color: variant.color, size: variant.size, label: variant.sku_label
+      },
       total_quantity: summary&.quantity || 0,
       total_allocated: summary&.allocated_quantity || 0,
       total_available: summary&.available_quantity || 0,

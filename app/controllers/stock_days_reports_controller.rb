@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# 在庫日数レポート画面。商品ごとに在庫日数（引当可能数 ÷ 1日あたり
+# 在庫日数レポート画面。SKUごとに在庫日数（引当可能数 ÷ 1日あたり
 # 出荷量）を表示する。算出期間は30／90／180日から切り替えられる。
 # 集計と警告区分の判定は Reports::StockDaysReport が担い、画面は表示に徹する。
 class StockDaysReportsController < ApplicationController
@@ -31,8 +31,10 @@ class StockDaysReportsController < ApplicationController
 
   def serialize(row)
     {
-      product_code: row.product.code,
-      product_name: row.product.name,
+      sku: row.product_variant.sku,
+      product_name: row.product_variant.product_name,
+      color: row.product_variant.color,
+      size: row.product_variant.size,
       total_quantity: row.total_quantity,
       allocatable_quantity: row.allocatable_quantity,
       shipped_quantity: row.shipped_quantity,

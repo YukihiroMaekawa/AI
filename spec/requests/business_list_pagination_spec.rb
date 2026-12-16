@@ -105,10 +105,10 @@ RSpec.describe "Business list pagination" do
     expect(inertia_props.fetch("rows").size).to eq(20)
     expect_pagination(total_count: Product.count)
 
-    # 滞留在庫は在庫があり最終出荷（無ければ登録）から30日以上の商品だけが対象
+    # 滞留在庫は在庫があり最終出荷（無ければ登録）から30日以上のSKUだけが対象
     Product.where("code LIKE 'SKU-PAGE-%'").find_each do |product|
-      product.update_columns(created_at: 100.days.ago)
-      Stock.create!(product: product, shelf: shelves(:a001_001), quantity: 1)
+      product.product_variants.first.update_columns(created_at: 100.days.ago)
+      Stock.create!(product_variant: product.product_variants.first, shelf: shelves(:a001_001), quantity: 1)
     end
     get stagnant_stock_report_path
     expect(inertia_props.fetch("rows").size).to eq(20)

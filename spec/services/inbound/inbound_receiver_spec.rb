@@ -10,7 +10,7 @@ RSpec.describe Inbound::InboundReceiver do
       schedule_number: number, supplier: suppliers(:sup_one),
       warehouse: warehouse, scheduled_date: Date.new(2026, 12, 20)
     )
-    lines.each { |product, quantity| schedule.inbound_schedule_lines.build(product: product, quantity: quantity) }
+    lines.each { |product, quantity| schedule.inbound_schedule_lines.build(product_variant: product_variant_of(product), quantity: quantity) }
     schedule.save!
     schedule
   end
@@ -18,8 +18,8 @@ RSpec.describe Inbound::InboundReceiver do
   describe "#receive!" do
     it "adds quantities to existing stocks and marks the schedule received" do
       schedule = build_schedule(number: "INB-R-001", lines: [ [ products(:one), 5 ], [ products(:two), 3 ] ])
-      stock_one = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
-      stock_two = Stock.find_by!(product: products(:two), shelf: shelves(:a002_001))
+      stock_one = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
+      stock_two = Stock.find_by!(product_variant: product_variants(:two), shelf: shelves(:a002_001))
 
       Inbound::InboundReceiver::Receive.new(schedule).call(
         line_of(schedule, products(:one)).id => shelves(:a001_001).id,
@@ -36,13 +36,13 @@ RSpec.describe Inbound::InboundReceiver do
 
     it "creates a stock record when the shelf has none for the product" do
       schedule = build_schedule(number: "INB-R-002", lines: [ [ products(:two), 4 ] ])
-      expect(Stock.find_by(product: products(:two), shelf: shelves(:a001_001))).to be_nil
+      expect(Stock.find_by(product_variant: product_variants(:two), shelf: shelves(:a001_001))).to be_nil
 
       Inbound::InboundReceiver::Receive.new(schedule).call(
         line_of(schedule, products(:two)).id => shelves(:a001_001).id
       )
 
-      stock = Stock.find_by!(product: products(:two), shelf: shelves(:a001_001))
+      stock = Stock.find_by!(product_variant: product_variants(:two), shelf: shelves(:a001_001))
       expect(stock.quantity).to eq(4)
     end
 
@@ -53,7 +53,7 @@ RSpec.describe Inbound::InboundReceiver do
         line_of(schedule, products(:one)).id => shelves(:a001_002).id
       )
 
-      aggregate = ProductStock.find_by!(product: products(:one), warehouse: warehouses(:main))
+      aggregate = ProductVariantStock.find_by!(product_variant: product_variants(:one), warehouse: warehouses(:main))
       # 棚 a001_001 の10個 + 棚 a001_002 の20個 + 今回入庫の5個
       expect(aggregate.quantity).to eq(35)
     end
@@ -71,7 +71,7 @@ RSpec.describe Inbound::InboundReceiver do
       sub_location = Location.create!(warehouse: warehouses(:sub), code: "B001", name: "サブロケ")
       sub_shelf = Shelf.create!(location: sub_location, code: "001", name: "サブ棚")
       schedule = build_schedule(number: "INB-R-005", lines: [ [ products(:one), 5 ] ])
-      stock_one = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
+      stock_one = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
 
       expect {
         Inbound::InboundReceiver::Receive.new(schedule).call(line_of(schedule, products(:one)).id => sub_shelf.id)
@@ -79,7 +79,7 @@ RSpec.describe Inbound::InboundReceiver do
 
       expect(schedule.reload).to be_pending
       expect(stock_one.reload.quantity).to eq(10)
-      expect(Stock.find_by(product: products(:one), shelf: sub_shelf)).to be_nil
+      expect(Stock.find_by(product_variant: product_variants(:one), shelf: sub_shelf)).to be_nil
     end
 
     it "rejects a missing shelf assignment" do
@@ -100,8 +100,8 @@ RSpec.describe Inbound::InboundReceiver do
 
     it "rolls back all stock additions when the final status update fails" do
       schedule = build_schedule(number: "INB-R-007", lines: [ [ products(:one), 5 ], [ products(:two), 3 ] ])
-      stock_one = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
-      stock_two = Stock.find_by!(product: products(:two), shelf: shelves(:a002_001))
+      stock_one = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
+      stock_two = Stock.find_by!(product_variant: product_variants(:two), shelf: shelves(:a002_001))
       # 最後のステータス更新で失敗させ、全明細の加算が巻き戻ることを確認する。
       # 入庫予定番号を既存と重複させ、検証で実失敗させる
       # （在庫はC2対象のため、モックではなく実検証で状態検証する）
@@ -129,7 +129,7 @@ RSpec.describe Inbound::InboundReceiver do
       Inbound::InboundReceiver::Receive.new(schedule).call(
         line_of(schedule, products(:one)).id => shelves(:a001_001).id
       )
-      stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
+      stock = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
       expect(stock.quantity).to eq(15)
 
       Inbound::InboundReceiver::Cancel.new(schedule.reload).call
@@ -139,7 +139,7 @@ RSpec.describe Inbound::InboundReceiver do
       line = line_of(schedule, products(:one))
       expect(line.shelf_id).to be_nil
       expect(line.received_at).to be_nil
-      aggregate = ProductStock.find_by!(product: products(:one), warehouse: warehouses(:main))
+      aggregate = ProductVariantStock.find_by!(product_variant: product_variants(:one), warehouse: warehouses(:main))
       expect(aggregate.quantity).to eq(30)
     end
 
@@ -148,7 +148,7 @@ RSpec.describe Inbound::InboundReceiver do
       Inbound::InboundReceiver::Receive.new(schedule).call(
         line_of(schedule, products(:one)).id => shelves(:a001_001).id
       )
-      stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
+      stock = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
       # 在庫17個のうち15個が引当済み → 差し引けるのは2個で入庫分7個に足りない
       stock.update!(allocated_quantity: 15)
 
@@ -172,7 +172,7 @@ RSpec.describe Inbound::InboundReceiver do
       Inbound::InboundReceiver::Receive.new(schedule).call(
         line_of(schedule, products(:one)).id => shelves(:a001_001).id
       )
-      stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
+      stock = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
       # 出庫で在庫が17個から6個まで減り、入庫分7個を差し引けなくなった状態
       stock.update!(quantity: 6)
 
@@ -190,8 +190,8 @@ RSpec.describe Inbound::InboundReceiver do
         line_of(schedule, products(:one)).id => shelves(:a001_001).id,
         line_of(schedule, products(:two)).id => shelves(:a002_001).id
       )
-      stock_one = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
-      stock_two = Stock.find_by!(product: products(:two), shelf: shelves(:a002_001))
+      stock_one = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
+      stock_two = Stock.find_by!(product_variant: product_variants(:two), shelf: shelves(:a002_001))
       stock_two.update!(quantity: 6, allocated_quantity: 4)
 
       expect {

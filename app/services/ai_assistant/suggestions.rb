@@ -11,7 +11,7 @@ class AiAssistant::Suggestions
     [ "遅延している注文を教えて", "orders" ],
     [ "賞味期限が近いロットは？", "stocks" ],
     [ "欠品しそうな注文はありますか？", "shortage_simulations" ],
-    [ "今月の売上を商品別に教えて", "sales_reports" ],
+    [ "今月の売上を販売用商品CD別に教えて", "sales_reports" ],
     [ "顧客ランクの分布を教えて", "customers" ],
     [ "返品の手順を教えて", "ai_assistant" ],
     [ "入庫から出庫までの流れを教えて", "ai_assistant" ]

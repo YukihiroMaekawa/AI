@@ -24,7 +24,7 @@ RSpec.describe "Model queries" do
 
   it "Order.filtered filters by number, product, recipient, status and date range" do
     expect(Order.filtered(order_number: "001").to_a).to eq([ orders(:ord_001) ])
-    expect(Order.filtered(product_id: products(:two).id).to_a).to eq([ orders(:ord_002) ])
+    expect(Order.filtered(product_variant_id: product_variants(:two).id).to_a).to eq([ orders(:ord_002) ])
     expect(Order.filtered(recipient_name: "山田").order(:order_number).pluck(:order_number)).to eq(%w[ORD-2026-001 ORD-2026-003])
     expect(Order.filtered(status: "shipped").to_a).to eq([ orders(:ord_002) ])
     expect(Order.filtered(delivery_from: "2026-12-02").order(:order_number).pluck(:order_number)).to eq(%w[ORD-2026-002 ORD-2026-003])

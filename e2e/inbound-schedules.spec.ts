@@ -49,7 +49,7 @@ test.describe('入庫予定', () => {
 
     const scheduleNumber = `E2E-INB-CSV-${Date.now()}`
     const csv = [
-      'schedule_number,supplier_code,warehouse_code,scheduled_date,product_code,quantity',
+      'schedule_number,supplier_code,warehouse_code,scheduled_date,sku,quantity',
       `${scheduleNumber},${supplierCode},E2EWH,${dateAfter(15)},E2E-001,2`,
       `${scheduleNumber},${supplierCode},E2EWH,${dateAfter(15)},E2E-MAIL,1`,
     ].join('\n')
@@ -78,7 +78,7 @@ test.describe('入庫予定', () => {
     await field(page, '入庫予定番号').fill(scheduleNumber)
     await selectField(page, '仕入先').selectOption({ label: `${supplierCode} ${supplierName}` })
     await selectField(page, '倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
-    await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
+    await selectField(page, 'SKU').selectOption({ label: 'E2E-001 E2E通常商品' })
     await field(page, '個数').fill('4')
     await field(page, '入庫予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()
@@ -126,7 +126,7 @@ test.describe('入庫予定', () => {
     await field(page, '入庫予定番号').fill(scheduleNumber)
     await selectField(page, '仕入先').selectOption({ label: `${supplierCode} ${supplierName}` })
     await selectField(page, '倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
-    await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
+    await selectField(page, 'SKU').selectOption({ label: `${productCode} ${productName}` })
     await field(page, '個数').fill('4')
     await field(page, '入庫予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()

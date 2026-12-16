@@ -20,7 +20,7 @@ class Webhooks::Payload
     when Customer then "顧客 #{subject.code}"
     when Coupon then "クーポン #{subject.code}"
     when InboundSchedule then "入庫予定 #{subject.schedule_number}"
-    when Stock then "在庫 #{subject.product.code}（#{subject.shelf.location.code} 棚#{subject.shelf.code}）"
+    when Stock then "在庫 #{subject.product_variant.sku}（#{subject.shelf.location.code} 棚#{subject.shelf.code}）"
     when PackingRun then "箱割り番号 #{subject.id}"
     when ShipmentBox then "伝票 #{subject.slip_number}"
     when ShipmentReturn then "返品 #{subject.shipment_box.slip_number}"
@@ -87,7 +87,7 @@ class Webhooks::Payload
     {
       order_number: @subject.order.order_number,
       slip_number: box_item&.shipment_box&.slip_number,
-      product_code: stock.product.code,
+      sku: stock.product_variant.sku,
       location_code: stock.shelf.location.code,
       shelf_code: stock.shelf.code,
       quantity: @subject.quantity,

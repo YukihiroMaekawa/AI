@@ -5,12 +5,12 @@ import type { LabeledOption, ValueOption } from '../../types'
 
 export default function OrderNew({
   order,
-  products,
+  product_variants: productVariants,
   customers,
   carriers,
 }: {
   order: OrderFormData
-  products: LabeledOption[]
+  product_variants: LabeledOption[]
   customers: LabeledOption[]
   carriers: ValueOption[]
 }) {
@@ -20,7 +20,7 @@ export default function OrderNew({
       <PageTitle mb="lg">注文登録</PageTitle>
       <OrderForm
         initial={order}
-        products={products}
+        productVariants={productVariants}
         customers={customers}
         carriers={carriers}
         url="/orders"

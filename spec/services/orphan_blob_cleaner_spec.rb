@@ -15,10 +15,10 @@ RSpec.describe OrphanBlobCleaner do
     old_orphan = create_blob(created_at: 2.days.ago)
     recent_orphan = create_blob(created_at: 1.hour.ago)
     attached = create_blob(created_at: 2.days.ago)
-    product = Product.create!(code: "PRD-ORPHAN", name: "商品", category: "食品",
-                              weight_grams: 100, packing_type: "small")
-    product.image.attach(attached)
-    product.save!
+    variant = create_product(code: "PRD-ORPHAN", name: "商品", category: "食品",
+                             weight_grams: 100, packing_type: "small")
+    variant.image.attach(attached)
+    variant.save!
 
     expect(described_class.call).to eq(1)
     expect(ActiveStorage::Blob.exists?(old_orphan.id)).to be(false)

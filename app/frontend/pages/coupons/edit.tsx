@@ -7,12 +7,12 @@ export default function CouponEdit({
   coupon,
   discount_types,
   customers,
-  coupon_products,
+  coupon_variants: couponVariants,
 }: {
   coupon: CouponFormData & { id: number }
   discount_types: ValueOption[]
   customers: LabeledOption[]
-  coupon_products: LabeledOption[]
+  coupon_variants: LabeledOption[]
 }) {
   return (
     <div>
@@ -22,7 +22,7 @@ export default function CouponEdit({
         initial={coupon}
         discountTypes={discount_types}
         customers={customers}
-        couponProducts={coupon_products}
+        couponVariants={couponVariants}
         url={`/coupons/${coupon.id}`}
         method="patch"
         submitLabel="更新する"

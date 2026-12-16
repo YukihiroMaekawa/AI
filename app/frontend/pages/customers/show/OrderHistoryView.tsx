@@ -25,7 +25,7 @@ export default function OrderHistoryView({ customer }: { customer: CustomerDetai
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>注文番号</Table.Th>
-                <Table.Th>商品</Table.Th>
+                <Table.Th>販売用商品CD</Table.Th>
                 <Table.Th>個数</Table.Th>
                 <Table.Th>金額（税込）</Table.Th>
                 <Table.Th>ポイント</Table.Th>

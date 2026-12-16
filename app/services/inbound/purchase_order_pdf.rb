@@ -41,7 +41,7 @@ class Inbound::PurchaseOrderPdf < PdfDocument
 
   def draw_line(pdf, line)
     start_new_page_unless_fits(pdf, ROW_HEIGHT)
-    pdf.text "#{line.product.label}", size: 12, style: :bold
+    pdf.text "#{line.product_variant.sku_label}", size: 12, style: :bold
     pdf.text "数量: #{line.quantity}　単価（税抜）: #{yen(line.unit_price)}　" \
              "税率: #{line.tax_rate}%　金額（税抜）: #{yen(line.amount)}", size: 11
     pdf.move_down 4

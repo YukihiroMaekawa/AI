@@ -1,2 +1,9 @@
-# 商品マスター強化で追加。初期化対象として空で置く
-{}
+one:
+  product: one
+  sales_code: SKU-001
+  sku: SKU-001
+
+two:
+  product: two
+  sales_code: SKU-002
+  sku: SKU-002

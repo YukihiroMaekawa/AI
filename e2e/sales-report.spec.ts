@@ -9,7 +9,7 @@ test.describe('売上管理', () => {
     await expect(page.getByRole('cell', { name: '合計' })).toBeVisible()
     await expect(page.getByRole('cell', { name: '1,100円' }).first()).toBeVisible()
 
-    await page.getByText('商品別', { exact: true }).click()
+    await page.getByText('販売用商品CD別', { exact: true }).click()
     await expect(page).toHaveURL(/group_by=product/)
     await expect(page.getByRole('cell', { name: /E2E通常商品/ })).toBeVisible()
 

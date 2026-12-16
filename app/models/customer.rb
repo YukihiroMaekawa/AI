@@ -79,7 +79,7 @@ class Customer < ApplicationRecord
 
   # 顧客詳細の注文履歴（新しい順、直近分のみ）
   def recent_orders
-    orders.includes(order_lines: :product)
+    orders.includes(order_lines: { product_variant: :product })
           .order(created_at: :desc, id: :desc)
           .limit(RECENT_ORDERS_LIMIT)
   end

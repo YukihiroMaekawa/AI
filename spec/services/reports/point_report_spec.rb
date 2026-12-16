@@ -37,7 +37,7 @@ RSpec.describe Reports::PointReport do
       recipient_name: "集計太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.new(2026, 12, 20), status: "shipped"
     )
-    order.order_lines.build(product: products(:one), quantity: 1,
+    order.order_lines.build(product_variant: product_variants(:one), quantity: 1,
                             unit_price: unit_price, tax_rate: 10)
     order.save!
     order

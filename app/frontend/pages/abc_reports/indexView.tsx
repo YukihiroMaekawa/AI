@@ -15,7 +15,9 @@ export type AbcStorage = {
 }
 
 export type AbcRow = {
-  product_code: string
+  sku: string
+  color: string | null
+  size: string | null
   product_name: string
   shipped_quantity: number
   returned_quantity: number
@@ -62,7 +64,7 @@ export default function AbcReportsIndexView({
   return (
     <ReportPageView
       title="ABC分析"
-      description={`期間内の出荷数量（返品分を差し引き）が多い順に商品を並べ、累計構成比でA（上位${aLimitPercent}%まで）・B（${bLimitPercent}%まで）・Cに分類します。ロケーションの優先順位（小さいほど出荷口に近い）をもとに、棚配置の移動提案も表示します`}
+      description={`期間内の出荷数量（返品分を差し引き）が多い順にSKUを並べ、累計構成比でA（上位${aLimitPercent}%まで）・B（${bLimitPercent}%まで）・Cに分類します。ロケーションの優先順位（小さいほど出荷口に近い）をもとに、棚配置の移動提案も表示します`}
       exportHref={exportHref}
       selectorLabel="算出期間"
       selectorValue={periodDays}
@@ -78,7 +80,7 @@ export default function AbcReportsIndexView({
         <Table.Thead>
           <Table.Tr>
             <Table.Th style={{ minWidth: 110 }}>分類</Table.Th>
-            <Table.Th>商品コード</Table.Th>
+            <Table.Th>SKU</Table.Th>
             <Table.Th>商品名</Table.Th>
             <Table.Th>期間内出荷数（返品差引後）</Table.Th>
             <Table.Th>構成比</Table.Th>
@@ -89,7 +91,7 @@ export default function AbcReportsIndexView({
         </Table.Thead>
         <Table.Tbody>
           {rows.map((row) => (
-            <Table.Tr key={row.product_code}>
+            <Table.Tr key={row.sku}>
               <Table.Td>
                 <Stack gap={4} align="flex-start">
                   <Badge color={CLASS_COLORS[row.classification] ?? 'gray'} variant="light">
@@ -102,8 +104,12 @@ export default function AbcReportsIndexView({
                   )}
                 </Stack>
               </Table.Td>
-              <Table.Td>{row.product_code}</Table.Td>
-              <Table.Td>{row.product_name}</Table.Td>
+              <Table.Td>{row.sku}</Table.Td>
+              <Table.Td>
+                {row.product_name}
+                {[row.color, row.size].filter(Boolean).length > 0 &&
+                  `（${[row.color, row.size].filter(Boolean).join(' / ')}）`}
+              </Table.Td>
               <Table.Td>{row.net_shipped_quantity}</Table.Td>
               <Table.Td>{row.share_percent}%</Table.Td>
               <Table.Td>

@@ -1,21 +1,21 @@
 # frozen_string_literal: true
 
 # ABC分析。期間内の純出荷量（返品差引後、在庫日数レポートと同じ基準。
-# 定義は Reports::NetShipmentTotals）が多い商品から並べ、累計構成比で
+# 定義は Reports::NetShipmentTotals）が多いSKUから並べ、累計構成比で
 # A（上位70%まで）／B（90%まで）／C（残り）に分類する。
 #
-# 分類の境界: その商品を加える前の累計構成比が70%未満ならA、
-# 90%未満ならB。つまり累計がちょうど70%に達した商品はAで、
-# 次の商品からBになる（境界をまたぐ商品は上のクラスに入る）。
-# 純出荷量0の商品はCで「実績なし」。
+# 分類の境界: そのSKUを加える前の累計構成比が70%未満ならA、
+# 90%未満ならB。つまり累計がちょうど70%に達したSKUはAで、
+# 次のSKUからBになる（境界をまたぐSKUは上のクラスに入る）。
+# 純出荷量0のSKUはCで「実績なし」。
 #
 # 棚配置の移動提案: ロケーションの優先順位（小さいほど出荷口に近い）を
 # 倉庫内の中央値と比較する。
-# - A商品が中央値より遠い（優先順位が大きい）ロケーションに保管されて
+# - AのSKUが中央値より遠い（優先順位が大きい）ロケーションに保管されて
 #   いる場合は「出荷口に近いロケーションへの移動を検討」
-# - C商品が中央値より近いロケーションに保管されている場合は
+# - CのSKUが中央値より近いロケーションに保管されている場合は
 #   「出荷口から遠いロケーションへの移動を検討」
-# - 中央値ちょうど、B商品、在庫なしは提案なし。優先順位が全件同値の
+# - 中央値ちょうど、BのSKU、在庫なしは提案なし。優先順位が全件同値の
 #   倉庫では中央値と等しくなるため提案は出ない（未設定の倉庫を
 #   勝手に提案対象にしない）。移動先の空き容量は見ない。
 #
@@ -43,7 +43,7 @@ class Reports::AbcAnalysis
   end
 
   Row = Struct.new(
-    :product, :shipped_quantity, :returned_quantity, :net_shipped_quantity,
+    :product_variant, :shipped_quantity, :returned_quantity, :net_shipped_quantity,
     :share_percent, :cumulative_percent, :classification, :no_history,
     :storages, :suggestion,
     keyword_init: true
@@ -70,41 +70,41 @@ class Reports::AbcAnalysis
     @shipment_totals_source = shipment_totals_source
   end
 
-  # 純出荷量の多い順（同順位は商品コード順）。全商品を対象にする
+  # 純出荷量の多い順（同順位はSKU順）。全SKUを対象にする
   def rows
-    shipment_totals = @shipment_totals_source.by_product(period_days: period_days, now: @now)
-    storages_by_product = build_storages
+    shipment_totals = @shipment_totals_source.by_product_variant(period_days: period_days, now: @now)
+    storages_by_variant = build_storages
     medians = priority_medians_by_warehouse
     entries = sorted_entries(shipment_totals)
-    total_net = entries.sum { |_product, _shipped, _returned, net| net }
+    total_net = entries.sum { |_variant, _shipped, _returned, net| net }
 
     cumulative = 0
-    entries.map do |product, shipped, returned, net|
+    entries.map do |variant, shipped, returned, net|
       classification = classify(net, cumulative, total_net)
       cumulative += net
-      build_row(product, shipped, returned, net,
+      build_row(variant, shipped, returned, net,
                 classification: classification, cumulative: cumulative,
                 total_net: total_net,
-                storages: storages_by_product[product.id] || [],
+                storages: storages_by_variant[variant.id] || [],
                 medians: medians)
     end
   end
 
   private
 
-  # 商品ごとの出荷実績を純出荷量の多い順に並べた
-  # [product, shipped, returned, net] の一覧
+  # SKUごとの出荷実績を純出荷量の多い順に並べた
+  # [product_variant, shipped, returned, net] の一覧
   def sorted_entries(shipment_totals)
-    Product.select(:id, :code, :name).order(:code).map do |product|
-      shipped, returned = shipment_totals[product.id] || [ 0, 0 ]
-      [ product, shipped, returned, shipped - returned ]
-    end.sort_by { |product, _shipped, _returned, net| [ -net, product.code ] }
+    ProductVariant.includes(:product).ordered_by_sku.map do |variant|
+      shipped, returned = shipment_totals[variant.id] || [ 0, 0 ]
+      [ variant, shipped, returned, shipped - returned ]
+    end.sort_by { |variant, _shipped, _returned, net| [ -net, variant.sku ] }
   end
 
-  def build_row(product, shipped, returned, net,
+  def build_row(variant, shipped, returned, net,
                 classification:, cumulative:, total_net:, storages:, medians:)
     Row.new(
-      product: product,
+      product_variant: variant,
       shipped_quantity: shipped,
       returned_quantity: returned,
       net_shipped_quantity: net,
@@ -138,14 +138,14 @@ class Reports::AbcAnalysis
     end
   end
 
-  # 商品ごとの保管場所（在庫数>0の棚単位、ロットは合算）。
+  # SKUごとの保管場所（在庫数>0の棚単位、ロットは合算）。
   # 倉庫コード → 優先順位 → ロケーションコード → 棚コード順
   def build_storages
-    by_product = Hash.new { |hash, key| hash[key] = [] }
-    # 在庫ロットを全件読み込まず、商品×棚の合算をSQLで集計して
+    by_variant = Hash.new { |hash, key| hash[key] = [] }
+    # 在庫ロットを全件読み込まず、SKU×棚の合算をSQLで集計して
     # 表示に必要な列だけを受け取る
     storage_rows.each do |row|
-      by_product[row.product_id] << Storage.new(
+      by_variant[row.product_variant_id] << Storage.new(
         warehouse_code: row.warehouse_code,
         warehouse_name: row.warehouse_name,
         location_code: row.location_code,
@@ -155,20 +155,20 @@ class Reports::AbcAnalysis
         quantity: row.total_quantity
       )
     end
-    by_product.each_value do |list|
+    by_variant.each_value do |list|
       list.sort_by! { |s| [ s.warehouse_code, s.location_priority, s.location_code, s.shelf_code ] }
     end
-    by_product
+    by_variant
   end
 
   def storage_rows
     Stock.where("stocks.quantity > 0")
          .joins(shelf: { location: :warehouse })
-         .group("stocks.product_id", "stocks.shelf_id", "warehouses.code",
+         .group("stocks.product_variant_id", "stocks.shelf_id", "warehouses.code",
                 "warehouses.name", "locations.code", "locations.name",
                 "locations.priority", "shelves.code")
          .select(
-           "stocks.product_id AS product_id",
+           "stocks.product_variant_id AS product_variant_id",
            "warehouses.code AS warehouse_code",
            "warehouses.name AS warehouse_name",
            "locations.code AS location_code",

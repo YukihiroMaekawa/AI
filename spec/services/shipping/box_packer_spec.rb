@@ -12,9 +12,9 @@ RSpec.describe Shipping::BoxPacker do
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
     lines.each do |product, quantity|
-      create_stocked_product(code: product.code, quantity: 100,
+      create_stocked_product(code: product.sku, quantity: 100,
                              shelf: shelves(:a001_001), product: product)
-      order.order_lines.build(product: product, quantity: quantity)
+      order.order_lines.build(product_variant: product_variant_of(product), quantity: quantity)
     end
     order.save!
     Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
@@ -74,9 +74,9 @@ RSpec.describe Shipping::BoxPacker do
     boxes = order.shipment_boxes.ordered
     expect(boxes.size).to eq(2)
     # 1箱目: 80 + 残り容量20に収まる最大の20 = 100。2箱目: 50 + 30 = 80
-    expect(boxes[0].items.map { |item| item.allocation.stock.product })
+    expect(boxes[0].items.map { |item| item.allocation.stock.product_variant })
       .to contain_exactly(p80, p20)
-    expect(boxes[1].items.map { |item| item.allocation.stock.product })
+    expect(boxes[1].items.map { |item| item.allocation.stock.product_variant })
       .to contain_exactly(p50, p30)
   end
 
@@ -91,7 +91,7 @@ RSpec.describe Shipping::BoxPacker do
     expect(boxes.size).to eq(2)
     # 各箱 60 + 40 = 100。数量2の引当はどちらも1個ずつ2箱に分かれる
     boxes.each do |box|
-      quantities = box.items.to_h { |item| [ item.allocation.stock.product, item.quantity ] }
+      quantities = box.items.to_h { |item| [ item.allocation.stock.product_variant, item.quantity ] }
       expect(quantities).to eq(p60 => 1, p40 => 1)
     end
   end
@@ -210,7 +210,7 @@ RSpec.describe Shipping::BoxPacker do
     expect(order.reload.status).to eq("partially_shipped")
     Shipping::BoxShipper.new(second).call
     expect(order.reload.status).to eq("shipped")
-    stock = Stock.find_by(product: product)
+    stock = Stock.find_by(product_variant: product)
     expect(stock.quantity).to eq(94)
     expect(stock.allocated_quantity).to eq(0)
   end

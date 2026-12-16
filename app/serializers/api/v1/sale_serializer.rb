@@ -29,6 +29,10 @@ module Api
         {
           product_code: record.product_code,
           product_name: record.product_name,
+          sales_code: record.sales_code,
+          sku: record.sku,
+          color: record.color,
+          size: record.size,
           quantity: record.quantity,
           unit_price: record.unit_price,
           tax_rate: record.tax_rate,

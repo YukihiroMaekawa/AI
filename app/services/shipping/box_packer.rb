@@ -27,8 +27,8 @@ class Shipping::BoxPacker
 
   # 商品が属する箱分けグループ。危険物は通常品と同梱しないため、
   # 配送種別が同じでも危険物の有無で箱を分ける
-  def self.packing_group(product)
-    [ product.delivery_type, product.hazardous ]
+  def self.packing_group(product_variant)
+    [ product_variant.delivery_type, product_variant.hazardous ]
   end
 
   # 同一出荷先の判定キー（SSoT）: 宛名・住所・配送予定日・配送業者・出荷元倉庫。
@@ -83,7 +83,7 @@ class Shipping::BoxPacker
   # まとめ出荷では全注文の引当を1つの詰め込み単位として扱う
   def pack_boxes(run, packed_on:)
     sequence = 0
-    grouped = allocations.group_by { |alloc| self.class.packing_group(alloc.stock.product) }
+    grouped = allocations.group_by { |alloc| self.class.packing_group(alloc.stock.product_variant) }
     GROUP_ORDER.each do |(type, hazardous)|
       group_allocations = grouped[[ type, hazardous ]]
       next if group_allocations.blank?

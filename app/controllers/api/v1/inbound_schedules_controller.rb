@@ -3,7 +3,7 @@
 module Api
   module V1
     # 外部システム連携用の入庫予定API。識別子は内部IDではなく入庫予定番号。
-    # 仕入先・倉庫・明細の商品は各マスターのコードで解決する。
+    # 仕入先・倉庫はコード、明細はSKUで解決する。
     # 業務ガードは画面側と共通で、変更・削除は「予定」の入庫予定だけに
     # 許可する（削除は画面と同じ物理削除）。
     class InboundSchedulesController < BaseController
@@ -17,7 +17,7 @@ module Api
         warehouse, warehouse_errors = resolve_master_by_code(
           Warehouse, schedule_params[:warehouse_code], param_key: :warehouse_code, label: "倉庫コード"
         )
-        lines, line_errors = OrderLinesResolver.call(lines_param_required)
+        lines, line_errors = OrderLinesResolver.call(lines_param_required, code_field: :sku)
         errors += warehouse_errors + line_errors
         return render_unprocessable(errors) if errors.any?
 
@@ -45,7 +45,7 @@ module Api
         return render_unprocessable(errors) if errors.any?
 
         if schedule_params.key?(:lines)
-          lines, line_errors = OrderLinesResolver.call(schedule_params[:lines])
+          lines, line_errors = OrderLinesResolver.call(schedule_params[:lines], code_field: :sku)
           return render_unprocessable(line_errors) if line_errors.any?
 
           begin
@@ -75,7 +75,7 @@ module Api
 
       def schedule_params
         params.permit(:schedule_number, :supplier_code, :warehouse_code, :scheduled_date,
-                      lines: [ :product_code, :quantity ])
+                      lines: [ :sku, :quantity ])
       end
 
       def create_attributes(supplier, warehouse)

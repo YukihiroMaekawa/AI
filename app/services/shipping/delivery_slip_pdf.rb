@@ -63,7 +63,7 @@ class Shipping::DeliverySlipPdf < PdfDocument
 
   # 中身はロケーション・棚の順に並べる
   def sorted_items
-    @box.items.includes(allocation: { stock: [ :product, { shelf: :location } ] })
+    @box.items.includes(allocation: { stock: [ { product_variant: [ :product, :product_registry ] }, { shelf: :location } ] })
         .joins(allocation: { stock: { shelf: :location } })
         .order("locations.code", "shelves.code")
   end
@@ -72,9 +72,9 @@ class Shipping::DeliverySlipPdf < PdfDocument
     alloc = item.allocation
     stock = alloc.stock
     y = pdf.cursor
-    product = stock.product
-    handling = product.handling_labels
-    name_line = handling.any? ? "#{product.label}【#{handling.join('・')}】" : product.label
+    variant = stock.product_variant
+    handling = variant.handling_labels
+    name_line = handling.any? ? "#{variant.sku_label}【#{handling.join('・')}】" : variant.sku_label
     pdf.text_box(
       "#{name_line}\n" \
       "#{stock.shelf.full_label}\n" \

@@ -16,8 +16,8 @@ RSpec.describe "coupon application to orders" do
 
       order.update_with_lines(
         { recipient_name: "山田太郎" },
-        [ { product_id: item.id, quantity: 3 },
-          { product_id: coupon_product.id, quantity: 1 } ]
+        [ { product_variant_id: item.id, quantity: 3 },
+          { product_variant_id: coupon_product.id, quantity: 1 } ]
       )
 
       # 税込3300の10% = 330
@@ -31,7 +31,7 @@ RSpec.describe "coupon application to orders" do
       order = build_order(number: "CPN-ORD-28")
       order.save!
       order.update_with_lines({ recipient_name: "山田太郎" },
-                              [ { product_id: item.id, quantity: 1 } ])
+                              [ { product_variant_id: item.id, quantity: 1 } ])
 
       expect(build_order(number: "CPN-ORD-29").save).to be(true)
     end
@@ -43,8 +43,8 @@ RSpec.describe "coupon application to orders" do
 
       order.update_with_lines(
         { recipient_name: "山田太郎" },
-        [ { product_id: item.id, quantity: 2 },
-          { product_id: coupon_product.id, quantity: 1 } ]
+        [ { product_variant_id: item.id, quantity: 2 },
+          { product_variant_id: coupon_product.id, quantity: 1 } ]
       )
 
       expect(coupon_line(order.reload).coupon_code).to eq("CPN-1")
@@ -68,7 +68,7 @@ RSpec.describe "coupon application to orders" do
       overlapping = Coupon.create!(code: "CPN-Y", name: "重なる", discount_type: "fixed",
                                    discount_value: 100, starts_on: today + 10,
                                    all_customers: true)
-      link = ProductCoupon.new(product: coupon_product, coupon: overlapping)
+      link = ProductVariantCoupon.new(product_variant: coupon_product, coupon: overlapping)
 
       expect(link.valid?).to be(false)
       expect(link.errors[:base].join).to include("期間が重なります")
@@ -76,17 +76,17 @@ RSpec.describe "coupon application to orders" do
 
     it "クーポンフラグの無い商品には紐付けできない" do
       coupon = create_coupon(link: false)
-      link = ProductCoupon.new(product: item, coupon: coupon)
+      link = ProductVariantCoupon.new(product_variant: item, coupon: coupon)
 
       expect(link.valid?).to be(false)
-      expect(link.errors[:product].join).to include("クーポンフラグ")
+      expect(link.errors[:product_variant].join).to include("クーポンフラグ")
     end
 
     it "紐付いたまま商品のクーポンフラグは外せない" do
       create_coupon
 
-      expect(coupon_product.update(coupon: false)).to be(false)
-      expect(coupon_product.errors[:coupon].join).to include("外せません")
+      expect(coupon_product.product_registry.update(coupon: false)).to be(false)
+      expect(coupon_product.product_registry.errors[:coupon].join).to include("外せません")
     end
 
     it "クーポンの期間変更で紐付け先と重なる場合は止める" do
@@ -121,7 +121,7 @@ RSpec.describe "coupon application to orders" do
 
     it "商品が無い紐付けは検証で止める" do
       coupon = create_coupon(link: false)
-      link = ProductCoupon.new(coupon: coupon)
+      link = ProductVariantCoupon.new(coupon: coupon)
 
       expect(link.valid?).to be(false)
     end

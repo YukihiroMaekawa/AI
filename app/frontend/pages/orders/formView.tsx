@@ -18,7 +18,7 @@ import { errText, formatNumber } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption, ValueOption } from '../../types'
 
-export type OrderLineForm = { product_id: number | string; quantity: number }
+export type OrderLineForm = { product_variant_id: number | string; quantity: number }
 
 // 金額表示用（サーバー側で計算済み。編集画面でのみ渡される）
 export type OrderAmounts = {
@@ -73,7 +73,7 @@ export default function OrderFormView({
   data,
   errors,
   processing,
-  products,
+  productVariants,
   customers,
   carriers,
   submitLabel,
@@ -93,7 +93,7 @@ export default function OrderFormView({
   data: OrderFormData
   errors: Partial<Record<string, string | string[]>>
   processing: boolean
-  products: LabeledOption[]
+  productVariants: LabeledOption[]
   customers: LabeledOption[]
   carriers: ValueOption[]
   submitLabel: string
@@ -164,9 +164,10 @@ export default function OrderFormView({
           <PointPreviewSummary preview={pointPreview} error={pointPreviewError} />
 
           <LineItemsEditor
-            title="注文明細（商品×個数）"
+            title="注文明細（販売用商品CD×個数）"
             lines={data.lines}
-            products={products}
+            productVariants={productVariants}
+            productLabel="販売用商品CD"
             errorText={errText(errors.order_lines)}
             onLineChange={onLineChange}
             onAddLine={onAddLine}
@@ -291,7 +292,7 @@ function OrderAmountsSummary({ amounts }: { amounts: OrderAmounts }) {
     return (
       <Paper withBorder radius="md" p="sm">
         <Text size="sm" c="dimmed">
-          金額: 未設定（価格が未設定の商品を含むため、金額を計算できません）
+          金額: 未設定（販売金額が未設定の販売用商品CDを含むため、金額を計算できません）
         </Text>
       </Paper>
     )
@@ -304,7 +305,7 @@ function OrderAmountsSummary({ amounts }: { amounts: OrderAmounts }) {
       <Table verticalSpacing="xs">
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>商品</Table.Th>
+            <Table.Th>販売用商品CD</Table.Th>
             <Table.Th>個数</Table.Th>
             <Table.Th>単価（税抜）</Table.Th>
             <Table.Th>税率</Table.Th>

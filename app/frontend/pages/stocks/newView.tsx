@@ -8,7 +8,7 @@ import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type StockFormData = {
-  product_id: string
+  product_variant_id: string
   shelf_id: string
   quantity: number
   expiry_date: string
@@ -20,7 +20,7 @@ export default function StockNewView({
   data,
   errors,
   processing,
-  products,
+  productVariants,
   shelves,
   onFieldChange,
   onSubmit,
@@ -28,7 +28,7 @@ export default function StockNewView({
   data: StockFormData
   errors: Partial<Record<keyof StockFormData, string | string[]>>
   processing: boolean
-  products: StockOption[]
+  productVariants: StockOption[]
   shelves: StockOption[]
   onFieldChange: (field: keyof StockFormData, value: string | number) => void
   onSubmit: () => void
@@ -39,11 +39,11 @@ export default function StockNewView({
       <FormPaper onSubmit={onSubmit} maw={600}>
         <Stack>
           <NativeSelect
-            label="商品"
-            value={data.product_id}
-            onChange={(e) => onFieldChange('product_id', e.target.value)}
-            data={selectOptions(products, '選択してください')}
-            error={errText(errors.product_id)}
+            label="SKU"
+            value={data.product_variant_id}
+            onChange={(e) => onFieldChange('product_variant_id', e.target.value)}
+            data={selectOptions(productVariants, '選択してください')}
+            error={errText(errors.product_variant_id)}
           />
           <NativeSelect
             label="棚"
@@ -66,7 +66,7 @@ export default function StockNewView({
             value={data.expiry_date || null}
             onChange={(value) => onFieldChange('expiry_date', value ?? '')}
             error={errText(errors.expiry_date)}
-            description="ロット番号は登録時に自動で振られます。同じ商品・棚・賞味期限の在庫がある場合はそのロットへ合算されます"
+            description="ロット番号は登録時に自動で振られます。同じSKU・棚・賞味期限の在庫がある場合はそのロットへ合算されます"
             clearable
           />
           <Group mt="xs">

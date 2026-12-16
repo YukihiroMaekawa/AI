@@ -60,7 +60,7 @@ RSpec.describe "Inventory::ExpiredStockRefresher combinations" do
       product = data[:product]
       expired_lot = data[:stock]
       expired_lot.update!(expiry_date: Date.new(2026, 12, 1))
-      fresh_lot = Stock.create!(product: product, shelf: shelves(:a001_002), quantity: 9,
+      fresh_lot = Stock.create!(product_variant: product, shelf: shelves(:a001_002), quantity: 9,
                                 expiry_date: Date.new(2027, 6, 30))
       fresh_lot.update!(expired_quantity: 3) # 未来の期限なのに残っている古い期限切れ数
 

@@ -108,7 +108,7 @@ RSpec.describe "Stock transfers" do
       }
 
       expect(response).to redirect_to(stocks_path)
-      expect(Stock.find_by!(product: products(:one), shelf: shelves(:a002_001)).quantity).to eq(3)
+      expect(Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a002_001)).quantity).to eq(3)
     end
 
     it "rejects a quantity above the transferable quantity with a reason and changes nothing" do

@@ -61,7 +61,7 @@ RSpec.describe "Orders::OrderAllocator combinations" do
     # 充足していた1明細目も含め、部分引当は一切作られない
     expect(order.reload.status).to eq("pending")
     expect(order.allocations.count).to eq(0)
-    expect(Stock.find_by!(product: p1, shelf: shelves(:a001_001)).allocated_quantity).to eq(0)
+    expect(Stock.find_by!(product_variant: p1, shelf: shelves(:a001_001)).allocated_quantity).to eq(0)
   end
 
   it "reports the first insufficient line when several lines are short" do

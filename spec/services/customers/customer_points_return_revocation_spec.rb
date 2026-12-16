@@ -18,7 +18,7 @@ RSpec.describe "Customers::CustomerPoints return revocation" do
       recipient_name: "返品太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.current + 7, status: "pending"
     )
-    order.order_lines.build(product: product, quantity: quantity)
+    order.order_lines.build(product_variant: product_variant_of(product), quantity: quantity)
     order.save!
     order
   end
@@ -91,14 +91,14 @@ RSpec.describe "Customers::CustomerPoints return revocation" do
     expensive = stocked_product(code: "RV-AMT-A", price: 910, volume_rate: 60)
     cheap = stocked_product(code: "RV-AMT-B", price: 91, volume_rate: 60)
     order = build_order(customer: customer, quantity: 1, product: expensive)
-    order.order_lines.create!(product: cheap, quantity: 1)
+    order.order_lines.create!(product_variant: cheap, quantity: 1)
     boxes = pack_and_ship(order)
     expect(boxes.size).to eq(2)
     # 税込1,001円 + 100円 = 1,101円 × 1% = 11pt
     expect(customer.reload.point_balance).to eq(11)
 
     expensive_box = boxes.find do |box|
-      box.items.any? { |item| item.allocation.order_line.product == expensive }
+      box.items.any? { |item| item.allocation.order_line.product_variant == expensive }
     end
     return_box(expensive_box)
 

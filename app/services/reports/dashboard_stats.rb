@@ -9,11 +9,12 @@ class Reports::DashboardStats
   # （期限接近アラートの倉庫・ロケーション・棚、直近の注文の顧客）。
   # 含めないと改名してもキーが変わらず、古い名前が残り続ける
   CACHE_SOURCE_MODELS = [
-    Order, OrderLine, Product, ProductStock, Stock, InboundSchedule,
+    Order, OrderLine, Product, ProductVariant, ProductRegistry,
+    ProductVariantStock, Stock, InboundSchedule,
     Warehouse, Location, Shelf, Customer
   ].freeze
   # snapshot の形を変えたらバージョンを上げる（古い形のキャッシュを画面へ渡さない）
-  CACHE_KEY_PREFIX = "dashboard_stats/v2"
+  CACHE_KEY_PREFIX = "dashboard_stats/v3"
 
   # アラート一覧の表示上限。対象が大量にあっても props と画面が
   # 際限なく大きくならないよう、総件数・隠れた件数と併せて返す
@@ -67,7 +68,7 @@ class Reports::DashboardStats
     last_month = orders_in_month(1.month.ago.beginning_of_month).count
     {
       products: Product.count,
-      stock_quantity: ProductStock.sum(:quantity),
+      stock_quantity: ProductVariantStock.sum(:quantity),
       pending_orders: Order.pending.count,
       allocated_orders: Order.allocated.count,
       shipped_orders: Order.shipped.count,
@@ -114,25 +115,25 @@ class Reports::DashboardStats
     end
   end
 
-  # 在庫アラート対象の商品（下限数を設定した商品のうち、全倉庫合計の
-  # 未引当数が下限を下回るもの）。判定は Product.low_stock_alerts が持ち、
-  # ここでは表示用の形に整えるだけ。表示は商品コード順に
+  # 在庫アラート対象のSKU（下限数を設定したSKUのうち、全倉庫合計の
+  # 未引当数が下限を下回るもの）。判定は ProductVariant.low_stock_alerts が持ち、
+  # ここでは表示用の形に整えるだけ。表示はSKU順に
   # LOW_STOCK_ALERT_LIMIT 件までで、超過分は total / hidden_count で知らせる
   def low_stock_alerts
-    Product.low_stock_alerts(limit: LOW_STOCK_ALERT_LIMIT).map do |alert|
-      product = alert[:product]
+    ProductVariant.low_stock_alerts(limit: LOW_STOCK_ALERT_LIMIT).map do |alert|
+      variant = alert[:product_variant]
       {
-        product_id: product.id,
-        product_label: product.label,
+        product_variant_id: variant.id,
+        product_label: variant.sku_label,
         unallocated_quantity: alert[:unallocated_quantity],
-        low_stock_threshold: product.low_stock_threshold
+        low_stock_threshold: variant.low_stock_threshold
       }
     end
   end
 
   # 在庫アラートの対象総件数（表示上限で切り捨てる前の件数）
   def low_stock_alerts_total
-    @low_stock_alerts_total ||= Product.low_stock_alerts_count
+    @low_stock_alerts_total ||= ProductVariant.low_stock_alerts_count
   end
 
   # 表示上限を超えて隠れている在庫アラートの件数（0 なら全件表示）
@@ -151,7 +152,7 @@ class Reports::DashboardStats
       warehouse = stock.shelf.location.warehouse
       {
         id: stock.id,
-        product_label: stock.product.label,
+        product_label: stock.product_variant.sku_label,
         warehouse_label: warehouse.label,
         location_label: stock.shelf.location.label,
         shelf_code: stock.shelf.code,
@@ -230,7 +231,7 @@ class Reports::DashboardStats
 
   # 直近の注文5件（表示項目は OrderSerializer の共通形から抜き出す）
   def recent_orders
-    Order.includes(:customer, order_lines: :product).order(created_at: :desc).limit(5).map do |order|
+    Order.includes(:customer, order_lines: { product_variant: :product }).order(created_at: :desc).limit(5).map do |order|
       OrderSerializer.new(order).base.slice(
         :id, :order_number, :product_label, :quantity, :recipient_name,
         :delivery_date, :status, :status_label

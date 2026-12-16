@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# 売上管理画面。計上済み売上データを期間別（日別／月別）・商品別・顧客別に
+# 売上管理画面。計上済み売上データを期間別（日別／月別）・販売用商品CD別・顧客別に
 # 集計して表示する。集計と条件の正規化は Sales::SalesReport が担い、画面は表示に徹する。
 class SalesReportsController < ApplicationController
   def index

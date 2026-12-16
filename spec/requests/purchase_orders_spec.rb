@@ -10,8 +10,8 @@ RSpec.describe "Purchase orders" do
       order_date: "2026-12-11",
       desired_delivery_date: "2026-12-18",
       lines: [
-        { product_id: products(:one).id, quantity: 2, unit_price: 1000, tax_rate: 10 },
-        { product_id: products(:two).id, quantity: 1, unit_price: 500, tax_rate: 8 }
+        { product_variant_id: product_variants(:one).id, quantity: 2, unit_price: 1000, tax_rate: 10 },
+        { product_variant_id: product_variants(:two).id, quantity: 1, unit_price: 500, tax_rate: 8 }
       ]
     } }
   end
@@ -80,7 +80,7 @@ RSpec.describe "Purchase orders" do
   end
 
   it "new form props include products with default supplier for autofill" do
-    products(:one).update!(default_supplier: suppliers(:sup_two))
+    product_registries(:one).update!(default_supplier: suppliers(:sup_two))
 
     get new_purchase_order_path
     expect(response).to have_http_status(:success)
@@ -94,7 +94,7 @@ RSpec.describe "Purchase orders" do
     patch purchase_order_path(purchase_order), params: { purchase_order: {
       supplier_id: suppliers(:sup_one).id, warehouse_id: warehouses(:main).id,
       order_date: "2026-12-11", desired_delivery_date: "2026-12-20",
-      lines: [ { product_id: products(:one).id, quantity: 1, unit_price: 100, tax_rate: 10 } ]
+      lines: [ { product_variant_id: product_variants(:one).id, quantity: 1, unit_price: 100, tax_rate: 10 } ]
     } }
     expect(response).to redirect_to(purchase_order_path(purchase_order))
     expect(purchase_order.reload.total_amount).to eq(110)
@@ -103,7 +103,7 @@ RSpec.describe "Purchase orders" do
     patch purchase_order_path(purchase_order), params: { purchase_order: {
       supplier_id: suppliers(:sup_one).id, warehouse_id: warehouses(:main).id,
       order_date: "2026-12-11", desired_delivery_date: "2026-12-20",
-      lines: [ { product_id: products(:one).id, quantity: 9, unit_price: 100, tax_rate: 10 } ]
+      lines: [ { product_variant_id: product_variants(:one).id, quantity: 9, unit_price: 100, tax_rate: 10 } ]
     } }
     expect(response).to redirect_to(edit_purchase_order_path(purchase_order))
     expect(purchase_order.reload.total_quantity).to eq(1)
@@ -177,14 +177,21 @@ RSpec.describe "Purchase orders" do
     expect(logs.map(&:action)).to include("created", "place_order")
   end
 
-  it "product default supplier can be saved from the product form" do
+  it "registry default supplier can be saved from the product form" do
+    variant = product_variants(:one)
     patch product_path(products(:one)), params: { product: {
-      name: products(:one).name, category: products(:one).category,
-      weight_grams: products(:one).weight_grams, packing_type: products(:one).packing_type,
-      default_supplier_id: suppliers(:sup_two).id
+      name: products(:one).name,
+      product_variants_attributes: [ {
+        id: variant.id, sales_code: variant.sales_code, sku: variant.sku,
+        product_registry_attributes: {
+          id: variant.product_registry.id, category: variant.category,
+          weight_grams: variant.weight_grams, packing_type: variant.packing_type,
+          default_supplier_id: suppliers(:sup_two).id
+        }
+      } ]
     } }
     expect(response).to redirect_to(products_path)
-    expect(products(:one).reload.default_supplier).to eq(suppliers(:sup_two))
+    expect(variant.reload.default_supplier).to eq(suppliers(:sup_two))
 
     get products_path
     expect(response.body).to include("SUP-002 仕入先B")

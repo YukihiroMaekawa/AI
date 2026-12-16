@@ -22,7 +22,7 @@ RSpec.describe Reports::AbcAnalysis do
   end
 
   def row_for(rows, code)
-    rows.find { |row| row.product.code == code }
+    rows.find { |row| row.product_variant.sku == code }
   end
 
   context "cumulative share boundaries" do
@@ -52,7 +52,7 @@ RSpec.describe Reports::AbcAnalysis do
     end
 
     it "orders rows by shipped quantity descending" do
-      expect(rows.map { |row| row.product.code }.first(4))
+      expect(rows.map { |row| row.product_variant.sku }.first(4))
         .to eq(%w[ABC-A1 ABC-A2 ABC-B1 ABC-C1])
     end
   end
@@ -191,10 +191,10 @@ RSpec.describe Reports::AbcAnalysis do
   context "with stubbed shipment totals" do
     def stubbed_analysis(totals_by_code)
       totals = totals_by_code.to_h do |code, pair|
-        [ Product.find_by!(code: code).id, pair ]
+        [ ProductVariant.find_by!(sku: code).id, pair ]
       end
       source = class_double(Reports::NetShipmentTotals)
-      allow(source).to receive(:by_product).and_return(totals)
+      allow(source).to receive(:by_product_variant).and_return(totals)
       described_class.new(period_days: 90, shipment_totals_source: source)
     end
 

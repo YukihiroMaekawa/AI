@@ -9,7 +9,7 @@ RSpec.describe Order do
       order_number: number, recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    order.order_lines.build(product: products(:one), quantity: 1)
+    order.order_lines.build(product_variant: product_variants(:one), quantity: 1)
     order.save!
     order
   end
@@ -42,7 +42,7 @@ RSpec.describe Order do
     expect(order.update(recipient_name: "変更後")).to be_falsey
     expect(order.errors[:base]).to be_present
 
-    order.order_lines.build(product: products(:two), quantity: 1)
+    order.order_lines.build(product_variant: product_variants(:two), quantity: 1)
     expect(order.save).to be_falsey
     expect(order.errors[:base]).to be_present
   end
@@ -62,7 +62,7 @@ RSpec.describe Order do
 
     expect {
       order.update_with_lines({ status: "pending", recipient_name: "変更後" },
-                              [ { product_id: products(:one).id, quantity: 5 } ])
+                              [ { product_variant_id: product_variants(:one).id, quantity: 5 } ])
     }.to raise_error(ActiveRecord::RecordInvalid)
 
     order.reload
@@ -79,7 +79,7 @@ RSpec.describe Order do
 
     expect {
       order.update_with_lines({ recipient_address: "変更後の住所" },
-                              [ { product_id: products(:one).id, quantity: 2 } ])
+                              [ { product_variant_id: product_variants(:one).id, quantity: 2 } ])
     }.to raise_error(ActiveRecord::RecordInvalid)
 
     expect(order.reload.shipment_box_items.pluck(:id)).to eq(box_item_ids)
@@ -93,7 +93,7 @@ RSpec.describe Order do
 
       expect {
         order.update_with_lines({ recipient_name: "変更後" },
-                                [ { product_id: products(:one).id, quantity: 1 } ])
+                                [ { product_variant_id: product_variants(:one).id, quantity: 1 } ])
       }.to raise_error(ActiveRecord::RecordInvalid)
       expect(order.reload.recipient_name).to eq("テスト")
       expect(order.order_lines.count).to eq(1)
@@ -126,15 +126,15 @@ RSpec.describe Order do
 
   it "normalize_lines skips blank rows and merges duplicate products" do
     lines = Order.normalize_lines([
-      { product_id: "", quantity: 3 },
-      { product_id: 0, quantity: 5 },
-      { product_id: products(:one).id, quantity: 2 },
-      { product_id: products(:one).id, quantity: 4 },
-      { product_id: products(:two).id, quantity: 1 }
+      { product_variant_id: "", quantity: 3 },
+      { product_variant_id: 0, quantity: 5 },
+      { product_variant_id: product_variants(:one).id, quantity: 2 },
+      { product_variant_id: product_variants(:one).id, quantity: 4 },
+      { product_variant_id: product_variants(:two).id, quantity: 1 }
     ])
 
-    expect(lines).to eq([ { product_id: products(:one).id, quantity: 6 },
-                          { product_id: products(:two).id, quantity: 1 } ])
+    expect(lines).to eq([ { product_variant_id: product_variants(:one).id, quantity: 6 },
+                          { product_variant_id: product_variants(:two).id, quantity: 1 } ])
   end
 
   it "an allocated order with no content changes is valid" do

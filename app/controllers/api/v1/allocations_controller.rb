@@ -43,11 +43,11 @@ module Api
 
       private
 
-      # 在庫不足の明細を、商品コード・必要数・引当可能数が分かる形で返す
+      # 在庫不足の明細を、販売用商品CD・必要数・引当可能数が分かる形で返す
       def shortage_errors(shortages)
         shortages.map do |plan|
           line = plan[:line]
-          "lines: 商品コード「#{line.product.code}」の在庫が不足しています" \
+          "lines: 販売用商品CD「#{line.product_variant.sales_code}」の在庫が不足しています" \
             "（必要数: #{line.quantity}、引当可能数: #{plan[:total_available]}）"
         end
       end

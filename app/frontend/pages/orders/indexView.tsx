@@ -47,7 +47,7 @@ export type Order = {
 export type OrderFilters = {
   order_number: string
   customer_id: string
-  product_id: string
+  product_variant_id: string
   recipient_name: string
   status: string
   delivery_from: string
@@ -60,7 +60,7 @@ export default function OrdersIndexView({
   permissions,
   orders,
   pagination,
-  products,
+  productVariants,
   customers,
   statuses,
   form,
@@ -73,7 +73,7 @@ export default function OrdersIndexView({
   permissions: ScreenPermissions
   orders: Order[]
   pagination: Pagination
-  products: LabeledOption[]
+  productVariants: LabeledOption[]
   customers: LabeledOption[]
   statuses: ValueOption[]
   form: OrderFilters
@@ -87,7 +87,7 @@ export default function OrdersIndexView({
     <div>
       <OrdersHeader permissions={permissions} exportHref={exportHref} />
       <OrderSearchSection
-        products={products}
+        productVariants={productVariants}
         customers={customers}
         statuses={statuses}
         form={form}
@@ -142,14 +142,14 @@ function OrdersHeader({
 
 // 検索条件の入力
 function OrderSearchSection({
-  products,
+  productVariants,
   customers,
   statuses,
   form,
   onFormChange,
   onSearch,
 }: {
-  products: LabeledOption[]
+  productVariants: LabeledOption[]
   customers: LabeledOption[]
   statuses: ValueOption[]
   form: OrderFilters
@@ -170,10 +170,10 @@ function OrderSearchSection({
         data={selectOptions(customers, 'すべて')}
       />
       <NativeSelect
-        label="商品"
-        value={form.product_id}
-        onChange={(e) => onFormChange({ ...form, product_id: e.target.value })}
-        data={selectOptions(products, 'すべて')}
+        label="販売用商品CD"
+        value={form.product_variant_id}
+        onChange={(e) => onFormChange({ ...form, product_variant_id: e.target.value })}
+        data={selectOptions(productVariants, 'すべて')}
       />
       <TextInput
         label="出荷先名"
@@ -227,7 +227,7 @@ function OrdersTable({
           <Table.Tr>
             <Table.Th>注文番号</Table.Th>
             <Table.Th>顧客</Table.Th>
-            <Table.Th>商品</Table.Th>
+            <Table.Th>販売用商品CD</Table.Th>
             <Table.Th>個数</Table.Th>
             <Table.Th>金額（税込）</Table.Th>
             <Table.Th>ポイント</Table.Th>

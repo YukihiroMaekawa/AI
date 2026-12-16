@@ -99,10 +99,10 @@ RSpec.describe Inventory::StockDisposer do
   it "accepts a string quantity and syncs the product stock totals" do
     stock = build_stock(quantity: 10)
     warehouse = stock.shelf.location.warehouse
-    expect(ProductStock.find_by!(product: stock.product, warehouse: warehouse).quantity).to eq(10)
+    expect(ProductVariantStock.find_by!(product_variant: stock.product_variant, warehouse: warehouse).quantity).to eq(10)
 
     Inventory::StockDisposer.new(stock).call(reason: disposal_reasons(:damaged), quantity: "3")
 
-    expect(ProductStock.find_by!(product: stock.product, warehouse: warehouse).quantity).to eq(7)
+    expect(ProductVariantStock.find_by!(product_variant: stock.product_variant, warehouse: warehouse).quantity).to eq(7)
   end
 end

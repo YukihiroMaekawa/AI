@@ -63,9 +63,9 @@ class ShipmentBoxSerializer
       **order_fields,
       lines: BoxLinesSerializer.new(@box).lines { |_item, alloc, serializer|
         {
-          product_code: serializer.product_code,
+          sku: serializer.sku,
           product_name: serializer.product_name,
-          handling_badges: alloc.stock.product.handling_badges,
+          handling_badges: alloc.stock.product_variant.handling_badges,
           qr_svg: QrCodeSvg.call(alloc.qr_payload, module_size: 3)
         }
       }
@@ -77,7 +77,7 @@ class ShipmentBoxSerializer
     lines = BoxLinesSerializer.new(@box).lines { |_item, alloc, serializer|
       {
         allocation_id: alloc.id,
-        product_code: serializer.product_code,
+        sku: serializer.sku,
         product_name: serializer.product_name,
         inspected: serializer.inspected
       }

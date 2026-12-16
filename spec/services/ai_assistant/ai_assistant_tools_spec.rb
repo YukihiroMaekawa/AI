@@ -31,7 +31,7 @@ RSpec.describe AiAssistant::Tools do
 
     result = described_class.execute("search_stock", { "keyword" => "AI-001" }, user: ai_admin)
 
-    row = result[:products].find { |product| product[:code] == "AI-001" }
+    row = result[:products].find { |product| product[:sku] == "AI-001" }
     expect(row).to include(quantity: 10, allocated_quantity: 3, allocatable_quantity: 7)
   end
 
@@ -40,7 +40,7 @@ RSpec.describe AiAssistant::Tools do
 
     result = described_class.execute("search_stock", { "keyword" => "%" }, user: ai_admin)
 
-    expect(result[:products].map { |product| product[:code] }).not_to include("AI-002")
+    expect(result[:products].map { |product| product[:sku] }).not_to include("AI-002")
   end
 
   it "order_detail returns lines and an error for a missing order" do
@@ -49,7 +49,7 @@ RSpec.describe AiAssistant::Tools do
 
     result = described_class.execute("order_detail", { "order_number" => "ORD-AI-1" }, user: ai_admin)
     expect(result[:status_label]).to eq("未出荷")
-    expect(result[:lines]).to eq([ { product_code: "AI-003", product_name: "商品AI-003", quantity: 2,
+    expect(result[:lines]).to eq([ { sales_code: "AI-003", product_name: "商品AI-003", quantity: 2,
                                      unit_price: nil, tax_rate: nil, amount: nil, coupon_code: nil,
                                      coupon_discount_amount: 0 } ])
     expect(result[:total_amount]).to be_nil
@@ -76,7 +76,7 @@ RSpec.describe AiAssistant::Tools do
 
     result = described_class.execute("expiring_stock", { "within_days" => 7 }, user: ai_admin)
 
-    lot = result[:lots].find { |entry| entry[:product_code] == "AI-005" }
+    lot = result[:lots].find { |entry| entry[:sku] == "AI-005" }
     expect(lot).to include(expired: true, quantity: 4)
   end
 
@@ -159,7 +159,7 @@ RSpec.describe AiAssistant::Tools do
     result = described_class.execute("stock_disposals", {}, user: ai_admin)
 
     expect(result[:quantities_by_reason]["破損"]).to be >= 3
-    entry = result[:disposals].find { |item| item[:product_code] == "AI-009" }
+    entry = result[:disposals].find { |item| item[:sku] == "AI-009" }
     expect(entry).to include(quantity: 3, reason_label: "破損")
   end
 
@@ -235,13 +235,13 @@ RSpec.describe AiAssistant::Tools do
   it "sales_summary aggregates recorded sales by product with returns deducted" do
     SalesRecord.create!(
       sale_date: Time.zone.today, kind: "sale", customer: customers(:cus_one),
-      order_number: "ORD-AI-SALES", product_code: "SKU-001", product_name: "商品A",
+      order_number: "ORD-AI-SALES", product_code: "SKU-001", product_name: "商品A", sales_code: "SKU-001", sku: "SKU-001",
       quantity: 2, unit_price: 1000, tax_rate: 10,
       amount_excluding_tax: 2000, tax_amount: 200, amount_including_tax: 2200
     )
     SalesRecord.create!(
       sale_date: Time.zone.today, kind: "return", customer: customers(:cus_one),
-      order_number: "ORD-AI-SALES", product_code: "SKU-001", product_name: "商品A",
+      order_number: "ORD-AI-SALES", product_code: "SKU-001", product_name: "商品A", sales_code: "SKU-001", sku: "SKU-001",
       quantity: -1, unit_price: 1000, tax_rate: 10,
       amount_excluding_tax: -1000, tax_amount: -100, amount_including_tax: -1100
     )

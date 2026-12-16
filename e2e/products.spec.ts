@@ -9,22 +9,39 @@ test.describe('商品マスター', () => {
     await expect(row(page, 'E2E-COOL').getByText('クール便', { exact: true })).toBeVisible()
   })
 
-  test('商品を登録すると一覧に表示される（容積率・メール便フラグつき）', async ({ page }) => {
+  test('色×サイズの特性を複数登録すると一覧に表示される（容積率・メール便フラグつき）', async ({
+    page,
+  }) => {
     const code = `E2E-P-${Date.now()}`
     await page.goto('/products')
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
     await field(page, '商品コード').fill(code)
     await field(page, '商品名').fill('E2E登録テスト商品')
+    await field(page, '販売用商品CD').fill(`${code}-1`)
+    await field(page, 'SKU').fill(`${code}-SKU`)
+    await field(page, '色').fill('白')
+    await field(page, 'サイズ').fill('100')
     await field(page, 'カテゴリ').fill('食品')
     await field(page, '重量（g）').fill('300')
-    await field(page, '価格（税抜・円）').fill('1500')
+    await field(page, '販売金額（税抜・円）').fill('1500')
     await selectField(page, '消費税率').selectOption({ label: '8%' })
     await field(page, '容積率（箱の容量100に対する1個の割合、1〜100）').fill('25')
     await page.getByText('メール便対応', { exact: true }).click()
+    await page.getByRole('button', { name: '商品特性を追加' }).click()
+    await field(page, '販売用商品CD').nth(1).fill(`${code}-2`)
+    await field(page, 'SKU').nth(1).fill(`${code}-SKU2`)
+    await field(page, '色').nth(1).fill('白')
+    await field(page, 'サイズ').nth(1).fill('110')
+    await field(page, 'カテゴリ').nth(1).fill('食品')
+    await field(page, '重量（g）').nth(1).fill('330')
+    await field(page, '販売金額（税抜・円）').nth(1).fill('1600')
     await page.getByRole('button', { name: '登録する' }).click()
 
+    await expect(row(page, code)).toContainText(`${code}-1`)
+    await expect(row(page, code)).toContainText(`${code}-2`)
     await expect(row(page, code)).toContainText('25（1箱4個まで）')
     await expect(row(page, code)).toContainText('1,500円（8%）')
+    await expect(row(page, code)).toContainText('1,600円')
     await expect(row(page, code).getByText('メール便')).toBeVisible()
   })
 
@@ -36,6 +53,8 @@ test.describe('商品マスター', () => {
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
     await field(page, '商品コード').fill(code)
     await field(page, '商品名').fill('E2E危険物テスト商品')
+    await field(page, '販売用商品CD').fill(code)
+    await field(page, 'SKU').fill(code)
     await field(page, 'カテゴリ').fill('化学品')
     await field(page, '重量（g）').fill('500')
     await page.getByText('割れ物', { exact: true }).click()
@@ -57,6 +76,8 @@ test.describe('商品マスター', () => {
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
     await field(page, '商品コード').fill(code)
     await field(page, '商品名').fill('E2E画像テスト商品')
+    await field(page, '販売用商品CD').fill(code)
+    await field(page, 'SKU').fill(code)
     await field(page, 'カテゴリ').fill('食品')
     await field(page, '重量（g）').fill('100')
     await page.locator('input[type="file"]').setInputFiles('spec/fixtures/files/product.png')
@@ -67,9 +88,9 @@ test.describe('商品マスター', () => {
     ).toBeVisible()
   })
 
-  test('商品コードで検索できる', async ({ page }) => {
+  test('商品コード・販売用商品CD・SKUで検索できる', async ({ page }) => {
     await page.goto('/products')
-    await field(page, '商品コード').fill('E2E-MAIL')
+    await field(page, '商品コード・販売用商品CD・SKU').fill('E2E-MAIL')
     await page.getByRole('button', { name: '検索' }).click()
     await expect(row(page, 'E2E-MAIL')).toBeVisible()
     await expect(page.getByText('E2E-001 E2E通常商品')).toHaveCount(0)

@@ -37,7 +37,7 @@ class Orders::OrderAllocator
     # 引当対象の在庫（注文明細の商品 × 対象倉庫）を行ロックする。
     # ロック順を id 順にそろえ、同時実行時のデッドロックを避ける
     def lock_target_stocks!
-      stock_ids = Stock.where(product_id: @order.order_lines.map(&:product_id).uniq)
+      stock_ids = Stock.where(product_variant_id: @order.order_lines.map(&:product_variant_id).uniq)
                        .in_warehouse(@allocator.warehouse.id)
                        .ids
       Stock.where(id: stock_ids).order(:id).lock.load

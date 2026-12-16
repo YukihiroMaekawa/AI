@@ -33,7 +33,7 @@ RSpec.describe Webhooks::Payload do
     expect(data[:status]).to eq("pending")
     expect(data[:supplier_code]).to eq("SUP-001")
     expect(data[:warehouse_code]).to eq("MAIN")
-    expect(data[:lines].map { |l| l[:product_code] }).to match_array(%w[SKU-001 SKU-002])
+    expect(data[:lines].map { |l| l[:sku] }).to match_array(%w[SKU-001 SKU-002])
     expect(Webhooks::Payload.subject_label(inbound_schedules(:inb_001))).to eq("入庫予定 INB-2026-001")
   end
 
@@ -73,7 +73,7 @@ RSpec.describe Webhooks::Payload do
     expect(data[:order_number]).to eq("ORD-WP-002")
     expect(data[:slip_number]).to be_nil
     expect(data[:inspected_at]).to be_nil
-    expect(data[:product_code]).to eq("SKU-001")
+    expect(data[:sku]).to eq("SKU-001")
     expect(data[:quantity]).to eq(2)
   end
 end

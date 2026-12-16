@@ -8,7 +8,7 @@ import type { PageErrors, StatusInfo } from '../../types'
 
 export type PurchaseOrderDetailLine = {
   id: number
-  product_id: number
+  product_variant_id: number
   product_label: string
   quantity: number
   unit_price: number
@@ -95,7 +95,7 @@ export default function PurchaseOrderShowView({
         <ScrollableTable striped verticalSpacing="sm">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>商品</Table.Th>
+              <Table.Th>SKU</Table.Th>
               <Table.Th>個数</Table.Th>
               <Table.Th>単価（税抜）</Table.Th>
               <Table.Th>税率</Table.Th>

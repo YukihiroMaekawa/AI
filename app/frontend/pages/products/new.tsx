@@ -1,24 +1,24 @@
 import { Head } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
-import ProductForm, { ProductFormData } from './form'
+import ProductForm, { ProductFormData, ProductVariantForm } from './form'
 import type { LabeledOption, ValueOption } from '../../types'
 
 export default function ProductNew({
   product,
+  blank_variant,
   packing_types,
   tax_rates,
   suppliers,
   product_plans,
-  units_per_box,
   image_accept,
   box_capacity,
 }: {
   product: ProductFormData
+  blank_variant: ProductVariantForm
   packing_types: ValueOption[]
   tax_rates: ValueOption<number>[]
   suppliers: LabeledOption[]
   product_plans: LabeledOption[]
-  units_per_box: number | null
   image_accept: string
   box_capacity: number
 }) {
@@ -28,11 +28,11 @@ export default function ProductNew({
       <PageTitle mb="lg">商品登録</PageTitle>
       <ProductForm
         initial={product}
+        blankVariant={blank_variant}
         packingTypes={packing_types}
         taxRates={tax_rates}
         suppliers={suppliers}
         productPlans={product_plans}
-        unitsPerBox={units_per_box}
         imageAccept={image_accept}
         boxCapacity={box_capacity}
         url="/products"

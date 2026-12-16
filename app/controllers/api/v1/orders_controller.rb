@@ -85,7 +85,7 @@ module Api
       def order_params
         params.permit(:order_number, :customer_code, :used_points, :recipient_name,
                       :recipient_address, :recipient_phone, :carrier, :delivery_date,
-                      lines: [ :product_code, :quantity ])
+                      lines: [ :sales_code, :quantity ])
       end
 
       def create_attributes(customer)

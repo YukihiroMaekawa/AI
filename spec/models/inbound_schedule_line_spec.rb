@@ -6,7 +6,7 @@ RSpec.describe InboundScheduleLine do
   def build_line(overrides = {})
     InboundScheduleLine.new({
       inbound_schedule: inbound_schedules(:inb_002),
-      product: products(:two), quantity: 3
+      product_variant: product_variants(:two), quantity: 3
     }.merge(overrides))
   end
 
@@ -21,8 +21,8 @@ RSpec.describe InboundScheduleLine do
     expect(build_line(quantity: 1.5)).not_to be_valid
   end
 
-  it "product must be unique within a schedule" do
-    # inb_002 には products(:one) の明細が既にある
-    expect(build_line(product: products(:one))).not_to be_valid
+  it "SKU must be unique within a schedule" do
+    # inb_002 には product_variants(:one) の明細が既にある
+    expect(build_line(product_variant: product_variants(:one))).not_to be_valid
   end
 end

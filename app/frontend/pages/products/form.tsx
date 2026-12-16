@@ -1,9 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import { useMasterForm } from '../../lib/useMasterForm'
-import ProductFormView, { ProductFormData } from './formView'
+import ProductFormView, { ProductFormData, ProductVariantForm } from './formView'
 import type { LabeledOption, ValueOption } from '../../types'
 
-export type { ProductFormData } from './formView'
+export type { ProductFormData, ProductVariantForm } from './formView'
 
 // コンテナコンポーネント: useForm による状態と送信を担当し、描画は View に委ねる
 export default function ProductForm({
@@ -12,7 +12,7 @@ export default function ProductForm({
   taxRates,
   suppliers,
   productPlans,
-  unitsPerBox,
+  blankVariant,
   imageAccept,
   boxCapacity,
   url,
@@ -25,7 +25,7 @@ export default function ProductForm({
   taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
   productPlans: LabeledOption[]
-  unitsPerBox: number | null
+  blankVariant: ProductVariantForm
   imageAccept: string
   boxCapacity: number
   url: string
@@ -35,16 +35,25 @@ export default function ProductForm({
 }) {
   const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
 
-  // 選択中の画像ファイルのプレビュー（未選択なら保存済み画像を表示する）
-  const selectedImageUrl = useMemo(
-    () => (data.image ? URL.createObjectURL(data.image) : null),
-    [data.image],
+  const onVariantsChange = (variants: ProductVariantForm[]) => {
+    onFieldChange('product_variants_attributes', variants as never)
+  }
+
+  // 特性ごとに選択中の画像ファイルのプレビューを作る
+  const imagePreviewUrls = useMemo(
+    () =>
+      data.product_variants_attributes.map((variant) =>
+        variant.image ? URL.createObjectURL(variant.image) : null,
+      ),
+    [data.product_variants_attributes],
   )
   useEffect(() => {
     return () => {
-      if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl)
+      imagePreviewUrls.forEach((url) => {
+        if (url) URL.revokeObjectURL(url)
+      })
     }
-  }, [selectedImageUrl])
+  }, [imagePreviewUrls])
 
   return (
     <ProductFormView
@@ -55,13 +64,14 @@ export default function ProductForm({
       taxRates={taxRates}
       suppliers={suppliers}
       productPlans={productPlans}
-      unitsPerBox={unitsPerBox}
+      blankVariant={blankVariant}
       imageAccept={imageAccept}
       boxCapacity={boxCapacity}
-      imagePreviewUrl={selectedImageUrl ?? data.image_url}
+      imagePreviewUrls={imagePreviewUrls}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
       onFieldChange={onFieldChange}
+      onVariantsChange={onVariantsChange}
       onSubmit={submit}
     />
   )

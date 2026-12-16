@@ -84,9 +84,11 @@ RSpec.describe "audit log coverage" do
     warehouse = Warehouse.new(code: "WH-1")
     location = Location.new(code: "LOC-1", warehouse: warehouse)
     shelf = Shelf.new(code: "SH-1", location: location)
-    product = Product.new(code: "SKU-1")
+    product = Product.new(code: "SKU-1", name: "商品")
+    variant = ProductVariant.new(product: product, sales_code: "SKU-1", sku: "SKU-1")
+    registry = ProductRegistry.new(product_variant: variant)
     order = Order.new(order_number: "ORD-1")
-    order_line = OrderLine.new(order: order, product: product)
+    order_line = OrderLine.new(order: order, product_variant: variant)
     inbound_schedule = InboundSchedule.new(schedule_number: "INB-1")
     purchase_order = PurchaseOrder.new(order_number: "PO-1")
     shipment_box = ShipmentBox.new(slip_number: "DSP-1")
@@ -108,7 +110,7 @@ RSpec.describe "audit log coverage" do
       "DisposalReason" => [ DisposalReason.new(name: "破損"), "廃棄理由 破損" ],
       "InboundSchedule" => [ inbound_schedule, "入庫予定 INB-1" ],
       "InboundScheduleLine" => [
-        InboundScheduleLine.new(inbound_schedule: inbound_schedule, product: product),
+        InboundScheduleLine.new(inbound_schedule: inbound_schedule, product_variant: variant),
         "入庫予定明細 INB-1 SKU-1"
       ],
       "Location" => [ location, "ロケーション WH-1/LOC-1" ],
@@ -116,9 +118,11 @@ RSpec.describe "audit log coverage" do
       "OrderLine" => [ order_line, "注文明細 ORD-1 SKU-1" ],
       "PackingRun" => [ PackingRun.new(id: 1), "箱割り番号 1" ],
       "Product" => [ product, "商品 SKU-1" ],
+      "ProductVariant" => [ variant, "商品特性 SKU-1 / SKU-1" ],
+      "ProductRegistry" => [ registry, "商品戸籍 SKU-1" ],
       "PurchaseOrder" => [ purchase_order, "発注 PO-1" ],
       "PurchaseOrderLine" => [
-        PurchaseOrderLine.new(purchase_order: purchase_order, product: product),
+        PurchaseOrderLine.new(purchase_order: purchase_order, product_variant: variant),
         "発注明細 PO-1 SKU-1"
       ],
       "ReturnReason" => [ ReturnReason.new(name: "不良品"), "返品理由 不良品" ],
@@ -131,7 +135,7 @@ RSpec.describe "audit log coverage" do
         ShortageSimulationRun.new(id: 1), "欠品シミュレーション #1"
       ],
       "Stock" => [
-        Stock.new(product: product, shelf: shelf), "在庫 SKU-1（LOC-1 棚SH-1）"
+        Stock.new(product_variant: variant, shelf: shelf), "在庫 SKU-1（LOC-1 棚SH-1）"
       ],
       "StockDisposal" => [ StockDisposal.new(id: 1), "在庫廃棄 #1" ],
       "Supplier" => [ Supplier.new(code: "SUP-1"), "仕入先 SUP-1" ],
@@ -165,7 +169,7 @@ RSpec.describe "audit log coverage" do
         "ロール権限 担当者 / 注文"
       ],
       "SalesRecord" => [
-        SalesRecord.new(kind: "sale", order_number: "ORD-1", product_code: "SKU-1"),
+        SalesRecord.new(kind: "sale", order_number: "ORD-1", product_code: "SKU-1", sales_code: "SKU-1", sku: "SKU-1"),
         "売上 ORD-1 SKU-1"
       ],
       "Coupon" => [ Coupon.new(code: "CPN-1"), "クーポン CPN-1" ],
@@ -175,8 +179,8 @@ RSpec.describe "audit log coverage" do
         "クーポン対象顧客 CPN-1 CUS-1"
       ],
       "ProductPlan" => [ ProductPlan.new(code: "2026SS"), "商品企画 2026SS" ],
-      "ProductCoupon" => [
-        ProductCoupon.new(product: product, coupon: Coupon.new(code: "CPN-1")),
+      "ProductVariantCoupon" => [
+        ProductVariantCoupon.new(product_variant: variant, coupon: Coupon.new(code: "CPN-1")),
         "クーポン紐付け SKU-1 CPN-1"
       ]
     }

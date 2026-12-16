@@ -74,20 +74,20 @@ class ShipmentBox < ApplicationRecord
   end
 
   # 箱の中身に含まれる取扱フラグの表示名（例: ["危険物"]、["割れ物"]）。
-  # 伝票PDF・画面のバッジ表示用。表示名の正は Product::HANDLING_LABELS
+  # 伝票PDF・画面のバッジ表示用。表示名の正は ProductRegistry::HANDLING_LABELS
   def handling_labels
-    products = items.map { |item| item.allocation.stock.product }
-    Product::HANDLING_LABELS.filter_map do |flag, label|
-      label if products.any? { |product| product.public_send(flag) }
+    variants = items.map { |item| item.allocation.stock.product_variant }
+    ProductRegistry::HANDLING_LABELS.filter_map do |flag, label|
+      label if variants.any? { |variant| variant.public_send(flag) }
     end
   end
 
   # 画面バッジ用（ラベルと色の組）
   def handling_badges
-    products = items.map { |item| item.allocation.stock.product }
-    Product::HANDLING_LABELS.filter_map do |flag, label|
-      if products.any? { |product| product.public_send(flag) }
-        { label: label, color: Product::HANDLING_COLORS[flag] }
+    variants = items.map { |item| item.allocation.stock.product_variant }
+    ProductRegistry::HANDLING_LABELS.filter_map do |flag, label|
+      if variants.any? { |variant| variant.public_send(flag) }
+        { label: label, color: ProductRegistry::HANDLING_COLORS[flag] }
       end
     end
   end

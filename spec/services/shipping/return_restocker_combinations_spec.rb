@@ -16,7 +16,7 @@ RSpec.describe "Shipping::ReturnRestocker combinations" do
       delivery_date: Date.new(2026, 12, 20),
       status: "pending"
     )
-    lines.each { |product, quantity| order.order_lines.build(product: product, quantity: quantity) }
+    lines.each { |product, quantity| order.order_lines.build(product_variant: product_variant_of(product), quantity: quantity) }
     order.save!
     Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order).call
@@ -88,7 +88,7 @@ RSpec.describe "Shipping::ReturnRestocker combinations" do
         [ no_expiry, nil, 0 ]
       ]
       expectations.each do |data, expiry_date, expired_quantity|
-        recreated = Stock.lot_for(product_id: data[:product].id,
+        recreated = Stock.lot_for(product_variant_id: data[:product].id,
                                   shelf_id: shelves(:a002_001).id,
                                   expiry_date: expiry_date)
         expect(recreated).to be_present

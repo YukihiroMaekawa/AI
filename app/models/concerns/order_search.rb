@@ -23,13 +23,13 @@ module OrderSearch
 
     # 注文一覧の絞り込み（いずれも任意、部分一致は ILIKE）。
     # 絞り込みキーの正は Order::FILTER_KEYS（ListFilters が参照する）
-    def filtered(order_number: nil, customer_id: nil, product_id: nil,
+    def filtered(order_number: nil, customer_id: nil, product_variant_id: nil,
                  recipient_name: nil, status: nil, delivery_from: nil, delivery_to: nil)
-      scope = includes(:customer, :warehouse, order_lines: :product)
+      scope = includes(:customer, :warehouse, order_lines: { product_variant: :product })
       scope = scope.where(customer_id: customer_id) if customer_id.present?
       scope = scope.where("orders.order_number ILIKE ?", "%#{order_number}%") if order_number.present?
-      if product_id.present?
-        scope = scope.joins(:order_lines).where(order_lines: { product_id: product_id }).distinct
+      if product_variant_id.present?
+        scope = scope.joins(:order_lines).where(order_lines: { product_variant_id: product_variant_id }).distinct
       end
       scope = scope.where("orders.recipient_name ILIKE ?", "%#{recipient_name}%") if recipient_name.present?
       scope = scope.where(status: status) if status.present?

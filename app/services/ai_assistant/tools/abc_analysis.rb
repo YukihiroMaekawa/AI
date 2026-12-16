@@ -32,7 +32,7 @@ class AiAssistant::Tools::AbcAnalysis < AiAssistant::Tools::Base
                                  .transform_values(&:size),
       top_products: rows.first(LIMIT).map do |row|
         {
-          code: row.product.code, name: row.product.name,
+          code: row.product_variant.sku, name: row.product_variant.product_name,
           classification: row.classification,
           net_shipped_quantity: row.net_shipped_quantity,
           cumulative_percent: row.cumulative_percent,
@@ -41,7 +41,7 @@ class AiAssistant::Tools::AbcAnalysis < AiAssistant::Tools::Base
       end,
       relocation_suggestions: rows.select(&:suggestion).first(LIMIT).map do |row|
         {
-          code: row.product.code, name: row.product.name,
+          code: row.product_variant.sku, name: row.product_variant.product_name,
           classification: row.classification,
           suggestion: row.suggestion_label,
           storages: row.storages.map(&:label)

@@ -11,7 +11,7 @@ class Shipping::InspectionVerifier
 
     # 伝票QRを検証し、対象の引当を返す
     def find_allocation(code)
-      order_number, product_code, location_code, shelf_code, allocation_id =
+      order_number, sku, location_code, shelf_code, allocation_id =
         parse_slip_code(code)
 
       # まとめ出荷の箱では同梱注文すべての伝票QRを受け付ける
@@ -24,7 +24,7 @@ class Shipping::InspectionVerifier
         raise VerificationError, "この伝票の引当明細にないQRコードです"
       end
 
-      ensure_allocation_matches!(allocation, order_number, product_code,
+      ensure_allocation_matches!(allocation, order_number, sku,
                                  location_code, shelf_code)
       allocation
     end
@@ -43,7 +43,7 @@ class Shipping::InspectionVerifier
 
     private
 
-    # 伝票QR: CHK1:注文番号:商品コード:ロケーションコード:棚コード:引当ID
+    # 伝票QR: CHK1:注文番号:SKU:ロケーションコード:棚コード:引当ID
     def parse_slip_code(code)
       parts = code.to_s.strip.split(":")
       unless parts.size == 6 && parts[0] == Allocation::QR_PREFIX
@@ -64,11 +64,11 @@ class Shipping::InspectionVerifier
     end
 
     # QRの記載内容と引当の実データが一致するかを確認する
-    def ensure_allocation_matches!(allocation, order_number, product_code,
+    def ensure_allocation_matches!(allocation, order_number, sku,
                                    location_code, shelf_code)
       stock = allocation.stock
       return if allocation.order.order_number == order_number &&
-                stock.product.code == product_code &&
+                stock.product_variant.sku == sku &&
                 stock.shelf.location.code == location_code &&
                 stock.shelf.code == shelf_code
 

@@ -3,7 +3,7 @@
 require "rails_helper"
 
 # 在庫移動: 棚の在庫を別の棚へ移す。移動できるのは引当可能数
-# （在庫数 − 引当済み数 − 期限切れ数）までで、集計（product_stocks）は
+# （在庫数 − 引当済み数 − 期限切れ数）までで、集計（product_variant_stocks）は
 # 両倉庫とも追随する。期限切れ数との組み合わせは
 # stock_transfer_combinations_spec が担う
 RSpec.describe Inventory::StockTransfer do
@@ -61,11 +61,11 @@ RSpec.describe Inventory::StockTransfer do
 
     it "creates the destination stock when the shelf has none for the product" do
       source = stocks(:a_001)
-      expect(Stock.find_by(product: products(:one), shelf: shelves(:a002_001))).to be_nil
+      expect(Stock.find_by(product_variant: product_variants(:one), shelf: shelves(:a002_001))).to be_nil
 
       Inventory::StockTransfer.new(source).call(destination_shelf: shelves(:a002_001), quantity: 3)
 
-      destination = Stock.find_by!(product: products(:one), shelf: shelves(:a002_001))
+      destination = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a002_001))
       expect(destination.quantity).to eq(3)
       expect(source.reload.quantity).to eq(7)
     end
@@ -76,7 +76,7 @@ RSpec.describe Inventory::StockTransfer do
       Inventory::StockTransfer.new(source).call(destination_shelf: shelves(:a001_001), quantity: 5)
 
       expect(source.reload.quantity).to eq(0)
-      expect(Stock.find_by(product: products(:two), shelf: shelves(:a001_001)).quantity).to eq(5)
+      expect(Stock.find_by(product_variant: product_variants(:two), shelf: shelves(:a001_001)).quantity).to eq(5)
     end
 
     it "syncs the product stock aggregates of both warehouses on a cross-warehouse move" do
@@ -85,8 +85,8 @@ RSpec.describe Inventory::StockTransfer do
 
       Inventory::StockTransfer.new(source).call(destination_shelf: sub_shelf, quantity: 4)
 
-      main_aggregate = ProductStock.find_by!(product: products(:one), warehouse: warehouses(:main))
-      sub_aggregate = ProductStock.find_by!(product: products(:one), warehouse: warehouses(:sub))
+      main_aggregate = ProductVariantStock.find_by!(product_variant: product_variants(:one), warehouse: warehouses(:main))
+      sub_aggregate = ProductVariantStock.find_by!(product_variant: product_variants(:one), warehouse: warehouses(:sub))
       expect(main_aggregate.quantity).to eq(26) # 30 - 4
       expect(sub_aggregate.quantity).to eq(4)
       expect(source.reload.quantity).to eq(6)

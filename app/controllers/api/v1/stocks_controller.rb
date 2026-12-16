@@ -3,28 +3,28 @@
 module Api
   module V1
     # 外部システム連携用の在庫照会API（読み取り専用）。
-    # 商品コードで引当可能数を返し、倉庫別の内訳も持つ。
+    # SKUで引当可能数を返し、倉庫別の内訳も持つ。
     # EC 側の在庫表示や販売可否判定での利用を想定する。
     # warehouse_code を指定すると、その倉庫の在庫だけを集計する。
     class StocksController < BaseController
       before_action :set_warehouse, only: %i[index show]
 
       # GET /api/v1/stocks
-      # 全商品の在庫照会（一覧は商品コード順、20件ごとのページング）
+      # 全SKUの在庫照会（一覧はSKU順、20件ごとのページング）
       def index
-        products, pagination = paginate(Product.ordered)
-        render json: { stocks: StockInquiry.new(products.to_a, warehouse: @warehouse).results,
+        variants, pagination = paginate(ProductVariant.with_product_and_registry.ordered_by_sku)
+        render json: { stocks: StockInquiry.new(variants.to_a, warehouse: @warehouse).results,
                        pagination: pagination }
       end
 
-      # GET /api/v1/stocks/:product_code
+      # GET /api/v1/stocks/:sku
       def show
-        product = Product.find_by(code: params[:product_code])
-        unless product
-          return render_not_found("商品コード #{params[:product_code]} の商品が見つかりません")
+        variant = ProductVariant.with_product_and_registry.find_by(sku: params[:sku])
+        unless variant
+          return render_not_found("SKU #{params[:sku]} の商品特性が見つかりません")
         end
 
-        render json: StockInquiry.new([ product ], warehouse: @warehouse).results.first
+        render json: StockInquiry.new([ variant ], warehouse: @warehouse).results.first
       end
 
       private

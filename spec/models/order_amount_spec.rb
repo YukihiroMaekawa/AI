@@ -16,7 +16,7 @@ RSpec.describe "Order amounts" do
                       recipient_name: "テスト太郎",
                       recipient_address: "東京都千代田区1-1-1",
                       delivery_date: Date.new(2026, 12, 20), status: "pending")
-    lines.each { |product, quantity| order.order_lines.build(product: product, quantity: quantity) }
+    lines.each { |product, quantity| order.order_lines.build(product_variant: product_variant_of(product), quantity: quantity) }
     order.save!
     order
   end
@@ -158,7 +158,7 @@ RSpec.describe "Order amounts" do
       order = order_with([ [ product, 1 ] ])
       product.update!(price: 2000)
 
-      order.update_with_lines({}, [ { product_id: product.id, quantity: 3 } ])
+      order.update_with_lines({}, [ { product_variant_id: product.id, quantity: 3 } ])
 
       expect(order.reload.order_lines.first.unit_price).to eq(1000)
       expect(order.total_amount).to eq(3300)
@@ -170,11 +170,11 @@ RSpec.describe "Order amounts" do
       order = order_with([ [ existing, 1 ] ])
 
       order.update_with_lines({}, [
-        { product_id: existing.id, quantity: 1 },
-        { product_id: added.id, quantity: 2 }
+        { product_variant_id: existing.id, quantity: 1 },
+        { product_variant_id: added.id, quantity: 2 }
       ])
 
-      added_line = order.reload.order_lines.find_by(product: added)
+      added_line = order.reload.order_lines.find_by(product_variant: added)
       expect(added_line.unit_price).to eq(500)
       expect(added_line.tax_rate).to eq(8)
       expect(order.total_amount).to eq(1100 + 1080)
@@ -185,13 +185,13 @@ RSpec.describe "Order amounts" do
       order = order_with([ [ product, 2 ] ])
       product.update!(price: 1000)
 
-      order.update_with_lines({}, [ { product_id: product.id, quantity: 2 } ])
+      order.update_with_lines({}, [ { product_variant_id: product.id, quantity: 2 } ])
 
       expect(order.reload.total_amount).to eq(2200)
     end
   end
 
-  describe "商品価格の検証" do
+  describe "販売金額の検証" do
     it "価格は0以上の整数のみ、未設定は可" do
       expect(build_product(price: nil).valid?).to be(true)
       expect(build_product(price: 0).valid?).to be(true)
@@ -207,12 +207,15 @@ RSpec.describe "Order amounts" do
     end
 
     it "税率の既定値は10%" do
-      expect(Product.new.tax_rate).to eq(10)
+      expect(ProductVariant.new.tax_rate).to eq(10)
     end
 
     def build_product(**attrs)
-      Product.new({ code: "SKU-V-#{SecureRandom.hex(2).upcase}", name: "検証商品",
-                    category: "テスト", weight_grams: 100, packing_type: "small" }.merge(attrs))
+      code = "SKU-V-#{SecureRandom.hex(2).upcase}"
+      product = Product.new(code: code, name: "検証商品")
+      variant = product.product_variants.build({ sales_code: code, sku: code }.merge(attrs))
+      variant.build_product_registry(category: "テスト", weight_grams: 100, packing_type: "small")
+      variant
     end
   end
 end

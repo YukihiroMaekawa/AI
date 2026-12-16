@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 # ABC分析のCSVエクスポート。
-# Reports::AbcAnalysis の行（画面と同じ並び）をそのまま1商品1行で出す。
+# Reports::AbcAnalysis の行（画面と同じ並び）をそのまま1SKU1行で出す。
 class Reports::AbcCsvExporter < BaseCsvExporter
   HEADERS = %w[
-    product_code product_name period_days classification
+    sku product_name color size period_days classification
     shipped_quantity returned_quantity net_shipped_quantity
     share_percent cumulative_percent storages suggestion
   ].freeze
@@ -18,7 +18,8 @@ class Reports::AbcCsvExporter < BaseCsvExporter
 
   def rows_for(row)
     [ [
-      row.product.code, row.product.name, @period_days, row.classification,
+      row.product_variant.sku, row.product_variant.product_name,
+      row.product_variant.color, row.product_variant.size, @period_days, row.classification,
       row.shipped_quantity, row.returned_quantity, row.net_shipped_quantity,
       row.share_percent, row.cumulative_percent,
       row.storages.map(&:label).join("; "), row.suggestion_label

@@ -36,7 +36,7 @@ test.describe('クーポン', () => {
     await selectField(page, '顧客').selectOption({
       label: 'E2E-CUS E2E顧客（ポイント残高 100pt）',
     })
-    await selectField(page, '商品').selectOption({ label: 'E2E-PRICED E2E価格あり商品' })
+    await selectField(page, '販売用商品CD').selectOption({ label: 'E2E-PRICED E2E価格あり商品' })
     await field(page, '個数').fill('2')
     await page.getByRole('button', { name: '明細を追加' }).click()
     await page.locator('select').nth(2).selectOption({ label: 'E2E-COUPON E2Eクーポン商品' })

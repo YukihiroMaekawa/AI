@@ -29,8 +29,11 @@ RSpec.describe "state check locking under concurrency" do
     InboundScheduleLine.where(inbound_schedule_id: schedule_ids).delete_all
     InboundSchedule.where(id: schedule_ids).delete_all
     product_ids = Product.where("code LIKE ?", "CONC-#{@suffix}%").ids
-    Stock.where(product_id: product_ids).delete_all
-    ProductStock.where(product_id: product_ids).delete_all
+    variant_ids = ProductVariant.where(product_id: product_ids).ids
+    Stock.where(product_variant_id: variant_ids).delete_all
+    ProductVariantStock.where(product_variant_id: variant_ids).delete_all
+    ProductRegistry.where(product_variant_id: variant_ids).delete_all
+    ProductVariant.where(id: variant_ids).delete_all
     Product.where(id: product_ids).delete_all
     customer_ids = Customer.where("code LIKE ?", "CONC-#{@suffix}%").ids
     PointLot.where(customer_id: customer_ids).delete_all
@@ -65,9 +68,9 @@ RSpec.describe "state check locking under concurrency" do
   end
 
   def build_product(quantity: 100)
-    product = Product.create!(code: "CONC-#{@suffix}-P", name: "並行テスト商品",
+    product = create_product(code: "CONC-#{@suffix}-P", name: "並行テスト商品",
                               category: "テスト", weight_grams: 100, packing_type: "small")
-    stock = Stock.create!(product: product, shelf: shelves(:a001_001), quantity: quantity)
+    stock = Stock.create!(product_variant: product, shelf: shelves(:a001_001), quantity: quantity)
     [ product, stock ]
   end
 
@@ -160,7 +163,7 @@ RSpec.describe "state check locking under concurrency" do
       schedule_number: "CONC-#{@suffix}-INB", supplier: suppliers(:sup_one),
       warehouse: warehouses(:main), scheduled_date: Date.new(2026, 12, 20)
     )
-    schedule.inbound_schedule_lines.build(product: product, quantity: 5)
+    schedule.inbound_schedule_lines.build(product_variant: product_variant_of(product), quantity: 5)
     schedule.save!
     line_id = schedule.inbound_schedule_lines.first.id
 
@@ -183,7 +186,7 @@ RSpec.describe "state check locking under concurrency" do
       schedule_number: "CONC-#{@suffix}-INB", supplier: suppliers(:sup_one),
       warehouse: warehouses(:main), scheduled_date: Date.new(2026, 12, 20)
     )
-    schedule.inbound_schedule_lines.build(product: product, quantity: 5)
+    schedule.inbound_schedule_lines.build(product_variant: product_variant_of(product), quantity: 5)
     schedule.save!
     line_id = schedule.inbound_schedule_lines.first.id
     Inbound::InboundReceiver::Receive.new(schedule).call(line_id => shelves(:a001_001).id)

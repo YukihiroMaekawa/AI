@@ -24,7 +24,7 @@ export type SimulationResult = {
   available_date: string | null
   in_time: boolean | null
   shortages: {
-    product_code: string
+    sales_code: string
     product_name: string
     required_quantity: number
     shortage_quantity: number
@@ -53,7 +53,7 @@ function shortagesLabel(result: SimulationResult) {
   return result.shortages
     .map(
       (shortage) =>
-        `${shortage.product_code} ${shortage.product_name}（必要${shortage.required_quantity}・不足${shortage.shortage_quantity}）`,
+        `${shortage.sales_code} ${shortage.product_name}（必要${shortage.required_quantity}・不足${shortage.shortage_quantity}）`,
     )
     .join('、')
 }

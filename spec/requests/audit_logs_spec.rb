@@ -28,15 +28,19 @@ RSpec.describe "Audit logs" do
       expect(log.status_code).to eq(200)
     end
 
-    it "records a create as a change row with after values, without a duplicate request row" do
+    it "records a create as change rows for product, variant and registry" do
       expect {
         post products_path, params: { product: {
-          code: "SKU-AUDIT-1", name: "監査商品", category: "食品",
-          weight_grams: 100, packing_type: "small"
+          code: "SKU-AUDIT-1", name: "監査商品",
+          product_variants_attributes: [ {
+            sales_code: "SKU-AUDIT-1", sku: "SKU-AUDIT-1",
+            product_registry_attributes: { category: "食品", weight_grams: 100,
+                                           packing_type: "small" }
+          } ]
         } }
-      }.to change { logs_for("products").count }.by(1)
+      }.to change { logs_for("products").count }.by(3)
 
-      log = logs_for("products").last
+      log = logs_for("products").where(subject_type: "Product").last
       expect(log.action).to eq("created")
       expect(log.result).to eq("success")
       expect(log.subject_type).to eq("Product")
@@ -60,7 +64,12 @@ RSpec.describe "Audit logs" do
     it "records a failed create (validation error) as a failure request row" do
       expect {
         post products_path, params: { product: {
-          code: "", name: "", category: "", weight_grams: "", packing_type: "small"
+          code: "", name: "",
+          product_variants_attributes: [ {
+            sales_code: "", sku: "",
+            product_registry_attributes: { category: "", weight_grams: "",
+                                           packing_type: "small" }
+          } ]
         } }
       }.to change { logs_for("products").count }.by(1)
 
@@ -71,13 +80,13 @@ RSpec.describe "Audit logs" do
     end
 
     it "records a destroy with the subject label snapshot and before values" do
-      product = Product.create!(code: "SKU-AUDIT-DEL", name: "削除対象", category: "食品",
-                                weight_grams: 100, packing_type: "small")
+      product = create_product(code: "SKU-AUDIT-DEL", name: "削除対象", category: "食品",
+                               weight_grams: 100, packing_type: "small").product
       AuditLog.delete_all
 
       delete product_path(product)
 
-      log = logs_for("products").where(action: "deleted").last
+      log = logs_for("products").where(action: "deleted", subject_type: "Product").last
       expect(log).to be_present
       expect(log.subject_type).to eq("Product")
       expect(log.subject_id).to eq(product.id)
@@ -94,12 +103,13 @@ RSpec.describe "Audit logs" do
   describe "API requests" do
     it "records an API create with channel api" do
       post api_v1_products_path, params: {
-        code: "SKU-AUDIT-API", name: "API商品", category: "食品",
-        weight_grams: 100, packing_type: "small"
+        code: "SKU-AUDIT-API", name: "API商品",
+        variants: [ { sales_code: "SKU-AUDIT-API", sku: "SKU-AUDIT-API",
+                      category: "食品", weight_grams: 100, packing_type: "small" } ]
       }, headers: auth_headers, as: :json
       expect(response).to have_http_status(:created)
 
-      log = logs_for("products").last
+      log = logs_for("products").where(subject_type: "Product").last
       expect(log.channel).to eq("api")
       expect(log.action).to eq("created")
       expect(log.result).to eq("success")

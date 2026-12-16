@@ -65,8 +65,8 @@ RSpec.describe Webhooks::Dispatcher do
 
     product = nil
     expect {
-      product = Product.create!(code: "WHD-001", name: "発火商品", category: "テスト",
-                                weight_grams: 100, packing_type: "small")
+      product = create_product(code: "WHD-001", name: "発火商品", category: "テスト",
+                                weight_grams: 100, packing_type: "small").product
     }.to change { WebhookDelivery.count }.by(1)
     delivery = WebhookDelivery.last
     expect(delivery.event).to eq("product.created")

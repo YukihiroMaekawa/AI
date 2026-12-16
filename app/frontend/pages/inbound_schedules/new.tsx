@@ -7,12 +7,12 @@ export default function InboundScheduleNew({
   schedule,
   suppliers,
   warehouses,
-  products,
+  product_variants: productVariants,
 }: {
   schedule: InboundScheduleFormData
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
-  products: LabeledOption[]
+  product_variants: LabeledOption[]
 }) {
   return (
     <div>
@@ -22,7 +22,7 @@ export default function InboundScheduleNew({
         initial={schedule}
         suppliers={suppliers}
         warehouses={warehouses}
-        products={products}
+        productVariants={productVariants}
         url="/inbound_schedules"
         method="post"
         submitLabel="登録する"

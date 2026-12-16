@@ -6,7 +6,7 @@ RSpec.describe "Sales reports" do
   before do
     SalesRecord.create!(
       sale_date: Time.zone.today, kind: "sale", customer: customers(:cus_one),
-      order_number: "ORD-SR-REQ", product_code: "SKU-001", product_name: "商品A",
+      order_number: "ORD-SR-REQ", product_code: "SKU-001", product_name: "商品A", sales_code: "SKU-001", sku: "SKU-001",
       quantity: 2, unit_price: 1000, tax_rate: 10,
       amount_excluding_tax: 2000, tax_amount: 200, amount_including_tax: 2200
     )
@@ -24,9 +24,9 @@ RSpec.describe "Sales reports" do
     expect(inertia_props.fetch("rows").size).to eq(1)
   end
 
-  it "index switches grouping to product and customer" do
+  it "index switches grouping to sales code and customer" do
     get sales_report_path, params: { group_by: "product" }
-    expect(inertia_props.fetch("group_label")).to eq("商品別")
+    expect(inertia_props.fetch("group_label")).to eq("販売用商品CD別")
     expect(inertia_props.fetch("show_granularity")).to be(false)
     expect(inertia_prop_values("rows", "key")).to eq(%w[SKU-001])
 

@@ -9,7 +9,8 @@ import type { LabeledOption } from '../types'
 export default function LineItemsEditor({
   title,
   lines,
-  products,
+  productVariants,
+  productLabel = '商品',
   errorText,
   onLineChange,
   onAddLine,
@@ -17,7 +18,8 @@ export default function LineItemsEditor({
 }: {
   title: string
   lines: FormLine[]
-  products: LabeledOption[]
+  productVariants: LabeledOption[]
+  productLabel?: string
   errorText?: string
   onLineChange: (index: number, field: keyof FormLine, value: string | number) => void
   onAddLine: () => void
@@ -32,10 +34,10 @@ export default function LineItemsEditor({
         {lines.map((line, index) => (
           <Group key={index} align="flex-end" wrap="nowrap">
             <NativeSelect
-              label={index === 0 ? '商品' : undefined}
-              value={line.product_id}
-              onChange={(e) => onLineChange(index, 'product_id', e.target.value)}
-              data={selectOptions(products, '選択してください')}
+              label={index === 0 ? productLabel : undefined}
+              value={line.product_variant_id}
+              onChange={(e) => onLineChange(index, 'product_variant_id', e.target.value)}
+              data={selectOptions(productVariants, '選択してください')}
               style={{ flex: 1 }}
             />
             <NumberInput

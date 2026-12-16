@@ -8,7 +8,7 @@ import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption, ValueOption } from '../../types'
 
 export type PurchaseOrderLineForm = {
-  product_id: number | string
+  product_variant_id: number | string
   quantity: number
   unit_price: number
   tax_rate: number
@@ -22,8 +22,8 @@ export type PurchaseOrderFormData = {
   lines: PurchaseOrderLineForm[]
 }
 
-// 商品の選択肢（既定仕入先の自動補完用に default_supplier_id を含む）
-export type PurchaseOrderProductOption = LabeledOption & {
+// SKUの選択肢（既定仕入先の自動補完用に default_supplier_id を含む）
+export type PurchaseOrderVariantOption = LabeledOption & {
   default_supplier_id: number | null
 }
 
@@ -35,7 +35,7 @@ export default function PurchaseOrderFormView({
   processing,
   suppliers,
   warehouses,
-  products,
+  productVariants,
   taxRates,
   submitLabel,
   onFieldChange,
@@ -49,7 +49,7 @@ export default function PurchaseOrderFormView({
   processing: boolean
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
-  products: PurchaseOrderProductOption[]
+  productVariants: PurchaseOrderVariantOption[]
   taxRates: ValueOption<number>[]
   submitLabel: string
   onFieldChange: (field: keyof PurchaseOrderFormData, value: string | number) => void
@@ -63,7 +63,7 @@ export default function PurchaseOrderFormView({
       <Stack>
         <NativeSelect
           label="発注先（仕入先）"
-          description="商品を選ぶと、商品マスターの既定仕入先が自動で入ります（発注先が未選択の場合）"
+          description="SKUを選ぶと、商品戸籍の既定仕入先が自動で入ります（発注先が未選択の場合）"
           value={data.supplier_id}
           onChange={(e) => onFieldChange('supplier_id', e.target.value)}
           data={selectOptions(suppliers, '選択してください')}
@@ -79,16 +79,16 @@ export default function PurchaseOrderFormView({
 
         <div>
           <Text size="sm" fw={500} mb="xs">
-            発注明細（商品×個数×税抜単価×税率）
+            発注明細（SKU×個数×税抜単価×税率）
           </Text>
           <Stack gap="xs">
             {data.lines.map((line, index) => (
               <Group key={index} align="flex-end" wrap="nowrap">
                 <NativeSelect
-                  label={index === 0 ? '商品' : undefined}
-                  value={line.product_id}
-                  onChange={(e) => onLineChange(index, 'product_id', e.target.value)}
-                  data={selectOptions(products, '選択してください')}
+                  label={index === 0 ? 'SKU' : undefined}
+                  value={line.product_variant_id}
+                  onChange={(e) => onLineChange(index, 'product_variant_id', e.target.value)}
+                  data={selectOptions(productVariants, '選択してください')}
                   style={{ flex: 1 }}
                 />
                 <NumberInput

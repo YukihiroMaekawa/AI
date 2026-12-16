@@ -17,7 +17,7 @@ RSpec.describe "product handling flags" do
   end
 
   def box_products(box)
-    box.items.map { |item| item.allocation.stock.product }.uniq
+    box.items.map { |item| item.allocation.stock.product_variant }.uniq
   end
 
   it "handling labels list hazardous first, then fragile" do

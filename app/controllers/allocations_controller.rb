@@ -46,7 +46,7 @@ class AllocationsController < ApplicationController
   def preview_props(allocator, warehouse)
     line_plans = allocator.plans.map do |plan|
       {
-        product_label: plan[:line].product.label,
+        product_label: plan[:line].product_variant.label,
         quantity: plan[:line].quantity,
         rows: plan[:rows].map { |row| serialize_plan_row(row) },
         total_available: plan[:total_available],

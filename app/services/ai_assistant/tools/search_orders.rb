@@ -23,7 +23,7 @@ class AiAssistant::Tools::SearchOrders < AiAssistant::Tools::Base
       return error
     end
 
-    orders = Order.includes(:customer, order_lines: :product).order(:delivery_date, :id)
+    orders = Order.includes(:customer, order_lines: { product_variant: :product }).order(:delivery_date, :id)
     orders = orders.where(status: status) if status.present?
     if keyword.present?
       pattern = "%#{escape_like(keyword)}%"

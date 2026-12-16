@@ -15,7 +15,7 @@ RSpec.describe PurchaseOrder do
   end
 
   def line(product: products(:one), quantity: 1, unit_price: 100, tax_rate: 10)
-    { product_id: product.id, quantity: quantity, unit_price: unit_price, tax_rate: tax_rate }
+    { product_variant_id: product.id, quantity: quantity, unit_price: unit_price, tax_rate: tax_rate }
   end
 
   describe "発注番号の自動採番" do
@@ -100,21 +100,21 @@ RSpec.describe PurchaseOrder do
   describe "明細パラメータの正規化" do
     it "空行を除外し、同じ商品・単価・税率は合算する" do
       lines = PurchaseOrder.normalize_lines([
-        { product_id: "", quantity: 1, unit_price: 100, tax_rate: 10 },
-        { product_id: products(:one).id, quantity: 2, unit_price: 100, tax_rate: 10 },
-        { product_id: products(:one).id, quantity: 3, unit_price: 100, tax_rate: 10 }
+        { product_variant_id: "", quantity: 1, unit_price: 100, tax_rate: 10 },
+        { product_variant_id: product_variants(:one).id, quantity: 2, unit_price: 100, tax_rate: 10 },
+        { product_variant_id: product_variants(:one).id, quantity: 3, unit_price: 100, tax_rate: 10 }
       ])
 
       expect(lines).to eq(
-        [ { product_id: products(:one).id, quantity: 5, unit_price: 100, tax_rate: 10 } ]
+        [ { product_variant_id: product_variants(:one).id, quantity: 5, unit_price: 100, tax_rate: 10 } ]
       )
     end
 
     it "同じ商品でも単価や税率が違えば分けたままにする" do
       lines = PurchaseOrder.normalize_lines([
-        { product_id: products(:one).id, quantity: 1, unit_price: 100, tax_rate: 10 },
-        { product_id: products(:one).id, quantity: 1, unit_price: 200, tax_rate: 10 },
-        { product_id: products(:one).id, quantity: 1, unit_price: 100, tax_rate: 8 }
+        { product_variant_id: product_variants(:one).id, quantity: 1, unit_price: 100, tax_rate: 10 },
+        { product_variant_id: product_variants(:one).id, quantity: 1, unit_price: 200, tax_rate: 10 },
+        { product_variant_id: product_variants(:one).id, quantity: 1, unit_price: 100, tax_rate: 8 }
       ])
 
       expect(lines.size).to eq(3)
@@ -243,20 +243,20 @@ RSpec.describe PurchaseOrder do
 
     it "既定仕入先として設定されている仕入先は削除できない" do
       supplier = Supplier.create!(code: "SUP-900", name: "既定仕入先")
-      products(:one).update!(default_supplier: supplier)
+      product_registries(:one).update!(default_supplier: supplier)
 
       expect(supplier.destroy).to be(false)
       expect(supplier.errors[:base])
         .to include("既定仕入先として設定されている仕入先は削除できません")
     end
 
-    it "発注明細が存在する商品は削除できない" do
-      product = Product.create!(code: "SKU-900", name: "発注商品", category: "テスト",
+    it "発注明細が存在する商品特性は削除できない" do
+      product = create_product(code: "SKU-900", name: "発注商品", category: "テスト",
                                 weight_grams: 100, packing_type: "small")
       build_purchase_order(lines: [ line(product: product) ]).save!
 
       expect(product.destroy).to be(false)
-      expect(product.errors[:base]).to include("発注が存在する商品は削除できません")
+      expect(product.errors[:base]).to include("発注が存在する商品特性は削除できません")
     end
   end
 

@@ -41,8 +41,8 @@ class PurchaseOrderSerializer
   def detail_lines
     @purchase_order.purchase_order_lines.map { |line|
       { id: line.id,
-        product_id: line.product_id,
-        product_label: line.product.label,
+        product_variant_id: line.product_variant_id,
+        product_label: line.product_variant.sku_label,
         quantity: line.quantity,
         unit_price: line.unit_price,
         tax_rate: line.tax_rate,
@@ -55,6 +55,10 @@ class PurchaseOrderSerializer
   end
 
   private
+
+  def line_label(line)
+    line.product_variant.sku_label
+  end
 
   def line_records
     @purchase_order.purchase_order_lines

@@ -56,7 +56,7 @@ class OrderSerializer
   # 明細（商品ラベルと個数に、単価スナップショットと明細金額を加えた形）
   def lines
     line_records.map do |line|
-      { product_label: line.product.label, quantity: line.quantity,
+      { product_label: line.product_variant.label, quantity: line.quantity,
         unit_price: line.unit_price, tax_rate: line.tax_rate, amount: line.amount,
         coupon_code: line.coupon_code,
         coupon_discount_amount: line.coupon_discount_amount }

@@ -1,11 +1,11 @@
 one:
-  product: one
+  product_variant: one
   warehouse: main
   quantity: 30
   allocated_quantity: 0
 
 two:
-  product: two
+  product_variant: two
   warehouse: main
   quantity: 5
   allocated_quantity: 0

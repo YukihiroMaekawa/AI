@@ -1,19 +1,19 @@
 import { Head } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
-import PurchaseOrderForm, { PurchaseOrderFormData, PurchaseOrderProductOption } from './form'
+import PurchaseOrderForm, { PurchaseOrderFormData, PurchaseOrderVariantOption } from './form'
 import type { LabeledOption, ValueOption } from '../../types'
 
 export default function PurchaseOrderNew({
   purchase_order,
   suppliers,
   warehouses,
-  products,
+  product_variants: productVariants,
   tax_rates,
 }: {
   purchase_order: PurchaseOrderFormData
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
-  products: PurchaseOrderProductOption[]
+  product_variants: PurchaseOrderVariantOption[]
   tax_rates: ValueOption<number>[]
 }) {
   return (
@@ -24,7 +24,7 @@ export default function PurchaseOrderNew({
         initial={purchase_order}
         suppliers={suppliers}
         warehouses={warehouses}
-        products={products}
+        productVariants={productVariants}
         taxRates={tax_rates}
         url="/purchase_orders"
         method="post"

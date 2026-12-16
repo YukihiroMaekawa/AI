@@ -73,7 +73,7 @@ export default function ReceivingView({
         <ScrollableTable striped highlightOnHover verticalSpacing="sm">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>商品</Table.Th>
+              <Table.Th>SKU</Table.Th>
               <Table.Th>予定数量</Table.Th>
               <Table.Th>入庫先の棚</Table.Th>
               <Table.Th>賞味期限</Table.Th>

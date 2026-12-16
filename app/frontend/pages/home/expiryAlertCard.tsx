@@ -78,7 +78,7 @@ export function ExpiryAlertCard({
         <ScrollableTable highlightOnHover>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>商品</Table.Th>
+              <Table.Th>SKU</Table.Th>
               <Table.Th>保管場所</Table.Th>
               <Table.Th>ロット番号</Table.Th>
               <Table.Th>賞味期限</Table.Th>

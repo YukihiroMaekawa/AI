@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-# 売上集計（Sales::SalesReport）。期間別（日別／月別）・商品別・顧客別の集計と、
+# 売上集計（Sales::SalesReport）。期間別（日別／月別）・販売用商品CD別・顧客別の集計と、
 # 返品マイナスを含む純額、期間・軸の正規化を検証する。
 RSpec.describe Sales::SalesReport do
   def create_record(sale_date:, kind: "sale", customer: customers(:cus_one),
@@ -15,6 +15,7 @@ RSpec.describe Sales::SalesReport do
       sale_date: sale_date, kind: kind, customer: customer,
       order_number: "ORD-#{SecureRandom.hex(3).upcase}",
       product_code: product_code, product_name: product_name,
+      sales_code: product_code, sku: product_code,
       quantity: sign * quantity, unit_price: unit_price, tax_rate: tax_rate,
       amount_excluding_tax: sign * amount, tax_amount: sign * tax,
       amount_including_tax: sign * (amount + tax)
@@ -123,7 +124,7 @@ RSpec.describe Sales::SalesReport do
   it "counts unpriced lines of shipped orders" do
     before_count = described_class.new.unpriced_line_count
     product = create_product(code: "SR-REPORT-UNPRICED")
-    create_stocked_product(code: product.code, quantity: 10,
+    create_stocked_product(code: product.sku, quantity: 10,
                            shelf: shelves(:a001_001), product: product)
     order = create_order_with_lines(order_number: "ORD-SR-REPORT",
                                     lines: [ [ product, 1 ] ])

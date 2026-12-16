@@ -68,7 +68,7 @@ export default function ShipmentView({
         <ScrollableTable striped highlightOnHover>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>商品</Table.Th>
+              <Table.Th>SKU</Table.Th>
               <Table.Th>ロケーション</Table.Th>
               <Table.Th>棚</Table.Th>
               <Table.Th>出庫数</Table.Th>

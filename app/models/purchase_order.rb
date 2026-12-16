@@ -60,14 +60,14 @@ class PurchaseOrder < ApplicationRecord
   def self.normalize_lines(raw_lines)
     merged = {}
     raw_lines.each do |line|
-      product_id = line[:product_id].to_i
-      next if product_id <= 0
+      product_variant_id = line[:product_variant_id].to_i
+      next if product_variant_id <= 0
 
-      key = [ product_id, line[:unit_price].to_i, line[:tax_rate].to_i ]
+      key = [ product_variant_id, line[:unit_price].to_i, line[:tax_rate].to_i ]
       merged[key] = (merged[key] || 0) + line[:quantity].to_i
     end
-    merged.map do |(product_id, unit_price, tax_rate), quantity|
-      { product_id: product_id, quantity: quantity, unit_price: unit_price, tax_rate: tax_rate }
+    merged.map do |(product_variant_id, unit_price, tax_rate), quantity|
+      { product_variant_id: product_variant_id, quantity: quantity, unit_price: unit_price, tax_rate: tax_rate }
     end
   end
 
@@ -135,7 +135,7 @@ class PurchaseOrder < ApplicationRecord
   # 発注一覧の絞り込み（いずれも任意、部分一致は ILIKE）
   def self.filtered(order_number: nil, supplier_id: nil, warehouse_id: nil,
                     status: nil, ordered_from: nil, ordered_to: nil)
-    scope = includes(:supplier, :warehouse, purchase_order_lines: :product)
+    scope = includes(:supplier, :warehouse, purchase_order_lines: { product_variant: :product })
     scope = scope.where("purchase_orders.order_number ILIKE ?", "%#{order_number}%") if order_number.present?
     scope = scope.where(supplier_id: supplier_id) if supplier_id.present?
     scope = scope.where(warehouse_id: warehouse_id) if warehouse_id.present?

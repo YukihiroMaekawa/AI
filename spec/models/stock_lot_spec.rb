@@ -6,27 +6,27 @@ require "rails_helper"
 # ロット番号は作成時に自動採番される
 RSpec.describe "Stock lot and expiry" do
   it "assigns a lot number automatically on create" do
-    stock = Stock.create!(product: products(:one), shelf: shelves(:a002_001), quantity: 3)
+    stock = Stock.create!(product_variant: product_variants(:one), shelf: shelves(:a002_001), quantity: 3)
 
     expect(stock.lot_number).to eq(Inventory::LotNumber.for_stock(stock))
     expect(stock.lot_number).to be_present
   end
 
   it "allows the same product and shelf with different expiry dates as separate lots" do
-    Stock.create!(product: products(:one), shelf: shelves(:a002_001), quantity: 3,
+    Stock.create!(product_variant: product_variants(:one), shelf: shelves(:a002_001), quantity: 3,
                   expiry_date: Date.new(2027, 3, 31))
-    Stock.create!(product: products(:one), shelf: shelves(:a002_001), quantity: 4,
+    Stock.create!(product_variant: product_variants(:one), shelf: shelves(:a002_001), quantity: 4,
                   expiry_date: Date.new(2027, 6, 30))
 
-    stocks = Stock.where(product: products(:one), shelf: shelves(:a002_001))
+    stocks = Stock.where(product_variant: product_variants(:one), shelf: shelves(:a002_001))
     expect(stocks.count).to eq(2)
     expect(stocks.map(&:lot_number).uniq.count).to eq(2)
   end
 
   it "rejects a duplicate lot for the same product, shelf and expiry date" do
-    Stock.create!(product: products(:one), shelf: shelves(:a002_001), quantity: 3,
+    Stock.create!(product_variant: product_variants(:one), shelf: shelves(:a002_001), quantity: 3,
                   expiry_date: Date.new(2027, 3, 31))
-    duplicate = Stock.new(product: products(:one), shelf: shelves(:a002_001), quantity: 1,
+    duplicate = Stock.new(product_variant: product_variants(:one), shelf: shelves(:a002_001), quantity: 1,
                           expiry_date: Date.new(2027, 3, 31))
 
     expect(duplicate.valid?).to be_falsey
@@ -34,7 +34,7 @@ RSpec.describe "Stock lot and expiry" do
   end
 
   it "rejects a second no-expiry lot for the same product and shelf" do
-    duplicate = Stock.new(product: products(:one), shelf: shelves(:a001_001), quantity: 1)
+    duplicate = Stock.new(product_variant: product_variants(:one), shelf: shelves(:a001_001), quantity: 1)
 
     expect(duplicate.valid?).to be_falsey
     expect(duplicate.errors[:shelf_id]).to be_present
@@ -65,9 +65,9 @@ RSpec.describe "Stock lot and expiry" do
   describe ".expired / .not_expired" do
     it "splits lots by whether the expiry date is before the given date" do
       today = Date.new(2026, 12, 10)
-      past = Stock.create!(product: products(:one), shelf: shelves(:a002_001), quantity: 1,
+      past = Stock.create!(product_variant: product_variants(:one), shelf: shelves(:a002_001), quantity: 1,
                            expiry_date: Date.new(2026, 12, 9))
-      Stock.create!(product: products(:one), shelf: shelves(:a002_001), quantity: 1,
+      Stock.create!(product_variant: product_variants(:one), shelf: shelves(:a002_001), quantity: 1,
                     expiry_date: Date.new(2026, 12, 10))
 
       expect(Stock.expired(today)).to eq([ past ])
@@ -78,14 +78,14 @@ RSpec.describe "Stock lot and expiry" do
 
   describe ".lot_for" do
     it "finds the lot by product, shelf and expiry date" do
-      stock = Stock.create!(product: products(:one), shelf: shelves(:a002_001), quantity: 1,
+      stock = Stock.create!(product_variant: product_variants(:one), shelf: shelves(:a002_001), quantity: 1,
                             expiry_date: Date.new(2027, 3, 31))
 
-      expect(Stock.lot_for(product_id: products(:one).id, shelf_id: shelves(:a002_001).id,
+      expect(Stock.lot_for(product_variant_id: product_variants(:one).id, shelf_id: shelves(:a002_001).id,
                            expiry_date: Date.new(2027, 3, 31))).to eq(stock)
-      expect(Stock.lot_for(product_id: products(:one).id, shelf_id: shelves(:a002_001).id,
+      expect(Stock.lot_for(product_variant_id: product_variants(:one).id, shelf_id: shelves(:a002_001).id,
                            expiry_date: Date.new(2027, 6, 30))).to be_nil
-      expect(Stock.lot_for(product_id: products(:one).id, shelf_id: shelves(:a001_001).id,
+      expect(Stock.lot_for(product_variant_id: product_variants(:one).id, shelf_id: shelves(:a001_001).id,
                            expiry_date: nil)).to eq(stocks(:a_001))
     end
   end

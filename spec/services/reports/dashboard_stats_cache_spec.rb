@@ -18,7 +18,7 @@ RSpec.describe "Reports::DashboardStats cache" do
     # 2回目はキー算出のためのバージョン確認クエリ
     # （算出元テーブルごとの COUNT / MAX(updated_at) を1本ずつ）だけで、
     # 集計クエリは再実行されない
-    expect(queries).to eq(10) # 算出元10テーブル（注文・注文明細・商品・商品在庫・在庫・入庫予定・倉庫・ロケーション・棚・顧客）
+    expect(queries).to eq(12) # 算出元12テーブル（注文・注文明細・商品・商品特性・商品戸籍・SKU在庫集計・在庫・入庫予定・倉庫・ロケーション・棚・顧客）
     expect(@second).to eq(first)
   end
 
@@ -91,7 +91,7 @@ RSpec.describe "Reports::DashboardStats cache" do
       expect(Reports::DashboardStats.cached_snapshot[:expiry_alerts]).to eq([])
 
       # 8日後期限のロットはまだ対象外だが、在庫変更でキャッシュが切り替わる
-      stock = Stock.create!(product: products(:one), shelf: shelves(:a001_001), quantity: 3,
+      stock = Stock.create!(product_variant: product_variants(:one), shelf: shelves(:a001_001), quantity: 3,
                             expiry_date: Date.new(2026, 12, 20))
       expect(Reports::DashboardStats.cached_snapshot[:expiry_alerts]).to eq([])
     end
@@ -114,7 +114,7 @@ RSpec.describe "Reports::DashboardStats cache" do
     end
 
     before do
-      Stock.create!(product: products(:one), shelf: shelves(:a001_001), quantity: 3,
+      Stock.create!(product_variant: product_variants(:one), shelf: shelves(:a001_001), quantity: 3,
                     expiry_date: Date.new(2027, 1, 13))
       @alert = Reports::DashboardStats.cached_snapshot[:expiry_alerts].first
     end
@@ -170,7 +170,7 @@ RSpec.describe "Reports::DashboardStats cache" do
       schedule_number: number, supplier: suppliers(:sup_one),
       warehouse: warehouses(:main), scheduled_date: scheduled_date, status: "pending"
     )
-    schedule.inbound_schedule_lines.build(product: products(:one), quantity: 1)
+    schedule.inbound_schedule_lines.build(product_variant: product_variants(:one), quantity: 1)
     schedule.save!
     schedule
   end

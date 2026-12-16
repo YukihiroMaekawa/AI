@@ -30,14 +30,14 @@ RSpec.describe "AI assistant enhancement" do
     end
 
     it "coupons lists coupons with usage counts and no personal data" do
-      product = Product.create!(code: "AI-CPN", name: "クーポン商品", category: "クーポン",
+      product = create_product(code: "AI-CPN", name: "クーポン商品", category: "クーポン",
                                 weight_grams: 1, packing_type: "small", price: 0,
                                 tax_rate: 10, coupon: true)
       coupon = Coupon.create!(code: "AI-CPN-1", name: "AIクーポン", discount_type: "fixed",
                               discount_value: 500, starts_on: Time.zone.today - 1,
                               all_customers: false)
       CouponCustomer.create!(coupon: coupon, customer: customers(:cus_one))
-      ProductCoupon.create!(product: product, coupon: coupon)
+      ProductVariantCoupon.create!(product_variant: product, coupon: coupon)
 
       result = AiAssistant::Tools.execute("coupons", { "keyword" => "AI-CPN" }, user: ai_admin)
 
@@ -45,7 +45,7 @@ RSpec.describe "AI assistant enhancement" do
       expect(row).to include(code: "AI-CPN-1", discount_label: "500円引き",
                              status_label: "利用可能", usage_count: 0)
       expect(row[:customer_codes]).to eq([ "CUS-001" ])
-      expect(row[:product_codes]).to eq([ "AI-CPN" ])
+      expect(row[:sales_codes]).to eq([ "AI-CPN" ])
       expect(result.to_s).not_to include(customers(:cus_one).email)
     end
 
@@ -54,8 +54,8 @@ RSpec.describe "AI assistant enhancement" do
       order = create_order_with_line(order_number: "ORD-AI-SALE", product: product, quantity: 2)
       SalesRecord.create!(kind: "sale", order: order, order_line: order.order_lines.first,
                           order_number: order.order_number, customer: order.customer,
-                          product: product, product_code: product.code,
-                          product_name: product.name, quantity: 2, unit_price: 1_000,
+                          product_variant: product, product_code: product.product_code, sales_code: product.sales_code, sku: product.sku,
+                          product_name: product.product_name, quantity: 2, unit_price: 1_000,
                           tax_rate: 10, amount_excluding_tax: 2_000, tax_amount: 200,
                           amount_including_tax: 2_200, sale_date: Time.zone.today)
 

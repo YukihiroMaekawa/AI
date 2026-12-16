@@ -7,7 +7,7 @@ require "rails_helper"
 RSpec.describe "Orders::OrderAllocator FEFO" do
   def plan_takes(order, product)
     Orders::OrderAllocator.new(order, warehouse: warehouses(:main))
-                  .plan_for(order.order_lines.find_by!(product: product))
+                  .plan_for(order.order_lines.find_by!(product_variant: product))
                   .select { |row| row[:take] > 0 }
                   .map { |row| [ row[:stock], row[:take] ] }
   end

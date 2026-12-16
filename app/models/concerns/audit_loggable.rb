@@ -17,6 +17,8 @@ module AuditLoggable
     "Shelf" => "shelves",
     "Product" => "products",
     "ProductPlan" => "products",
+    "ProductVariant" => "products",
+    "ProductRegistry" => "products",
     "Supplier" => "suppliers",
     "SupplierPaymentDestination" => "suppliers",
     "Customer" => "customers",
@@ -54,7 +56,7 @@ module AuditLoggable
     "RolePermission" => "roles",
     "Coupon" => "coupons",
     "CouponCustomer" => "coupons",
-    "ProductCoupon" => "coupons"
+    "ProductVariantCoupon" => "coupons"
   }.freeze
 
   # 変更前後の値に残さない項目（タイムスタンプと、名前から機微と分かるもの）

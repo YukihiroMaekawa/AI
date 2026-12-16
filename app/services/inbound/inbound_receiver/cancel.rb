@@ -40,7 +40,7 @@ class Inbound::InboundReceiver
     def received_stocks(lines)
       pairs = lines.map do |line|
         stock = if line.shelf_id
-                  Stock.lot_for(product_id: line.product_id, shelf_id: line.shelf_id,
+                  Stock.lot_for(product_variant_id: line.product_variant_id, shelf_id: line.shelf_id,
                                 expiry_date: line.expiry_date)
         end
         [ line, stock ]
@@ -58,11 +58,11 @@ class Inbound::InboundReceiver
     # 明細1件分の取消不可理由（取り消せる場合は nil）
     def cancellation_blocker(line, stock)
       if line.shelf.nil?
-        "#{line.product.label}: 入庫先の棚が記録されていないため取り消せません"
+        "#{line.product_variant.sku_label}: 入庫先の棚が記録されていないため取り消せません"
       elsif stock.nil?
-        "#{line.product.label}（#{line.shelf.full_label}）: 在庫が存在しないため取り消せません"
+        "#{line.product_variant.sku_label}（#{line.shelf.full_label}）: 在庫が存在しないため取り消せません"
       elsif stock.available_quantity < line.quantity
-        "#{line.product.label}（#{line.shelf.full_label}）: " \
+        "#{line.product_variant.sku_label}（#{line.shelf.full_label}）: " \
           "在庫数#{stock.quantity} − 引当済み数#{stock.allocated_quantity} = #{stock.available_quantity} のため、" \
           "入庫分#{line.quantity}を取り消せません"
       end

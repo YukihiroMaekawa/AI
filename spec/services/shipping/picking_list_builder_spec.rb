@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe Shipping::PickingListBuilder do
   # 箱明細を直接組み立てる（集計対象を正確に制御するため）
   def add_box_item(run:, stock:, quantity:, slip_number:, order_number:)
-    order = create_order_with_line(order_number: order_number, product: stock.product,
+    order = create_order_with_line(order_number: order_number, product: stock.product_variant,
                                    quantity: quantity, status: "packed")
     allocation = Allocation.create!(order_line: order.order_lines.first, stock: stock,
                                     quantity: quantity)
@@ -16,19 +16,19 @@ RSpec.describe Shipping::PickingListBuilder do
                             source_shelf: stock.shelf, source_expiry_date: stock.expiry_date)
   end
 
-  # fixture の在庫（商品×棚）と衝突しないよう、テスト専用の商品を作る
-  def create_product(code)
-    Product.create!(code: code, name: "商品#{code}", category: "テスト",
+  # fixture の在庫（SKU×棚）と衝突しないよう、テスト専用の商品を作る
+  def create_variant(code)
+    create_product(code: code, name: "商品#{code}", category: "テスト",
                     weight_grams: 100, packing_type: "small")
   end
 
   def create_stock(product:, shelf:, expiry_date: nil, quantity: 100)
-    Stock.create!(product: product, shelf: shelf, quantity: quantity, expiry_date: expiry_date)
+    Stock.create!(product_variant: product, shelf: shelf, quantity: quantity, expiry_date: expiry_date)
   end
 
   it "aggregates the same shelf, product and lot across slips with a slip breakdown" do
     run = PackingRun.create!
-    stock = create_stock(product: products(:one), shelf: shelves(:a001_001),
+    stock = create_stock(product: product_variants(:one), shelf: shelves(:a001_001),
                          expiry_date: Date.new(2027, 6, 1))
     add_box_item(run: run, stock: stock, quantity: 3,
                  slip_number: "DSP-20261211-000002-01", order_number: "ORD-PICK-002")
@@ -40,7 +40,7 @@ RSpec.describe Shipping::PickingListBuilder do
     expect(rows.size).to eq(1)
     row = rows.first
     expect(row[:shelf_label]).to eq(stock.shelf.full_label)
-    expect(row[:product_code]).to eq(products(:one).code)
+    expect(row[:sku]).to eq(product_variants(:one).sku)
     expect(row[:lot_number]).to eq(stock.lot_number)
     expect(row[:expiry_date]).to eq(Date.new(2027, 6, 1))
     expect(row[:total_quantity]).to eq(5)
@@ -53,7 +53,7 @@ RSpec.describe Shipping::PickingListBuilder do
 
   it "keeps different lots of the same shelf and product in separate rows" do
     run = PackingRun.create!
-    product = create_product("PICK-LOT")
+    product = create_variant("PICK-LOT")
     early = create_stock(product: product, shelf: shelves(:a001_001),
                          expiry_date: Date.new(2027, 1, 1))
     late = create_stock(product: product, shelf: shelves(:a001_001),
@@ -77,7 +77,7 @@ RSpec.describe Shipping::PickingListBuilder do
   it "sorts rows by location code then shelf code" do
     run = PackingRun.create!
     # わざと棚順と逆の順序で明細を作る
-    product = create_product("PICK-SORT")
+    product = create_variant("PICK-SORT")
     far = create_stock(product: product, shelf: shelves(:a002_001))
     near_second = create_stock(product: product, shelf: shelves(:a001_002))
     near_first = create_stock(product: product, shelf: shelves(:a001_001))
@@ -97,7 +97,7 @@ RSpec.describe Shipping::PickingListBuilder do
   it "only includes boxes of the given packing run and sums the total quantity" do
     run = PackingRun.create!
     other_run = PackingRun.create!
-    stock = create_stock(product: create_product("PICK-TOTAL"), shelf: shelves(:a001_001))
+    stock = create_stock(product: create_variant("PICK-TOTAL"), shelf: shelves(:a001_001))
     add_box_item(run: run, stock: stock, quantity: 4,
                  slip_number: "DSP-PICK-T1", order_number: "ORD-PICK-T1")
     add_box_item(run: other_run, stock: stock, quantity: 9,

@@ -21,7 +21,7 @@
 | 1 | order_number | ○ | 注文番号（一意） |
 | 2 | customer_code | ○ | 顧客コード（顧客マスターに存在すること） |
 | 3 | used_points | ○ | 使用ポイント（0以上の整数。空欄は0。1pt = 1円の割引として注文合計から引く。使えるのは残高と注文金額（クーポン割引後）の小さい方まで。登録時に顧客残高から差し引く） |
-| 4 | product_code | ○ | 商品コード（商品マスターに存在すること） |
+| 4 | sales_code | ○ | 販売用商品CD（商品特性に存在すること） |
 | 5 | quantity | ○ | 個数（1以上の整数） |
 | 6 | recipient_name | ○ | 出荷先 氏名 |
 | 7 | recipient_address | ○ | 出荷先 住所 |
@@ -37,7 +37,7 @@
 ## サンプル
 
 ```csv
-order_number,customer_code,used_points,product_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date
+order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date
 ORD-2026-0001,CUS-001,10,SKU-001,3,山田太郎,東京都足立区千住3-1-1,090-0000-0000,2026-12-05
 ORD-2026-0002,CUS-002,0,SKU-002,1,佐藤花子,東京都荒川区南千住1-2-3,,2026-12-06
 ```
@@ -45,7 +45,7 @@ ORD-2026-0002,CUS-002,0,SKU-002,1,佐藤花子,東京都荒川区南千住1-2-3,
 ## エラー処理
 
 - 行単位で検証し、エラー行はスキップして成功分のみ取り込む
-- 主なエラー: 必須項目の不足、存在しない顧客コード・商品コード、個数・使用ポイントが不正、ポイント残高不足・注文金額を超える使用ポイント、
+- 主なエラー: 必須項目の不足、存在しない顧客コード・販売用商品CD、個数・使用ポイントが不正、ポイント残高不足・注文金額を超える使用ポイント、
   日付形式が不正、注文番号の重複（ファイル内および既存データ）
 - 取り込み結果画面に、成功件数と「行番号 + エラー理由」の一覧を表示する
 - ファイル全体が読み込めない場合（文字コード不正、ヘッダー不一致）は

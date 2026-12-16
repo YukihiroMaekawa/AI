@@ -28,8 +28,8 @@ RSpec.describe "Inbound receivings" do
   describe "POST receive" do
     it "adds the quantities to the chosen shelves and marks the schedule received" do
       schedule = inbound_schedules(:inb_001)
-      stock_one = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
-      stock_two = Stock.find_by!(product: products(:two), shelf: shelves(:a002_001))
+      stock_one = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
+      stock_two = Stock.find_by!(product_variant: product_variants(:two), shelf: shelves(:a002_001))
 
       post inbound_schedule_receiving_path(schedule), params: {
         lines: [
@@ -56,19 +56,19 @@ RSpec.describe "Inbound receivings" do
       }
 
       expect(response).to redirect_to(inbound_schedules_path)
-      lot = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001),
+      lot = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001),
                            expiry_date: Date.new(2027, 3, 31))
       expect(lot.quantity).to eq(10)
       expect(lot.lot_number).to be_present
       # 期限を付けた分は期限なしロットへ合算されない
-      no_expiry = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001), expiry_date: nil)
+      no_expiry = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001), expiry_date: nil)
       expect(no_expiry.quantity).to eq(10)
       expect(line_of(schedule.reload, products(:one)).expiry_date).to eq(Date.new(2027, 3, 31))
     end
 
     it "accepts a flat JSON body like the Inertia form sends" do
       schedule = inbound_schedules(:inb_001)
-      stock_one = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
+      stock_one = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
 
       post inbound_schedule_receiving_path(schedule), params: {
         lines: [
@@ -86,7 +86,7 @@ RSpec.describe "Inbound receivings" do
       sub_location = Location.create!(warehouse: warehouses(:sub), code: "B001", name: "サブロケ")
       sub_shelf = Shelf.create!(location: sub_location, code: "001", name: "サブ棚")
       schedule = inbound_schedules(:inb_001)
-      stock_one = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
+      stock_one = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
 
       post inbound_schedule_receiving_path(schedule), params: {
         lines: [
@@ -104,7 +104,7 @@ RSpec.describe "Inbound receivings" do
   describe "DELETE cancel" do
     it "subtracts the received quantities and returns the schedule to pending" do
       schedule = inbound_schedules(:inb_002)
-      stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
+      stock = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
 
       delete inbound_schedule_receiving_path(schedule)
 
@@ -118,7 +118,7 @@ RSpec.describe "Inbound receivings" do
 
     it "is blocked with a reason when the received quantity is already allocated" do
       schedule = inbound_schedules(:inb_002)
-      stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
+      stock = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
       # 在庫10個のうち8個が引当済み → 差し引けるのは2個で入庫分7個に足りない
       stock.update!(allocated_quantity: 8)
 

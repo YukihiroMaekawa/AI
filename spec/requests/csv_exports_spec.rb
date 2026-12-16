@@ -27,7 +27,7 @@ RSpec.describe "CSV exports" do
 
       it "uses the import format headers without a status column" do
         expect(parsed_csv.headers)
-          .to eq(%w[order_number customer_code used_points product_code quantity
+          .to eq(%w[order_number customer_code used_points sales_code quantity
                     recipient_name recipient_address recipient_phone delivery_date])
         expect(parsed_csv.headers).not_to include("status")
       end
@@ -39,7 +39,7 @@ RSpec.describe "CSV exports" do
         expect(first["order_number"]).to eq("ORD-2026-001")
         expect(first["customer_code"]).to eq("CUS-001")
         expect(first["used_points"]).to eq("10")
-        expect(first["product_code"]).to eq("SKU-001")
+        expect(first["sales_code"]).to eq("SKU-001")
         expect(first["quantity"]).to eq("3")
       end
 
@@ -56,7 +56,7 @@ RSpec.describe "CSV exports" do
       get export_orders_path, params: { status: "shipped" }
       expect(parsed_csv.map { |row| row["order_number"] }).to eq(%w[ORD-2026-002])
 
-      get export_orders_path, params: { product_id: products(:one).id }
+      get export_orders_path, params: { product_variant_id: product_variants(:one).id }
       expect(parsed_csv.map { |row| row["order_number"] }).to eq(%w[ORD-2026-001 ORD-2026-003])
 
       get export_orders_path, params: { delivery_from: "2026-12-02", delivery_to: "2026-12-05" }
@@ -88,7 +88,7 @@ RSpec.describe "CSV exports" do
       it "uses the import format headers" do
         expect(parsed_csv.headers)
           .to eq(%w[schedule_number supplier_code warehouse_code
-                    scheduled_date product_code quantity])
+                    scheduled_date sku quantity])
       end
 
       it "exports all schedules as line-level rows" do
@@ -99,9 +99,9 @@ RSpec.describe "CSV exports" do
         expect(first["supplier_code"]).to eq("SUP-001")
         expect(first["warehouse_code"]).to eq("MAIN")
         expect(first["scheduled_date"]).to eq("2026-12-15")
-        expect(first["product_code"]).to eq("SKU-001")
+        expect(first["sku"]).to eq("SKU-001")
         expect(first["quantity"]).to eq("10")
-        expect(table.map { |row| row["product_code"] }).to eq(%w[SKU-001 SKU-002 SKU-001])
+        expect(table.map { |row| row["sku"] }).to eq(%w[SKU-001 SKU-002 SKU-001])
       end
     end
 
@@ -127,7 +127,7 @@ RSpec.describe "CSV exports" do
       it "exports all stocks per shelf with quantities" do
         table = parsed_csv
         expect(table.headers)
-          .to eq(%w[warehouse_code location_code shelf_code product_code
+          .to eq(%w[warehouse_code location_code shelf_code sku
                     lot_number expiry_date quantity allocated_quantity
                     available_quantity expired_quantity])
         expect(table.size).to eq(3)
@@ -135,7 +135,7 @@ RSpec.describe "CSV exports" do
         expect(first["warehouse_code"]).to eq("MAIN")
         expect(first["location_code"]).to eq("A001")
         expect(first["shelf_code"]).to eq("001")
-        expect(first["product_code"]).to eq("SKU-001")
+        expect(first["sku"]).to eq("SKU-001")
         expect(first["quantity"]).to eq("10")
         expect(first["allocated_quantity"]).to eq("0")
         expect(first["available_quantity"]).to eq("10")
@@ -173,7 +173,7 @@ RSpec.describe "CSV exports" do
       expect(parsed_csv.size).to eq(0)
 
       get export_stocks_path, params: { location_id: locations(:a002).id }
-      expect(parsed_csv.map { |row| row["product_code"] }).to eq(%w[SKU-002])
+      expect(parsed_csv.map { |row| row["sku"] }).to eq(%w[SKU-002])
     end
   end
 end

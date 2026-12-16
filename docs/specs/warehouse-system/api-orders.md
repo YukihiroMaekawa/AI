@@ -44,7 +44,7 @@ curl -X POST http://localhost:3000/api/v1/orders \
   -d '{"order_number":"EXT-2026-001","recipient_name":"山田太郎",
        "recipient_address":"東京都千代田区1-1-1","delivery_date":"2026-12-20",
        "customer_code":"CUS-001","used_points":10,
-       "lines":[{"product_code":"SKU-001","quantity":2}]}'
+       "lines":[{"sales_code":"SKU-001","quantity":2}]}'
 ```
 
 ## エンドポイント
@@ -71,14 +71,14 @@ curl -X POST http://localhost:3000/api/v1/orders \
 | carrier | | 配送業者（yamato / sagawa / japan_post / seino）。空または未指定なら yamato（ヤマト運輸） |
 | delivery_date | ○ | 配送予定日（YYYY-MM-DD）。注文モデル共通の規則として必須（画面・CSVと同一） |
 | customer_code | 登録時 ○ | 顧客コード（顧客マスターに存在すること）。登録後は変更不可 |
-| used_points | | 使用ポイント（0以上の整数、未指定は0）。1pt = 1円の割引として注文合計から引く。使えるのは顧客残高と注文金額（クーポン割引後）の小さい方までで、超えると422。価格未設定の明細を含む注文では使えない。登録時に顧客残高から差し引く。未出荷の間は更新で変更でき、差分だけを追加利用／返還する（引当済み以降は変更不可） |
+| used_points | | 使用ポイント（0以上の整数、未指定は0）。1pt = 1円の割引として注文合計から引く。使えるのは顧客残高と注文金額（クーポン割引後）の小さい方までで、超えると422。販売金額未設定の明細を含む注文では使えない。登録時に顧客残高から差し引く。未出荷の間は更新で変更でき、差分だけを追加利用／返還する（引当済み以降は変更不可） |
 | lines | ○ | 明細の配列。1件以上必要 |
-| lines[].product_code | ○ | 商品コード（商品マスターに存在すること） |
+| lines[].sales_code | ○ | 販売用商品CD（商品特性に存在すること） |
 | lines[].quantity | ○ | 個数（1以上の整数） |
 
-- 明細の商品は **商品コード** で解決する。存在しないコードがある場合は
+- 明細の商品は **販売用商品CD** で解決する。存在しないコードがある場合は
   登録・更新を行わず、どの明細が原因かを特定できる形で 422 を返す
-- 同じ商品コードが複数行ある場合は合算して1明細にする（画面・CSVと同じ規則）
+- 同じ販売用商品CDが複数行ある場合は合算して1明細にする（画面・CSVと同じ規則）
 - 登録時のステータスは常に pending（未出荷）。ボディで status は指定できない
 - 更新（PATCH）は **送られた項目だけ** を更新する。
   lines を送った場合のみ明細を全差し替えし、送らない場合は明細を維持する
@@ -109,7 +109,7 @@ curl -X POST http://localhost:3000/api/v1/orders \
   "used_points": 10,
   "earned_points": 0,
   "lines": [
-    { "product_code": "SKU-001", "product_name": "商品A", "quantity": 2,
+    { "sales_code": "SKU-001", "product_name": "商品A", "quantity": 2,
       "unit_price": 1000, "tax_rate": 10, "amount": 2000 }
   ]
 }
@@ -118,12 +118,12 @@ curl -X POST http://localhost:3000/api/v1/orders \
 - `status` は pending / allocated / packed / partially_shipped（一部出荷済み）/ shipped / partially_returned（一部返品）/ fully_returned（全返品）/ cancelled のいずれか
 - `carrier` は実効値（未指定で保存された場合も yamato）を返す
 - 伝票番号は注文の表現には含まれない（伝票番号は箱割り時に箱ごとに採番される）
-- 明細の `unit_price` / `tax_rate` は注文時点の商品価格（税抜）と消費税率のスナップショットで、
+- 明細の `unit_price` / `tax_rate` は注文時点の販売金額（税抜）と消費税率のスナップショットで、
   `amount` は数量 × 単価（税抜）。`subtotal` は税抜小計、`tax_breakdown` は税率ごとの内訳
   （税率ごとに課税対象額を合計し1円未満切り捨て、発注と同じ計算）、
   `discount_total` はクーポン割引額、`point_discount_amount` はポイント割引額
   （1pt = 1円）、`total_amount` は税込合計から両割引を引いた金額。
-  価格未設定の商品を含む注文では単価・金額・小計・合計が null になる
+  販売金額未設定の販売用商品CDを含む注文では単価・金額・小計・合計が null になる
 - 削除（キャンセル）成功時は、cancelled になった注文の表現を返す。使用ポイントは顧客残高へ返還される
 - 出荷完了時に注文の税込金額（クーポン割引後・ポイント割引後）×顧客ランク別還元率（1〜5%、切り捨て）のポイントが顧客へ付与され、`earned_points` に反映される。ポイントで支払った分には付与しない。返品では返品割合に応じて付与ポイントを取り消し、返品取消で復元する（残高不足分は未回収として将来の付与等から相殺。customers-points.md 参照）
 
@@ -134,7 +134,7 @@ curl -X POST http://localhost:3000/api/v1/orders \
 （明細のエラーは `lines[行番号].項目` で特定できる形にする）。
 
 ```json
-{ "errors": ["lines[1].product_code: 商品コード「NO-SUCH」が存在しません"] }
+{ "errors": ["lines[1].sales_code: 販売用商品CD「NO-SUCH」が存在しません"] }
 ```
 
 | ステータス | 場面 |
@@ -142,7 +142,7 @@ curl -X POST http://localhost:3000/api/v1/orders \
 | 401 Unauthorized | APIキーがない・不正・サーバー側にキーが未設定 |
 | 404 Not Found | 注文番号に一致する注文が存在しない |
 | 409 Conflict | pending でない注文への更新・削除（業務ガード違反） |
-| 422 Unprocessable Entity | 検証エラー（必須不足、注文番号の重複、存在しない商品コード、数量不正など） |
+| 422 Unprocessable Entity | 検証エラー（必須不足、注文番号の重複、存在しない販売用商品CD、数量不正など） |
 | 429 Too Many Requests | レート制限の超過（APIキーごとに1分あたりの上限。`Retry-After` ヘッダー付き） |
 
 ## 業務ガード
@@ -199,11 +199,11 @@ curl -X POST http://localhost:3000/api/v1/orders/EXT-2026-001/allocations \
   "earned_points": 0,
   "warehouse_code": "MAIN",
   "lines": [
-    { "product_code": "SKU-001", "product_name": "商品A", "quantity": 15 }
+    { "sales_code": "SKU-001", "product_name": "商品A", "quantity": 15 }
   ],
   "allocations": [
-    { "product_code": "SKU-001", "quantity": 10, "location_code": "A001", "shelf_code": "001" },
-    { "product_code": "SKU-001", "quantity": 5, "location_code": "A001", "shelf_code": "002" }
+    { "sku": "SKU-001", "quantity": 10, "location_code": "A001", "shelf_code": "001" },
+    { "sku": "SKU-001", "quantity": 5, "location_code": "A001", "shelf_code": "002" }
   ]
 }
 ```
@@ -211,10 +211,10 @@ curl -X POST http://localhost:3000/api/v1/orders/EXT-2026-001/allocations \
 - 引当では在庫数を減らさず、棚別の「引当済み数」を増やす（在庫の減算は出庫処理で行う）
 - 引当は在庫確保のみで、伝票番号は採番されない（伝票番号は箱割り時に箱ごとに採番される）
 - **在庫不足の場合は部分引当をせず、注文全体をエラーにする**。
-  422 で、不足している明細ごとに商品コード・必要数・引当可能数が分かる形で返す
+  422 で、不足している明細ごとに販売用商品CD・必要数・引当可能数が分かる形で返す
 
 ```json
-{ "errors": ["lines: 商品コード「SKU-001」の在庫が不足しています（必要数: 31、引当可能数: 30）"] }
+{ "errors": ["lines: 販売用商品CD「SKU-001」の在庫が不足しています（必要数: 31、引当可能数: 30）"] }
 ```
 
 ### 引当取消

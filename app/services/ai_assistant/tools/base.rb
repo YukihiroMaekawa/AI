@@ -51,7 +51,7 @@ class AiAssistant::Tools::Base
       point_discount_amount: order.point_discount_amount,
       total_amount: order.total_amount,
       lines: order.order_lines.map do |line|
-        { product_code: line.product.code, quantity: line.quantity }
+        { sales_code: line.product_variant.sales_code, quantity: line.quantity }
       end
     }
   end

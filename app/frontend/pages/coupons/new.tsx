@@ -7,12 +7,12 @@ export default function CouponNew({
   coupon,
   discount_types,
   customers,
-  coupon_products,
+  coupon_variants: couponVariants,
 }: {
   coupon: CouponFormData
   discount_types: ValueOption[]
   customers: LabeledOption[]
-  coupon_products: LabeledOption[]
+  coupon_variants: LabeledOption[]
 }) {
   return (
     <div>
@@ -22,7 +22,7 @@ export default function CouponNew({
         initial={coupon}
         discountTypes={discount_types}
         customers={customers}
-        couponProducts={coupon_products}
+        couponVariants={couponVariants}
         url="/coupons"
         method="post"
         submitLabel="発行する"

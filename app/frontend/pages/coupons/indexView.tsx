@@ -86,7 +86,7 @@ export default function CouponsIndexView({
                 <Table.Th>有効期間</Table.Th>
                 <Table.Th>状態</Table.Th>
                 <Table.Th>対象顧客</Table.Th>
-                <Table.Th>クーポン商品</Table.Th>
+                <Table.Th>クーポン対象</Table.Th>
                 <Table.Th>利用件数</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>

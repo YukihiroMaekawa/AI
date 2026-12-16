@@ -104,7 +104,7 @@ RSpec.describe "Inspections" do
     body = JSON.parse(response.body)
     expect(body["result"]).to eq("ok")
     expect(body["line"]["allocation_id"]).to eq(alloc.id)
-    expect(body["line"]["product_code"]).to eq(alloc.stock.product.code)
+    expect(body["line"]["sku"]).to eq(alloc.stock.product_variant.sku)
     expect(alloc.reload.inspected_at).to be_nil
   end
 

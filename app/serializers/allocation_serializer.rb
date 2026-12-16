@@ -17,16 +17,24 @@ class AllocationSerializer
     "棚#{@stock.shelf.code}"
   end
 
-  def product_code
-    @stock.product.code
+  def sku
+    @stock.product_variant.sku
   end
 
   def product_name
-    @stock.product.name
+    @stock.product_variant.product_name
+  end
+
+  def color
+    @stock.product_variant.color
+  end
+
+  def size
+    @stock.product_variant.size
   end
 
   def product_label
-    @stock.product.label
+    @stock.product_variant.sku_label
   end
 
   def quantity

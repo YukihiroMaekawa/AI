@@ -7,7 +7,7 @@ import { errText } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
-export type InboundScheduleLineForm = { product_id: number | string; quantity: number }
+export type InboundScheduleLineForm = { product_variant_id: number | string; quantity: number }
 
 export type InboundScheduleFormData = {
   schedule_number: string
@@ -24,7 +24,7 @@ export default function InboundScheduleFormView({
   processing,
   suppliers,
   warehouses,
-  products,
+  productVariants,
   submitLabel,
   numberReadOnly,
   onFieldChange,
@@ -38,7 +38,7 @@ export default function InboundScheduleFormView({
   processing: boolean
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
-  products: LabeledOption[]
+  productVariants: LabeledOption[]
   submitLabel: string
   numberReadOnly?: boolean
   onFieldChange: (field: keyof InboundScheduleFormData, value: string | number) => void
@@ -77,9 +77,10 @@ export default function InboundScheduleFormView({
         />
 
         <LineItemsEditor
-          title="入庫予定明細（商品×個数）"
+          title="入庫予定明細（SKU×個数）"
           lines={data.lines}
-          products={products}
+          productVariants={productVariants}
+          productLabel="SKU"
           errorText={errText(errors.inbound_schedule_lines)}
           onLineChange={onLineChange}
           onAddLine={onAddLine}

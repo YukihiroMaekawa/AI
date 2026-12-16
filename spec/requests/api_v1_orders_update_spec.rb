@@ -19,7 +19,7 @@ RSpec.describe "Api::V1 orders" do
     expect(body["order_number"]).to eq("ORD-2026-001")
     expect(body["status"]).to eq("pending")
     expect(body["recipient_name"]).to eq("山田太郎")
-    expect(body["lines"]).to eq([ { "product_code" => "SKU-001", "product_name" => "商品A", "quantity" => 3, "unit_price" => nil, "tax_rate" => nil, "amount" => nil,
+    expect(body["lines"]).to eq([ { "sales_code" => "SKU-001", "product_name" => "商品A", "quantity" => 3, "unit_price" => nil, "tax_rate" => nil, "amount" => nil,
               "coupon_code" => nil, "coupon_discount_amount" => 0 } ])
   end
 
@@ -33,19 +33,19 @@ RSpec.describe "Api::V1 orders" do
 
   it "update pending order replaces header fields and lines" do
     # ord_001 は使用ポイント10ptのため、差し替え先も金額確定商品にする
-    products(:two).update!(price: 1000, tax_rate: 10)
+    product_variants(:two).update!(price: 1000, tax_rate: 10)
     order = orders(:ord_001)
     patch api_v1_order_path(order.order_number),
           params: {
             recipient_name: "変更花子",
-            lines: [ { product_code: "SKU-002", quantity: 7 } ]
+            lines: [ { sales_code: "SKU-002", quantity: 7 } ]
           },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:success)
 
     body = response_json
     expect(body["recipient_name"]).to eq("変更花子")
-    expect(body["lines"]).to eq([ { "product_code" => "SKU-002", "product_name" => "商品B", "quantity" => 7, "unit_price" => 1000, "tax_rate" => 10, "amount" => 7000,
+    expect(body["lines"]).to eq([ { "sales_code" => "SKU-002", "product_name" => "商品B", "quantity" => 7, "unit_price" => 1000, "tax_rate" => 10, "amount" => 7000,
               "coupon_code" => nil, "coupon_discount_amount" => 0 } ])
     # 税込7,700円 - 使用ポイント10pt
     expect(body["point_discount_amount"]).to eq(10)
@@ -53,7 +53,7 @@ RSpec.describe "Api::V1 orders" do
 
     order.reload
     expect(order.recipient_name).to eq("変更花子")
-    expect(order.order_lines.map(&:product)).to eq([ products(:two) ])
+    expect(order.order_lines.map(&:product_variant)).to eq([ product_variants(:two) ])
   end
 
   it "update without lines keeps existing lines" do
@@ -69,11 +69,11 @@ RSpec.describe "Api::V1 orders" do
   it "update with an unknown product code in lines is unprocessable and keeps lines" do
     order = orders(:ord_001)
     patch api_v1_order_path(order.order_number),
-          params: { lines: [ { product_code: "NO-SUCH", quantity: 1 } ] },
+          params: { lines: [ { sales_code: "NO-SUCH", quantity: 1 } ] },
           headers: auth_headers, as: :json
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"]).to eq([ "lines[0].product_code: 商品コード「NO-SUCH」が存在しません" ])
-    expect(order.reload.order_lines.map(&:product)).to eq([ products(:one) ])
+    expect(response_json["errors"]).to eq([ "lines[0].sales_code: 販売用商品CD「NO-SUCH」が存在しません" ])
+    expect(order.reload.order_lines.map(&:product_variant)).to eq([ product_variants(:one) ])
   end
 
   it "update with a blank recipient name is unprocessable" do

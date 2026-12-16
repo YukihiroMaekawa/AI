@@ -18,7 +18,7 @@ RSpec.describe "Allocations" do
       recipient_name: "複数明細", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    order.order_lines.create!(product: products(:two), quantity: 3)
+    order.order_lines.create!(product_variant: product_variants(:two), quantity: 3)
 
     post order_allocation_path(order)
     expect(response).to redirect_to(orders_path)
@@ -33,7 +33,7 @@ RSpec.describe "Allocations" do
       recipient_name: "不足混在", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    short.order_lines.create!(product: products(:two), quantity: 999)
+    short.order_lines.create!(product_variant: product_variants(:two), quantity: 999)
     expect {
       post order_allocation_path(short)
     }.not_to change { Allocation.count }
@@ -112,7 +112,7 @@ RSpec.describe "Allocations" do
     order = make_order(3)
     Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     patch order_path(order), params: { order: {
-      lines: [ { product_id: products(:one).id, quantity: 5 } ], recipient_name: "変更",
+      lines: [ { product_variant_id: product_variants(:one).id, quantity: 5 } ], recipient_name: "変更",
       recipient_address: "変更", recipient_phone: "", delivery_date: "2026-12-21", status: "allocated"
     } }
     expect(order.reload.total_quantity).to eq(3)

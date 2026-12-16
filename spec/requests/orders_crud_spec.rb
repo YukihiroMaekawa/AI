@@ -6,7 +6,7 @@ RSpec.describe "Orders CRUD" do
   def valid_params
     { order: {
       order_number: "ORD-2026-100", customer_id: customers(:cus_one).id, used_points: 0,
-      lines: [ { product_id: products(:one).id, quantity: 2 } ],
+      lines: [ { product_variant_id: product_variants(:one).id, quantity: 2 } ],
       recipient_name: "新規太郎", recipient_address: "東京都新宿区1-1",
       recipient_phone: "", delivery_date: "2026-12-20", status: "pending"
     } }
@@ -28,7 +28,7 @@ RSpec.describe "Orders CRUD" do
       expect {
         post orders_path, params: {
           order_number: "ORD-2026-101", customer_id: customers(:cus_one).id, used_points: 0,
-          lines: [ { product_id: products(:one).id, quantity: 2 } ],
+          lines: [ { product_variant_id: product_variants(:one).id, quantity: 2 } ],
           recipient_name: "JSON太郎", recipient_address: "東京都新宿区1-1",
           recipient_phone: "", delivery_date: "2026-12-20", status: "pending", carrier: "yamato"
         }, as: :json
@@ -40,8 +40,8 @@ RSpec.describe "Orders CRUD" do
   it "create order with multiple lines" do
     params = valid_params
     params[:order][:lines] = [
-      { product_id: products(:one).id, quantity: 2 },
-      { product_id: products(:two).id, quantity: 3 }
+      { product_variant_id: product_variants(:one).id, quantity: 2 },
+      { product_variant_id: product_variants(:two).id, quantity: 3 }
     ]
     expect {
       post orders_path, params: params
@@ -71,7 +71,7 @@ RSpec.describe "Orders CRUD" do
 
   it "create with unknown product is rejected" do
     params = valid_params
-    params[:order][:lines] = [ { product_id: 999_999, quantity: 1 } ]
+    params[:order][:lines] = [ { product_variant_id: 999_999, quantity: 1 } ]
     expect {
       post orders_path, params: params
     }.not_to change { Order.count }
@@ -79,11 +79,11 @@ RSpec.describe "Orders CRUD" do
 
   it "update changes fields and lines but not order number, and product with orders cannot be destroyed" do
     # ord_001 は使用ポイント10ptのため、差し替え先も金額確定商品にする
-    products(:two).update!(price: 1000, tax_rate: 10)
+    product_variants(:two).update!(price: 1000, tax_rate: 10)
     order = orders(:ord_001)
     patch order_path(order), params: { order: {
       order_number: "CHANGED",
-      lines: [ { product_id: products(:two).id, quantity: 9 } ],
+      lines: [ { product_variant_id: product_variants(:two).id, quantity: 9 } ],
       recipient_name: "変更名", recipient_address: "変更住所", recipient_phone: "03-0000",
       delivery_date: "2026-12-25", status: "shipped"
     } }
@@ -91,7 +91,7 @@ RSpec.describe "Orders CRUD" do
     order.reload
     expect(order.order_number).to eq("ORD-2026-001")
     expect(order.total_quantity).to eq(9)
-    expect(order.order_lines.first.product).to eq(products(:two))
+    expect(order.order_lines.first.product_variant).to eq(product_variants(:two))
     expect(order.status).to eq("pending") # status は編集画面から変更できない
 
     expect {
@@ -101,7 +101,7 @@ RSpec.describe "Orders CRUD" do
 
   it "create with used points redeems from the customer balance" do
     # ポイント利用は金額確定注文のみ（税抜1,000円×2個・税込2,200円）
-    products(:one).update!(price: 1000, tax_rate: 10)
+    product_variants(:one).update!(price: 1000, tax_rate: 10)
     params = valid_params
     params[:order][:used_points] = 21
     post orders_path, params: params
@@ -146,7 +146,7 @@ RSpec.describe "Orders CRUD" do
     allocated_before = stock.allocated_quantity
 
     patch order_path(order), params: { order: {
-      lines: [ { product_id: products(:one).id, quantity: 2 } ],
+      lines: [ { product_variant_id: product_variants(:one).id, quantity: 2 } ],
       recipient_name: "変更名", recipient_address: "変更住所",
       delivery_date: "2026-12-25", status: "pending"
     } }

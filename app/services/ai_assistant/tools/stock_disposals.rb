@@ -11,7 +11,7 @@ class AiAssistant::Tools::StockDisposals < AiAssistant::Tools::Base
   end
 
   def call
-    disposals = StockDisposal.includes(:disposal_reason, stock: :product)
+    disposals = StockDisposal.includes(:disposal_reason, stock: { product_variant: :product })
                              .order(created_at: :desc, id: :desc)
     {
       total_quantity: disposals.sum(:quantity),
@@ -19,8 +19,8 @@ class AiAssistant::Tools::StockDisposals < AiAssistant::Tools::Base
                                          .group("disposal_reasons.name").sum(:quantity),
       disposals: disposals.limit(LIMIT).map do |disposal|
         {
-          product_code: disposal.stock.product.code,
-          product_name: disposal.stock.product.name,
+          sku: disposal.stock.product_variant.sku,
+          product_name: disposal.stock.product_variant.product_name,
           lot_number: disposal.stock.lot_number,
           quantity: disposal.quantity,
           reason_label: disposal.disposal_reason.name,

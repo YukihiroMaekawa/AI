@@ -62,17 +62,17 @@ class InboundSchedule < ApplicationRecord
   end
 
   # 一覧・CSVエクスポート共通の絞り込みキー（ListFilters が参照する正）
-  FILTER_KEYS = %i[schedule_number supplier_id warehouse_id product_id status scheduled_from scheduled_to].freeze
+  FILTER_KEYS = %i[schedule_number supplier_id warehouse_id product_variant_id status scheduled_from scheduled_to].freeze
 
   # 入庫予定一覧の絞り込み（いずれも任意、部分一致は ILIKE）
   def self.filtered(schedule_number: nil, supplier_id: nil, warehouse_id: nil,
-                    product_id: nil, status: nil, scheduled_from: nil, scheduled_to: nil)
-    scope = includes(:supplier, :warehouse, inbound_schedule_lines: :product)
+                    product_variant_id: nil, status: nil, scheduled_from: nil, scheduled_to: nil)
+    scope = includes(:supplier, :warehouse, inbound_schedule_lines: { product_variant: :product })
     scope = scope.where("inbound_schedules.schedule_number ILIKE ?", "%#{schedule_number}%") if schedule_number.present?
     scope = scope.where(supplier_id: supplier_id) if supplier_id.present?
     scope = scope.where(warehouse_id: warehouse_id) if warehouse_id.present?
-    if product_id.present?
-      scope = scope.joins(:inbound_schedule_lines).where(inbound_schedule_lines: { product_id: product_id }).distinct
+    if product_variant_id.present?
+      scope = scope.joins(:inbound_schedule_lines).where(inbound_schedule_lines: { product_variant_id: product_variant_id }).distinct
     end
     scope = scope.where(status: status) if status.present?
     scope = scope.where(scheduled_date: scheduled_from..) if scheduled_from.present?

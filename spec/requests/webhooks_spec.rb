@@ -128,7 +128,12 @@ RSpec.describe "Webhooks" do
     webhook = create_webhook(%w[product.created])
     expect {
       post products_path, params: { product: {
-        code: "WHF-001", name: "画面商品", category: "食品", weight_grams: 100, packing_type: "small"
+        code: "WHF-001", name: "画面商品",
+        product_variants_attributes: [ {
+          sales_code: "WHF-001", sku: "WHF-001",
+          product_registry_attributes: { category: "食品", weight_grams: 100,
+                                         packing_type: "small" }
+        } ]
       } }
     }.to change { WebhookDelivery.count }.by(1)
     delivery = webhook.webhook_deliveries.sole
@@ -144,7 +149,7 @@ RSpec.describe "Webhooks" do
              order_number: "WHF-API-001", customer_code: "CUS-001", used_points: 0,
              recipient_name: "連携太郎",
              recipient_address: "東京都千代田区9-9-9", delivery_date: "2026-12-25",
-             lines: [ { product_code: "SKU-001", quantity: 2 } ]
+             lines: [ { sales_code: "SKU-001", quantity: 2 } ]
            },
            headers: auth_headers, as: :json
     }.to change { WebhookDelivery.count }.by(1)

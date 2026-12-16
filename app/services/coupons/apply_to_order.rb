@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# 注文登録（・明細差し替え）時にクーポン商品の明細へクーポンを確定する。
+# 注文登録（・明細差し替え）時にクーポン対象の明細へクーポンを確定する。
 #
-# - クーポン商品の明細は、登録時点で有効な紐付けクーポンを確定し、
+# - クーポン対象の明細は、登録時点で有効な紐付けクーポンを確定し、
 #   番号・定額/定率・割引額を明細へスナップショットする
 # - 明細ごとの確定と検証（対象顧客・利用済み）は Coupons::LineResolver
 #   が担い、エラーは注文に付けて保存を止める。その旨が画面・API・CSVの
@@ -44,7 +44,7 @@ class Coupons::ApplyToOrder
   private
 
   def coupon_line?(line)
-    line.coupon_id.present? || line.coupon_code.present? || line.product&.coupon?
+    line.coupon_id.present? || line.coupon_code.present? || line.product_variant&.coupon?
   end
 
   def clear_non_coupon_lines(lines)
@@ -88,14 +88,14 @@ class Coupons::ApplyToOrder
   end
 
   def effective_amount(line)
-    unit_price = line.unit_price || line.product&.price
+    unit_price = line.unit_price || line.product_variant&.price
     return nil if unit_price.nil?
 
     line.quantity.to_i * unit_price
   end
 
   def effective_tax_rate(line)
-    line.tax_rate || line.product&.tax_rate || TaxCalculator::RATES.first
+    line.tax_rate || line.product_variant&.tax_rate || TaxCalculator::RATES.first
   end
 
   def apply(relevant, gross)

@@ -73,11 +73,11 @@ RSpec.describe "Stock disposals" do
   it "create with an expiry date registers a separate lot, and edit updates quantity and expiry" do
     expect {
       post stocks_path, params: { stock: {
-        product_id: products(:one).id, shelf_id: shelves(:a001_001).id,
+        product_variant_id: product_variants(:one).id, shelf_id: shelves(:a001_001).id,
         quantity: 6, expiry_date: "2027-03-31"
       } }
     }.to change { Stock.count }.by(1)
-    lot = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001),
+    lot = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001),
                          expiry_date: Date.new(2027, 3, 31))
     expect(lot.quantity).to eq(6)
     expect(lot.lot_number).to be_present

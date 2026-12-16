@@ -9,7 +9,7 @@
 # 移動先のレコードに自動採番される）。
 # 移動元の在庫が0になってもレコードは残す（在庫編集の流儀）。
 # 全体を1つのトランザクションで囲み、在庫行は id 順にロックしてから
-# 更新する（引当・出庫・入庫と同じ流儀）。商品単位の集計（product_stocks）は
+# 更新する（引当・出庫・入庫と同じ流儀）。SKU単位の集計（product_variant_stocks）は
 # Stock のコールバックで、移動元・移動先の両倉庫分とも追随する。
 class Inventory::StockTransfer
   class SameShelf < StandardError; end
@@ -31,7 +31,7 @@ class Inventory::StockTransfer
     qty = normalize_quantity!(quantity)
 
     Stock.transaction do
-      destination = Stock.lot_for(product_id: @source_stock.product_id,
+      destination = Stock.lot_for(product_variant_id: @source_stock.product_variant_id,
                                   shelf_id: destination_shelf.id,
                                   expiry_date: @source_stock.expiry_date)
       lock_stocks!(destination)
@@ -67,7 +67,7 @@ class Inventory::StockTransfer
 
     raise ExceedsTransferable,
           "移動可能数は#{transferable}個までです" \
-          "（#{@source_stock.product.label} / #{@source_stock.shelf.full_label}: " \
+          "（#{@source_stock.product_variant.sku_label} / #{@source_stock.shelf.full_label}: " \
           "在庫数#{@source_stock.quantity} − 引当済み数#{@source_stock.allocated_quantity}" \
           " − 期限切れ数#{@source_stock.expired_quantity}）"
   end
@@ -75,7 +75,7 @@ class Inventory::StockTransfer
   # 移動先の在庫へ加算する。在庫レコードが無ければ作る
   # （移動先行のロックは lock_stocks! で取得済み）
   def add_to_destination!(shelf, quantity)
-    Stock.add_to_lot!(product_id: @source_stock.product_id, shelf_id: shelf.id,
+    Stock.add_to_lot!(product_variant_id: @source_stock.product_variant_id, shelf_id: shelf.id,
                       expiry_date: @source_stock.expiry_date, quantity: quantity)
   end
 end

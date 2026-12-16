@@ -56,12 +56,12 @@ class Coupons::LineResolver
 
   # 登録時点で有効な紐付けクーポン。期間重複が禁止されているため最大1件
   def applicable_coupon
-    coupon = @line.product.product_coupons.includes(:coupon).map(&:coupon)
+    coupon = @line.product_variant.product_variant_coupons.includes(:coupon).map(&:coupon)
                   .select { |candidate| candidate.active_on?(@today) }
                   .min_by { |candidate| [ candidate.starts_on, candidate.id ] }
     return coupon if coupon
 
-    add_error("商品「#{@line.product.label}」に適用できるクーポンがありません" \
+    add_error("商品「#{@line.product_variant.label}」に適用できるクーポンがありません" \
               "（有効期間内のクーポンが紐付いていません）")
     nil
   end

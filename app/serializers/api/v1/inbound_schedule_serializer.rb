@@ -20,7 +20,7 @@ module Api
           warehouse_code: @schedule.warehouse.code,
           scheduled_date: @schedule.scheduled_date&.iso8601,
           lines: @schedule.inbound_schedule_lines.map do |line|
-            { product_code: line.product.code, product_name: line.product.name,
+            { sku: line.product_variant.sku, product_name: line.product_variant.product_name,
               quantity: line.quantity,
               location_code: line.shelf&.location&.code,
               shelf_code: line.shelf&.code,
