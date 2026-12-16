@@ -2,14 +2,14 @@
 
 require "rails_helper"
 
-# 在庫アラートの判定（Product#low_stock? / Product.low_stock_alerts）。
+# 在庫アラートの判定（ProductVariant#low_stock? / ProductVariant.low_stock_alerts）。
 # 判定は「全倉庫合計の未引当数（在庫数 − 引当済み数。期限切れ分を含む）が
-# 下限数を下回るか」で、未引当数は product_stocks（商品×倉庫の集計）から取る。
-RSpec.describe "Product low stock alert" do
+# 下限数を下回るか」で、未引当数は product_variant_stocks（SKU×倉庫の集計）から取る。
+RSpec.describe "ProductVariant low stock alert" do
   it "product without threshold never alerts" do
     stocked = create_stocked_product(code: "LS-NONE", quantity: 0)
     expect(stocked[:product].low_stock?).to be_falsey
-    expect(Product.low_stock_alerts).to be_empty
+    expect(ProductVariant.low_stock_alerts).to be_empty
   end
 
   it "alerts when total unallocated quantity is below threshold" do
@@ -19,16 +19,16 @@ RSpec.describe "Product low stock alert" do
     expect(product.total_unallocated_quantity).to eq(3)
     expect(product.low_stock?).to be_truthy
 
-    alerts = Product.low_stock_alerts
+    alerts = ProductVariant.low_stock_alerts
     expect(alerts.size).to eq(1)
-    expect(alerts.first[:product]).to eq(product)
+    expect(alerts.first[:product_variant]).to eq(product)
     expect(alerts.first[:unallocated_quantity]).to eq(3)
   end
 
   it "does not alert when unallocated quantity reaches the threshold" do
     stocked = create_stocked_product(code: "LS-OK", quantity: 5, low_stock_threshold: 5)
     expect(stocked[:product].low_stock?).to be_falsey
-    expect(Product.low_stock_alerts).to be_empty
+    expect(ProductVariant.low_stock_alerts).to be_empty
   end
 
   it "allocated quantity reduces the unallocated quantity for the judgment" do
@@ -40,14 +40,14 @@ RSpec.describe "Product low stock alert" do
     expect(product.total_unallocated_quantity).to eq(6)
     expect(product.low_stock?).to be_truthy
 
-    product.update!(low_stock_threshold: 6)
+    product.product_registry.update!(low_stock_threshold: 6)
     expect(product.low_stock?).to be_falsey
   end
 
   it "sums unallocated quantity across warehouses" do
     first = create_stocked_product(code: "LS-MULTI", quantity: 2, low_stock_threshold: 6)
     product = first[:product]
-    # 別倉庫にも同じ商品の在庫を4個置く（合計で未引当6 = 下限6 に達する）
+    # 別倉庫にも同じSKUの在庫を4個置く（合計で未引当6 = 下限6 に達する）
     warehouse = Warehouse.create!(code: "LS-WH2", name: "第2倉庫")
     location = Location.create!(warehouse: warehouse, code: "LS-L2", name: "第2ロケ")
     shelf = Shelf.create!(location: location, code: "LS-S2", name: "棚2")
@@ -55,30 +55,30 @@ RSpec.describe "Product low stock alert" do
 
     expect(product.total_unallocated_quantity).to eq(6)
     expect(product.low_stock?).to be_falsey
-    expect(Product.low_stock_alerts).to be_empty
+    expect(ProductVariant.low_stock_alerts).to be_empty
   end
 
   it "product with threshold but no stock at all alerts with zero unallocated" do
-    product = Product.create!(code: "LS-EMPTY", name: "在庫なし商品", category: "食品",
+    product = create_product(code: "LS-EMPTY", name: "在庫なし商品", category: "食品",
                               weight_grams: 100, packing_type: "small", low_stock_threshold: 1)
     expect(product.total_unallocated_quantity).to eq(0)
     expect(product.low_stock?).to be_truthy
-    expect(Product.low_stock_alerts.first[:unallocated_quantity]).to eq(0)
+    expect(ProductVariant.low_stock_alerts.first[:unallocated_quantity]).to eq(0)
   end
 
   it "threshold of zero never alerts" do
     stocked = create_stocked_product(code: "LS-ZERO", quantity: 0, low_stock_threshold: 0)
     expect(stocked[:product].low_stock?).to be_falsey
-    expect(Product.low_stock_alerts).to be_empty
+    expect(ProductVariant.low_stock_alerts).to be_empty
   end
 
-  it "alerts are ordered by product code and exclude non-alerting products" do
+  it "alerts are ordered by SKU and exclude non-alerting products" do
     create_stocked_product(code: "LS-B", quantity: 1, low_stock_threshold: 2)
     create_stocked_product(code: "LS-A", quantity: 0, low_stock_threshold: 2)
     create_stocked_product(code: "LS-C", quantity: 10, low_stock_threshold: 2)
 
-    alerts = Product.low_stock_alerts
-    expect(alerts.map { |a| a[:product].code }).to eq(%w[LS-A LS-B])
+    alerts = ProductVariant.low_stock_alerts
+    expect(alerts.map { |a| a[:product_variant].sku }).to eq(%w[LS-A LS-B])
   end
 
   it "limit caps the alerts from the head and count reports the total" do
@@ -86,12 +86,12 @@ RSpec.describe "Product low stock alert" do
     create_stocked_product(code: "LS-A", quantity: 0, low_stock_threshold: 2)
     create_stocked_product(code: "LS-C", quantity: 10, low_stock_threshold: 2)
 
-    alerts = Product.low_stock_alerts(limit: 1)
-    expect(alerts.map { |a| a[:product].code }).to eq(%w[LS-A])
-    expect(Product.low_stock_alerts_count).to eq(2)
+    alerts = ProductVariant.low_stock_alerts(limit: 1)
+    expect(alerts.map { |a| a[:product_variant].sku }).to eq(%w[LS-A])
+    expect(ProductVariant.low_stock_alerts_count).to eq(2)
   end
 
   it "count is zero when nothing alerts" do
-    expect(Product.low_stock_alerts_count).to eq(0)
+    expect(ProductVariant.low_stock_alerts_count).to eq(0)
   end
 end

@@ -8,6 +8,7 @@ RSpec.describe SalesRecord do
       sale_date: Date.new(2026, 12, 13), kind: "sale",
       customer: customers(:cus_one), order_number: "ORD-SR-MODEL",
       product_code: "SKU-001", product_name: "商品A",
+      sales_code: "SKU-001", sku: "SKU-001", color: "白", size: "100",
       quantity: 2, unit_price: 1000, tax_rate: 10,
       amount_excluding_tax: 2000, tax_amount: 200, amount_including_tax: 2200
     }.merge(attrs))

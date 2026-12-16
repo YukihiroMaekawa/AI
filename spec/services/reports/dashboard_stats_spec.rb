@@ -156,11 +156,11 @@ RSpec.describe Reports::DashboardStats do
     end
 
     before do
-      @near = Stock.create!(product: products(:one), shelf: shelves(:a001_001), quantity: 6,
+      @near = Stock.create!(product_variant: product_variants(:one), shelf: shelves(:a001_001), quantity: 6,
                             allocated_quantity: 2, expiry_date: Date.new(2026, 12, 19))
-      @expired = Stock.create!(product: products(:two), shelf: shelves(:a002_001), quantity: 4,
+      @expired = Stock.create!(product_variant: product_variants(:two), shelf: shelves(:a002_001), quantity: 4,
                                expiry_date: Date.new(2026, 12, 10))
-      Stock.create!(product: products(:one), shelf: shelves(:a001_002), quantity: 9,
+      Stock.create!(product_variant: product_variants(:one), shelf: shelves(:a001_002), quantity: 9,
                     expiry_date: Date.new(2026, 12, 20))
       @alerts = @dashboard.expiry_alerts
     end
@@ -211,7 +211,7 @@ RSpec.describe Reports::DashboardStats do
       # 表示に残るのが期限の早い20件であることを確認できるようにする
       @stocks = (0...25).map do |i|
         shelf = Shelf.create!(location: locations(:a001), code: format("E%03d", i), name: "期限棚")
-        Stock.create!(product: products(:one), shelf: shelf, quantity: 1,
+        Stock.create!(product_variant: product_variants(:one), shelf: shelf, quantity: 1,
                       expiry_date: Date.new(2026, 12, 12) - (24 - i))
       end
     end
@@ -283,7 +283,7 @@ RSpec.describe Reports::DashboardStats do
     it "caps low_stock_alerts at the limit, keeping product code order, with total and hidden counts" do
       # 在庫なし＋下限1の商品は全て在庫アラート対象になる
       (0...25).each do |i|
-        Product.create!(code: format("DS-L%02d", i), name: "低在庫#{i}", category: "テスト",
+        create_product(code: format("DS-L%02d", i), name: "低在庫#{i}", category: "テスト",
                         weight_grams: 100, packing_type: "small", low_stock_threshold: 1)
       end
 
@@ -363,7 +363,7 @@ RSpec.describe Reports::DashboardStats do
       schedule_number: number, supplier: suppliers(:sup_one),
       warehouse: warehouses(:main), scheduled_date: scheduled_date, status: "pending"
     )
-    schedule.inbound_schedule_lines.build(product: products(:one), quantity: 1)
+    schedule.inbound_schedule_lines.build(product_variant: product_variants(:one), quantity: 1)
     schedule.save!
     schedule
   end

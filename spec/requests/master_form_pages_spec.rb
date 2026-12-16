@@ -109,12 +109,9 @@ RSpec.describe "Master form pages" do
                     record: -> { products(:one) },
                     expected_code: "SKU-001",
                     expected_props: lambda { |_rec|
-                      { "code" => "SKU-001", "name" => "商品A", "category" => "食品",
-                        "weight_grams" => 500, "packing_type" => "small",
-                        "volume_rate" => "", "low_stock_threshold" => "",
-                        "default_supplier_id" => "" }
+                      { "code" => "SKU-001", "name" => "商品A", "product_plan_id" => "" }
                     },
-                    form_props: %w[packing_types suppliers units_per_box]
+                    form_props: %w[blank_variant packing_types tax_rates suppliers product_plans image_accept box_capacity]
   end
 
   describe "locations" do

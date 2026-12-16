@@ -15,8 +15,8 @@ RSpec.describe "Shipping::BoxShipper combinations" do
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
     lines.each do |product, quantity, shelf|
-      create_stocked_product(code: product.code, quantity: 100, shelf: shelf, product: product)
-      order.order_lines.build(product: product, quantity: quantity)
+      create_stocked_product(code: product.sku, quantity: 100, shelf: shelf, product: product)
+      order.order_lines.build(product_variant: product_variant_of(product), quantity: quantity)
     end
     order.save!
     Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
@@ -25,7 +25,7 @@ RSpec.describe "Shipping::BoxShipper combinations" do
   end
 
   def stock_of(product)
-    Stock.find_by!(product: product)
+    Stock.find_by!(product_variant: product)
   end
 
   it "raises when quantity covers this box but is below the allocated total (disposal cut-in)" do

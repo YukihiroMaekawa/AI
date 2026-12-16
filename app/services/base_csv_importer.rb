@@ -9,10 +9,10 @@ require "csv"
 #   同じ上限で弾く。ここはジョブ経由でもすり抜けないための最終防衛）
 # - 文字コードを UTF-8 にそろえ、BOM を取り除いてパースする
 # - 必須ヘッダーの不足を検証する
-# - 商品コードなど、行・グループごとのコード解決は事前に一括で引いて
+# - 販売用商品CD・SKUなど、行・グループごとのコード解決は事前に一括で引いて
 #   N+1 を避ける（preload_references）
 # - 番号（GROUP_KEY 列）でグループ化し、既存番号のグループは重複として全行スキップする
-# - 行ごとに商品コードと個数を検証する（validated_rows）
+# - 行ごとに商品特性コードと個数を検証する（validated_rows）
 # - グループごとにレコードを組み立てて保存し、成功・スキップ件数を集計する
 #
 # サブクラスは差分だけを実装する:
@@ -61,7 +61,7 @@ class BaseCsvImporter
     return result unless validate_headers(table, result)
     return result unless validate_row_count(table, result)
 
-    preload_products(table)
+    preload_product_variants(table)
     preload_references(table)
     group_rows(table).each_value { |rows| import_group(rows, result) }
     result
@@ -91,9 +91,13 @@ class BaseCsvImporter
     false
   end
 
-  # 商品コードを一括で解決しておく（行ごとの find_by を避ける）
-  def preload_products(table)
-    @products_by_code = Product.where(code: column_values(table, "product_code")).index_by(&:code)
+  # 商品特性コード（注文は販売用商品CD、入庫はSKU）を一括で解決しておく
+  def preload_product_variants(table)
+    header = self.class::VARIANT_CODE_HEADER
+    attribute = self.class::VARIANT_CODE_ATTRIBUTE
+    @variants_by_code = ProductVariant.includes(:product, :product_registry)
+                                      .where(attribute => column_values(table, header))
+                                      .index_by(&attribute)
   end
 
   # 列の値を空白除去・重複除去して返す（一括解決の検索キー用）
@@ -167,15 +171,17 @@ class BaseCsvImporter
     end
   end
 
-  # 行ごとに商品と個数を検証し、[product, quantity] の配列を返す。
+  # 行ごとに商品特性と個数を検証し、[product_variant, quantity] の配列を返す。
   # 検証に失敗した行はスキップとして記録する。
   def validated_rows(rows, result)
     pairs = []
     rows.each do |row, line|
-      product = @products_by_code[row["product_code"].to_s.strip]
-      if product.nil?
+      header = self.class::VARIANT_CODE_HEADER
+      variant = @variants_by_code[row[header].to_s.strip]
+      if variant.nil?
         result.skipped += 1
-        result.errors << { line: line, reason: "商品コードが存在しません: #{row['product_code']}" }
+        result.errors << { line: line,
+                           reason: "#{self.class::VARIANT_CODE_LABEL}が存在しません: #{row[header]}" }
         next
       end
       quantity = Integer(row["quantity"].to_s.strip, exception: false)
@@ -184,7 +190,7 @@ class BaseCsvImporter
         result.errors << { line: line, reason: "個数が不正です: #{row['quantity']}" }
         next
       end
-      pairs << [ product, quantity ]
+      pairs << [ variant, quantity ]
     end
     pairs
   end

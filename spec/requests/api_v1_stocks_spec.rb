@@ -13,7 +13,7 @@ RSpec.describe "Api::V1 stocks" do
     location = Location.create!(warehouse: warehouses(:sub), code: "S001", name: "サブ棚場")
     shelf = Shelf.create!(location: location, code: "001")
     Stock.create!(
-      product: products(:one), shelf: shelf, quantity: quantity,
+      product_variant: product_variants(:one), shelf: shelf, quantity: quantity,
       allocated_quantity: allocated_quantity, expired_quantity: expired_quantity,
       expiry_date: expiry_date
     )
@@ -25,7 +25,7 @@ RSpec.describe "Api::V1 stocks" do
     expect(response_json["errors"]).to eq([ "認証に失敗しました" ])
   end
 
-  it "show returns totals and warehouse breakdown by product code" do
+  it "show returns totals and warehouse breakdown by sku" do
     create_sub_stock(quantity: 7, allocated_quantity: 2)
 
     get api_v1_stock_path("SKU-001"), headers: auth_headers
@@ -74,8 +74,8 @@ RSpec.describe "Api::V1 stocks" do
     expect(response_json["warehouses"].map { |w| w["warehouse_code"] }).to eq([ "SUB" ])
   end
 
-  it "show returns zeros for a product without stock" do
-    Product.create!(code: "SKU-999", name: "在庫なし商品", category: "食品",
+  it "show returns zeros for a sku without stock" do
+    create_product(code: "SKU-999", name: "在庫なし商品", category: "食品",
                     weight_grams: 100, packing_type: "small")
 
     get api_v1_stock_path("SKU-999"), headers: auth_headers
@@ -86,11 +86,11 @@ RSpec.describe "Api::V1 stocks" do
     expect(response_json["warehouses"]).to eq([])
   end
 
-  it "show returns 404 for an unknown product code" do
+  it "show returns 404 for an unknown sku" do
     get api_v1_stock_path("NO-SUCH-CODE"), headers: auth_headers
 
     expect(response).to have_http_status(:not_found)
-    expect(response_json["errors"]).to eq([ "商品コード NO-SUCH-CODE の商品が見つかりません" ])
+    expect(response_json["errors"]).to eq([ "SKU NO-SUCH-CODE の商品特性が見つかりません" ])
   end
 
   it "show returns 404 for an unknown warehouse code" do
@@ -101,11 +101,11 @@ RSpec.describe "Api::V1 stocks" do
     expect(response_json["errors"]).to eq([ "倉庫コード NOPE の倉庫が見つかりません" ])
   end
 
-  it "index lists all products in code order with pagination" do
+  it "index lists all skus in sku order with pagination" do
     get api_v1_stocks_path, headers: auth_headers
 
     expect(response).to have_http_status(:success)
-    expect(response_json["stocks"].map { |s| s["product_code"] }).to eq(%w[SKU-001 SKU-002])
+    expect(response_json["stocks"].map { |s| s["sku"] }).to eq(%w[SKU-001 SKU-002])
     expect(response_json["stocks"].first["allocatable_quantity"]).to eq(30)
     expect(response_json["stocks"].last["allocatable_quantity"]).to eq(5)
     expect(response_json["pagination"]).to eq(
@@ -118,8 +118,8 @@ RSpec.describe "Api::V1 stocks" do
 
     get api_v1_stocks_path, params: { warehouse_code: "SUB" }, headers: auth_headers
 
-    sku001 = response_json["stocks"].find { |s| s["product_code"] == "SKU-001" }
-    sku002 = response_json["stocks"].find { |s| s["product_code"] == "SKU-002" }
+    sku001 = response_json["stocks"].find { |s| s["sku"] == "SKU-001" }
+    sku002 = response_json["stocks"].find { |s| s["sku"] == "SKU-002" }
     expect(sku001["quantity"]).to eq(7)
     expect(sku002["quantity"]).to eq(0)
     expect(sku002["warehouses"]).to eq([])

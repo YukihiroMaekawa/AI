@@ -7,10 +7,10 @@ require "rails_helper"
 RSpec.describe "Order return statuses" do
   # 引当→箱割り→検品済みの注文を作る。volume_rate 20・数量6で2箱に分かれる。
   def build_packed_order(number:, quantity: 6, volume_rate: 20)
-    product = Product.create!(code: "RS-#{number}", name: "返品ステータス商品", category: "テスト",
+    product = create_product(code: "RS-#{number}", name: "返品ステータス商品", category: "テスト",
                               weight_grams: 100, packing_type: "small",
                               volume_rate: volume_rate)
-    create_stocked_product(code: product.code, quantity: 100,
+    create_stocked_product(code: product.sku, quantity: 100,
                            shelf: shelves(:a001_001), product: product)
     order = create_order_with_line(order_number: number, product: product, quantity: quantity)
     Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call

@@ -18,7 +18,7 @@ RSpec.describe Shipping::ReturnRestocker do
       delivery_date: Date.new(2026, 12, 20),
       status: "pending"
     )
-    lines.each { |product, quantity| order.order_lines.build(product: product, quantity: quantity) }
+    lines.each { |product, quantity| order.order_lines.build(product_variant: product_variant_of(product), quantity: quantity) }
     order.save!
     Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order).call
@@ -54,7 +54,7 @@ RSpec.describe Shipping::ReturnRestocker do
       order_number: "ORD-RST-002",
       lines: [ [ products(:one), 25 ] ]
     )
-    aggregate = ProductStock.find_by!(product: products(:one), warehouse: warehouses(:main))
+    aggregate = ProductVariantStock.find_by!(product_variant: product_variants(:one), warehouse: warehouses(:main))
     expect(aggregate.quantity).to eq(5)
     # 別の注文の引当が残っている状態を再現する
     stocks(:a_002).update!(allocated_quantity: 4)
@@ -78,7 +78,7 @@ RSpec.describe Shipping::ReturnRestocker do
       delivery_date: Date.new(2026, 12, 20),
       status: "pending"
     )
-    order.order_lines.build(product: data[:product], quantity: 2)
+    order.order_lines.build(product_variant: data[:product], quantity: 2)
     order.save!
     Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order).call
@@ -163,7 +163,7 @@ RSpec.describe Shipping::ReturnRestocker do
     )
     # 元のロット行が無い状態を再現する（賞味期限が変わり、元の期限の行が消えた）
     data[:stock].update!(expiry_date: Date.new(2027, 2, 28))
-    # 再作成するロットの数量を整数上限にし、集計（product_stocks）への
+    # 再作成するロットの数量を整数上限にし、集計（product_variant_stocks）への
     # 同期で実失敗させる。負数はDB制約で作れないため上限超過を使う
     # （在庫はC2対象のため、モックではなく実DBで状態検証する）
     data[:stock].update!(quantity: 1)

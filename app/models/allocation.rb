@@ -12,9 +12,9 @@ class Allocation < ApplicationRecord
   validates :stock_id, uniqueness: { scope: :order_line_id }
 
   # 引当明細の表示順（ロケーションコード・棚コードの若い順）。
-  # 在庫・商品も一緒に読み込む。
+  # 在庫・SKUも一緒に読み込む。
   scope :ordered, -> {
-    includes(stock: [ :product, { shelf: :location } ])
+    includes(stock: [ { product_variant: [ :product, :product_registry ] }, { shelf: :location } ])
       .joins(stock: { shelf: :location })
       .order("locations.code", "shelves.code")
   }
@@ -28,8 +28,8 @@ class Allocation < ApplicationRecord
   # 検品用QRコードの接頭辞（SSoT）。照合側（Shipping::InspectionVerifier）もこれを参照する
   QR_PREFIX = "CHK1"
 
-  # 検品用QRコードの内容（注文番号・商品コード・ロケーション・棚・引当ID）
+  # 検品用QRコードの内容（注文番号・SKU・ロケーション・棚・引当ID）
   def qr_payload
-    "#{QR_PREFIX}:#{order.order_number}:#{stock.product.code}:#{stock.shelf.location.code}:#{stock.shelf.code}:#{id}"
+    "#{QR_PREFIX}:#{order.order_number}:#{stock.product_variant.sku}:#{stock.shelf.location.code}:#{stock.shelf.code}:#{id}"
   end
 end

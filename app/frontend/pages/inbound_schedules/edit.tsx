@@ -7,12 +7,12 @@ export default function InboundScheduleEdit({
   schedule,
   suppliers,
   warehouses,
-  products,
+  product_variants: productVariants,
 }: {
   schedule: InboundScheduleFormData & { id: number }
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
-  products: LabeledOption[]
+  product_variants: LabeledOption[]
 }) {
   return (
     <div>
@@ -22,7 +22,7 @@ export default function InboundScheduleEdit({
         initial={schedule}
         suppliers={suppliers}
         warehouses={warehouses}
-        products={products}
+        productVariants={productVariants}
         url={`/inbound_schedules/${schedule.id}`}
         method="patch"
         submitLabel="更新する"

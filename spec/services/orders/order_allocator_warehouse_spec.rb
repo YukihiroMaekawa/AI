@@ -5,14 +5,14 @@ require "rails_helper"
 # 引当は指定した単一倉庫の中でだけ行う（倉庫を跨がない）
 RSpec.describe Orders::OrderAllocator do
   before do
-    @product = Product.create!(code: "WH-001", name: "倉庫テスト商品", category: "テスト",
+    @product = create_product(code: "WH-001", name: "倉庫テスト商品", category: "テスト",
                                weight_grams: 100, packing_type: "small")
     # メイン倉庫に3個、サブ倉庫に10個
     @main_stock = create_stocked_product(
-      code: @product.code, quantity: 3, shelf: shelves(:a001_001), product: @product
+      code: @product.sku, quantity: 3, shelf: shelves(:a001_001), product: @product
     )[:stock]
     @sub_stock = create_stocked_product(
-      code: @product.code, quantity: 10, warehouse: warehouses(:sub), product: @product
+      code: @product.sku, quantity: 10, warehouse: warehouses(:sub), product: @product
     )[:stock]
   end
 
@@ -86,8 +86,8 @@ RSpec.describe Orders::OrderAllocator do
   end
 
   it "product stocks are aggregated per warehouse" do
-    main_summary = ProductStock.find_by!(product: @product, warehouse: warehouses(:main))
-    sub_summary = ProductStock.find_by!(product: @product, warehouse: warehouses(:sub))
+    main_summary = ProductVariantStock.find_by!(product_variant: @product, warehouse: warehouses(:main))
+    sub_summary = ProductVariantStock.find_by!(product_variant: @product, warehouse: warehouses(:sub))
     expect(main_summary.quantity).to eq(3)
     expect(sub_summary.quantity).to eq(10)
   end

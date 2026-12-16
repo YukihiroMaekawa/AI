@@ -20,7 +20,7 @@ RSpec.describe Customers::CustomerRank do
       recipient_name: "ランク太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.new(2026, 12, 20), status: status
     )
-    order.order_lines.build(product: products(:one), quantity: quantity,
+    order.order_lines.build(product_variant: product_variants(:one), quantity: quantity,
                             unit_price: unit_price, tax_rate: tax_rate)
     order.save!
     order
@@ -81,7 +81,7 @@ RSpec.describe Customers::CustomerRank do
       customer = build_customer
       build_order(customer: customer, unit_price: nil)
       mixed = build_order(customer: customer, unit_price: 10_000)
-      mixed.order_lines.create!(product: products(:two), quantity: 1,
+      mixed.order_lines.create!(product_variant: product_variants(:two), quantity: 1,
                                 unit_price: nil, tax_rate: 10)
 
       expect(described_class.cumulative_amount(customer)).to eq(0)

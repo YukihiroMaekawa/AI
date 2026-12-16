@@ -10,11 +10,11 @@ require "rails_helper"
 RSpec.describe "Customers::CustomerPoints amount discount" do
   # 税抜1,000円・税率10%で1個税込1,100円の商品
   let(:item) do
-    Product.create!(code: "PT-AMT-ITEM", name: "金額商品", category: "食品",
+    create_product(code: "PT-AMT-ITEM", name: "金額商品", category: "食品",
                     weight_grams: 100, packing_type: "small", price: 1000, tax_rate: 10)
   end
   let(:coupon_product) do
-    Product.create!(code: "PT-AMT-COUPON", name: "クーポン商品", category: "クーポン",
+    create_product(code: "PT-AMT-COUPON", name: "クーポン商品", category: "クーポン",
                     weight_grams: 1, packing_type: "small", price: 0, tax_rate: 10,
                     coupon: true)
   end
@@ -32,8 +32,8 @@ RSpec.describe "Customers::CustomerPoints amount discount" do
       recipient_name: "金額太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.current + 7, status: "pending"
     )
-    lines = [ { product_id: product.id, quantity: quantity } ]
-    lines << { product_id: coupon_product.id, quantity: 1 } if with_coupon
+    lines = [ { product_variant_id: product.id, quantity: quantity } ]
+    lines << { product_variant_id: coupon_product.id, quantity: 1 } if with_coupon
     order.build_lines(lines)
     order
   end
@@ -42,7 +42,7 @@ RSpec.describe "Customers::CustomerPoints amount discount" do
     coupon = Coupon.create!(code: "PT-AMT-CPN", name: "金額クーポン",
                             discount_type: "fixed", discount_value: discount_value,
                             starts_on: Date.current - 1, all_customers: true)
-    ProductCoupon.create!(product: coupon_product, coupon: coupon)
+    ProductVariantCoupon.create!(product_variant: coupon_product, coupon: coupon)
     coupon
   end
 
@@ -150,11 +150,11 @@ RSpec.describe "Customers::CustomerPoints amount discount" do
       order.save!
       expect(order.total_amount).to eq(100)
 
-      cheap = Product.create!(code: "PT-AMT-CHEAP", name: "安い商品", category: "食品",
+      cheap = create_product(code: "PT-AMT-CHEAP", name: "安い商品", category: "食品",
                               weight_grams: 100, packing_type: "small",
                               price: 100, tax_rate: 10)
       expect {
-        order.update_with_lines({}, [ { product_id: cheap.id, quantity: 1 } ])
+        order.update_with_lines({}, [ { product_variant_id: cheap.id, quantity: 1 } ])
       }.to raise_error(ActiveRecord::RecordInvalid)
       expect(order.errors[:used_points]).to be_present
       # 明細も残高も変わらない
@@ -167,7 +167,7 @@ RSpec.describe "Customers::CustomerPoints amount discount" do
       order = build_order(customer: customer, used_points: 1000, quantity: 1)
       order.save!
 
-      order.update_with_lines({}, [ { product_id: item.id, quantity: 2 } ])
+      order.update_with_lines({}, [ { product_variant_id: item.id, quantity: 2 } ])
 
       expect(order.reload.total_before_points).to eq(2200)
       expect(order.total_amount).to eq(1200)

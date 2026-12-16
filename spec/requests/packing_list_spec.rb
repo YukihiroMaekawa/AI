@@ -173,8 +173,8 @@ RSpec.describe "Packing list" do
     expect(response).to have_http_status(:success)
     expect(response.body).to include('"order_number":"ORD-PK-N1-K4"')
     # 一括読み込みにより注文件数によらず一定（顧客の先読み、ログイン判定、
-    # ページングの総件数カウント各1クエリを含む）。
+    # ページングの総件数カウント、商品特性→商品の先読み各1クエリを含む）。
     # 注文・箱ごとのクエリ（N+1）が再発すると、この規模でも40件を超える
-    expect(queries).to be <= 15, "クエリ数が多すぎます（#{queries}件）: N+1 が再発している可能性があります"
+    expect(queries).to be <= 16, "クエリ数が多すぎます（#{queries}件）: N+1 が再発している可能性があります"
   end
 end

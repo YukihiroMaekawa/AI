@@ -18,7 +18,7 @@ class Sales::SalesRecorder
     end
 
     def call
-      lines = @order.order_lines.includes(:product).select(&:priced?)
+      lines = @order.order_lines.includes(product_variant: :product).select(&:priced?)
       tax_by_line_id = allocate_tax(lines)
       recorded = lines.filter_map { |line| record_line(line, tax_by_line_id) }
       record_pending_returns!
@@ -35,8 +35,11 @@ class Sales::SalesRecorder
       SalesRecord.create!(
         sale_date: @sale_date, kind: "sale",
         customer: @order.customer, order: @order, order_number: @order.order_number,
-        order_line: line, product: line.product,
-        product_code: line.product.code, product_name: line.product.name,
+        order_line: line, product_variant: line.product_variant,
+        product_code: line.product_variant.product_code,
+        product_name: line.product_variant.product_name,
+        sales_code: line.product_variant.sales_code, sku: line.product_variant.sku,
+        color: line.product_variant.color, size: line.product_variant.size,
         quantity: line.quantity, unit_price: line.unit_price,
         tax_rate: line.tax_rate,
         amount_excluding_tax: line.amount,

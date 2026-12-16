@@ -4,14 +4,14 @@ import { Badge, Button, Card, Group, Table, Text } from '@mantine/core'
 import { ArrowRight } from 'lucide-react'
 
 export type LowStockAlert = {
-  product_id: number
+  product_variant_id: number
   product_label: string
   unallocated_quantity: number
   low_stock_threshold: number
 }
 
 // 在庫アラート: 低在庫の判定はサーバーが行い、ここは表示だけ。
-// 一覧は商品コード順に上限件数までで、バッジは対象の総件数を出す
+// 一覧はSKU順に上限件数までで、バッジは対象の総件数を出す
 export function LowStockAlertCard({
   lowStockAlerts,
   lowStockAlertsTotal,
@@ -48,14 +48,14 @@ export function LowStockAlertCard({
         <ScrollableTable highlightOnHover>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>商品</Table.Th>
+              <Table.Th>SKU</Table.Th>
               <Table.Th>未引当数（全倉庫）</Table.Th>
               <Table.Th>下限数</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
             {lowStockAlerts.map((alert) => (
-              <Table.Tr key={alert.product_id}>
+              <Table.Tr key={alert.product_variant_id}>
                 <Table.Td>{alert.product_label}</Table.Td>
                 <Table.Td>
                   <Text span c="red.7" fw={600}>
@@ -70,7 +70,7 @@ export function LowStockAlertCard({
       )}
       {lowStockAlertsHiddenCount > 0 && (
         <Text c="dimmed" size="sm" mt="sm">
-          商品コード順に {lowStockAlerts.length} 件を表示しています（他 {lowStockAlertsHiddenCount}{' '}
+          SKU順に {lowStockAlerts.length} 件を表示しています（他 {lowStockAlertsHiddenCount}{' '}
           件）。全件は在庫一覧で確認できます
         </Text>
       )}

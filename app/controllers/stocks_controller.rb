@@ -3,17 +3,17 @@
 class StocksController < ApplicationController
   def index
     filtered = Stock.search(**filter_params_for(Stock))
-    # ページネーションは行ではなく「倉庫×商品」グループ単位（Inventory::StockGroupPaginator）
+    # ページネーションは行ではなく「倉庫×SKU」グループ単位（Inventory::StockGroupPaginator）
     paginator = Inventory::StockGroupPaginator.new(filtered, page: params[:page])
-    # 在庫アラートの判定は商品単位（全倉庫合計）なので、グループへフラグとして渡す
-    alerts = Product.low_stock_alerts.index_by { |alert| alert[:product].id }
+    # 在庫アラートの判定はSKU単位（全倉庫合計）なので、グループへフラグとして渡す
+    alerts = ProductVariant.low_stock_alerts.index_by { |alert| alert[:product_variant].id }
     groups = paginator.groups.map do |group|
-      alert = alerts[group[:product][:id]]
+      alert = alerts[group[:product_variant][:id]]
       group.merge(
         stocks: group[:stocks].map { |stock| StockSerializer.new(stock).as_json },
         low_stock_alert: alert && {
           unallocated_quantity: alert[:unallocated_quantity],
-          low_stock_threshold: alert[:product].low_stock_threshold
+          low_stock_threshold: alert[:product_variant].low_stock_threshold
         }
       )
     end
@@ -29,16 +29,16 @@ class StocksController < ApplicationController
 
   def new
     render inertia: "stocks/new", props: {
-      stock: { product_id: "", shelf_id: "", quantity: 0, expiry_date: "" },
-      products: Product.labeled_options,
+      stock: { product_variant_id: "", shelf_id: "", quantity: 0, expiry_date: "" },
+      product_variants: ProductVariant.sku_options,
       shelves: Shelf.labeled_options
     }
   end
 
-  # 同じ商品・棚・賞味期限の在庫が既にあれば、そのロットへ合算する
-  # （ロットは「商品 × 棚 × 賞味期限」で一意のため）
+  # 同じSKU・棚・賞味期限の在庫が既にあれば、そのロットへ合算する
+  # （ロットは「SKU × 棚 × 賞味期限」で一意のため）
   def create
-    Stock.add_to_lot!(product_id: stock_params[:product_id],
+    Stock.add_to_lot!(product_variant_id: stock_params[:product_variant_id],
                       shelf_id: stock_params[:shelf_id],
                       expiry_date: stock_params[:expiry_date].presence,
                       quantity: stock_params[:quantity])
@@ -48,11 +48,11 @@ class StocksController < ApplicationController
   end
 
   def edit
-    stock = Stock.includes(product: [], shelf: :location).find(params[:id])
+    stock = Stock.includes(product_variant: :product, shelf: :location).find(params[:id])
     render inertia: "stocks/edit", props: {
       stock: {
         id: stock.id,
-        product_label: stock.product.label,
+        product_label: stock.product_variant.sku_label,
         shelf_label: stock.shelf.full_label,
         lot_number: stock.lot_number,
         expiry_date: stock.expiry_date&.iso8601 || "",
@@ -79,7 +79,7 @@ class StocksController < ApplicationController
   private
 
   def stock_params
-    params.require(:stock).permit(:product_id, :shelf_id, :quantity, :expiry_date)
+    params.require(:stock).permit(:product_variant_id, :shelf_id, :quantity, :expiry_date)
   end
 
   def update_params

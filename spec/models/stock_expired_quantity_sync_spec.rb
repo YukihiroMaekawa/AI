@@ -16,7 +16,7 @@ RSpec.describe "Stock expired quantity sync" do
 
   def create_lot(code:, quantity:, expiry_date: nil, expired_quantity: nil, allocated_quantity: 0)
     data = create_stocked_product(code: code, quantity: 0, allocated_quantity: 0)
-    attrs = { product: data[:product], shelf: shelves(:a001_001), quantity: quantity,
+    attrs = { product_variant: data[:product], shelf: shelves(:a001_001), quantity: quantity,
               expiry_date: expiry_date, allocated_quantity: allocated_quantity }
     attrs[:expired_quantity] = expired_quantity unless expired_quantity.nil?
     stock = Stock.new(attrs)
@@ -119,7 +119,7 @@ RSpec.describe "Stock expired quantity sync" do
     it "creates a new lot and reflects the expired quantity immediately" do
       data = create_stocked_product(code: "SKU-SYNC-ADD-NEW", quantity: 0)
 
-      stock = Stock.add_to_lot!(product_id: data[:product].id, shelf_id: shelves(:a001_001).id,
+      stock = Stock.add_to_lot!(product_variant_id: data[:product].id, shelf_id: shelves(:a001_001).id,
                                 expiry_date: Date.new(2026, 12, 9), quantity: 7)
 
       expect(stock.quantity).to eq(7)
@@ -131,7 +131,7 @@ RSpec.describe "Stock expired quantity sync" do
       existing = create_lot(code: "SKU-SYNC-ADD-MERGE", quantity: 5,
                             expiry_date: Date.new(2026, 12, 9), expired_quantity: 5)
 
-      stock = Stock.add_to_lot!(product_id: existing.product_id, shelf_id: existing.shelf_id,
+      stock = Stock.add_to_lot!(product_variant_id: existing.product_variant_id, shelf_id: existing.shelf_id,
                                 expiry_date: Date.new(2026, 12, 9), quantity: 6)
 
       expect(stock).to eq(existing)
@@ -144,7 +144,7 @@ RSpec.describe "Stock expired quantity sync" do
                             expiry_date: Date.new(2026, 12, 9), expired_quantity: 2,
                             allocated_quantity: 5)
 
-      stock = Stock.add_to_lot!(product_id: existing.product_id, shelf_id: existing.shelf_id,
+      stock = Stock.add_to_lot!(product_variant_id: existing.product_variant_id, shelf_id: existing.shelf_id,
                                 expiry_date: Date.new(2026, 12, 9), quantity: 1,
                                 allow_quantity_below_allocated: true)
 
@@ -156,7 +156,7 @@ RSpec.describe "Stock expired quantity sync" do
       data = create_stocked_product(code: "SKU-SYNC-ADD-INVALID", quantity: 0)
 
       expect {
-        Stock.add_to_lot!(product_id: data[:product].id, shelf_id: shelves(:a001_001).id,
+        Stock.add_to_lot!(product_variant_id: data[:product].id, shelf_id: shelves(:a001_001).id,
                           expiry_date: nil, quantity: nil)
       }.to raise_error(ActiveRecord::RecordInvalid)
     end

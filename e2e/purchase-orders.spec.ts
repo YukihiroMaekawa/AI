@@ -32,7 +32,7 @@ test.describe('発注', () => {
       label: `${supplierCode} ${supplierName}`,
     })
     await selectField(page, '納品先倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
-    await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
+    await selectField(page, 'SKU').selectOption({ label: 'E2E-001 E2E通常商品' })
     await field(page, '個数').fill('2')
     await field(page, '単価（税抜・円）').fill('1000')
     await page.getByRole('button', { name: '登録する' }).click()

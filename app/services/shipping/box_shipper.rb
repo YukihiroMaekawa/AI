@@ -52,7 +52,7 @@ class Shipping::BoxShipper
       stock.lock!
       if stock.quantity < item.quantity || stock.quantity < stock.allocated_quantity
         raise InsufficientStock,
-              "在庫が不足しています（#{stock.product.code}: " \
+              "在庫が不足しています（#{stock.product_variant.sku}: " \
               "在庫数#{stock.quantity}、引当済み数#{stock.allocated_quantity}、出庫数#{item.quantity}）"
       end
 

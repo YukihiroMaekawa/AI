@@ -89,7 +89,7 @@ export default function SalesReportsIndexView({
           title="価格未設定のため売上に計上されていない明細があります"
           mb="lg"
         >
-          出荷完了した注文のうち、商品価格が未設定の明細が{unpricedLineCount}
+          出荷完了した注文のうち、販売金額が未設定の明細が{unpricedLineCount}
           件あります。金額が確定しないため売上には含まれていません
         </Alert>
       )}

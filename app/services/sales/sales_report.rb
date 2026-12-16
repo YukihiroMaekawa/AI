@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 # 売上集計。計上済み売上データ（SalesRecord）を期間で絞り、
-# 期間別（日別／月別）・商品別・顧客別に集計する。
+# 期間別（日別／月別）・販売用商品CD別・顧客別に集計する。
 # 返品のマイナス計上を含む純額が正で、売上・返品の内訳（税込）も併せて出す。
 # 集計と期間・軸の正規化はここが担い、画面は表示に徹する。
 class Sales::SalesReport
   GROUPINGS = {
     "period" => "期間別",
-    "product" => "商品別",
+    "product" => "販売用商品CD別",
     "customer" => "顧客別"
   }.freeze
   DEFAULT_GROUPING = "period"
@@ -18,7 +18,7 @@ class Sales::SalesReport
   }.freeze
   DEFAULT_GRANULARITY = "day"
 
-  # 集計行。label は区分の表示名、sub_label は補助表示（商品コード・顧客コード）
+  # 集計行。label は区分の表示名、sub_label は補助表示（販売用商品CD・顧客コード）
   Row = Struct.new(
     :key, :label, :sub_label, :quantity,
     :sale_amount_including_tax, :return_amount_including_tax,
@@ -45,7 +45,7 @@ class Sales::SalesReport
     GRANULARITIES.map { |value, label| { value: value, label: label } }
   end
 
-  # 集計軸ごとの行。期間別は時系列順、商品別・顧客別は税込純額の大きい順
+  # 集計軸ごとの行。期間別は時系列順、販売用商品CD別・顧客別は税込純額の大きい順
   def rows
     case group_by
     when "product" then product_rows
@@ -109,16 +109,17 @@ class Sales::SalesReport
     end
   end
 
-  # 商品別はスナップショット（コード・名称）で集計する。
+  # 販売用商品CD別はスナップショットで集計する。
   # 商品マスターの改名・削除後も計上時点の区分で集計できるようにするため
   def product_rows
     relation = aggregate(scope)
-               .select(:product_code, :product_name)
-               .group(:product_code, :product_name)
-               .order(Arel.sql("SUM(amount_including_tax) DESC, product_code"))
+               .select(:sales_code, :product_name, :color, :size)
+               .group(:sales_code, :product_name, :color, :size)
+               .order(Arel.sql("SUM(amount_including_tax) DESC, sales_code"))
     relation.map do |record|
-      build_row(key: record.product_code, label: record.product_name,
-                sub_label: record.product_code, sums: record)
+      label = [ record.product_name, record.color, record.size ].compact_blank.join(" ")
+      build_row(key: record.sales_code, label: label,
+                sub_label: record.sales_code, sums: record)
     end
   end
 

@@ -7,33 +7,37 @@ require "rails_helper"
 RSpec.describe "screen serializers" do
   describe ProductSerializer do
     let(:product) do
-      Product.new(code: "SER-P-001", name: "商品", category: "食品",
-                  weight_grams: 100, packing_type: "small")
+      Product.new(code: "SER-P-001", name: "商品").tap do |record|
+        variant = record.product_variants.build(sales_code: "SER-P-001", sku: "SER-P-001")
+        variant.build_product_registry(category: "食品", weight_grams: 100,
+                                       packing_type: "small")
+      end
     end
 
-    it "base carries labels and nil for unset optional fields" do
-      base = ProductSerializer.new(product).base
+    it "base carries variant labels and nil for unset optional fields" do
+      variant = ProductSerializer.new(product).base[:variants].first
 
-      expect(base[:packing_label]).to eq(product.packing_label)
-      expect(base[:volume_rate]).to be_nil
-      expect(base[:default_supplier_label]).to be_nil
+      expect(variant[:packing_label]).to eq("小箱")
+      expect(variant[:volume_rate]).to be_nil
+      expect(variant[:default_supplier_label]).to be_nil
     end
 
     it "form blanks unset optional fields" do
-      form = ProductSerializer.new(product).form
+      variant = ProductSerializer.new(product).form[:product_variants_attributes].first
+      registry = variant[:product_registry_attributes]
 
-      expect(form[:volume_rate]).to eq("")
-      expect(form[:low_stock_threshold]).to eq("")
-      expect(form[:default_supplier_id]).to eq("")
-      expect(form[:price]).to eq("")
+      expect(registry[:volume_rate]).to eq("")
+      expect(registry[:low_stock_threshold]).to eq("")
+      expect(registry[:default_supplier_id]).to eq("")
+      expect(variant[:price]).to eq("")
     end
   end
 
   describe "ShipmentBoxSerializer and ShipmentReturnSerializer" do
     before do
-      product = Product.create!(code: "SER-B-001", name: "箱商品", category: "テスト",
+      product = create_product(code: "SER-B-001", name: "箱商品", category: "テスト",
                                 weight_grams: 100, packing_type: "small", volume_rate: 20)
-      create_stocked_product(code: product.code, quantity: 100,
+      create_stocked_product(code: product.sku, quantity: 100,
                              shelf: shelves(:a001_001), product: product)
       @order = create_order_with_line(
         order_number: "ORD-SER-B-001", product: product, quantity: 2,
@@ -140,11 +144,11 @@ RSpec.describe "screen serializers" do
   describe AbcAnalysisSerializer do
     it "row carries classification, suggestion and storages" do
       report = Reports::AbcAnalysis.new(period_days: 90)
-      row = report.rows.find { |entry| entry.product == products(:one) } || report.rows.first
+      row = report.rows.find { |entry| entry.product_variant == product_variants(:one) } || report.rows.first
       skip "ABC rows are empty in fixtures" if row.nil?
 
       serialized = AbcAnalysisSerializer.row(row)
-      expect(serialized[:product_code]).to eq(row.product.code)
+      expect(serialized[:sku]).to eq(row.product_variant.sku)
       expect(serialized[:classification]).to eq(row.classification)
       expect(serialized[:storages].size).to eq(row.storages.size)
     end

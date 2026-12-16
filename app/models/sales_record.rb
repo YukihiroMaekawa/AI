@@ -5,8 +5,8 @@
 # 集計は売上と返品を合計した純額で見る。
 #
 # 計上は Sales::SalesRecorder が一手に担い、画面・APIからは作成・編集できない。
-# 注文番号・商品コード・商品名は計上時点のスナップショットで、
-# 注文・明細・商品が後から編集・削除されても集計は変わらない
+# 注文番号・商品コード・商品名・販売用商品CD・SKU・色・サイズは計上時点のスナップショットで、
+# 注文・明細・商品特性が後から編集・削除されても集計は変わらない
 # （ポイント台帳が注文番号を持つ方式と揃える）。
 # 顧客名は個人情報のため持たず、顧客は ID で参照する。
 class SalesRecord < ApplicationRecord
@@ -25,11 +25,11 @@ class SalesRecord < ApplicationRecord
   belongs_to :customer
   belongs_to :order, optional: true
   belongs_to :order_line, optional: true
-  belongs_to :product, optional: true
+  belongs_to :product_variant, optional: true
   belongs_to :shipment_return, optional: true
 
   validates :sale_date, presence: true
-  validates :order_number, :product_code, :product_name, presence: true
+  validates :order_number, :product_code, :product_name, :sales_code, :sku, presence: true
   validates :quantity, numericality: { only_integer: true, other_than: 0 }
   validates :unit_price, numericality: { only_integer: true,
                                          greater_than_or_equal_to: 0 }

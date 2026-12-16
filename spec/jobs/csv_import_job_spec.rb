@@ -15,7 +15,7 @@ RSpec.describe CsvImportJob do
     expect(batch.status).to eq("completed")
     expect(batch.success_count).to eq(2)
     expect(batch.failure_count).to eq(3)
-    expect(batch.details.any? { |d| d["reason"].to_s.include?("商品コードが存在しません") }).to be_truthy
+    expect(batch.details.any? { |d| d["reason"].to_s.include?("販売用商品CDが存在しません") }).to be_truthy
   end
 
   # 委譲検証: 取り込み自体はインポーターのspecで担保し、ジョブは payload の
@@ -23,7 +23,7 @@ RSpec.describe CsvImportJob do
   it "delegates import to the importer class with the payload" do
     batch = BatchRun.create!(kind: "csv_import", total_count: 2, payload: "csv-body")
     result = BaseCsvImporter::Result.new(
-      imported: 1, skipped: 1, errors: [ { line: 3, reason: "商品コードが存在しません" } ]
+      imported: 1, skipped: 1, errors: [ { line: 3, reason: "販売用商品CDが存在しません" } ]
     )
     importer = instance_double(Orders::OrderCsvImporter)
     allow(importer).to receive(:call).and_return(result)
@@ -38,7 +38,7 @@ RSpec.describe CsvImportJob do
     expect(batch.success_count).to eq(1)
     expect(batch.failure_count).to eq(1)
     expect(batch.details).to eq(
-      [ { "label" => "3行目", "ok" => false, "reason" => "商品コードが存在しません" } ]
+      [ { "label" => "3行目", "ok" => false, "reason" => "販売用商品CDが存在しません" } ]
     )
   end
 end

@@ -57,7 +57,7 @@ RSpec.describe "Api::V1 allocations" do
 
     it "returns the allocation split result" do
       expect(response_json["allocations"]).to eq(
-        [ { "product_code" => "SKU-001", "quantity" => 3,
+        [ { "sku" => "SKU-001", "quantity" => 3,
             "location_code" => "A001", "shelf_code" => "001" } ]
       )
     end
@@ -76,9 +76,9 @@ RSpec.describe "Api::V1 allocations" do
     allocate_via_api(order.order_number)
     expect(response).to have_http_status(:created)
     expect(response_json["allocations"]).to eq([
-      { "product_code" => "SKU-001", "quantity" => 10,
+      { "sku" => "SKU-001", "quantity" => 10,
         "location_code" => "A001", "shelf_code" => "001" },
-      { "product_code" => "SKU-001", "quantity" => 5,
+      { "sku" => "SKU-001", "quantity" => 5,
         "location_code" => "A001", "shelf_code" => "002" }
     ])
   end
@@ -109,7 +109,7 @@ RSpec.describe "Api::V1 allocations" do
     expect(response).to have_http_status(:unprocessable_entity)
 
     expect(response_json["errors"]).to eq(
-      [ "lines: 商品コード「SKU-001」の在庫が不足しています（必要数: 31、引当可能数: 30）" ]
+      [ "lines: 販売用商品CD「SKU-001」の在庫が不足しています（必要数: 31、引当可能数: 30）" ]
     )
     expect(order.reload.pending?).to be_truthy
     expect(stocks(:a_001).reload.allocated_quantity).to eq(0)

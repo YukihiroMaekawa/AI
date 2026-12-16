@@ -6,7 +6,7 @@ class InboundSchedulesController < ApplicationController
   # 全項目を列挙する。lines は InboundSchedule のカラムではないので、
   # 含めないと params[:inbound_schedule] から明細が落ちてしまう
   HEADER_FIELDS = %i[schedule_number supplier_id warehouse_id scheduled_date].freeze
-  LINE_FIELDS = %i[product_id quantity].freeze
+  LINE_FIELDS = %i[product_variant_id quantity].freeze
 
   wrap_parameters :inbound_schedule, include: [ *HEADER_FIELDS, :lines ]
 
@@ -18,7 +18,7 @@ class InboundSchedulesController < ApplicationController
       pagination: pagination,
       suppliers: Supplier.labeled_options,
       warehouses: Warehouse.labeled_options,
-      products: Product.labeled_options,
+      product_variants: ProductVariant.sku_options,
       statuses: InboundSchedule.status_options,
       filters: filter_params_for(InboundSchedule)
     }
@@ -28,7 +28,7 @@ class InboundSchedulesController < ApplicationController
     render inertia: "inbound_schedules/new", props: {
       schedule: {
         schedule_number: "", supplier_id: "", warehouse_id: "", scheduled_date: "",
-        lines: [ { product_id: "", quantity: 1 } ]
+        lines: [ { product_variant_id: "", quantity: 1 } ]
       },
       **form_options
     }
@@ -51,7 +51,7 @@ class InboundSchedulesController < ApplicationController
     render inertia: "inbound_schedules/edit", props: {
       schedule: serialize(schedule).merge(
         lines: schedule.inbound_schedule_lines.map { |line|
-          { product_id: line.product_id, quantity: line.quantity }
+          { product_variant_id: line.product_variant_id, quantity: line.quantity }
         }
       ),
       **form_options
@@ -76,7 +76,7 @@ class InboundSchedulesController < ApplicationController
     params.require(:inbound_schedule).permit(*HEADER_FIELDS)
   end
 
-  # 明細パラメータ [{ product_id:, quantity: }, ...]
+  # 明細パラメータ [{ product_variant_id:, quantity: }, ...]
   # （正規化は InboundSchedule.normalize_lines）
   def line_params
     raw = params.require(:inbound_schedule).permit(lines: LINE_FIELDS)[:lines] || []
@@ -87,7 +87,7 @@ class InboundSchedulesController < ApplicationController
     {
       suppliers: Supplier.labeled_options,
       warehouses: Warehouse.labeled_options,
-      products: Product.labeled_options
+      product_variants: ProductVariant.sku_options
     }
   end
 

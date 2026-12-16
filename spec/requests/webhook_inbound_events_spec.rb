@@ -72,7 +72,7 @@ RSpec.describe "Webhook inbound and supplier events" do
         supplier_id: suppliers(:sup_one).id,
         warehouse_id: warehouses(:main).id,
         scheduled_date: "2026-12-20",
-        lines: [ { product_id: products(:one).id, quantity: 2 } ]
+        lines: [ { product_variant_id: product_variants(:one).id, quantity: 2 } ]
       } }
     }.to change { deliveries("inbound_schedule.created").count }.by(1)
     delivery = deliveries("inbound_schedule.created").last
@@ -88,7 +88,7 @@ RSpec.describe "Webhook inbound and supplier events" do
     expect {
       patch inbound_schedule_path(schedule), params: { inbound_schedule: {
         scheduled_date: "2026-12-25",
-        lines: schedule.inbound_schedule_lines.map { |l| { product_id: l.product_id, quantity: l.quantity } }
+        lines: schedule.inbound_schedule_lines.map { |l| { product_variant_id: l.product_variant_id, quantity: l.quantity } }
       } }
     }.to change { deliveries("inbound_schedule.updated").count }.by(1)
     expect(deliveries("inbound_schedule.updated").last.payload.dig("data", "scheduled_date"))
@@ -101,7 +101,7 @@ RSpec.describe "Webhook inbound and supplier events" do
 
     expect {
       patch inbound_schedule_path(schedule), params: { inbound_schedule: {
-        lines: [ { product_id: products(:one).id, quantity: 99 } ]
+        lines: [ { product_variant_id: product_variants(:one).id, quantity: 99 } ]
       } }
     }.to change { deliveries("inbound_schedule.updated").count }.by(1)
     lines = deliveries("inbound_schedule.updated").last.payload.dig("data", "lines")
@@ -128,7 +128,7 @@ RSpec.describe "Webhook inbound and supplier events" do
       post api_v1_inbound_schedules_path,
            params: {
              schedule_number: "INB-WH-002", supplier_code: "SUP-001", warehouse_code: "MAIN",
-             scheduled_date: "2026-12-25", lines: [ { product_code: "SKU-001", quantity: 2 } ]
+             scheduled_date: "2026-12-25", lines: [ { sku: "SKU-001", quantity: 2 } ]
            },
            headers: auth_headers, as: :json
     }.to change { deliveries("inbound_schedule.created").count }.by(1)
@@ -176,8 +176,8 @@ RSpec.describe "Webhook inbound and supplier events" do
     expect {
       post api_v1_inbound_schedule_receiving_path("INB-2026-001"),
            params: { lines: [
-             { product_code: "SKU-001", location_code: "A001", shelf_code: "001" },
-             { product_code: "SKU-002", location_code: "A002", shelf_code: "001" }
+             { sku: "SKU-001", location_code: "A001", shelf_code: "001" },
+             { sku: "SKU-002", location_code: "A002", shelf_code: "001" }
            ] },
            headers: auth_headers, as: :json
     }.to change { deliveries("inbound_schedule.received").count }.by(1)

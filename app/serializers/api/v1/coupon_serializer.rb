@@ -19,7 +19,7 @@ module Api
           ends_on: @coupon.ends_on&.iso8601,
           all_customers: @coupon.all_customers,
           customer_codes: @coupon.customers.map(&:code),
-          product_codes: @coupon.products.map(&:code),
+          sales_codes: @coupon.product_variants.map(&:sales_code),
           usage_count: @coupon.usage_count
         }
       end

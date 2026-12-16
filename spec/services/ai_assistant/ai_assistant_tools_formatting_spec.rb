@@ -6,17 +6,17 @@ require "rails_helper"
 # して検証する。集計そのものの検証は各レポートのspecが担う。
 RSpec.describe "AiAssistant::Tools formatting with stubbed reports" do
   def product(code:, name:)
-    instance_double(Product, code: code, name: name)
+    instance_double(ProductVariant, sku: code, product_name: name)
   end
 
   it "stock_days_report formats stubbed rows" do
     rows = [
       Reports::StockDaysReport::Row.new(
-        product: product(code: "SD-T1", name: "商品T1"),
+        product_variant: product(code: "SD-T1", name: "商品T1"),
         allocatable_quantity: 12, stock_days: 3.04, warning_level: "critical"
       ),
       Reports::StockDaysReport::Row.new(
-        product: product(code: "SD-T2", name: "商品T2"),
+        product_variant: product(code: "SD-T2", name: "商品T2"),
         allocatable_quantity: 0, stock_days: nil, warning_level: "no_history"
       )
     ]
@@ -41,12 +41,12 @@ RSpec.describe "AiAssistant::Tools formatting with stubbed reports" do
     )
     rows = [
       Reports::AbcAnalysis::Row.new(
-        product: product(code: "ABC-T1", name: "商品T1"),
+        product_variant: product(code: "ABC-T1", name: "商品T1"),
         net_shipped_quantity: 70, cumulative_percent: 70.0,
         classification: "A", storages: [ storage ], suggestion: "near"
       ),
       Reports::AbcAnalysis::Row.new(
-        product: product(code: "ABC-T2", name: "商品T2"),
+        product_variant: product(code: "ABC-T2", name: "商品T2"),
         net_shipped_quantity: 0, cumulative_percent: nil,
         classification: "C", storages: [], suggestion: nil
       )

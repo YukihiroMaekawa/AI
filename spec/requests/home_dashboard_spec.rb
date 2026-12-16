@@ -49,7 +49,7 @@ RSpec.describe "Home dashboard" do
     product = create_stocked_product(code: "HD-LOW", quantity: 2, low_stock_threshold: 5)[:product]
     get root_path
     expect(inertia_props.fetch("low_stock_alerts")).to eq([ {
-      "product_id" => product.id,
+      "product_variant_id" => product.id,
       "product_label" => "HD-LOW 商品HD-LOW",
       "unallocated_quantity" => 2,
       "low_stock_threshold" => 5
@@ -88,7 +88,7 @@ RSpec.describe "Home dashboard" do
         schedule_number: "INB-HD-LATE", supplier: suppliers(:sup_one),
         warehouse: warehouses(:main), scheduled_date: Date.new(2026, 12, 3), status: "pending"
       )
-      schedule.inbound_schedule_lines.build(product: products(:one), quantity: 1)
+      schedule.inbound_schedule_lines.build(product_variant: product_variants(:one), quantity: 1)
       schedule.save!
 
       get root_path

@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-# 発注明細（発注ヘッダーに対する商品×数量×税抜単価×税率の行）。
+# 発注明細（発注ヘッダーに対するSKU×数量×税抜単価×税率の行）。
 # 金額（税抜）は数量×単価。税額の計算はヘッダー側（PurchaseOrder）が
 # 税率ごとにまとめて行うため、明細では持たない。
 class PurchaseOrderLine < ApplicationRecord
   include AuditLoggable
   belongs_to :purchase_order
-  belongs_to :product
+  belongs_to :product_variant
 
   validates :quantity, presence: true,
             numericality: { only_integer: true, greater_than: 0 }

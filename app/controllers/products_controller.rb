@@ -3,56 +3,54 @@
 class ProductsController < ApplicationController
   include MasterCrud
 
-  # フォーム項目の正。wrap_parameters の include と permit（master_crud）で共用し、
-  # 片方だけ増減して「包まれない／保存されない」事故を防ぐ
-  FORM_FIELDS = %i[code name category weight_grams packing_type
-                   mail_delivery cool_delivery fragile hazardous volume_rate
-                   low_stock_threshold default_supplier_id price tax_rate coupon
-                   product_plan_id sales_code color size image remove_image].freeze
+  REGISTRY_FIELDS = %i[id category weight_grams packing_type mail_delivery
+                       cool_delivery hazardous fragile volume_rate
+                       low_stock_threshold default_supplier_id coupon].freeze
+  VARIANT_FIELDS = [
+    :id, :_destroy, :sales_code, :sku, :color, :size, :price, :tax_rate,
+    :image, :remove_image,
+    { product_registry_attributes: REGISTRY_FIELDS }
+  ].freeze
+  # フォーム項目の正。permit（master_crud）はネストした特性・戸籍まで含める
+  FORM_FIELDS = [
+    :code, :name, :product_plan_id,
+    { product_variants_attributes: VARIANT_FIELDS }
+  ].freeze
+  WRAP_FIELDS = %i[code name product_plan_id product_variants_attributes].freeze
 
-  # フォームは平坦に送る。画像アップロード時は multipart になるため、
-  # JSON と同じく product 配下へ包む（既定の wrap は JSON のみ）
-  wrap_parameters :product, include: FORM_FIELDS, format: %i[json multipart_form]
+  # 画像アップロード時は multipart になるため、JSON と同じく
+  # product 配下へ包む（既定の wrap は JSON のみ）
+  wrap_parameters :product, include: WRAP_FIELDS, format: %i[json multipart_form]
 
   master_crud Product, permitted: FORM_FIELDS, immutable: %i[code]
 
   def index
-    scope = Product.with_attached_image.includes(:default_supplier, :product_plan, product_variants: :product_registry)
-                   .search(**filter_params_for(Product))
+    scope = Product.with_variants.search(**filter_params_for(Product))
     render_paginated_master_index("products/index", :products, scope) do |products|
       products.map { |product| ProductSerializer.new(product).base }
     end
   end
 
   def new
-    render inertia: "products/new", props: {
-      product: { code: "", name: "", category: "", weight_grams: "", packing_type: "small",
-                 mail_delivery: false, cool_delivery: false, fragile: false, hazardous: false,
-                 volume_rate: "", low_stock_threshold: "", default_supplier_id: "",
-                 price: "", tax_rate: TaxCalculator::RATES.first, coupon: false,
-                 product_plan_id: "", sales_code: "", color: "", size: "",
-                 image_url: nil, image: nil, remove_image: false },
-      packing_types: Product.packing_type_options,
-      tax_rates: Product.tax_rate_options,
-      suppliers: Supplier.labeled_options,
-      product_plans: ProductPlan.labeled_options,
-      units_per_box: nil,
-      image_accept: Product::IMAGE_CONTENT_TYPES.join(","),
-      box_capacity: Shipping::BoxCapacity::CAPACITY
-    }
+    render inertia: "products/new", props: form_props(ProductSerializer.blank_form)
   end
 
   def edit
-    product = Product.find(params[:id])
-    render inertia: "products/edit", props: {
-      product: ProductSerializer.new(product).form,
-      packing_types: Product.packing_type_options,
-      tax_rates: Product.tax_rate_options,
+    product = Product.with_variants.find(params[:id])
+    render inertia: "products/edit", props: form_props(ProductSerializer.new(product).form)
+  end
+
+  private
+
+  def form_props(product)
+    {
+      product: product,
+      blank_variant: ProductSerializer.blank_variant_form,
+      packing_types: ProductRegistry.packing_type_options,
+      tax_rates: ProductVariant.tax_rate_options,
       suppliers: Supplier.labeled_options,
       product_plans: ProductPlan.labeled_options,
-      # フォームの補足表示用（保存済みの容積率から導いた値。計算はサーバー側だけが持つ）
-      units_per_box: product.units_per_box,
-      image_accept: Product::IMAGE_CONTENT_TYPES.join(","),
+      image_accept: ProductVariant::IMAGE_CONTENT_TYPES.join(","),
       box_capacity: Shipping::BoxCapacity::CAPACITY
     }
   end

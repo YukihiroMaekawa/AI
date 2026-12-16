@@ -8,10 +8,10 @@ require "stringio"
 # テキスト抽出できるため、印字内容そのものを検証する。
 RSpec.describe Shipping::DeliverySlipPdf do
   def build_packed_order(number:, quantity: 2, volume_rate: nil)
-    product = Product.create!(code: "SLIP-P", name: "伝票テスト商品", category: "テスト",
+    product = create_product(code: "SLIP-P", name: "伝票テスト商品", category: "テスト",
                               weight_grams: 100, packing_type: "small",
                               volume_rate: volume_rate)
-    create_stocked_product(code: product.code, quantity: 100,
+    create_stocked_product(code: product.sku, quantity: 100,
                            shelf: shelves(:a001_001), product: product)
     order = create_order_with_line(
       order_number: number, product: product, quantity: quantity,
@@ -70,19 +70,19 @@ RSpec.describe Shipping::DeliverySlipPdf do
     boxes.each { |box| expect(text).to include("伝票番号: #{box.slip_number}") }
   end
   it "slip shows handling warnings for hazardous and fragile items" do
-    haz = Product.create!(code: "SLIP-HAZ", name: "危険物商品", category: "テスト",
+    haz = create_product(code: "SLIP-HAZ", name: "危険物商品", category: "テスト",
                           weight_grams: 100, packing_type: "small", hazardous: true)
-    fra = Product.create!(code: "SLIP-FRA", name: "割れ物商品", category: "テスト",
+    fra = create_product(code: "SLIP-FRA", name: "割れ物商品", category: "テスト",
                           weight_grams: 100, packing_type: "small", fragile: true)
     [ haz, fra ].each do |product|
-      create_stocked_product(code: product.code, quantity: 100,
+      create_stocked_product(code: product.sku, quantity: 100,
                              shelf: shelves(:a001_001), product: product)
     end
     order = Order.new(order_number: "ORD-SLIP-003", customer: customers(:cus_one), recipient_name: "伝票花子",
                       recipient_address: "大阪府大阪市2-2-2",
                       delivery_date: Date.new(2026, 12, 20), status: "pending")
-    order.order_lines.build(product: haz, quantity: 1)
-    order.order_lines.build(product: fra, quantity: 1)
+    order.order_lines.build(product_variant: haz, quantity: 1)
+    order.order_lines.build(product_variant: fra, quantity: 1)
     order.save!
     Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
     Shipping::BoxPacker.new(order.reload).call

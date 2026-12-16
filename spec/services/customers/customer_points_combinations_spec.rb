@@ -13,7 +13,7 @@ RSpec.describe "Customers::CustomerPoints combinations" do
   # ポイント利用は金額確定注文のみのため、既定の商品には価格を付ける
   # （税抜1,000円・税率10%で3個税込3,300円が上限の基準になる）
   def priced_product
-    products(:one).tap { |product| product.update!(price: 1000, tax_rate: 10) if product.price.nil? }
+    product_variants(:one).tap { |product| product.update!(price: 1000, tax_rate: 10) if product.price.nil? }
   end
 
   def build_order(customer:, used_points: 0, quantity: 3, status: "pending",
@@ -23,7 +23,7 @@ RSpec.describe "Customers::CustomerPoints combinations" do
       recipient_name: "ポイント太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.new(2026, 12, 20), status: status
     )
-    order.order_lines.build(product: product, quantity: quantity)
+    order.order_lines.build(product_variant: product_variant_of(product), quantity: quantity)
     order
   end
 
@@ -306,7 +306,7 @@ RSpec.describe "Customers::CustomerPoints combinations" do
       product_a = stocked_product(code: "PT-EARN-6A")
       product_b = stocked_product(code: "PT-EARN-6B")
       order = build_order(customer: customer, quantity: 2, product: product_a)
-      order.order_lines.build(product: product_b, quantity: 5)
+      order.order_lines.build(product_variant: product_b, quantity: 5)
       order.save!
       pack_order(order)
 

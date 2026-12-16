@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe "Coupons" do
   let(:today) { Time.zone.today }
   let(:coupon_product) do
-    Product.create!(code: "CPN-PRODUCT", name: "クーポン商品", category: "クーポン",
+    create_product(code: "CPN-PRODUCT", name: "クーポン商品", category: "クーポン",
                     weight_grams: 1, packing_type: "small", price: 0, tax_rate: 10,
                     coupon: true)
   end
@@ -15,7 +15,7 @@ RSpec.describe "Coupons" do
       code: "CPN-500", name: "500円引きクーポン", discount_type: "fixed",
       discount_value: 500, starts_on: today.iso8601, ends_on: "",
       all_customers: false, customer_ids: [ customers(:cus_one).id ],
-      product_ids: [ coupon_product.id ]
+      product_variant_ids: [ coupon_product.id ]
     }.merge(overrides) }
   end
 
@@ -24,13 +24,13 @@ RSpec.describe "Coupons" do
       post coupons_path, params: valid_params
     }.to change { Coupon.count }.by(1)
       .and change { CouponCustomer.count }.by(1)
-      .and change { ProductCoupon.count }.by(1)
+      .and change { ProductVariantCoupon.count }.by(1)
     expect(response).to redirect_to(coupons_path)
 
     coupon = Coupon.find_by!(code: "CPN-500")
     expect(coupon.ends_on).to be_nil
     expect(coupon.customers).to eq([ customers(:cus_one) ])
-    expect(coupon.products).to eq([ coupon_product ])
+    expect(coupon.product_variants).to eq([ coupon_product ])
   end
 
   it "create from flat JSON body like the Inertia form sends" do
@@ -64,7 +64,7 @@ RSpec.describe "Coupons" do
     post coupons_path, params: valid_params(code: "CPN-10P", name: "10%引き",
                                             discount_type: "percentage", discount_value: 10,
                                             all_customers: true, customer_ids: [],
-                                            product_ids: [])
+                                            product_variant_ids: [])
 
     get coupons_path
     expect(response).to have_http_status(:success)
@@ -83,7 +83,7 @@ RSpec.describe "Coupons" do
     coupon = Coupon.find_by!(code: "CPN-500")
 
     patch coupon_path(coupon), params: valid_params(
-      code: "CHANGED", name: "変更後", all_customers: true, customer_ids: [], product_ids: []
+      code: "CHANGED", name: "変更後", all_customers: true, customer_ids: [], product_variant_ids: []
     )
 
     expect(response).to redirect_to(coupons_path)
@@ -92,7 +92,7 @@ RSpec.describe "Coupons" do
     expect(coupon.name).to eq("変更後")
     expect(coupon.all_customers).to be(true)
     expect(coupon.coupon_customers).to be_empty
-    expect(coupon.product_coupons).to be_empty
+    expect(coupon.product_variant_coupons).to be_empty
   end
 
   it "update with invalid values is rejected" do
@@ -129,15 +129,15 @@ RSpec.describe "Coupons" do
   end
 
   it "order registration through the screen applies the coupon and tells when used" do
-    item = Product.create!(code: "CPN-ITEM", name: "通常商品", category: "食品",
+    item = create_product(code: "CPN-ITEM", name: "通常商品", category: "食品",
                            weight_grams: 100, packing_type: "small", price: 1000,
                            tax_rate: 10)
     post coupons_path, params: valid_params
     order_params = lambda do |number|
       { order: {
         order_number: number, customer_id: customers(:cus_one).id, used_points: 0,
-        lines: [ { product_id: item.id, quantity: 2 },
-                 { product_id: coupon_product.id, quantity: 1 } ],
+        lines: [ { product_variant_id: item.id, quantity: 2 },
+                 { product_variant_id: coupon_product.id, quantity: 1 } ],
         recipient_name: "山田太郎", recipient_address: "東京都千代田区1-1-1",
         delivery_date: (today + 7).iso8601, status: "pending", carrier: "yamato"
       } }

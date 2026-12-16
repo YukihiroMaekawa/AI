@@ -9,7 +9,7 @@ RSpec.describe "Stock days reports" do
     expect(response).to have_http_status(:success)
     expect(inertia_component).to eq("stock_days_reports/index")
     expect(inertia_props.fetch("period_days")).to eq(30)
-    expect(inertia_prop_values("rows", "product_code")).to include(products(:one).code)
+    expect(inertia_prop_values("rows", "sku")).to include(product_variants(:one).sku)
   end
 
   it "index switches the period" do
@@ -21,13 +21,13 @@ RSpec.describe "Stock days reports" do
     box.update!(shipped_at: 60.days.ago)
 
     get stock_days_report_path, params: { period_days: 30 }
-    row = inertia_props.fetch("rows").find { |entry| entry["product_code"] == products(:one).code }
+    row = inertia_props.fetch("rows").find { |entry| entry["sku"] == product_variants(:one).sku }
     expect(row.fetch("net_shipped_quantity")).to eq(0)
 
     get stock_days_report_path, params: { period_days: 90 }
     expect(response).to have_http_status(:success)
     expect(inertia_props.fetch("period_days")).to eq(90)
-    row = inertia_props.fetch("rows").find { |entry| entry["product_code"] == products(:one).code }
+    row = inertia_props.fetch("rows").find { |entry| entry["sku"] == product_variants(:one).sku }
     expect(row.fetch("net_shipped_quantity")).to eq(9)
     expect(row.fetch("daily_shipment_quantity")).to eq(0.1)
   end
@@ -38,8 +38,8 @@ RSpec.describe "Stock days reports" do
     expect(response).to have_http_status(:success)
     expect(response.media_type).to eq("text/csv")
     lines = response.body.lines
-    expect(lines.first).to include("product_code,product_name,period_days")
-    expect(response.body).to include("#{products(:one).code},#{products(:one).name},90")
+    expect(lines.first).to include("sku,product_name,color,size,period_days")
+    expect(response.body).to include("#{product_variants(:one).sku},#{products(:one).name},,,90")
     expect(response.body).to include("実績なし")
   end
 

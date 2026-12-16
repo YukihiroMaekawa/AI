@@ -15,10 +15,10 @@ RSpec.describe Api::V1::OrderLinesResolver do
   it "a malformed line does not prevent valid lines from resolving" do
     lines, errors = Api::V1::OrderLinesResolver.call([
       "bogus",
-      { product_code: "SKU-001", quantity: 2 }
+      { sales_code: "SKU-001", quantity: 2 }
     ])
 
-    expect(lines).to eq([ { product_id: products(:one).id, quantity: 2 } ])
+    expect(lines).to eq([ { product_variant_id: product_variants(:one).id, quantity: 2 } ])
     expect(errors).to eq([ "lines[0]: 形式が不正です" ])
   end
 end

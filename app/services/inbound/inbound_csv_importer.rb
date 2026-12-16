@@ -3,16 +3,19 @@
 # 入庫予定CSVの一括取り込み。
 # 同じ入庫予定番号の行は1つの入庫予定（ヘッダー）にまとめ、各行が明細になる。
 # ヘッダー項目（仕入先・倉庫・入庫予定日）はグループの先頭行の値を使う。
-# 仕入先・倉庫・商品はコードで解決し、明細は画面登録と同じ
+# 仕入先・倉庫はコード、明細はSKUで解決し、明細は画面登録と同じ
 # InboundSchedule.normalize_lines で合算してから組み立てる。
 # 取り込みの骨格は BaseCsvImporter が担い、ここは入庫予定固有の差分だけを持つ。
 class Inbound::InboundCsvImporter < BaseCsvImporter
   HEADERS = %w[
-    schedule_number supplier_code warehouse_code scheduled_date product_code quantity
+    schedule_number supplier_code warehouse_code scheduled_date sku quantity
   ].freeze
 
   # グループ化のキーになる番号列
   GROUP_KEY = "schedule_number"
+  VARIANT_CODE_HEADER = "sku"
+  VARIANT_CODE_ATTRIBUTE = :sku
+  VARIANT_CODE_LABEL = "SKU"
 
   TEMPLATE_ROWS = [
     [ "INB-2026-001", "SUP-001", "MAIN", "2026-12-20", "SKU-001", 10 ],
@@ -39,12 +42,12 @@ class Inbound::InboundCsvImporter < BaseCsvImporter
     "入庫予定番号が重複しています: #{first_row['schedule_number']}"
   end
 
-  # 行ごとに商品と個数を検証し、[{ product_id:, quantity: }, ...] を返す。
-  # 同じ商品の合算は InboundSchedule.normalize_lines に委ねる（画面登録と同じ経路）。
+  # 行ごとにSKUと個数を検証し、[{ product_variant_id:, quantity: }, ...] を返す。
+  # 同じSKUの合算は InboundSchedule.normalize_lines に委ねる（画面登録と同じ経路）。
   # 検証に失敗した行はスキップとして記録する。
   def collect_lines(rows, result)
-    lines = validated_rows(rows, result).map do |product, quantity|
-      { product_id: product.id, quantity: quantity }
+    lines = validated_rows(rows, result).map do |variant, quantity|
+      { product_variant_id: variant.id, quantity: quantity }
     end
     InboundSchedule.normalize_lines(lines)
   end

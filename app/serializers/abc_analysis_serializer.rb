@@ -5,8 +5,10 @@
 class AbcAnalysisSerializer
   def self.row(row)
     {
-      product_code: row.product.code,
-      product_name: row.product.name,
+      sku: row.product_variant.sku,
+      product_name: row.product_variant.product_name,
+      color: row.product_variant.color,
+      size: row.product_variant.size,
       shipped_quantity: row.shipped_quantity,
       returned_quantity: row.returned_quantity,
       net_shipped_quantity: row.net_shipped_quantity,

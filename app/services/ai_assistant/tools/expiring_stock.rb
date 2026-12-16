@@ -27,7 +27,7 @@ class AiAssistant::Tools::ExpiringStock < AiAssistant::Tools::Base
       within_days: days,
       lots: stocks.map do |stock|
         {
-          product_code: stock.product.code, product_name: stock.product.name,
+          sku: stock.product_variant.sku, product_name: stock.product_variant.product_name,
           lot_number: stock.lot_number, expiry_date: stock.expiry_date.iso8601,
           quantity: stock.quantity, expired_quantity: stock.expired_quantity,
           warehouse_code: stock.shelf.location.warehouse.code,

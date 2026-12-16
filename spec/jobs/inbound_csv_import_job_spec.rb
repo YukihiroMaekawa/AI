@@ -15,6 +15,6 @@ RSpec.describe InboundCsvImportJob do
     expect(batch.status).to eq("completed")
     expect(batch.success_count).to eq(2)
     expect(batch.failure_count).to eq(5)
-    expect(batch.details.any? { |d| d["reason"].to_s.include?("商品コードが存在しません") }).to be_truthy
+    expect(batch.details.any? { |d| d["reason"].to_s.include?("SKUが存在しません") }).to be_truthy
   end
 end

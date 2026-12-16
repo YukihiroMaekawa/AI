@@ -197,7 +197,7 @@ export default function PackingListView({
                   />
                 </Table.Th>
                 <Table.Th>注文番号</Table.Th>
-                <Table.Th>商品</Table.Th>
+                <Table.Th>販売用商品CD</Table.Th>
                 <Table.Th>個数</Table.Th>
                 <Table.Th>出荷先</Table.Th>
                 <Table.Th>配送予定日</Table.Th>

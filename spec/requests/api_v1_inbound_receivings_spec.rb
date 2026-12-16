@@ -14,8 +14,8 @@ RSpec.describe "Api::V1 inbound receivings" do
   end
 
   def full_assignments
-    [ { product_code: "SKU-001", location_code: "A001", shelf_code: "001" },
-      { product_code: "SKU-002", location_code: "A002", shelf_code: "001" } ]
+    [ { sku: "SKU-001", location_code: "A001", shelf_code: "001" },
+      { sku: "SKU-002", location_code: "A002", shelf_code: "001" } ]
   end
 
   # ---- 認証 ----
@@ -36,7 +36,7 @@ RSpec.describe "Api::V1 inbound receivings" do
       expect(response).to have_http_status(:created)
       body = response_json
       expect(body["status"]).to eq("received")
-      lines = body["lines"].index_by { |l| l["product_code"] }
+      lines = body["lines"].index_by { |l| l["sku"] }
       expect(lines["SKU-001"]["location_code"]).to eq("A001")
       expect(lines["SKU-001"]["shelf_code"]).to eq("001")
       expect(lines["SKU-001"]["received_at"]).to be_present
@@ -54,17 +54,17 @@ RSpec.describe "Api::V1 inbound receivings" do
 
   it "receive with expiry dates creates lots and returns the expiry date per line" do
     assignments = [
-      { product_code: "SKU-001", location_code: "A001", shelf_code: "001", expiry_date: "2027-03-31" },
-      { product_code: "SKU-002", location_code: "A002", shelf_code: "001" }
+      { sku: "SKU-001", location_code: "A001", shelf_code: "001", expiry_date: "2027-03-31" },
+      { sku: "SKU-002", location_code: "A002", shelf_code: "001" }
     ]
     receive_via_api("INB-2026-001", assignments)
     expect(response).to have_http_status(:created)
 
-    lines = response_json["lines"].index_by { |l| l["product_code"] }
+    lines = response_json["lines"].index_by { |l| l["sku"] }
     expect(lines["SKU-001"]["expiry_date"]).to eq("2027-03-31")
     expect(lines["SKU-002"]["expiry_date"]).to be_nil
 
-    lot = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001),
+    lot = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001),
                          expiry_date: Date.new(2027, 3, 31))
     expect(lot.quantity).to eq(10)
     expect(stocks(:a_001).reload.quantity).to eq(10)
@@ -72,8 +72,8 @@ RSpec.describe "Api::V1 inbound receivings" do
 
   it "receive with an invalid expiry date is unprocessable and changes nothing" do
     assignments = [
-      { product_code: "SKU-001", location_code: "A001", shelf_code: "001", expiry_date: "2027-13-40" },
-      { product_code: "SKU-002", location_code: "A002", shelf_code: "001" }
+      { sku: "SKU-001", location_code: "A001", shelf_code: "001", expiry_date: "2027-13-40" },
+      { sku: "SKU-002", location_code: "A002", shelf_code: "001" }
     ]
     receive_via_api("INB-2026-001", assignments)
     expect(response).to have_http_status(:unprocessable_entity)
@@ -84,15 +84,15 @@ RSpec.describe "Api::V1 inbound receivings" do
   it "receive with a missing line assignment is unprocessable and changes nothing" do
     receive_via_api("INB-2026-001", full_assignments.first(1))
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"]).to eq([ "lines: 商品コード「SKU-002」の入庫先の棚が指定されていません" ])
+    expect(response_json["errors"]).to eq([ "lines: SKU「SKU-002」の入庫先の棚が指定されていません" ])
     expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
     expect(stocks(:a_001).reload.quantity).to eq(10)
   end
 
   it "receive with an unknown shelf is unprocessable" do
     receive_via_api("INB-2026-001",
-                    [ { product_code: "SKU-001", location_code: "A001", shelf_code: "999" },
-                      { product_code: "SKU-002", location_code: "A002", shelf_code: "001" } ])
+                    [ { sku: "SKU-001", location_code: "A001", shelf_code: "999" },
+                      { sku: "SKU-002", location_code: "A002", shelf_code: "001" } ])
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response_json["errors"]).to eq([ "lines[0].shelf_code: 棚（ロケーションコード「A001」・棚コード「999」）が入庫予定の倉庫に存在しません" ])
     expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
@@ -103,8 +103,8 @@ RSpec.describe "Api::V1 inbound receivings" do
     Shelf.create!(location: location, code: "001", name: "サブ棚")
 
     receive_via_api("INB-2026-001",
-                    [ { product_code: "SKU-001", location_code: "B001", shelf_code: "001" },
-                      { product_code: "SKU-002", location_code: "A002", shelf_code: "001" } ])
+                    [ { sku: "SKU-001", location_code: "B001", shelf_code: "001" },
+                      { sku: "SKU-002", location_code: "A002", shelf_code: "001" } ])
     expect(response).to have_http_status(:unprocessable_entity)
     expect(response_json["errors"]).to eq([ "lines[0].shelf_code: 棚（ロケーションコード「B001」・棚コード「001」）が入庫予定の倉庫に存在しません" ])
     expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
@@ -113,15 +113,15 @@ RSpec.describe "Api::V1 inbound receivings" do
 
   it "receive with a product not in the schedule is unprocessable" do
     receive_via_api("INB-2026-001",
-                    full_assignments + [ { product_code: "SKU-999", location_code: "A001",
+                    full_assignments + [ { sku: "SKU-999", location_code: "A001",
                                            shelf_code: "001" } ])
     expect(response).to have_http_status(:unprocessable_entity)
-    expect(response_json["errors"]).to eq([ "lines[2].product_code: 入庫予定明細にない商品コード「SKU-999」です" ])
+    expect(response_json["errors"]).to eq([ "lines[2].sku: 入庫予定明細にないSKU「SKU-999」です" ])
     expect(inbound_schedules(:inb_001).reload.pending?).to be_truthy
   end
 
   it "receive an already received schedule is conflict" do
-    receive_via_api("INB-2026-002", [ { product_code: "SKU-001", location_code: "A001", shelf_code: "001" } ])
+    receive_via_api("INB-2026-002", [ { sku: "SKU-001", location_code: "A001", shelf_code: "001" } ])
     expect(response).to have_http_status(:conflict)
     expect(response_json["errors"]).to eq([ "入庫予定 INB-2026-002 は既に入庫済みです" ])
   end

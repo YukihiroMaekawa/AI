@@ -10,14 +10,14 @@ import type { LabeledOption, Pagination, ValueOption } from '../../types'
 export default function OrdersIndex({
   orders,
   pagination,
-  products,
+  product_variants: productVariants,
   customers,
   statuses,
   filters,
 }: {
   orders: Order[]
   pagination: Pagination
-  products: LabeledOption[]
+  product_variants: LabeledOption[]
   customers: LabeledOption[]
   statuses: ValueOption[]
   filters: OrderFilters
@@ -40,7 +40,7 @@ export default function OrdersIndex({
         permissions={permissions}
         orders={orders}
         pagination={pagination}
-        products={products}
+        productVariants={productVariants}
         customers={customers}
         statuses={statuses}
         form={form}

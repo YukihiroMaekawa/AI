@@ -35,7 +35,7 @@ export type InboundScheduleFilters = {
   schedule_number: string
   supplier_id: string
   warehouse_id: string
-  product_id: string
+  product_variant_id: string
   status: string
   scheduled_from: string
   scheduled_to: string
@@ -48,7 +48,7 @@ export default function InboundSchedulesIndexView({
   pagination,
   suppliers,
   warehouses,
-  products,
+  productVariants,
   statuses,
   form,
   exportHref,
@@ -62,7 +62,7 @@ export default function InboundSchedulesIndexView({
   pagination: Pagination
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
-  products: LabeledOption[]
+  productVariants: LabeledOption[]
   statuses: ValueOption[]
   form: InboundScheduleFilters
   exportHref: string
@@ -121,10 +121,10 @@ export default function InboundSchedulesIndexView({
           data={selectOptions(warehouses, 'すべて')}
         />
         <NativeSelect
-          label="商品"
-          value={form.product_id}
-          onChange={(e) => onFormChange({ ...form, product_id: e.target.value })}
-          data={selectOptions(products, 'すべて')}
+          label="SKU"
+          value={form.product_variant_id}
+          onChange={(e) => onFormChange({ ...form, product_variant_id: e.target.value })}
+          data={selectOptions(productVariants, 'すべて')}
         />
         <NativeSelect
           label="ステータス"
@@ -156,7 +156,7 @@ export default function InboundSchedulesIndexView({
                 <Table.Th>入庫予定番号</Table.Th>
                 <Table.Th>仕入先</Table.Th>
                 <Table.Th>倉庫</Table.Th>
-                <Table.Th>商品</Table.Th>
+                <Table.Th>SKU</Table.Th>
                 <Table.Th>個数</Table.Th>
                 <Table.Th>入庫予定日</Table.Th>
                 <Table.Th>ステータス</Table.Th>

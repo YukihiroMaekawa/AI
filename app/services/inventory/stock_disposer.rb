@@ -13,7 +13,7 @@
 #   廃棄後の在庫数を期限切れ数が上回らないよう丸める。
 #
 # 全体を1つのトランザクションで囲み、在庫行はロックしてから更新する
-# （引当・出庫・入庫と同じ流儀）。商品単位の集計（product_stocks）は
+# （引当・出庫・入庫と同じ流儀）。SKU単位の集計（product_variant_stocks）は
 # Stock のコールバックで追随する。
 class Inventory::StockDisposer
   class ReasonRequired < StandardError; end
@@ -63,10 +63,10 @@ class Inventory::StockDisposer
   def exceeds_message(reason, limit)
     if reason.expired?
       "期限切れの廃棄は期限切れ数（#{limit}個）までです" \
-        "（#{@stock.product.label} / #{@stock.shelf.full_label} / ロット #{@stock.lot_number}）"
+        "（#{@stock.product_variant.sku_label} / #{@stock.shelf.full_label} / ロット #{@stock.lot_number}）"
     else
       "廃棄数量は在庫数（#{limit}個）までです" \
-        "（#{@stock.product.label} / #{@stock.shelf.full_label} / ロット #{@stock.lot_number}）"
+        "（#{@stock.product_variant.sku_label} / #{@stock.shelf.full_label} / ロット #{@stock.lot_number}）"
     end
   end
 

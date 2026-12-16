@@ -32,7 +32,7 @@ module OrderCouponHandling
       event: "coupon.used",
       data: Api::V1::OrderSerializer.new(self).as_json.merge(
         coupons: used.map do |line|
-          { coupon_code: line.coupon_code, product_code: line.product.code,
+          { coupon_code: line.coupon_code, sales_code: line.product_variant.sales_code,
             discount_amount: line.coupon_discount_amount }
         end
       ),

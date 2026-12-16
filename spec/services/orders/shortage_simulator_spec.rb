@@ -15,7 +15,7 @@ RSpec.describe Orders::ShortageSimulator do
       supplier: suppliers(:sup_one), warehouse: warehouses(:main),
       scheduled_date: scheduled_date, status: status
     )
-    schedule.inbound_schedule_lines.build(product: product, quantity: quantity)
+    schedule.inbound_schedule_lines.build(product_variant: product_variant_of(product), quantity: quantity)
     schedule.save!
     schedule
   end
@@ -66,7 +66,7 @@ RSpec.describe Orders::ShortageSimulator do
 
     expect(result[:status]).to eq("shortage")
     expect(result[:shortages]).to eq([
-      { "product_code" => "SIM-SHORT", "product_name" => "商品SIM-SHORT",
+      { "sales_code" => "SIM-SHORT", "product_name" => "商品SIM-SHORT",
         "required_quantity" => 8, "shortage_quantity" => 3 }
     ])
   end
@@ -148,12 +148,12 @@ RSpec.describe Orders::ShortageSimulator do
     covered = create_stocked_product(code: "SIM-LINE-OK", quantity: 10)
     short = create_stocked_product(code: "SIM-LINE-SHORT", quantity: 1)
     order = create_order_with_line(order_number: "ORD-SIM-LINES", product: covered[:product], quantity: 5)
-    order.order_lines.create!(product: short[:product], quantity: 3)
+    order.order_lines.create!(product_variant: short[:product], quantity: 3)
 
     result = simulate([ order ]).first
 
     expect(result[:status]).to eq("shortage")
-    expect(result[:shortages].map { |s| s["product_code"] }).to eq([ "SIM-LINE-SHORT" ])
+    expect(result[:shortages].map { |s| s["sales_code"] }).to eq([ "SIM-LINE-SHORT" ])
   end
 
   it "persists the run and results with summary counts on call" do

@@ -13,7 +13,7 @@ RSpec.describe Inventory::StockGroupPaginator do
 
   # テストで作った商品だけに絞ったスコープ（フィクスチャの在庫を混ぜない）
   def scope_for(*products)
-    Stock.search.where(product_id: products.map(&:id))
+    Stock.search.where(product_variant_id: products.map(&:id))
   end
 
   def stock_product(code:, shelf:, quantity:, allocated_quantity: 0, product: nil)
@@ -22,7 +22,7 @@ RSpec.describe Inventory::StockGroupPaginator do
                            shelf: shelf, product: product)[:product]
   end
 
-  it "stocks of the same product and warehouse merge into one group with product stock totals" do
+  it "stocks of the same SKU and warehouse merge into one group with product stock totals" do
     product = stock_product(code: "PG-001", shelf: @shelf1, quantity: 10, allocated_quantity: 4)
     stock_product(code: "PG-001", shelf: @shelf2, quantity: 5, product: product)
 
@@ -31,7 +31,7 @@ RSpec.describe Inventory::StockGroupPaginator do
     expect(paginator.groups.size).to eq(1)
     group = paginator.groups.first
     expect(group[:warehouse][:id]).to eq(@main.id)
-    expect(group[:product][:id]).to eq(product.id)
+    expect(group[:product_variant][:id]).to eq(product.id)
     expect(group[:total_quantity]).to eq(15)
     expect(group[:total_allocated]).to eq(4)
     expect(group[:total_available]).to eq(11)
@@ -39,7 +39,7 @@ RSpec.describe Inventory::StockGroupPaginator do
     expect(paginator.pagination).to eq({ page: 1, total_pages: 1, total_count: 1 })
   end
 
-  it "groups are ordered by warehouse code then product code" do
+  it "groups are ordered by warehouse code then SKU" do
     product_b = stock_product(code: "PG-B", shelf: @shelf1, quantity: 1)
     product_a = stock_product(code: "PG-A", shelf: @shelf1, quantity: 1)
     sub_location = Location.create!(warehouse: warehouses(:sub), code: "B001", name: "サブロケ")
@@ -48,7 +48,7 @@ RSpec.describe Inventory::StockGroupPaginator do
 
     paginator = Inventory::StockGroupPaginator.new(scope_for(product_a, product_b, product_sub), page: 1)
 
-    order = paginator.groups.map { |g| [ g[:warehouse][:code], g[:product][:code] ] }
+    order = paginator.groups.map { |g| [ g[:warehouse][:code], g[:product_variant][:sku] ] }
     expect(order).to eq([ [ "MAIN", "PG-A" ], [ "MAIN", "PG-B" ], [ "SUB", "PG-S" ] ])
   end
 
@@ -66,7 +66,7 @@ RSpec.describe Inventory::StockGroupPaginator do
 
     page2 = Inventory::StockGroupPaginator.new(scope, page: 2, per_page: 2)
     expect(page2.groups.size).to eq(1)
-    expect(page2.groups.first[:product][:id]).to eq(other2.id)
+    expect(page2.groups.first[:product_variant][:id]).to eq(other2.id)
   end
 
   it "page below 1 is clamped to the first page" do
@@ -76,9 +76,9 @@ RSpec.describe Inventory::StockGroupPaginator do
     expect(paginator.groups.size).to eq(1)
   end
 
-  it "a group without a product stock summary falls back to zero totals" do
+  it "a group without a SKU stock summary falls back to zero totals" do
     product = stock_product(code: "PG-NS", shelf: @shelf1, quantity: 9, allocated_quantity: 2)
-    ProductStock.where(product: product, warehouse: @main).delete_all
+    ProductVariantStock.where(product_variant: product, warehouse: @main).delete_all
 
     paginator = Inventory::StockGroupPaginator.new(scope_for(product), page: 1)
 
@@ -91,7 +91,7 @@ RSpec.describe Inventory::StockGroupPaginator do
   end
 
   it "empty scope returns no groups and a single empty page" do
-    paginator = Inventory::StockGroupPaginator.new(Stock.search.where(product_id: []), page: 1)
+    paginator = Inventory::StockGroupPaginator.new(Stock.search.where(product_variant_id: []), page: 1)
     expect(paginator.groups).to eq([])
     expect(paginator.pagination).to eq({ page: 1, total_pages: 1, total_count: 0 })
   end

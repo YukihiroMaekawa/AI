@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe InboundSchedule do
-  def build_schedule(overrides = {}, lines: [ { product: products(:one), quantity: 2 } ])
+  def build_schedule(overrides = {}, lines: [ { product_variant: product_variants(:one), quantity: 2 } ])
     schedule = InboundSchedule.new({
       schedule_number: "INB-2026-100",
       supplier: suppliers(:sup_one),
@@ -39,14 +39,14 @@ RSpec.describe InboundSchedule do
     expect(schedule.errors[:inbound_schedule_lines]).to be_present
   end
 
-  it "normalize_lines merges the same product and drops blank rows" do
+  it "normalize_lines merges the same SKU and drops blank rows" do
     lines = InboundSchedule.normalize_lines([
-      { product_id: 1, quantity: 2 },
-      { product_id: 1, quantity: 3 },
-      { product_id: "", quantity: 9 },
-      { product_id: 2, quantity: 4 }
+      { product_variant_id: 1, quantity: 2 },
+      { product_variant_id: 1, quantity: 3 },
+      { product_variant_id: "", quantity: 9 },
+      { product_variant_id: 2, quantity: 4 }
     ])
-    expect(lines).to eq([ { product_id: 1, quantity: 5 }, { product_id: 2, quantity: 4 } ])
+    expect(lines).to eq([ { product_variant_id: 1, quantity: 5 }, { product_variant_id: 2, quantity: 4 } ])
   end
 
   it "total_quantity sums line quantities" do
@@ -64,13 +64,13 @@ RSpec.describe InboundSchedule do
     schedule = inbound_schedules(:inb_001)
     schedule.update_with_lines(
       { supplier_id: suppliers(:sup_two).id, scheduled_date: Date.new(2026, 12, 22) },
-      [ { product_id: products(:two).id, quantity: 8 } ]
+      [ { product_variant_id: product_variants(:two).id, quantity: 8 } ]
     )
     schedule.reload
     expect(schedule.supplier).to eq(suppliers(:sup_two))
     expect(schedule.scheduled_date).to eq(Date.new(2026, 12, 22))
-    expect(schedule.inbound_schedule_lines.map { |l| [ l.product, l.quantity ] })
-      .to eq([ [ products(:two), 8 ] ])
+    expect(schedule.inbound_schedule_lines.map { |l| [ l.product_variant, l.quantity ] })
+      .to eq([ [ product_variants(:two), 8 ] ])
   end
 
   it "received schedule cannot be edited or destroyed" do
@@ -86,12 +86,12 @@ RSpec.describe InboundSchedule do
     expect(schedule.errors[:base]).to include("入庫済みの入庫予定は削除できません")
   end
 
-  it "filtered narrows by number, supplier, warehouse, product, status and date range" do
+  it "filtered narrows by number, supplier, warehouse, SKU, status and date range" do
     expect(InboundSchedule.filtered(schedule_number: "001"))
       .to eq([ inbound_schedules(:inb_001) ])
     expect(InboundSchedule.filtered(supplier_id: suppliers(:sup_two).id))
       .to eq([ inbound_schedules(:inb_002) ])
-    expect(InboundSchedule.filtered(product_id: products(:two).id))
+    expect(InboundSchedule.filtered(product_variant_id: product_variants(:two).id))
       .to eq([ inbound_schedules(:inb_001) ])
     expect(InboundSchedule.filtered(status: "received"))
       .to eq([ inbound_schedules(:inb_002) ])

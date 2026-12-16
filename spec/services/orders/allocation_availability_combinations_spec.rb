@@ -19,7 +19,7 @@ RSpec.describe "Orders::AllocationAvailability combinations" do
   it "expired quantities reduce the totals, matching plans" do
     product = create_stocked_product(code: "AVC-001", quantity: 10,
                                      shelf: shelves(:a001_001), name: "集計商品（期限切れ）")[:product]
-    Stock.find_by!(product: product, shelf: shelves(:a001_001)).update!(expired_quantity: 4)
+    Stock.find_by!(product_variant: product, shelf: shelves(:a001_001)).update!(expired_quantity: 4)
     create_stocked_product(code: "AVC-001", quantity: 5, shelf: shelves(:a001_002), product: product)
     # 合計 = (10 - 4) + 5 = 11
 
@@ -36,7 +36,7 @@ RSpec.describe "Orders::AllocationAvailability combinations" do
   it "a lot whose deductions exceed its quantity contributes zero, not a negative" do
     product = create_stocked_product(code: "AVC-002", quantity: 5, allocated_quantity: 4,
                                      shelf: shelves(:a001_001), name: "集計商品（丸め）")[:product]
-    Stock.find_by!(product: product, shelf: shelves(:a001_001)).update!(expired_quantity: 3)
+    Stock.find_by!(product_variant: product, shelf: shelves(:a001_001)).update!(expired_quantity: 3)
     create_stocked_product(code: "AVC-002", quantity: 5, shelf: shelves(:a001_002), product: product)
     # 棚001は 5 - 4 - 3 = -2 → 0。合計は 0 + 5 = 5（総和で丸めると 3 になり食い違う）
 

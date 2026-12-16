@@ -26,7 +26,7 @@ async function fetchPointPreview(body: Record<string, unknown>): Promise<OrderPo
 // プレビューの取得を担当し、描画は View に委ねる
 export default function OrderForm({
   initial,
-  products,
+  productVariants,
   customers,
   carriers,
   url,
@@ -40,7 +40,7 @@ export default function OrderForm({
   initialPointPreview,
 }: {
   initial: OrderFormData
-  products: LabeledOption[]
+  productVariants: LabeledOption[]
   customers: LabeledOption[]
   carriers: ValueOption[]
   url: string
@@ -112,7 +112,7 @@ export default function OrderForm({
   const { onLineChange, onAddLine, onRemoveLine } = useLineItems(
     data.lines,
     (lines) => setData('lines', lines),
-    () => ({ product_id: '', quantity: 1 }),
+    () => ({ product_variant_id: '', quantity: 1 }),
   )
 
   return (
@@ -120,7 +120,7 @@ export default function OrderForm({
       data={data}
       errors={errors}
       processing={processing}
-      products={products}
+      productVariants={productVariants}
       customers={customers}
       carriers={carriers}
       submitLabel={submitLabel}

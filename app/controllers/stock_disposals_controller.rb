@@ -26,7 +26,7 @@ class StockDisposalsController < ApplicationController
   private
 
   def set_stock
-    @stock = Stock.includes(product: [], shelf: { location: :warehouse }).find(params[:stock_id])
+    @stock = Stock.includes(product_variant: :product, shelf: { location: :warehouse }).find(params[:stock_id])
   end
 
   def disposal_params
@@ -38,7 +38,7 @@ class StockDisposalsController < ApplicationController
   def stock_info
     {
       id: @stock.id,
-      product_label: @stock.product.label,
+      product_label: @stock.product_variant.sku_label,
       shelf_label: @stock.shelf.full_label,
       lot_number: @stock.lot_number,
       expiry_date: @stock.expiry_date&.iso8601,

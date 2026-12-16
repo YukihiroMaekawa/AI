@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # 仕入先マスター。入庫予定と発注が仕入先コード（CD）で参照し、
-# 商品マスターの既定仕入先からも参照される。
+# 商品戸籍の既定仕入先からも参照される。
 class Supplier < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable
@@ -17,8 +17,9 @@ class Supplier < ApplicationRecord
            dependent: :destroy, inverse_of: :supplier
   accepts_nested_attributes_for :payment_destinations, allow_destroy: true,
                                 reject_if: :all_blank
-  has_many :default_products, class_name: "Product", foreign_key: :default_supplier_id,
-           dependent: :restrict_with_error, inverse_of: :default_supplier
+  has_many :default_product_registries, class_name: "ProductRegistry",
+           foreign_key: :default_supplier_id, dependent: :restrict_with_error,
+           inverse_of: :default_supplier
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
@@ -48,7 +49,7 @@ class Supplier < ApplicationRecord
   def ensure_not_referenced
     errors.add(:base, "入庫予定が存在する仕入先は削除できません") if inbound_schedules.exists?
     errors.add(:base, "発注が存在する仕入先は削除できません") if purchase_orders.exists?
-    if default_products.exists?
+    if default_product_registries.exists?
       errors.add(:base, "既定仕入先として設定されている仕入先は削除できません")
     end
     throw(:abort) if errors[:base].any?

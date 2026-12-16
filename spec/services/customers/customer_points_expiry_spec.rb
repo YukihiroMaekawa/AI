@@ -26,7 +26,7 @@ RSpec.describe "Customers::CustomerPoints expiry" do
 
   def build_order(customer:, used_points: 0, quantity: 3, product: nil)
     # ポイント利用は金額確定注文のみのため、既定の商品には価格を付ける
-    product ||= products(:one).tap do |fixture_product|
+    product ||= product_variants(:one).tap do |fixture_product|
       fixture_product.update!(price: 1000, tax_rate: 10) if fixture_product.price.nil?
     end
     order = Order.new(
@@ -35,7 +35,7 @@ RSpec.describe "Customers::CustomerPoints expiry" do
       recipient_name: "期限太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.new(2026, 12, 20)
     )
-    order.order_lines.build(product: product, quantity: quantity)
+    order.order_lines.build(product_variant: product_variant_of(product), quantity: quantity)
     order
   end
 

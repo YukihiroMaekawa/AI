@@ -29,11 +29,10 @@ RSpec.describe "order header update under concurrency" do
     PointTransaction.where(customer_id: customer_ids).delete_all
     Customer.where(id: customer_ids).delete_all
     product_ids = Product.where("code LIKE ?", "CONC19-#{@suffix}%").ids
-    ProductVariant.where(product_id: product_ids).each do |variant|
-      ProductRegistry.where(product_variant_id: variant.id).delete_all
-    end
-    ProductVariant.where(product_id: product_ids).delete_all
-    ProductStock.where(product_id: product_ids).delete_all
+    variant_ids = ProductVariant.where(product_id: product_ids).ids
+    ProductRegistry.where(product_variant_id: variant_ids).delete_all
+    ProductVariantStock.where(product_variant_id: variant_ids).delete_all
+    ProductVariant.where(id: variant_ids).delete_all
     Product.where(id: product_ids).delete_all
   end
 
@@ -67,14 +66,14 @@ RSpec.describe "order header update under concurrency" do
   def build_order
     customer = Customer.create!(code: "CONC19-#{@suffix}-CUS", name: "並行テスト顧客",
                                 point_balance: 500)
-    product = Product.create!(code: "CONC19-#{@suffix}-P", name: "並行テスト商品",
+    product = create_product(code: "CONC19-#{@suffix}-P", name: "並行テスト商品",
                               category: "テスト", weight_grams: 100, packing_type: "small",
                               price: 1000, tax_rate: 10)
     order = Order.new(customer: customer, used_points: 100,
                       order_number: "CONC19-#{@suffix}-ORD",
                       recipient_name: "並行太郎", recipient_address: "東京都千代田区1-1-1",
                       delivery_date: Date.current + 7, status: "pending")
-    order.build_lines([ { product_id: product.id, quantity: 1 } ])
+    order.build_lines([ { product_variant_id: product.id, quantity: 1 } ])
     order.save!
     [ customer, order ]
   end

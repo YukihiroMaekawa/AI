@@ -23,7 +23,7 @@ export type CouponFormData = {
   ends_on: string
   all_customers: boolean
   customer_ids: number[]
-  product_ids: number[]
+  product_variant_ids: number[]
 }
 
 type FormErrors = Partial<Record<keyof CouponFormData | 'base', string | string[]>>
@@ -36,7 +36,7 @@ export default function CouponFormView({
   processing,
   discountTypes,
   customers,
-  couponProducts,
+  couponVariants,
   submitLabel,
   codeReadOnly,
   onFieldChange,
@@ -47,7 +47,7 @@ export default function CouponFormView({
   processing: boolean
   discountTypes: ValueOption[]
   customers: LabeledOption[]
-  couponProducts: LabeledOption[]
+  couponVariants: LabeledOption[]
   submitLabel: string
   codeReadOnly?: boolean
   onFieldChange: (field: keyof CouponFormData, value: string | number | boolean | number[]) => void
@@ -124,18 +124,18 @@ export default function CouponFormView({
           disabled={data.all_customers}
         />
         <MultiSelect
-          label="紐付けるクーポン商品"
-          description="クーポンフラグのある商品だけ選択できます。同じ商品には期間が重ならないクーポンを複数紐付けできます"
-          data={couponProducts.map((product) => ({
-            value: String(product.id),
-            label: product.label,
+          label="紐付けるクーポン対象（販売用商品CD）"
+          description="クーポンフラグのある販売用商品CDだけ選択できます。同じ販売用商品CDには期間が重ならないクーポンを複数紐付けできます"
+          data={couponVariants.map((variant) => ({
+            value: String(variant.id),
+            label: variant.label,
           }))}
-          value={data.product_ids.map(String)}
-          onChange={(values) => onFieldChange('product_ids', values.map(Number))}
+          value={data.product_variant_ids.map(String)}
+          onChange={(values) => onFieldChange('product_variant_ids', values.map(Number))}
           searchable
         />
         <Text size="xs" c="dimmed">
-          注文登録時にクーポン商品を指定すると、その時点で有効なクーポンが確定して明細に記録されます
+          注文登録時にクーポン対象の販売用商品CDを指定すると、その時点で有効なクーポンが確定して明細に記録されます
         </Text>
         <FormActions submitLabel={submitLabel} processing={processing} backHref="/coupons" />
       </Stack>

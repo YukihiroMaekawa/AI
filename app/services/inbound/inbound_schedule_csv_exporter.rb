@@ -11,11 +11,11 @@ class Inbound::InboundScheduleCsvExporter < BaseCsvExporter
   private
 
   def rows_for(schedule)
-    # 出力順を安定させるため、明細は商品コード順に並べる
-    schedule.inbound_schedule_lines.sort_by { |line| line.product.code }.map do |line|
+    # 出力順を安定させるため、明細はSKU順に並べる
+    schedule.inbound_schedule_lines.sort_by { |line| line.product_variant.sku }.map do |line|
       [
         schedule.schedule_number, schedule.supplier.code, schedule.warehouse.code,
-        schedule.scheduled_date.to_s, line.product.code, line.quantity
+        schedule.scheduled_date.to_s, line.product_variant.sku, line.quantity
       ]
     end
   end

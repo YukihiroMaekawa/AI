@@ -4,7 +4,9 @@ import type { Pagination } from '../../types'
 import { ScrollableTable } from '../../components/ui'
 
 export type StockDaysRow = {
-  product_code: string
+  sku: string
+  color: string | null
+  size: string | null
   product_name: string
   total_quantity: number
   allocatable_quantity: number
@@ -39,7 +41,7 @@ export default function StockDaysReportsIndexView({
   return (
     <ReportPageView
       title="在庫日数レポート"
-      description="商品ごとに、今の引当可能数が何日持つかを表示します。1日あたり出荷量は選択した期間の出荷実績（返品分を差し引き）から算出します"
+      description="SKUごとに、今の引当可能数が何日持つかを表示します。1日あたり出荷量は選択した期間の出荷実績（返品分を差し引き）から算出します"
       exportHref={exportHref}
       selectorLabel="算出期間"
       selectorValue={periodDays}
@@ -54,7 +56,7 @@ export default function StockDaysReportsIndexView({
       <ScrollableTable highlightOnHover>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>商品コード</Table.Th>
+            <Table.Th>SKU</Table.Th>
             <Table.Th>商品名</Table.Th>
             <Table.Th>総在庫</Table.Th>
             <Table.Th>引当可能数</Table.Th>
@@ -66,8 +68,8 @@ export default function StockDaysReportsIndexView({
         </Table.Thead>
         <Table.Tbody>
           {rows.map((row) => (
-            <Table.Tr key={row.product_code}>
-              <Table.Td>{row.product_code}</Table.Td>
+            <Table.Tr key={row.sku}>
+              <Table.Td>{row.sku}</Table.Td>
               <Table.Td>{row.product_name}</Table.Td>
               <Table.Td>{row.total_quantity}</Table.Td>
               <Table.Td>{row.allocatable_quantity}</Table.Td>

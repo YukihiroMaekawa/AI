@@ -28,7 +28,7 @@ class AiAssistant::Tools::StockDaysReport < AiAssistant::Tools::Base
       period_days: report.period_days,
       rows: report.rows.first(LIMIT).map do |row|
         {
-          code: row.product.code, name: row.product.name,
+          code: row.product_variant.sku, name: row.product_variant.product_name,
           allocatable_quantity: row.allocatable_quantity,
           stock_days: row.stock_days&.round(1),
           warning_label: row.warning_label

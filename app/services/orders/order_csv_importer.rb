@@ -11,12 +11,15 @@
 # 取り込みの骨格は BaseCsvImporter が担い、ここは注文固有の差分だけを持つ。
 class Orders::OrderCsvImporter < BaseCsvImporter
   HEADERS = %w[
-    order_number customer_code used_points product_code quantity recipient_name
+    order_number customer_code used_points sales_code quantity recipient_name
     recipient_address recipient_phone delivery_date
   ].freeze
 
   # グループ化のキーになる番号列
   GROUP_KEY = "order_number"
+  VARIANT_CODE_HEADER = "sales_code"
+  VARIANT_CODE_ATTRIBUTE = :sales_code
+  VARIANT_CODE_LABEL = "販売用商品CD"
 
   # 廃止した列（含まれていたらフォーマットエラーにする）
   FORBIDDEN_HEADERS = %w[status].freeze
@@ -43,12 +46,12 @@ class Orders::OrderCsvImporter < BaseCsvImporter
     "注文番号が重複しています: #{first_row['order_number']}"
   end
 
-  # 行ごとに商品と個数を検証し、product => 合計個数 を返す（同じ商品の行は合算）。
+  # 行ごとに販売用商品CDと個数を検証し、product_variant => 合計個数 を返す。
   # 検証に失敗した行はスキップとして記録する。
   def collect_lines(rows, result)
     quantities = {}
-    validated_rows(rows, result).each do |product, quantity|
-      quantities[product] = (quantities[product] || 0) + quantity
+    validated_rows(rows, result).each do |variant, quantity|
+      quantities[variant] = (quantities[variant] || 0) + quantity
     end
     quantities
   end
@@ -95,8 +98,8 @@ class Orders::OrderCsvImporter < BaseCsvImporter
       recipient_phone: first_row["recipient_phone"].to_s.strip,
       delivery_date: first_row["delivery_date"].to_s.strip
     )
-    quantities.each do |product, quantity|
-      order.order_lines.build(product: product, quantity: quantity)
+    quantities.each do |variant, quantity|
+      order.order_lines.build(product_variant: variant, quantity: quantity)
     end
     order
   end

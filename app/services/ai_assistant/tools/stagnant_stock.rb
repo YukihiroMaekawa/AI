@@ -27,7 +27,7 @@ class AiAssistant::Tools::StagnantStock < AiAssistant::Tools::Base
       stagnant_count: rows.size,
       products: rows.first(LIMIT).map do |row|
         {
-          code: row.product.code, name: row.product.name,
+          code: row.product_variant.sku, name: row.product_variant.product_name,
           total_quantity: row.total_quantity,
           allocatable_quantity: row.allocatable_quantity,
           last_shipped_on: row.last_shipped_on&.iso8601,

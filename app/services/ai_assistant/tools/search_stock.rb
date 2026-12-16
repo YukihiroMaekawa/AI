@@ -1,58 +1,63 @@
 # frozen_string_literal: true
 
-# 商品コード・商品名の部分一致で在庫を照会する
+# SKU・販売用商品CD・商品コード・商品名の部分一致で在庫を照会する
 class AiAssistant::Tools::SearchStock < AiAssistant::Tools::Base
   def self.definition
     {
       name: "search_stock",
-      description: "商品コード・商品名の部分一致で在庫を照会する（在庫数・引当済み数・引当可能数・期限切れ数）",
+      description: "SKU・販売用商品CD・商品コード・商品名の部分一致で在庫を照会する（在庫数・引当済み数・引当可能数・期限切れ数）",
       parameters: {
         type: "OBJECT",
         properties: {
-          keyword: { type: "STRING", description: "商品コードまたは商品名の一部。省略すると全商品" }
+          keyword: { type: "STRING", description: "SKU・販売用商品CD・商品コード・商品名の一部。省略すると全SKU" }
         }
       }
     }
   end
 
   def call
-    products = matching_products
-    totals = stock_totals(products)
-    allocatable = Stock.allocatable_totals_by_product(product_ids: products.map(&:id))
-    { products: products.map { |product| row_for(product, totals, allocatable) } }
+    variants = matching_variants
+    totals = stock_totals(variants)
+    allocatable = Stock.allocatable_totals_by_product_variant(product_variant_ids: variants.map(&:id))
+    { products: variants.map { |variant| row_for(variant, totals, allocatable) } }
   end
 
   private
 
-  def matching_products
+  def matching_variants
     keyword = args["keyword"]
-    products = Product.ordered
+    variants = ProductVariant.with_product_and_registry.ordered_by_sku
     if keyword.present?
       pattern = "%#{escape_like(keyword)}%"
-      products = products.where("code ILIKE :pattern OR name ILIKE :pattern", pattern: pattern)
+      variants = variants.joins(:product).where(
+        "product_variants.sku ILIKE :pattern OR product_variants.sales_code ILIKE :pattern "         "OR products.code ILIKE :pattern OR products.name ILIKE :pattern "         "OR product_variants.color ILIKE :pattern OR product_variants.size ILIKE :pattern",
+        pattern: pattern
+      )
     end
-    products.limit(LIMIT).to_a
+    variants.limit(LIMIT).to_a
   end
 
-  # 商品ごとの在庫合計（在庫数・引当済み数・期限切れ数）
-  def stock_totals(products)
-    Stock.where(product_id: products.map(&:id)).group(:product_id).pluck(
-      :product_id,
+  # SKUごとの在庫合計（在庫数・引当済み数・期限切れ数）
+  def stock_totals(variants)
+    Stock.where(product_variant_id: variants.map(&:id)).group(:product_variant_id).pluck(
+      :product_variant_id,
       Arel.sql("SUM(quantity)"), Arel.sql("SUM(allocated_quantity)"),
       Arel.sql("SUM(expired_quantity)")
     )
   end
 
-  def row_for(product, totals, allocatable)
-    row = totals.find { |entry| entry.first == product.id } || []
+  def row_for(variant, totals, allocatable)
+    row = totals.find { |entry| entry.first == variant.id } || []
     {
-      code: product.code, name: product.name,
+      sku: variant.sku, sales_code: variant.sales_code,
+      product_code: variant.product_code, name: variant.product_name,
+      color: variant.color, size: variant.size,
       quantity: row[1].to_i,
       allocated_quantity: row[2].to_i,
       expired_quantity: row[3].to_i,
-      allocatable_quantity: allocatable[product.id],
-      low_stock_threshold: product.low_stock_threshold,
-      price: product.price, tax_rate: product.tax_rate
+      allocatable_quantity: allocatable[variant.id],
+      low_stock_threshold: variant.low_stock_threshold,
+      price: variant.price, tax_rate: variant.tax_rate
     }
   end
 end

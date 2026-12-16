@@ -167,9 +167,9 @@ RSpec.describe "Customers::CustomerPoints manual adjustment" do
         delivery_date: Date.new(2026, 12, 20), status: "pending"
       )
       # ポイント利用は金額確定注文のみのため、商品に価格を付ける
-      product = products(:one)
+      product = product_variants(:one)
       product.update!(price: 1000, tax_rate: 10) if product.price.nil?
-      order.order_lines.build(product: product, quantity: 1)
+      order.order_lines.build(product_variant: product_variant_of(product), quantity: 1)
       order
     end
 

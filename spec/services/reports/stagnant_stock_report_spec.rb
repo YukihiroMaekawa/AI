@@ -21,7 +21,7 @@ RSpec.describe Reports::StagnantStockReport do
   end
 
   def row_for(rows, code)
-    rows.find { |row| row.product.code == code }
+    rows.find { |row| row.product_variant.sku == code }
   end
 
   def report(threshold_days: 30)
@@ -98,7 +98,7 @@ RSpec.describe Reports::StagnantStockReport do
     shipped_product(code: "ST-A", shipped_on: today - 50)
     shipped_product(code: "ST-OLDEST", shipped_on: today - 90)
 
-    codes = report.rows.map { |row| row.product.code }
+    codes = report.rows.map { |row| row.product_variant.sku }
 
     expect(codes.index("ST-OLDEST")).to be < codes.index("ST-A")
     expect(codes.index("ST-A")).to be < codes.index("ST-B")

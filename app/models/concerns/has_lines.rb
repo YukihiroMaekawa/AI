@@ -22,7 +22,7 @@ module HasLines
     validate :not_editable_when_locked, on: :update
   end
 
-  # 明細パラメータ（正規化済みの [{ product_id:, quantity: }, ...]）から
+  # 明細パラメータ（正規化済みの [{ product_variant_id:, quantity: }, ...]）から
   # 明細を組み立てる（保存はしない）
   def build_lines(lines)
     lines.each { |line| lines_collection.build(line) }

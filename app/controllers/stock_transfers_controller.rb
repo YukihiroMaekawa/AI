@@ -80,7 +80,7 @@ class StockTransfersController < ApplicationController
       stocks: stock_options(selection[:shelf_id]),
       stock: stock && {
         id: stock.id,
-        product_label: stock.product.label,
+        product_label: stock.product_variant.sku_label,
         warehouse_label: stock.warehouse.label,
         shelf_label: stock.shelf.full_label,
         quantity: stock.quantity,
@@ -101,7 +101,7 @@ class StockTransfersController < ApplicationController
   def selected_source_stock(stock_id)
     return nil if stock_id.blank?
 
-    Stock.includes(product: [], shelf: { location: :warehouse }).find_by(id: stock_id)
+    Stock.includes(product_variant: :product, shelf: { location: :warehouse }).find_by(id: stock_id)
   end
 
   def location_options(warehouse_id)
@@ -122,10 +122,10 @@ class StockTransfersController < ApplicationController
   def stock_options(shelf_id)
     return [] if shelf_id.blank?
 
-    Stock.includes(:product).joins(:product).where(shelf_id: shelf_id).order("products.code")
+    Stock.includes(product_variant: :product).joins(product_variant: :product).where(shelf_id: shelf_id).order("products.code")
          .map do |stock|
            { id: stock.id,
-             label: "#{stock.product.label}" \
+             label: "#{stock.product_variant.sku_label}" \
                     "（在庫#{stock.quantity} / 引当済#{stock.allocated_quantity}" \
                     " / 移動可能#{stock.allocatable_quantity}）" }
          end

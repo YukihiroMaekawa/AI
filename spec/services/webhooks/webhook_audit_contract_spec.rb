@@ -16,8 +16,8 @@ RSpec.describe "Webhook and audit firing contracts" do
     end
 
     it "model CRUD fires created/updated/deleted events with the record" do
-      product = Product.create!(code: "WHC-001", name: "契約商品", category: "テスト",
-                                weight_grams: 100, packing_type: "small")
+      product = create_product(code: "WHC-001", name: "契約商品", category: "テスト",
+                                weight_grams: 100, packing_type: "small").product
       expect(Webhooks::Dispatcher).to have_received(:dispatch_event)
         .with("product.created", product)
 
@@ -52,7 +52,7 @@ RSpec.describe "Webhook and audit firing contracts" do
       expect(Webhooks::Dispatcher).to have_received(:dispatch_event)
         .with("order.updated", order).once
 
-      order.update_with_lines({}, [ { product_id: product.id, quantity: 5 } ])
+      order.update_with_lines({}, [ { product_variant_id: product.id, quantity: 5 } ])
       expect(Webhooks::Dispatcher).to have_received(:dispatch_event)
         .with("order.updated", order).twice
 
@@ -123,8 +123,8 @@ RSpec.describe "Webhook and audit firing contracts" do
     it "records created/updated/deleted with channel, feature, subject and changes" do
       product = nil
       in_screen_context do
-        product = Product.create!(code: "AUC-001", name: "監査商品", category: "テスト",
-                                  weight_grams: 100, packing_type: "small")
+        product = create_product(code: "AUC-001", name: "監査商品", category: "テスト",
+                                  weight_grams: 100, packing_type: "small").product
       end
       expect(AuditLog).to have_received(:record!).with(
         hash_including(channel: "screen", feature: "products", action: "created",
@@ -147,8 +147,8 @@ RSpec.describe "Webhook and audit firing contracts" do
     end
 
     it "does not record without an audit context" do
-      Product.create!(code: "AUC-002", name: "文脈なし商品", category: "テスト",
-                      weight_grams: 100, packing_type: "small")
+      create_product(code: "AUC-002", name: "文脈なし商品", category: "テスト",
+                     weight_grams: 100, packing_type: "small")
 
       expect(AuditLog).not_to have_received(:record!)
     end

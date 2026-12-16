@@ -18,41 +18,53 @@
 ## 商品マスターの階層（商品企画 → 商品 → 商品特性 → 商品戸籍）
 
 - `product_plans`（商品企画）: code（UNIQUE）・name・sales_start_on / sales_end_on（販売期間、片方だけ・両方未設定も可）。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）。企画未設定の商品は常時販売可
-- `products`（商品）: 商品コード・商品名を持ち、任意で企画に属する（`product_plan_id`）。在庫・注文・入庫・発注の単位は従来どおり商品
-- `product_variants`（商品特性）: product_id・sales_code（販売用商品CD、UNIQUE）・sku（UNIQUE）・color（色）・size（サイズ）・price（販売金額）。色×サイズごとの行が本来の姿で、代表特性は商品保存時に自動で用意され SKU は商品コード、販売金額は商品価格と同期する。画面・APIでは販売用商品CD・色・サイズを商品の項目として編集する
-- `product_registries`（商品戸籍）: product_variant_id（UNIQUE）・hazardous（危険物）・fragile（割れ物）。取扱属性の保存先で、商品からは `hazardous` / `fragile` として委譲で読み書きする（従来の products カラムから移行済み）
+- `products`（商品）: 商品コード・商品名と任意の商品企画だけを持つ。カテゴリ・価格・容積率・取扱フラグなどの属性は持たない
+- `product_variants`（商品特性）: product_id・sales_code（販売用商品CD、UNIQUE）・sku（UNIQUE）・color（色）・size（サイズ）・price（販売金額、税抜）・tax_rate（消費税率）。色×サイズごとに1行で、同じ商品内で色・サイズの組み合わせは重複できない。商品には特性が1件以上必須。注文は販売用商品CD単位、在庫・入庫・発注はSKU単位でこの行を参照する。商品画像も特性ごとに1枚持つ
+- `product_registries`（商品戸籍）: product_variant_id（UNIQUE）ごとに、category・weight_grams・packing_type・mail_delivery・cool_delivery・volume_rate（容積率）・low_stock_threshold・default_supplier_id・coupon・hazardous（危険物）・fragile（割れ物）を持つSKU単位の属性。メール便とクール便は同時ON不可
+
+例: 商品 `0001` 洋服 → 特性 `0001-1`（白100、SKU `1111`）／`0001-2`（白110、SKU `2222`）。
 
 ## products（商品マスター）
 
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
 | id | bigint | PK | |
-| code | string | NOT NULL, UNIQUE | 商品コード（SKU）。登録後の変更不可 |
+| code | string | NOT NULL, UNIQUE | 商品コード。登録後の変更不可 |
 | name | string | NOT NULL | 商品名 |
-| category | string | NOT NULL | 属性: カテゴリ（例: 食品、日用品、電化製品） |
-| weight_grams | integer | NOT NULL, > 0 | 重量（g単位の整数） |
-| packing_type | string (enum) | NOT NULL | 梱包区分。下表参照 |
-| mail_delivery | boolean | NOT NULL, 既定 false | メール便フラグ（記録用。箱割りでは配送種別の判定に使う。クール便フラグと同時ONは不可） |
-| cool_delivery | boolean | NOT NULL, 既定 false | クール便フラグ（記録用。箱割りでは配送種別の判定に使う。メール便フラグと同時ONは不可） |
-| volume_rate | integer | 任意（NULL 可）, 1〜100 | 容積率。箱の容量100に対する1個の割合。未設定なら容積を消費しない |
-| low_stock_threshold | integer | 任意（NULL 可）, >= 0 | 在庫下限数。全倉庫合計の未引当数（在庫数 − 引当済み数。期限切れ分を含む）がこの数を下回ると在庫アラート。未設定ならアラート対象外 |
-| price | integer | 任意（NULL 可）, >= 0 | 販売価格（税抜、円）。未設定の商品を含む注文は金額未確定 |
-| tax_rate | integer | NOT NULL, 既定 10, 10 / 8 | 消費税率（%） |
-| default_supplier_id | bigint | 任意, FK → suppliers | 既定仕入先（発注時の自動補完用） |
 | product_plan_id | bigint | 任意, FK → product_plans | 商品企画。販売期間外は注文登録不可 |
-| coupon | boolean | NOT NULL, 既定 false | クーポンフラグ。クーポン情報はこのフラグのある商品にだけ紐付けでき、紐付いている間は外せない（coupons.md） |
 | created_at / updated_at | datetime | NOT NULL | |
 
-商品画像は Active Storage で1枚添付する（`active_storage_blobs` / `active_storage_attachments` / `active_storage_variant_records`）。形式は PNG / JPEG / GIF / WebP、5MBまで。保存先は開発・テストがローカル（`storage/`）、本番が GCS（`config/storage.yml` の `google`、`GCS_PROJECT` / `GCS_BUCKET` / `GOOGLE_APPLICATION_CREDENTIALS` で指定）。サムネイルは元画像を CSS で縮小表示し、バリアント生成はしない
+## product_variants（商品特性）
 
-### packing_type（梱包区分）
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| id | bigint | PK | |
+| product_id | bigint | NOT NULL, FK → products | 商品 |
+| sales_code | string | NOT NULL, UNIQUE | 販売用商品CD。注文登録の単位 |
+| sku | string | NOT NULL, UNIQUE | SKU。在庫・入庫・発注の単位 |
+| color / size | string | 任意 | 色・サイズ。同じ商品内で組み合わせ一意（両方空は除く） |
+| price | integer | 任意（NULL 可）, >= 0 | 販売金額（税抜、円）。未設定の特性を含む注文は金額未確定 |
+| tax_rate | integer | NOT NULL, 既定 10, 10 / 8 | 消費税率（%） |
+| created_at / updated_at | datetime | NOT NULL | |
 
-| 値 | 表示 |
-|---|---|
-| small | 小箱 |
-| medium | 中箱 |
-| large | 大箱 |
-| fragile | 壊れ物（専用梱包） |
+商品画像は特性ごとに Active Storage で1枚添付する（形式 PNG / JPEG / GIF / WebP、5MBまで。保存先は開発・テストがローカル、本番が GCS）。
+
+## product_registries（商品戸籍）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| id | bigint | PK | |
+| product_variant_id | bigint | NOT NULL, UNIQUE, FK → product_variants | 商品特性（SKU） |
+| category | string | NOT NULL | カテゴリ |
+| weight_grams | integer | NOT NULL, > 0 | 重量（g） |
+| packing_type | string | NOT NULL | 梱包区分（small / medium / large / fragile） |
+| mail_delivery / cool_delivery | boolean | NOT NULL, 既定 false | メール便／クール便フラグ。同時ON不可 |
+| volume_rate | integer | 任意, 1〜100 | 容積率。箱の容量100に対する1個の割合 |
+| low_stock_threshold | integer | 任意, >= 0 | 在庫下限数（SKU単位）。全倉庫合計の未引当数が下回るとアラート |
+| default_supplier_id | bigint | 任意, FK → suppliers | 既定仕入先（発注時の自動補完用） |
+| coupon | boolean | NOT NULL, 既定 false | クーポンフラグ。この販売用商品CDにだけクーポンを紐付けできる |
+| hazardous / fragile | boolean | NOT NULL, 既定 false | 危険物／割れ物 |
+| created_at / updated_at | datetime | NOT NULL | |
 
 ## locations（ロケーションマスター）
 
@@ -80,7 +92,7 @@
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
 | id | bigint | PK | |
-| product_id | bigint | NOT NULL, FK → products | 商品 |
+| product_variant_id | bigint | NOT NULL, FK → product_variants | SKU（商品特性） |
 | shelf_id | bigint | NOT NULL, FK → shelves | 棚（ロケーション・倉庫は棚から決まる） |
 | quantity | integer | NOT NULL, >= 0 | 在庫数 |
 | allocated_quantity | integer | NOT NULL, >= 0, 既定 0 | 引当済み数（カラムで管理する） |
@@ -89,17 +101,17 @@
 | expired_quantity | integer | NOT NULL, >= 0, 既定 0 | 期限切れ数。期限切れワーカーが管理する（lots.md 参照） |
 | created_at / updated_at | datetime | NOT NULL | |
 
-- UNIQUE (product_id, shelf_id, expiry_date): 同じ商品 × 棚 × 賞味期限（ロット）は1レコードのみ
+- UNIQUE (product_variant_id, shelf_id, expiry_date): 同じSKU × 棚 × 賞味期限（ロット）は1レコードのみ
 - 引当可能数には2つの定義がある（用途が違うため分ける）:
   - `available_quantity` = 在庫数 − 引当済み数（表示用。マイナスもありうる）
   - `allocatable_quantity` = 在庫数 − 引当済み数 − 期限切れ数（引当用。0未満は0に丸める）
 
-## product_stocks（商品 × 倉庫の集計）
+## product_variant_stocks（SKU × 倉庫の集計）
 
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
 | id | bigint | PK | |
-| product_id | bigint | NOT NULL, FK → products | 商品 |
+| product_variant_id | bigint | NOT NULL, FK → product_variants | SKU（商品特性） |
 | warehouse_id | bigint | NOT NULL, FK → warehouses | 倉庫 |
 | quantity | integer | NOT NULL, 既定 0 | その倉庫の総在庫数 |
 | allocated_quantity | integer | NOT NULL, 既定 0 | その倉庫の総引当済み数 |
@@ -162,16 +174,16 @@
 |---|---|---|---|
 | id | bigint | PK | |
 | order_id | bigint | NOT NULL, FK → orders | |
-| product_id | bigint | NOT NULL, FK → products | 商品 |
+| product_variant_id | bigint | NOT NULL, FK → product_variants | 販売用商品CD（商品特性） |
 | quantity | integer | NOT NULL, > 0 | 個数 |
-| unit_price | integer | 任意（NULL 可）, >= 0 | 単価（税抜、円）。注文時点の商品価格のスナップショット。商品価格が未設定なら NULL |
+| unit_price | integer | 任意（NULL 可）, >= 0 | 単価（税抜、円）。注文時点の販売金額のスナップショット。販売金額が未設定なら NULL |
 | tax_rate | integer | 任意（NULL 可）, 10 / 8 | 消費税率（%）。単価と一緒にスナップショットする |
-| coupon_id | bigint | 任意, FK → coupons（削除時 NULL 化） | 確定したクーポン。クーポン商品でない明細は NULL |
+| coupon_id | bigint | 任意, FK → coupons（削除時 NULL 化） | 確定したクーポン。クーポン対象でない明細は NULL |
 | coupon_code / coupon_discount_type / coupon_discount_value | string / string / integer | 任意 | 確定時点のクーポン番号・割引種別（fixed / percentage）・割引値のスナップショット。本体を編集しても確定済み注文は変わらない |
 | coupon_discount_amount | integer | NOT NULL, 既定 0, >= 0 | この明細で確定した割引額（円）。注文の割引合計は明細の合計 |
 | created_at / updated_at | datetime | NOT NULL | |
 
-- UNIQUE (order_id, product_id): 同じ商品は1明細のみ（入力で重複したら合算する）
+- UNIQUE (order_id, product_variant_id): 同じ販売用商品CDは1明細のみ（入力で重複したら合算する）
 - 注文には明細が1件以上必要
 - 金額計算は発注と共用の TaxCalculator が正（税率ごとに課税対象額を合計し、1円未満切り捨て）。
   単価未設定の明細を含む注文は金額未確定として小計・税額・合計を null とする（0円と区別する）
@@ -182,7 +194,7 @@
 |---|---|---|---|
 | id | bigint | PK | |
 | order_line_id | bigint | NOT NULL, FK → order_lines | 引当した注文明細 |
-| stock_id | bigint | NOT NULL, FK → stocks | 引当元の在庫（商品 × 棚 × ロット） |
+| stock_id | bigint | NOT NULL, FK → stocks | 引当元の在庫（SKU × 棚 × ロット） |
 | quantity | integer | NOT NULL, > 0 | 引当数量 |
 | inspected_at | datetime | 任意 | 検品済みになった日時（未検品はNULL） |
 | created_at / updated_at | datetime | NOT NULL | |
@@ -222,7 +234,7 @@
 | suppliers | code（UNIQUE）, name, address | 仕入先マスター |
 | supplier_payment_destinations | supplier_id, currency, address, network | 仕入先の支払い先（通貨＋アドレス。networkは形式から判定して内部にだけ持つ） |
 | inbound_schedules | schedule_number（UNIQUE）, supplier_id, warehouse_id, scheduled_date, status（pending / received） | 入庫予定ヘッダー |
-| inbound_schedule_lines | inbound_schedule_id, product_id, quantity, shelf_id, expiry_date, received_at | 入庫予定明細。入庫確定時に棚・賞味期限・確定日時を記録する |
+| inbound_schedule_lines | inbound_schedule_id, product_variant_id, quantity, shelf_id, expiry_date, received_at | 入庫予定明細。入庫確定時に棚・賞味期限・確定日時を記録する |
 
 詳細は inbound-schedules.md を参照。
 
@@ -231,7 +243,7 @@
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
 | purchase_orders | order_number（UNIQUE、自動採番）, supplier_id, warehouse_id, order_date, desired_delivery_date, status（draft / ordered / completed / cancelled） | 発注ヘッダー。入庫予定とは別管理 |
-| purchase_order_lines | purchase_order_id, product_id, quantity, unit_price, tax_rate（10 / 8） | 発注明細。単価は税抜（円） |
+| purchase_order_lines | purchase_order_id, product_variant_id, quantity, unit_price, tax_rate（10 / 8） | 発注明細。単価は税抜（円） |
 
 詳細は purchase-orders.md を参照。
 
@@ -289,7 +301,7 @@
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
 | coupons | code（UNIQUE、変更不可）, name, discount_type（fixed / percentage）, discount_value（> 0、定率は100以下）, starts_on, ends_on（任意。NULLは無期限）, all_customers | クーポン本体。期間は開始日〜終了日（当日を含む） |
-| product_coupons | product_id, coupon_id（UNIQUE (product_id, coupon_id)） | クーポン商品への紐付け。同じ商品には期間が重ならなければ複数紐付けできる |
+| product_variant_coupons | product_variant_id, coupon_id（UNIQUE (product_variant_id, coupon_id)） | クーポン対象の販売用商品CDへの紐付け。同じ販売用商品CDには期間が重ならなければ複数紐付けできる |
 | coupon_customers | coupon_id, customer_id（UNIQUE (coupon_id, customer_id)） | 対象顧客。全顧客対象（all_customers）でない場合は選択必須 |
 
 - 利用済み判定は注文明細の確定クーポン（order_lines.coupon_id）で数え、1顧客1回まで。キャンセル済み注文の分は数えない
@@ -310,7 +322,7 @@
 
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
-| sales_records | sale_date, kind（sale / return）, customer_id, order_id（任意）, order_number, order_line_id（任意）, product_id（任意）, product_code, product_name, shipment_return_id（任意）, quantity, unit_price, tax_rate, amount_excluding_tax, tax_amount, amount_including_tax | 出荷完了時に明細単位で計上し、返品は数量・金額が負数のマイナス計上。商品コード・名称はスナップショット。明細単位・返品単位の部分一意インデックスで二重計上を防ぐ |
+| sales_records | sale_date, kind（sale / return）, customer_id, order_id（任意）, order_number, order_line_id（任意）, product_variant_id（任意）, product_code, product_name, sales_code, sku, color, size, shipment_return_id（任意）, quantity, unit_price, tax_rate, amount_excluding_tax, tax_amount, amount_including_tax | 出荷完了時に明細単位で計上し、返品は数量・金額が負数のマイナス計上。商品コード・名称・販売用商品CD・SKU・色・サイズはスナップショット。明細単位・返品単位の部分一意インデックスで二重計上を防ぐ |
 
 詳細は sales.md を参照。
 
@@ -330,10 +342,10 @@
 
 ## リレーションと削除ルール
 
-- order_lines.order_id は orders を、order_lines.product_id は products を参照する
-- stocks.product_id は products を、stocks.shelf_id は shelves を参照する
+- order_lines.order_id は orders を、order_lines.product_variant_id は product_variants（販売用商品CD）を参照する
+- stocks / inbound_schedule_lines / purchase_order_lines の product_variant_id は product_variants（SKU）を、stocks.shelf_id は shelves を参照する
 - shelves.location_id は locations を、locations.warehouse_id は warehouses を参照する
-- 注文明細または在庫が存在する商品は削除できない（画面でエラーを表示する）
+- 注文明細・在庫・入庫予定・発注が存在する商品・商品特性は削除できない（画面でエラーを表示する）
 - ロケーションが存在する倉庫、棚が存在するロケーション、在庫が存在する棚は削除できない
 - 入庫予定・発注が存在する仕入先、既定仕入先に指定されている仕入先は削除できない。廃棄履歴が存在する廃棄理由、返品履歴が存在する返品理由は削除できない
 - 注文・ポイント履歴／ロット・メール履歴・売上が存在する顧客は削除できない

@@ -4,7 +4,9 @@ import type { Pagination } from '../../types'
 import { ScrollableTable } from '../../components/ui'
 
 export type StagnantStockRow = {
-  product_code: string
+  sku: string
+  color: string | null
+  size: string | null
   product_name: string
   total_quantity: number
   allocatable_quantity: number
@@ -48,7 +50,7 @@ export default function StagnantStockReportsIndexView({
       <ScrollableTable highlightOnHover>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>商品コード</Table.Th>
+            <Table.Th>SKU</Table.Th>
             <Table.Th>商品名</Table.Th>
             <Table.Th>総在庫</Table.Th>
             <Table.Th>引当可能数</Table.Th>
@@ -58,8 +60,8 @@ export default function StagnantStockReportsIndexView({
         </Table.Thead>
         <Table.Tbody>
           {rows.map((row) => (
-            <Table.Tr key={row.product_code}>
-              <Table.Td>{row.product_code}</Table.Td>
+            <Table.Tr key={row.sku}>
+              <Table.Td>{row.sku}</Table.Td>
               <Table.Td>{row.product_name}</Table.Td>
               <Table.Td>{row.total_quantity}</Table.Td>
               <Table.Td>{row.allocatable_quantity}</Table.Td>

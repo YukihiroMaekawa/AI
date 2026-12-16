@@ -24,14 +24,18 @@ RSpec.describe "ProductPlans" do
   it "product can be registered with plan and variant attributes" do
     plan = ProductPlan.create!(code: "2026SS", name: "2026春物")
     post products_path, params: { product: {
-      code: "0001", name: "テスト", category: "衣料", weight_grams: 100,
-      packing_type: "small", product_plan_id: plan.id,
-      sales_code: "SALE-0001", color: "赤", size: "M"
+      code: "0001", name: "テスト", product_plan_id: plan.id,
+      product_variants_attributes: [ {
+        sales_code: "SALE-0001", sku: "SKU-0001", color: "赤", size: "M",
+        product_registry_attributes: { category: "衣料", weight_grams: 100,
+                                       packing_type: "small" }
+      } ]
     } }
     product = Product.find_by!(code: "0001")
+    variant = product.product_variants.first
     expect(product.product_plan).to eq(plan)
-    expect(product.sales_code).to eq("SALE-0001")
-    expect(product.color).to eq("赤")
-    expect(product.size).to eq("M")
+    expect(variant.sales_code).to eq("SALE-0001")
+    expect(variant.color).to eq("赤")
+    expect(variant.size).to eq("M")
   end
 end

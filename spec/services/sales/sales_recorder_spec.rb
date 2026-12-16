@@ -8,7 +8,7 @@ require "rails_helper"
 RSpec.describe Sales::SalesRecorder do
   # 価格付き商品＋在庫を作る。volume_rate を渡すと箱が分かれる
   def build_priced_product(code:, price:, tax_rate: 10, volume_rate: nil)
-    product = Product.create!(code: code, name: "商品#{code}", category: "テスト",
+    product = create_product(code: code, name: "商品#{code}", category: "テスト",
                               weight_grams: 100, packing_type: "small",
                               price: price, tax_rate: tax_rate,
                               volume_rate: volume_rate)
@@ -63,13 +63,13 @@ RSpec.describe Sales::SalesRecorder do
       expect(sale_records(order).sole.sale_date).to eq(Date.new(2026, 12, 13))
     end
 
-    it "links the sale record to the customer, order, line and product" do
+    it "links the sale record to the customer, order, line and product variant" do
       record = sale_records(order).sole
 
       expect(record.customer).to eq(order.customer)
       expect(record.order).to eq(order)
       expect(record.order_line).to eq(order.order_lines.sole)
-      expect(record.product).to eq(product)
+      expect(record.product_variant).to eq(product)
     end
 
     it "snapshots the product code, name, quantity, price and tax rate" do
@@ -344,7 +344,7 @@ RSpec.describe Sales::SalesRecorder do
     record = sale_records(order).sole
 
     expect {
-      order.update_with_lines({}, [ { product_id: product.id, quantity: 9 } ])
+      order.update_with_lines({}, [ { product_variant_id: product.id, quantity: 9 } ])
     }.to raise_error(ActiveRecord::RecordInvalid)
 
     record.reload

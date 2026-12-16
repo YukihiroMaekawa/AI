@@ -147,7 +147,7 @@ class AuditLog < ApplicationRecord
     "cool_delivery" => "クール便",
     "fragile" => "割れ物",
     "hazardous" => "危険物",
-    "coupon" => "クーポン商品",
+    "coupon" => "クーポン対象",
     "image_filename" => "商品画像",
     "remove_image" => "商品画像の削除",
     "discount_type" => "割引種別",
@@ -184,7 +184,7 @@ class AuditLog < ApplicationRecord
     "url" => "URL",
     "enabled" => "有効",
     "events" => "対象イベント",
-    "product_id" => "商品",
+    "product_variant_id" => "商品特性",
     "shelf_id" => "棚",
     "warehouse_id" => "倉庫",
     "supplier_id" => "仕入先",
@@ -225,6 +225,10 @@ class AuditLog < ApplicationRecord
     "sent_at" => "送信日時",
     "sale_date" => "売上日",
     "product_code" => "商品コード",
+    "sales_code" => "販売用商品CD",
+    "sku" => "SKU",
+    "color" => "色",
+    "size" => "サイズ",
     "product_name" => "商品名",
     "order_line_id" => "注文明細",
     "shipment_return_id" => "返品記録",
@@ -300,9 +304,9 @@ class AuditLog < ApplicationRecord
     when ReturnReason then "返品理由 #{record.name}"
     when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"
     when StockDisposal then "在庫廃棄 ##{record.id}"
-    when OrderLine then "注文明細 #{record.order.order_number} #{record.product.code}"
+    when OrderLine then "注文明細 #{record.order.order_number} #{record.product_variant.sales_code}"
     when InboundScheduleLine
-      "入庫予定明細 #{record.inbound_schedule.schedule_number} #{record.product.code}"
+      "入庫予定明細 #{record.inbound_schedule.schedule_number} #{record.product_variant.sku}"
     when PurchaseOrder then "発注 #{record.order_number}"
     when PointTransaction
       record.order_number.present? ? "ポイント履歴 #{record.order_number}" : "ポイント履歴（#{record.kind_label}）"
@@ -310,7 +314,7 @@ class AuditLog < ApplicationRecord
     when PointExpiryNotice then "ポイント失効前通知 ##{record.id}"
     when PointLotConsumption then "ポイントロット消費 ##{record.id}"
     when PurchaseOrderLine
-      "発注明細 #{record.purchase_order.order_number} #{record.product.code}"
+      "発注明細 #{record.purchase_order.order_number} #{record.product_variant.sku}"
     when ShortageSimulationRun then "欠品シミュレーション ##{record.id}"
     when Inquiry then "問い合わせ ##{record.id}"
     when InquiryMessage then "問い合わせ発言 ##{record.id}"
@@ -319,7 +323,7 @@ class AuditLog < ApplicationRecord
     when AiOperationProposal then "AI操作提案 ##{record.id}（#{record.kind_label} #{record.order_number}）"
     when CustomerMailCampaign then "メール通知 ##{record.id}"
     when CustomerMailDelivery then "メール送信履歴 ##{record.id}"
-    when SalesRecord then "#{record.kind_label} #{record.order_number} #{record.product_code}"
+    when SalesRecord then "#{record.kind_label} #{record.order_number} #{record.sales_code}"
     when User then "ユーザー #{record.label}"
     when Role then "ロール #{record.name}"
     when RolePermission then "ロール権限 #{record.role&.name} / #{record.screen_label}"
@@ -327,8 +331,10 @@ class AuditLog < ApplicationRecord
       "支払い先 #{record.supplier.code} #{record.currency}"
     when Coupon then "クーポン #{record.code}"
     when CouponCustomer then "クーポン対象顧客 #{record.coupon.code} #{record.customer.code}"
-    when ProductCoupon then "クーポン紐付け #{record.product.code} #{record.coupon.code}"
+    when ProductVariantCoupon then "クーポン紐付け #{record.product_variant.sales_code} #{record.coupon.code}"
     when ProductPlan then "商品企画 #{record.code}"
+    when ProductVariant then "商品特性 #{record.sales_code} / #{record.sku}"
+    when ProductRegistry then "商品戸籍 #{record.product_variant.sku}"
     end
   end
 

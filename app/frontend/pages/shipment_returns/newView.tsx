@@ -67,7 +67,7 @@ export default function ShipmentReturnNewView({
         <ScrollableTable striped>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>商品</Table.Th>
+              <Table.Th>SKU</Table.Th>
               <Table.Th>数量</Table.Th>
             </Table.Tr>
           </Table.Thead>

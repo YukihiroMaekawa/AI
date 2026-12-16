@@ -9,7 +9,7 @@ class Shipping::PickingListBuilder
     @packing_run = packing_run
   end
 
-  # [{ location_code:, shelf_code:, shelf_label:, product_code:, product_name:,
+  # [{ location_code:, shelf_code:, shelf_label:, sku:, product_name:,
   #    lot_number:, expiry_date:, total_quantity:,
   #    slips: [{ slip_number:, quantity: }, ...] }, ...]
   def rows
@@ -39,7 +39,7 @@ class Shipping::PickingListBuilder
     ShipmentBoxItem
       .joins(:shipment_box)
       .where(shipment_boxes: { packing_run_id: @packing_run.id })
-      .includes(:shipment_box, allocation: { stock: [ :product, { shelf: :location } ] })
+      .includes(:shipment_box, allocation: { stock: [ { product_variant: [ :product, :product_registry ] }, { shelf: :location } ] })
   end
 
   # 集計キー（在庫行 = 商品×棚×ロット）ごとの行の器
@@ -49,8 +49,8 @@ class Shipping::PickingListBuilder
       location_code: shelf.location.code,
       shelf_code: shelf.code,
       shelf_label: shelf.full_label,
-      product_code: stock.product.code,
-      product_name: stock.product.name,
+      sku: stock.product_variant.sku,
+      product_name: stock.product_variant.product_name,
       lot_number: stock.lot_number,
       expiry_date: stock.expiry_date,
       total_quantity: 0,
@@ -71,7 +71,7 @@ class Shipping::PickingListBuilder
 
   # 棚順（ロケーション→棚）を主キーに、同じ棚では商品・賞味期限（なしは最後）・ロット順
   def sort_key(row)
-    [ row[:location_code], row[:shelf_code], row[:product_code],
+    [ row[:location_code], row[:shelf_code], row[:sku],
       row[:expiry_date] ? 0 : 1, row[:expiry_date] || Date.new(9999, 12, 31),
       row[:lot_number].to_s ]
   end

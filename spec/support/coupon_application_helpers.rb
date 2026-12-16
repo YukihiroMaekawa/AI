@@ -9,11 +9,11 @@ module CouponApplicationHelpers
     base.let(:customer) { customers(:cus_one) }
     base.let(:other_customer) { customers(:cus_two) }
     base.let(:item) do
-      Product.create!(code: "CPN-ITEM", name: "通常商品", category: "食品",
+      create_product(code: "CPN-ITEM", name: "通常商品", category: "食品",
                       weight_grams: 100, packing_type: "small", price: 1000, tax_rate: 10)
     end
     base.let(:coupon_product) do
-      Product.create!(code: "CPN-PRODUCT", name: "クーポン商品", category: "クーポン",
+      create_product(code: "CPN-PRODUCT", name: "クーポン商品", category: "クーポン",
                       weight_grams: 1, packing_type: "small", price: 0, tax_rate: 10,
                       coupon: true)
     end
@@ -29,7 +29,7 @@ module CouponApplicationHelpers
     target_customers.each do |target|
       CouponCustomer.create!(coupon: coupon, customer: target)
     end
-    ProductCoupon.create!(product: coupon_product, coupon: coupon) if link
+    ProductVariantCoupon.create!(product_variant: coupon_product, coupon: coupon) if link
     coupon
   end
 
@@ -38,13 +38,13 @@ module CouponApplicationHelpers
     order = Order.new(order_number: number, customer: customer,
                       recipient_name: "山田太郎", recipient_address: "東京都千代田区1-1-1",
                       delivery_date: today + 7, status: status)
-    lines = [ { product_id: item.id, quantity: quantity } ]
-    lines << { product_id: coupon_product.id, quantity: coupon_quantity } if with_coupon
+    lines = [ { product_variant_id: item.id, quantity: quantity } ]
+    lines << { product_variant_id: coupon_product.id, quantity: coupon_quantity } if with_coupon
     order.build_lines(lines)
     order
   end
 
   def coupon_line(order)
-    order.order_lines.find { |line| line.product_id == coupon_product.id }
+    order.order_lines.find { |line| line.product_variant_id == coupon_product.id }
   end
 end

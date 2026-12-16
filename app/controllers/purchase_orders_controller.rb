@@ -8,7 +8,7 @@ class PurchaseOrdersController < ApplicationController
   # 全項目を列挙する。lines は PurchaseOrder のカラムではないので、
   # 含めないと params[:purchase_order] から明細が落ちてしまう
   HEADER_FIELDS = %i[supplier_id warehouse_id order_date desired_delivery_date].freeze
-  LINE_FIELDS = %i[product_id quantity unit_price tax_rate].freeze
+  LINE_FIELDS = %i[product_variant_id quantity unit_price tax_rate].freeze
 
   wrap_parameters :purchase_order, include: [ *HEADER_FIELDS, :lines ]
 
@@ -40,7 +40,7 @@ class PurchaseOrdersController < ApplicationController
       purchase_order: {
         supplier_id: "", warehouse_id: "",
         order_date: today.iso8601, desired_delivery_date: (today + 7).iso8601,
-        lines: [ { product_id: "", quantity: 1, unit_price: 0, tax_rate: 10 } ]
+        lines: [ { product_variant_id: "", quantity: 1, unit_price: 0, tax_rate: 10 } ]
       },
       **form_options
     }
@@ -103,7 +103,7 @@ class PurchaseOrdersController < ApplicationController
 
   def set_purchase_order
     @purchase_order = PurchaseOrder.includes(:supplier, :warehouse,
-                                             purchase_order_lines: :product).find(params[:id])
+                                             purchase_order_lines: { product_variant: :product }).find(params[:id])
   end
 
   # 状態遷移の共通処理（可否判定とエラー文言はモデル側が持つ）
@@ -119,7 +119,7 @@ class PurchaseOrdersController < ApplicationController
     params.require(:purchase_order).permit(*HEADER_FIELDS)
   end
 
-  # 明細パラメータ [{ product_id:, quantity:, unit_price:, tax_rate: }, ...]
+  # 明細パラメータ [{ product_variant_id:, quantity:, unit_price:, tax_rate: }, ...]
   # （正規化は PurchaseOrder.normalize_lines）
   def line_params
     raw = params.require(:purchase_order).permit(lines: LINE_FIELDS)[:lines] || []
@@ -130,9 +130,10 @@ class PurchaseOrdersController < ApplicationController
     {
       suppliers: Supplier.labeled_options,
       warehouses: Warehouse.labeled_options,
-      # 商品を選んだときの発注先自動補完用に、既定仕入先IDも一緒に渡す
-      products: Product.ordered.includes(:default_supplier).map { |product|
-        { id: product.id, label: product.label, default_supplier_id: product.default_supplier_id }
+      # SKUを選んだときの発注先自動補完用に、既定仕入先IDも一緒に渡す
+      product_variants: ProductVariant.with_product_and_registry.ordered_by_sku.map { |variant|
+        { id: variant.id, label: variant.sku_label,
+          default_supplier_id: variant.default_supplier_id }
       },
       tax_rates: PurchaseOrder.tax_rate_options
     }

@@ -37,7 +37,7 @@ class InboundScheduleSerializer
   def receiving_lines
     @schedule.inbound_schedule_lines.map { |line|
       { id: line.id,
-        product_label: line.product.label,
+        product_label: line.product_variant.sku_label,
         quantity: line.quantity,
         shelf_id: line.shelf_id,
         shelf_label: line.shelf&.full_label,
@@ -47,6 +47,10 @@ class InboundScheduleSerializer
   end
 
   private
+
+  def line_label(line)
+    line.product_variant.sku_label
+  end
 
   def line_records
     @schedule.inbound_schedule_lines

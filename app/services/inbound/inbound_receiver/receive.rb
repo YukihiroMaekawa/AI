@@ -49,13 +49,13 @@ class Inbound::InboundReceiver
     def resolve_shelf!(line, shelf_ids)
       shelf_id = shelf_ids[line.id] || shelf_ids[line.id.to_s]
       if shelf_id.blank?
-        raise ShelfNotSpecified, "入庫先の棚が指定されていません（#{line.product.label}）"
+        raise ShelfNotSpecified, "入庫先の棚が指定されていません（#{line.product_variant.sku_label}）"
       end
 
       shelf = Shelf.find_by(id: shelf_id)
       if shelf.nil? || shelf.location.warehouse_id != @schedule.warehouse_id
         raise ShelfOutOfWarehouse,
-              "入庫先の棚は入庫予定の倉庫（#{@schedule.warehouse.label}）配下から選んでください（#{line.product.label}）"
+              "入庫先の棚は入庫予定の倉庫（#{@schedule.warehouse.label}）配下から選んでください（#{line.product_variant.sku_label}）"
       end
       shelf
     end
@@ -67,7 +67,7 @@ class Inbound::InboundReceiver
 
     # 棚・賞味期限（ロット）の在庫へ予定数量を加算する
     def add_to_stock!(line, shelf, expiry_date)
-      Stock.add_to_lot!(product_id: line.product_id, shelf_id: shelf.id,
+      Stock.add_to_lot!(product_variant_id: line.product_variant_id, shelf_id: shelf.id,
                         expiry_date: expiry_date, quantity: line.quantity)
     end
   end

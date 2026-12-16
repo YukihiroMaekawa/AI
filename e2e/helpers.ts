@@ -125,7 +125,7 @@ export async function gotoList(page: Page, path: string, params: Record<string, 
   await page.goto(query ? `${path}?${query}` : path)
 }
 
-// テスト専用の商品を画面から登録し、商品コードで絞った一覧で表示を確認する。
+// テスト専用の商品（特性1件）を画面から登録し、商品コードで絞った一覧で表示を確認する。
 // 商品登録そのものが検証対象のspec（products.spec.ts）では使わない
 export async function createProduct(
   page: Page,
@@ -143,13 +143,15 @@ export async function createProduct(
   await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
   await field(page, '商品コード').fill(code)
   await field(page, '商品名').fill(name)
+  await field(page, '販売用商品CD').fill(code)
+  await field(page, 'SKU').fill(code)
   await field(page, 'カテゴリ').fill(options.category ?? '食品')
   await field(page, '重量（g）').fill(options.weight ?? '300')
   if (options.lowStockThreshold !== undefined) {
     await field(page, '在庫下限数').fill(options.lowStockThreshold)
   }
   if (options.price !== undefined) {
-    await field(page, '価格（税抜・円）').fill(options.price)
+    await field(page, '販売金額（税抜・円）').fill(options.price)
   }
   if (options.taxRate !== undefined) {
     await selectField(page, '消費税率').selectOption({ label: options.taxRate })
@@ -179,7 +181,7 @@ export async function createOrder(
   await clickLink(page.getByRole('link', { name: '新規登録' }), '**/orders/new')
   await field(page, '注文番号').fill(orderNumber)
   await selectField(page, '顧客').selectOption({ index: 1 })
-  await selectField(page, '商品').selectOption({
+  await selectField(page, '販売用商品CD').selectOption({
     label: options.productLabel ?? 'E2E-001 E2E通常商品',
   })
   await field(page, '個数').fill(options.quantity ?? '1')

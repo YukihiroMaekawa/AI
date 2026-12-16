@@ -28,7 +28,7 @@ RSpec.describe "Orders list" do
     get orders_path, params: { order_number: "001" }
     expect(inertia_prop_values("orders", "order_number")).to eq(%w[ORD-2026-001])
 
-    get orders_path, params: { product_id: products(:two).id }
+    get orders_path, params: { product_variant_id: product_variants(:two).id }
     expect(inertia_prop_values("orders", "order_number")).to eq(%w[ORD-2026-002])
 
     get orders_path, params: { recipient_name: "山田" }
@@ -50,7 +50,7 @@ RSpec.describe "Orders list" do
         order_number: "ORD-X-1",
         recipient_name: "誰か", recipient_address: "どこか", delivery_date: Date.new(2026, 12, 1)
       }.merge(overrides))
-      order.order_lines.build(product: products(:one), quantity: 1) if with_line
+      order.order_lines.build(product_variant: product_variants(:one), quantity: 1) if with_line
       order
     }
     expect(build.call.valid?).to be_truthy
@@ -61,11 +61,11 @@ RSpec.describe "Orders list" do
   end
 
   it "order line validations" do
-    line = OrderLine.new(order: orders(:ord_001), product: products(:two), quantity: 0)
+    line = OrderLine.new(order: orders(:ord_001), product_variant: product_variants(:two), quantity: 0)
     expect(line.valid?).to be_falsey
     line.quantity = 1
     expect(line.valid?).to be_truthy
-    duplicate = OrderLine.new(order: orders(:ord_001), product: products(:one), quantity: 1)
+    duplicate = OrderLine.new(order: orders(:ord_001), product_variant: product_variants(:one), quantity: 1)
     expect(duplicate.valid?).to be_falsey
   end
 

@@ -10,11 +10,11 @@ require "rails_helper"
 RSpec.describe "Customers::CustomerPoints redemption change" do
   # 税抜1,000円・税率10%で1個税込1,100円の商品
   let(:item) do
-    Product.create!(code: "PT-CHG-ITEM", name: "変更商品", category: "食品",
+    create_product(code: "PT-CHG-ITEM", name: "変更商品", category: "食品",
                     weight_grams: 100, packing_type: "small", price: 1000, tax_rate: 10)
   end
   let(:unpriced) do
-    Product.create!(code: "PT-CHG-UNPRICED", name: "価格未設定商品", category: "食品",
+    create_product(code: "PT-CHG-UNPRICED", name: "価格未設定商品", category: "食品",
                     weight_grams: 100, packing_type: "small")
   end
 
@@ -30,7 +30,7 @@ RSpec.describe "Customers::CustomerPoints redemption change" do
       recipient_name: "変更太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.current + 7, status: "pending"
     )
-    order.build_lines([ { product_id: product.id, quantity: quantity } ])
+    order.build_lines([ { product_variant_id: product.id, quantity: quantity } ])
     order.save!
     order
   end
@@ -209,7 +209,7 @@ RSpec.describe "Customers::CustomerPoints redemption change" do
       order = create_order(customer: customer, used_points: 100)
 
       order.update_with_lines({ used_points: 2000 },
-                              [ { product_id: item.id, quantity: 2 } ])
+                              [ { product_variant_id: item.id, quantity: 2 } ])
       expect(order.reload.used_points).to eq(2000)
       expect(order.total_amount).to eq(200)
       expect(customer.reload.point_balance).to eq(0)
@@ -221,13 +221,13 @@ RSpec.describe "Customers::CustomerPoints redemption change" do
 
       expect do
         order.update_with_lines({ used_points: 1500 },
-                                [ { product_id: item.id, quantity: 1 } ])
+                                [ { product_variant_id: item.id, quantity: 1 } ])
       end.to raise_error(ActiveRecord::RecordInvalid)
       expect(customer.reload.point_balance).to eq(500)
       expect(order.reload.used_points).to eq(1500)
 
       order.update_with_lines({ used_points: 1100 },
-                              [ { product_id: item.id, quantity: 1 } ])
+                              [ { product_variant_id: item.id, quantity: 1 } ])
       expect(order.reload.total_amount).to eq(0)
       expect(customer.reload.point_balance).to eq(900)
       expect_balance_matches_lots(customer)
@@ -242,7 +242,7 @@ RSpec.describe "Customers::CustomerPoints redemption change" do
 
       order = create_order(customer: customer, used_points: 100)
       order.update_with_lines({ used_points: 0 },
-                              [ { product_id: unpriced.id, quantity: 1 } ])
+                              [ { product_variant_id: unpriced.id, quantity: 1 } ])
       expect(order.reload.used_points).to eq(0)
       expect(customer.reload.point_balance).to eq(500)
     end

@@ -24,7 +24,7 @@ test.describe('在庫移動', () => {
     // 移動元の在庫を登録する（メイン倉庫の棚001に10個）
     await page.goto('/stocks')
     await clickLink(page.getByRole('link', { name: '在庫登録' }), '**/stocks/new')
-    await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
+    await selectField(page, 'SKU').selectOption({ label: `${productCode} ${productName}` })
     await page
       .getByLabel('棚', { exact: true })
       .selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })

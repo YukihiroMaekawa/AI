@@ -2,11 +2,21 @@
 
 require "rails_helper"
 
-# 商品マスター強化: 商品企画 → 商品 → 商品特性 → 商品戸籍
+# 商品企画 → 商品（名称のみ）→ 商品特性（販売用商品CD・SKU・色・サイズ・販売金額）
+# → 商品戸籍（SKU単位属性）。注文は販売用商品CD単位、在庫・入庫・発注はSKU単位。
 RSpec.describe "product hierarchy" do
-  def build_product_record(**attrs)
-    Product.create!({ code: "0001", name: "テスト", category: "衣料",
-                      weight_grams: 100, packing_type: "small" }.merge(attrs))
+  def build_product_record(plan: nil)
+    product = Product.new(code: "0001", name: "洋服", product_plan: plan)
+    white100 = product.product_variants.build(sales_code: "0001-1", sku: "1111",
+                                              color: "白", size: "100", price: 1000)
+    white100.build_product_registry(category: "衣料", weight_grams: 100, packing_type: "small",
+                                    volume_rate: 20, hazardous: true)
+    white110 = product.product_variants.build(sales_code: "0001-2", sku: "2222",
+                                              color: "白", size: "110", price: 1100)
+    white110.build_product_registry(category: "衣料", weight_grams: 110, packing_type: "small",
+                                    volume_rate: 25, fragile: true)
+    product.save!
+    product
   end
 
   describe ProductPlan do
@@ -40,62 +50,40 @@ RSpec.describe "product hierarchy" do
     end
   end
 
-  describe "商品特性と商品戸籍の自動用意" do
-    it "代表特性（SKU・販売用商品CD・販売金額）と戸籍が作られる" do
-      product = build_product_record(price: 1000, color: "赤", size: "M",
-                               sales_code: "SALE-0001", hazardous: true)
-      variant = product.default_variant
-      expect(variant.sku).to eq("0001")
-      expect(variant.sales_code).to eq("SALE-0001")
-      expect(variant.color).to eq("赤")
-      expect(variant.size).to eq("M")
-      expect(variant.price).to eq(1000)
-      expect(variant.product_registry.hazardous).to be(true)
-      expect(product.reload.hazardous).to be(true)
-    end
+  describe "商品・商品特性・商品戸籍" do
+    it "色×サイズごとに販売用商品CD・SKU・販売金額と戸籍を持つ" do
+      product = build_product_record
+      variants = product.product_variants.order(:sales_code)
 
-    it "販売用商品CD未指定なら商品コードになり、価格変更は特性へ同期する" do
-      product = build_product_record(price: 500)
-      expect(product.sales_code).to eq("0001")
-      product.update!(price: 800, fragile: true)
-      expect(product.reload.default_variant.price).to eq(800)
-      expect(product.fragile).to be(true)
-      expect(product.handling_labels).to eq([ "割れ物" ])
-    end
-
-    it "販売用商品CDの重複は商品のエラーになる" do
-      build_product_record(sales_code: "SALE-1")
-      duplicate = Product.new(code: "0002", name: "別", category: "衣料",
-                              weight_grams: 100, packing_type: "small", sales_code: "SALE-1")
-      expect(duplicate.valid?).to be(false)
-      expect(duplicate.errors[:sales_code]).to be_present
-    end
-
-    it "色・サイズ・販売用商品CDの空指定と両フラグ検索" do
-      product = build_product_record(color: "赤", size: "M", hazardous: true, fragile: true)
-      expect(Product.search(hazardous: "1", fragile: "1").pluck(:code)).to eq([ "0001" ])
-      product.update!(color: "", size: "", sales_code: "")
-      expect(product.reload.color).to be_nil
-      expect(product.size).to be_nil
-      expect(product.sales_code).to eq("0001")
+      expect(product.name).to eq("洋服")
+      expect(variants.map { |v| [ v.sales_code, v.sku, v.color, v.size, v.price ] }).to eq([
+        [ "0001-1", "1111", "白", "100", 1000 ],
+        [ "0001-2", "2222", "白", "110", 1100 ]
+      ])
+      expect(variants.first.product_registry.hazardous).to be(true)
+      expect(variants.first.volume_rate).to eq(20)
+      expect(variants.second.product_registry.fragile).to be(true)
+      expect(variants.second.volume_rate).to eq(25)
     end
 
     it "商品削除で特性と戸籍も消え、企画は商品がある間削除できない" do
       plan = ProductPlan.create!(code: "2026SS", name: "2026春物")
-      product = build_product_record(product_plan: plan)
+      product = build_product_record(plan: plan)
       expect(plan.destroy).to be(false)
       expect { product.destroy! }
-        .to change { ProductVariant.count }.by(-1)
-        .and change { ProductRegistry.count }.by(-1)
+        .to change { ProductVariant.count }.by(-2)
+        .and change { ProductRegistry.count }.by(-2)
       expect(plan.destroy).to be_truthy
     end
 
-    it "取扱フラグ検索は商品戸籍を引く" do
-      build_product_record(hazardous: true)
-      Product.create!(code: "0002", name: "通常", category: "衣料",
-                      weight_grams: 100, packing_type: "small")
+    it "検索は商品コード・販売用商品CD・SKU・カテゴリ・取扱フラグを引く" do
+      build_product_record
+      expect(Product.search(code: "0001-2").pluck(:code)).to eq([ "0001" ])
+      expect(Product.search(code: "1111").pluck(:code)).to eq([ "0001" ])
+      expect(Product.search(category: "衣料").pluck(:code)).to eq([ "0001" ])
       expect(Product.search(hazardous: "1").pluck(:code)).to eq([ "0001" ])
-      expect(Product.search(fragile: "1")).to be_empty
+      expect(Product.search(fragile: "1").pluck(:code)).to eq([ "0001" ])
+      expect(Product.search(coupon: "1")).to be_empty
     end
   end
 
@@ -103,24 +91,25 @@ RSpec.describe "product hierarchy" do
     it "期間外の企画の商品は注文明細を作れない" do
       plan = ProductPlan.create!(code: "2025AW", name: "2025秋冬",
                                  sales_end_on: Date.current - 1)
-      product = build_product_record(product_plan: plan)
+      product = build_product_record(plan: plan)
+      variant = product.product_variants.first
       expect(product.orderable_on?).to be(false)
+      expect(variant.orderable_on?).to be(false)
 
       order = Order.new(order_number: "ORD-1", customer: customers(:cus_one),
                         recipient_name: "受取人", recipient_address: "住所",
                         delivery_date: Date.current + 1)
-      line = order.order_lines.build(product: product, quantity: 1)
+      line = order.order_lines.build(product_variant: variant, quantity: 1)
       expect(line.valid?).to be(false)
-      expect(line.errors[:product].join).to include("販売期間外")
+      expect(line.errors[:product_variant].join).to include("販売期間外")
     end
 
     it "期間内・企画未設定の商品は注文できる" do
       plan = ProductPlan.create!(code: "2026SS", name: "2026春物",
                                  sales_start_on: Date.current - 1,
                                  sales_end_on: Date.current + 1)
-      expect(build_product_record(product_plan: plan).orderable_on?).to be(true)
-      expect(Product.create!(code: "0002", name: "通常", category: "衣料",
-                             weight_grams: 100, packing_type: "small").orderable_on?).to be(true)
+      expect(build_product_record(plan: plan).orderable_on?).to be(true)
+      expect(create_product(code: "0002", name: "通常").product.orderable_on?).to be(true)
     end
   end
 end

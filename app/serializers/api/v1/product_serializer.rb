@@ -3,7 +3,7 @@
 module Api
   module V1
     # 商品マスターAPIのレスポンス形式（識別子は商品コード）。
-    # units_per_box は容積率からの導出値（未設定なら null）。
+    # 商品特性と商品戸籍は variants 配列にまとめる。
     class ProductSerializer
       def initialize(product)
         @product = product
@@ -13,27 +13,37 @@ module Api
         {
           code: @product.code,
           name: @product.name,
-          category: @product.category,
-          weight_grams: @product.weight_grams,
-          packing_type: @product.packing_type,
-          mail_delivery: @product.mail_delivery,
-          cool_delivery: @product.cool_delivery,
-          fragile: @product.fragile,
-          hazardous: @product.hazardous,
-          volume_rate: @product.volume_rate,
-          low_stock_threshold: @product.low_stock_threshold,
-          price: @product.price,
-          tax_rate: @product.tax_rate,
-          default_supplier_code: @product.default_supplier&.code,
-          coupon: @product.coupon,
-          units_per_box: @product.units_per_box,
-          image_url: @product.image_path,
           product_plan_code: @product.product_plan&.code,
-          sales_code: @product.sales_code,
-          sku: @product.default_variant.sku,
-          color: @product.color,
-          size: @product.size,
-          orderable: @product.orderable_on?
+          orderable: @product.orderable_on?,
+          variants: @product.product_variants.map { |variant| variant_json(variant) }
+        }
+      end
+
+      private
+
+      def variant_json(variant)
+        registry = variant.registry
+        {
+          sales_code: variant.sales_code,
+          sku: variant.sku,
+          color: variant.color,
+          size: variant.size,
+          price: variant.price,
+          tax_rate: variant.tax_rate,
+          category: registry.category,
+          weight_grams: registry.weight_grams,
+          packing_type: registry.packing_type,
+          mail_delivery: registry.mail_delivery,
+          cool_delivery: registry.cool_delivery,
+          fragile: registry.fragile,
+          hazardous: registry.hazardous,
+          volume_rate: registry.volume_rate,
+          low_stock_threshold: registry.low_stock_threshold,
+          default_supplier_code: registry.default_supplier&.code,
+          coupon: registry.coupon,
+          units_per_box: registry.units_per_box,
+          image_url: variant.image_path,
+          orderable: variant.orderable_on?
         }
       end
     end

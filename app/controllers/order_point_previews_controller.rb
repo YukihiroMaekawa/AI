@@ -23,7 +23,7 @@ class OrderPointPreviewsController < ApplicationController
   private
 
   def line_params
-    raw = params.permit(lines: [ :product_id, :quantity ])[:lines] || []
-    raw.map { |line| { product_id: line[:product_id], quantity: line[:quantity] } }
+    raw = params.permit(lines: [ :product_variant_id, :quantity ])[:lines] || []
+    raw.map { |line| { product_variant_id: line[:product_variant_id], quantity: line[:quantity] } }
   end
 end

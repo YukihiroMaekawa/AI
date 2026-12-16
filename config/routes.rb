@@ -182,7 +182,7 @@ Rails.application.routes.draw do
       end
       resources :products, only: %i[index show create update destroy], param: :code
       # 在庫照会（読み取り専用。識別子は商品コード、倉庫別内訳つき）
-      resources :stocks, only: %i[index show], param: :product_code
+      resources :stocks, only: %i[index show], param: :sku
       resources :suppliers, only: %i[index show create update destroy], param: :code
       resources :customers, only: %i[index show create update destroy], param: :code
       resources :warehouses, only: %i[index show create update destroy], param: :code do

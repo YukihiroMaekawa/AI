@@ -22,7 +22,7 @@ RSpec.describe "purchase order number under concurrency" do
       order_date: Date.new(2026, 12, 11), desired_delivery_date: Date.new(2026, 12, 18)
     )
     purchase_order.build_lines(
-      [ { product_id: products(:one).id, quantity: 1, unit_price: 100, tax_rate: 10 } ]
+      [ { product_variant_id: product_variants(:one).id, quantity: 1, unit_price: 100, tax_rate: 10 } ]
     )
     purchase_order.save!
     purchase_order.order_number

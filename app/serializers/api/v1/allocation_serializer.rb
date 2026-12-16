@@ -21,7 +21,7 @@ module Api
       # 引当結果（ロケーションコード・棚コードの若い順）
       def allocations
         @order.allocations.ordered.map do |alloc|
-          { product_code: alloc.stock.product.code, quantity: alloc.quantity,
+          { sku: alloc.stock.product_variant.sku, quantity: alloc.quantity,
             location_code: alloc.stock.shelf.location.code,
             shelf_code: alloc.stock.shelf.code }
         end

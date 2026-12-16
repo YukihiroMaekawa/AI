@@ -22,7 +22,7 @@ class Shipping::InspectionVerifier
       record_inspection!(allocation)
       stock = allocation.stock
       { result: "ok", ok: true,
-        message: "検品OK: #{stock.product.code} / #{stock.shelf.location.code} 棚#{stock.shelf.code}",
+        message: "検品OK: #{stock.product_variant.sku} / #{stock.shelf.location.code} 棚#{stock.shelf.code}",
         allocation_id: allocation.id }
     rescue VerificationError => e
       { result: "ng", ok: false, message: e.message }

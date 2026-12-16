@@ -6,7 +6,7 @@ import type { LabeledOption, ValueOption } from '../../types'
 
 export default function OrderEdit({
   order,
-  products,
+  product_variants: productVariants,
   customers,
   carriers,
   amounts,
@@ -16,7 +16,7 @@ export default function OrderEdit({
   order: OrderFormData & { id: number }
   amounts: OrderAmounts
   point_preview: OrderPointPreview
-  products: LabeledOption[]
+  product_variants: LabeledOption[]
   customers: LabeledOption[]
   carriers: ValueOption[]
   editable: boolean
@@ -32,7 +32,7 @@ export default function OrderEdit({
       )}
       <OrderForm
         initial={order}
-        products={products}
+        productVariants={productVariants}
         customers={customers}
         carriers={carriers}
         url={`/orders/${order.id}`}

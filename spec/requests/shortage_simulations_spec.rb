@@ -12,7 +12,7 @@ RSpec.describe "Shortage simulations" do
     run.results.create!(
       order_number: "ORD-SIM-REQ", delivery_date: Date.new(2026, 12, 20),
       status: "shortage",
-      shortages: [ { "product_code" => "SIM-REQ", "product_name" => "商品SIM-REQ",
+      shortages: [ { "sales_code" => "SIM-REQ", "product_name" => "商品SIM-REQ",
                      "required_quantity" => 5, "shortage_quantity" => 2 } ]
     )
     run

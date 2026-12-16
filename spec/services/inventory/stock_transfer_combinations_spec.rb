@@ -57,7 +57,7 @@ RSpec.describe "Inventory::StockTransfer combinations" do
         Inventory::StockTransfer.new(source).call(destination_shelf: shelves(:a001_001), quantity: 4)
       }.to raise_error(Inventory::StockTransfer::ExceedsTransferable, /移動可能数は3個まで/)
       expect(source.reload.quantity).to eq(10)
-      expect(Stock.find_by(product: data[:product], shelf: shelves(:a001_001))).to be_nil
+      expect(Stock.find_by(product_variant: data[:product], shelf: shelves(:a001_001))).to be_nil
 
       Inventory::StockTransfer.new(source).call(destination_shelf: shelves(:a001_001), quantity: 3)
 
@@ -101,7 +101,7 @@ RSpec.describe "Inventory::StockTransfer combinations" do
                                                   quantity: 1)
       }.to raise_error(Inventory::StockTransfer::ExceedsTransferable, /移動可能数は0個まで/)
       expect(data[:stock].reload.quantity).to eq(10)
-      expect(Stock.find_by(product: data[:product], shelf: shelves(:a001_001))).to be_nil
+      expect(Stock.find_by(product_variant: data[:product], shelf: shelves(:a001_001))).to be_nil
     end
   end
 
@@ -109,7 +109,7 @@ RSpec.describe "Inventory::StockTransfer combinations" do
     travel_to Date.new(2026, 12, 10) do
       data = stocked(code: "SKU-TRF-MERGE", quantity: 10,
                      expiry_date: Date.new(2026, 12, 9), expired_quantity: 4)
-      destination = Stock.create!(product: data[:product], shelf: shelves(:a001_001),
+      destination = Stock.create!(product_variant: data[:product], shelf: shelves(:a001_001),
                                   quantity: 5, expiry_date: Date.new(2026, 12, 9),
                                   expired_quantity: 5)
 

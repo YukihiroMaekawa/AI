@@ -16,8 +16,8 @@ RSpec.describe Inbound::PurchaseOrderPdf do
       order_date: Date.new(2026, 12, 11), desired_delivery_date: Date.new(2026, 12, 18)
     )
     purchase_order.build_lines([
-      { product_id: products(:one).id, quantity: 2, unit_price: 1000, tax_rate: 10 },
-      { product_id: products(:two).id, quantity: 1, unit_price: 500, tax_rate: 8 }
+      { product_variant_id: product_variants(:one).id, quantity: 2, unit_price: 1000, tax_rate: 10 },
+      { product_variant_id: product_variants(:two).id, quantity: 1, unit_price: 500, tax_rate: 8 }
     ])
     purchase_order.save!
 
@@ -40,7 +40,7 @@ RSpec.describe Inbound::PurchaseOrderPdf do
       order_date: Date.new(2026, 12, 11), desired_delivery_date: Date.new(2026, 12, 18)
     )
     purchase_order.build_lines([
-      { product_id: products(:one).id, quantity: 1, unit_price: 1000, tax_rate: 10 }
+      { product_variant_id: product_variants(:one).id, quantity: 1, unit_price: 1000, tax_rate: 10 }
     ])
     purchase_order.save!
 

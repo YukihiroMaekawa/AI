@@ -39,7 +39,7 @@ RSpec.describe "CSV entry guards" do
                       headers: true).first
 
       expect(row["available_quantity"]).to eq("-6")
-      expect(row["product_code"]).to eq("SKU-001")
+      expect(row["sku"]).to eq("SKU-001")
     end
   end
 

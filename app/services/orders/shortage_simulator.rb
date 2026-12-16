@@ -40,8 +40,8 @@ class Orders::ShortageSimulator
 
   # 判定結果の配列（配送予定日順）。永続化はしない
   def simulate
-    # 商品ごとの全倉庫合計の引当可能数（定義は Stock が正）
-    stock_pool = Stock.allocatable_totals_by_product
+    # 販売用商品CDごとの全倉庫合計の引当可能数（定義は Stock が正）
+    stock_pool = Stock.allocatable_totals_by_product_variant
     inbound_pool = build_inbound_pool
     judgments = []
     each_target_order { |order| judgments << judge(order, stock_pool, inbound_pool) }
@@ -59,35 +59,35 @@ class Orders::ShortageSimulator
     scope.in_delivery_order.pluck(:id).each_slice(BATCH_SIZE) do |ids|
       orders_by_id = Order.where(id: ids)
                           .select(:id, :order_number, :delivery_date)
-                          .includes(order_lines: :product)
+                          .includes(order_lines: { product_variant: :product })
                           .index_by(&:id)
       ids.each { |id| yield orders_by_id.fetch(id) }
     end
   end
 
-  # 商品ごとの入庫予定キュー（[入庫予定日, 数量] の配列、予定日の早い順）。
+  # SKUごとの入庫予定キュー（[入庫予定日, 数量] の配列、予定日の早い順）。
   # 入庫済みの予定は在庫に反映済みのため対象外
   def build_inbound_pool
     pool = Hash.new { |hash, key| hash[key] = [] }
     InboundSchedule.pending
                    .joins(:inbound_schedule_lines)
                    .order(:scheduled_date, :id)
-                   .pluck("inbound_schedule_lines.product_id", :scheduled_date,
+                   .pluck("inbound_schedule_lines.product_variant_id", :scheduled_date,
                           "inbound_schedule_lines.quantity")
-                   .each do |product_id, scheduled_date, quantity|
-      pool[product_id] << [ scheduled_date, quantity ]
+                   .each do |product_variant_id, scheduled_date, quantity|
+      pool[product_variant_id] << [ scheduled_date, quantity ]
     end
     pool
   end
 
   def judge(order, stock_pool, inbound_pool)
     shortages = order.order_lines.filter_map do |line|
-      available = stock_pool[line.product_id] + inbound_total(inbound_pool[line.product_id])
+      available = stock_pool[line.product_variant_id] + inbound_total(inbound_pool[line.product_variant_id])
       next if available >= line.quantity
 
       {
-        "product_code" => line.product.code,
-        "product_name" => line.product.name,
+        "sales_code" => line.product_variant.sales_code,
+        "product_name" => line.product_variant.product_name,
         "required_quantity" => line.quantity,
         "shortage_quantity" => line.quantity - available
       }
@@ -110,12 +110,12 @@ class Orders::ShortageSimulator
     latest_inbound_date = nil
     order.order_lines.each do |line|
       remaining = line.quantity
-      from_stock = [ stock_pool[line.product_id], remaining ].min
-      stock_pool[line.product_id] -= from_stock
+      from_stock = [ stock_pool[line.product_variant_id], remaining ].min
+      stock_pool[line.product_variant_id] -= from_stock
       remaining -= from_stock
       next if remaining.zero?
 
-      date = consume_inbound(inbound_pool[line.product_id], remaining)
+      date = consume_inbound(inbound_pool[line.product_variant_id], remaining)
       latest_inbound_date = [ latest_inbound_date, date ].compact.max
     end
     latest_inbound_date

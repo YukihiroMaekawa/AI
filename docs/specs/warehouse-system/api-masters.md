@@ -3,7 +3,7 @@
 外部システム（EC・基幹システムなど）から画面を介さずにマスター
 （商品・倉庫・ロケーション・棚・仕入先・顧客）を登録・参照・更新・削除する
 ための Public な JSON API。商品マスターを外部で管理している場合に、
-注文API（[api-orders.md](./api-orders.md)）の前提として商品コードを
+注文API（[api-orders.md](./api-orders.md)）の前提として販売用商品CDを
 同期する用途や、入庫予定API（[api-inbound.md](./api-inbound.md)）の
 前提として仕入先コードを同期する用途、注文APIの前提として顧客コードを同期する用途を想定する。
 
@@ -95,27 +95,31 @@
 
 ### 商品
 
+商品はコード・名称・商品企画だけを持ち、商品特性と商品戸籍は `variants` 配列で送る。
+登録時は `variants` が1件以上必須。更新で `variants` を省略すると特性は変更せず、
+送ると特性の集合を置き換える（既存特性は販売用商品CDまたはSKUで一致させ、
+送られなかった既存特性は削除する。在庫・注文等が参照する特性は削除できない）。
+
 | 項目 | 登録時 | 説明 |
 |---|---|---|
 | code | ○ | 商品コード（一意）。更新では変更不可（URLの値が正で、ボディの値は無視する） |
 | name | ○ | 商品名 |
-| category | ○ | 分類 |
-| weight_grams | ○ | 重量（g、1以上の整数） |
-| packing_type | ○ | 梱包区分（small / medium / large / fragile） |
-| mail_delivery | | メール便フラグ（真偽値、未指定なら false。クール便フラグと同時ONは422） |
-| cool_delivery | | クール便フラグ（真偽値、未指定なら false。メール便フラグと同時ONは422） |
-| fragile | | 割れ物フラグ（真偽値、未指定なら false。伝票表示のみ） |
-| hazardous | | 危険物フラグ（真偽値、未指定なら false。箱割りで通常品と同梱しない） |
-| volume_rate | | 容積率（1〜100の整数、未指定なら null） |
-| low_stock_threshold | | 在庫下限数（0以上の整数、未指定なら null）。全倉庫合計の未引当数（在庫数 − 引当済み数。期限切れ分を含む）がこの数を下回ると在庫アラートになる。未設定ならアラート対象外 |
-| default_supplier_code | | 既定仕入先の仕入先コード（任意。発注時の自動補完用）。存在しないコードは 422。null や空文字で未設定に戻せる |
-| price | | 販売価格（税抜、0以上の整数、円。未指定なら null）。null で未設定に戻せる |
-| tax_rate | | 消費税率（10 / 8。未指定なら 10） |
 | product_plan_code | | 商品企画コード（任意。販売期間外の企画の商品は注文登録不可）。存在しないコードは 422。null や空文字で未設定に戻せる |
-| sales_code | | 販売用商品CD（商品特性。一意。未指定なら商品コード） |
-| color / size | | 色・サイズ（商品特性） |
-
-レスポンスには上記に加え `sku`（商品特性のSKU＝商品コード）と `orderable`（現在注文登録できるか）が含まれます。
+| variants | ○ | 商品特性の配列（1件以上） |
+| variants[].sales_code | ○ | 販売用商品CD（一意）。注文登録の単位 |
+| variants[].sku | ○ | SKU（一意）。在庫・入庫・発注の単位 |
+| variants[].color / size | | 色・サイズ。同じ商品内で組み合わせ一意 |
+| variants[].price | | 販売金額（税抜、0以上の整数、円。未指定なら null） |
+| variants[].tax_rate | | 消費税率（10 / 8。未指定なら 10） |
+| variants[].category | ○ | カテゴリ（商品戸籍） |
+| variants[].weight_grams | ○ | 重量（g、1以上の整数。商品戸籍） |
+| variants[].packing_type | ○ | 梱包区分（small / medium / large / fragile。商品戸籍） |
+| variants[].mail_delivery / cool_delivery | | メール便／クール便フラグ（商品戸籍。同時ONは422） |
+| variants[].fragile / hazardous | | 割れ物／危険物フラグ（商品戸籍） |
+| variants[].volume_rate | | 容積率（1〜100。商品戸籍） |
+| variants[].low_stock_threshold | | 在庫下限数（SKU単位。商品戸籍） |
+| variants[].default_supplier_code | | 既定仕入先コード（商品戸籍。存在しないコードは422） |
+| variants[].coupon | | クーポンフラグ（商品戸籍） |
 
 ### 倉庫
 
@@ -173,27 +177,25 @@
 ```json
 // 商品
 {
-  "code": "SKU-001",
-  "name": "商品A",
-  "category": "食品",
-  "weight_grams": 500,
-  "packing_type": "small",
-  "mail_delivery": false,
-  "cool_delivery": true,
-  "fragile": false,
-  "hazardous": false,
-  "volume_rate": 20,
-  "low_stock_threshold": 10,
-  "default_supplier_code": "SUP-001",
-  "price": 1000,
-  "tax_rate": 10,
-  "units_per_box": 5,
-  "image_url": "/rails/active_storage/blobs/redirect/.../product.png"
+  "code": "0001",
+  "name": "洋服",
+  "product_plan_code": null,
+  "orderable": true,
+  "variants": [
+    {
+      "sales_code": "0001-1", "sku": "1111", "color": "白", "size": "100",
+      "price": 1000, "tax_rate": 10, "category": "衣料", "weight_grams": 300,
+      "packing_type": "small", "mail_delivery": false, "cool_delivery": false,
+      "fragile": false, "hazardous": false, "volume_rate": 20,
+      "low_stock_threshold": 10, "default_supplier_code": "SUP-001",
+      "coupon": false, "units_per_box": 5, "image_url": null, "orderable": true
+    }
+  ]
 }
 ```
 
-- 商品の `image_url` は商品画像の表示用パス（未登録なら null）。API からの画像アップロードは受け付けない
-- 商品の `units_per_box` は容積率から導く値（1箱に入る個数）で、
+- 特性ごとの `image_url` は商品画像の表示用パス（未登録なら null）。API からの画像アップロードは受け付けない
+- 特性ごとの `units_per_box` は容積率から導く値（1箱に入る個数）で、
   計算ルールはサーバー側（Shipping::BoxCapacity）が持つ。volume_rate 未設定なら null
 - 倉庫は `{ "code", "name" }`、仕入先は `{ "code", "name", "address", "payment_destinations" }`、顧客は `{ "code", "name", "address", "phone", "email", "point_balance", "rank", "point_rate_percent", "cumulative_purchase_amount" }`、
   ロケーションは親の `warehouse_code` と `priority` を、
@@ -221,7 +223,7 @@
 
 | 対象 | 削除できない条件 | 理由の文言 |
 |---|---|---|
-| 商品 | 注文明細または在庫が存在する | 注文または在庫が存在する商品は削除できません |
+| 商品 | 注文明細・在庫・入庫予定・発注が存在する | 注文または在庫が存在する商品は削除できません（入庫予定・発注の場合も同様の文言） |
 | 倉庫 | ロケーションが存在する | ロケーションが存在する倉庫は削除できません |
 | ロケーション | 棚が存在する | 棚が存在するロケーションは削除できません |
 | 棚 | 在庫が存在する | 在庫が存在する棚は削除できません |
@@ -250,6 +252,5 @@ bin/dev  # または bin/rails server
 curl -X POST http://localhost:3000/api/v1/products \
   -H "Authorization: Bearer dev-key-1" \
   -H "Content-Type: application/json" \
-  -d '{"code":"SKU-100","name":"連携商品","category":"食品",
-       "weight_grams":300,"packing_type":"small","volume_rate":20}'
+  -d '{"code":"0001","name":"洋服","variants":[{"sales_code":"0001-1","sku":"1111","color":"白","size":"100","price":1000,"category":"衣料","weight_grams":300,"packing_type":"small","volume_rate":20}]}'
 ```

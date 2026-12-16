@@ -33,17 +33,26 @@ export type StockRow = {
 }
 export type StockGroup = {
   warehouse: { id: number; code: string; name: string }
-  product: { id: number; code: string; name: string }
+  product_variant: {
+    id: number
+    sku: string
+    sales_code: string
+    product_code: string
+    product_name: string
+    color: string | null
+    size: string | null
+    label: string
+  }
   total_quantity: number
   total_allocated: number
   total_available: number
-  // 在庫アラート（商品単位・全倉庫合計で判定済みの結果。対象外は null）
+  // 在庫アラート（SKU単位・全倉庫合計で判定済みの結果。対象外は null）
   low_stock_alert: { unallocated_quantity: number; low_stock_threshold: number } | null
   stocks: StockRow[]
 }
 export type StockFilters = { code: string; name: string; location_id: string; warehouse_id: string }
 
-// 検索パネルの入力欄（商品コード・商品名・倉庫・ロケーション）
+// 検索パネルの入力欄（SKU・販売用商品CD・商品コード・商品名・倉庫・ロケーション）
 function StockSearchFields({
   locations,
   warehouses,
@@ -60,7 +69,7 @@ function StockSearchFields({
   return (
     <SearchPanel onSearch={onSearch}>
       <TextInput
-        label="商品コード"
+        label="SKU・販売用商品CD・商品コード"
         value={form.code}
         onChange={(e) => onFormChange({ ...form, code: e.target.value })}
       />
@@ -97,7 +106,7 @@ function GroupTotal({ label, value }: { label: string; value: number }) {
   )
 }
 
-// 倉庫×商品のグループカード（合計と棚・ロット別の在庫行）
+// 倉庫×SKUのグループカード（合計と棚・ロット別の在庫行）
 function StockGroupCard({
   permissions,
   group,
@@ -111,9 +120,11 @@ function StockGroupCard({
     <Paper withBorder radius="md" p="md">
       <Group justify="space-between" mb="sm">
         <Title order={4}>
-          {group.product.name}
+          {group.product_variant.product_name}
+          {[group.product_variant.color, group.product_variant.size].filter(Boolean).length > 0 &&
+            `（${[group.product_variant.color, group.product_variant.size].filter(Boolean).join(' / ')}）`}
           <Text span size="sm" c="dimmed" ml="sm">
-            {group.product.code}
+            SKU {group.product_variant.sku} / 販売用商品CD {group.product_variant.sales_code}
           </Text>
           <Text span size="sm" c="blue" ml="sm">
             {group.warehouse.code} {group.warehouse.name}
@@ -268,7 +279,7 @@ export default function StocksIndexView({
         <Stack gap="lg">
           {groups.map((group) => (
             <StockGroupCard
-              key={`${group.warehouse.id}-${group.product.id}`}
+              key={`${group.warehouse.id}-${group.product_variant.id}`}
               permissions={permissions}
               group={group}
               onDelete={onDelete}

@@ -7,7 +7,7 @@ class OrdersController < ApplicationController
   # params[:order] から明細が落ちてしまう
   HEADER_FIELDS = %i[order_number customer_id used_points recipient_name
                      recipient_address recipient_phone delivery_date carrier].freeze
-  LINE_FIELDS = %i[product_id quantity].freeze
+  LINE_FIELDS = %i[product_variant_id quantity].freeze
 
   wrap_parameters :order, include: [ *HEADER_FIELDS, :lines ]
 
@@ -17,7 +17,7 @@ class OrdersController < ApplicationController
     render inertia: "orders/index", props: {
       orders: page_orders.map { |order| serialize(order) },
       pagination: pagination,
-      products: Product.labeled_options,
+      product_variants: ProductVariant.sales_options,
       customers: Customer.labeled_options,
       statuses: Order.status_options,
       filters: filter_params_for(Order)
@@ -30,9 +30,9 @@ class OrdersController < ApplicationController
         order_number: "", customer_id: "", used_points: 0, recipient_name: "",
         recipient_address: "", recipient_phone: "", delivery_date: "", status_label: Order::STATUSES["pending"],
         carrier: Order::DEFAULT_CARRIER,
-        lines: [ { product_id: "", quantity: 1 } ]
+        lines: [ { product_variant_id: "", quantity: 1 } ]
       },
-      products: Product.labeled_options,
+      product_variants: ProductVariant.sales_options,
       customers: Customer.labeled_options,
       carriers: Order.carrier_options
     }
@@ -53,9 +53,9 @@ class OrdersController < ApplicationController
     render inertia: "orders/edit", props: {
       order: serialize(order).merge(
         carrier: order.carrier || Order::DEFAULT_CARRIER,
-        lines: order.order_lines.map { |line| { product_id: line.product_id, quantity: line.quantity } }
+        lines: order.order_lines.map { |line| { product_variant_id: line.product_variant_id, quantity: line.quantity } }
       ),
-      products: Product.labeled_options,
+      product_variants: ProductVariant.sales_options,
       customers: Customer.labeled_options,
       carriers: Order.carrier_options,
       editable: order.editable?,
@@ -63,7 +63,7 @@ class OrdersController < ApplicationController
       # 入力変更後は point_preview へ問い合わせて更新する
       point_preview: Orders::PointPreview.call(
         customer: order.customer,
-        lines: order.order_lines.map { |line| { product_id: line.product_id, quantity: line.quantity } },
+        lines: order.order_lines.map { |line| { product_variant_id: line.product_variant_id, quantity: line.quantity } },
         used_points: order.used_points, order: order
       ),
       # 金額表示用（明細の単価スナップショットと税込合計。計算はサーバー側）
@@ -92,7 +92,7 @@ class OrdersController < ApplicationController
     params.require(:order).permit(*HEADER_FIELDS)
   end
 
-  # 明細パラメータ [{ product_id:, quantity: }, ...]（正規化は Order.normalize_lines）
+  # 明細パラメータ [{ product_variant_id:, quantity: }, ...]（正規化は Order.normalize_lines）
   def line_params
     raw = params.require(:order).permit(lines: LINE_FIELDS)[:lines] || []
     Order.normalize_lines(raw)

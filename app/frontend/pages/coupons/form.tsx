@@ -9,7 +9,7 @@ export default function CouponForm({
   initial,
   discountTypes,
   customers,
-  couponProducts,
+  couponVariants,
   url,
   method,
   submitLabel,
@@ -18,7 +18,7 @@ export default function CouponForm({
   initial: CouponFormData
   discountTypes: ValueOption[]
   customers: LabeledOption[]
-  couponProducts: LabeledOption[]
+  couponVariants: LabeledOption[]
   url: string
   method: 'post' | 'patch'
   submitLabel: string
@@ -33,7 +33,7 @@ export default function CouponForm({
       processing={processing}
       discountTypes={discountTypes}
       customers={customers}
-      couponProducts={couponProducts}
+      couponVariants={couponVariants}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
       onFieldChange={onFieldChange}

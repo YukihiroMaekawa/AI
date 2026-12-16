@@ -23,8 +23,8 @@ class CouponSerializer
       all_customers: @coupon.all_customers,
       target_label: target_label,
       customer_ids: @coupon.coupon_customers.map(&:customer_id),
-      product_ids: @coupon.product_coupons.map(&:product_id),
-      product_labels: @coupon.products.map(&:label),
+      product_variant_ids: @coupon.product_variant_coupons.map(&:product_variant_id),
+      product_labels: @coupon.product_variants.map(&:label),
       usage_count: @coupon.usage_count
     }
   end

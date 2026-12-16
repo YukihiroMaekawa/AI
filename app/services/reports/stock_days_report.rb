@@ -1,15 +1,15 @@
 # frozen_string_literal: true
 
-# 在庫日数レポート。商品ごとに全倉庫合計で、
+# 在庫日数レポート。SKUごとに全倉庫合計で、
 # 在庫日数 = 引当可能数 ÷ 1日あたり出荷量 を出す。
 #
 # - 引当可能数は Stock#allocatable_quantity の定義どおり
 #   （在庫数 − 引当済み数 − 期限切れ数、ロットごとに0で丸める）
 # - 出荷実績は出庫日時（ShipmentBox#shipped_at）が期間内の箱明細
-#   （ShipmentBoxItem）の数量を、引当元の在庫の商品で集計する
+#   （ShipmentBoxItem）の数量を、引当元の在庫のSKUで集計する
 # - 返品登録のある箱の分は出荷実績から差し引く（返品は需要ではないため。
 #   返品登録日ではなく、期間内に出庫された箱が返品されたかどうかで見る）
-# - 期間内の純出荷量が0の商品は「実績なし」で在庫日数は算出不可
+# - 期間内の純出荷量が0のSKUは「実績なし」で在庫日数は算出不可
 #
 # 警告区分（7日未満／30日未満）もここで判定し、画面は色付けだけを行う。
 class Reports::StockDaysReport
@@ -34,7 +34,7 @@ class Reports::StockDaysReport
   }.freeze
 
   Row = Struct.new(
-    :product, :total_quantity, :allocatable_quantity,
+    :product_variant, :total_quantity, :allocatable_quantity,
     :shipped_quantity, :returned_quantity, :net_shipped_quantity,
     :daily_shipment_quantity, :stock_days, :warning_level,
     keyword_init: true
@@ -70,18 +70,18 @@ class Reports::StockDaysReport
     @shipment_totals_source = shipment_totals_source
   end
 
-  # 在庫日数の少ない順（欠品が近い順）。実績なしは最後尾、同順位は商品コード順
+  # 在庫日数の少ない順（欠品が近い順）。実績なしは最後尾、同順位はSKU順
   def rows
     stock_totals = build_stock_totals
     shipment_totals = build_shipment_totals
-    Product.select(:id, :code, :name).order(:code).map do |product|
-      build_row(product, stock_totals[product.id], shipment_totals[product.id])
-    end.sort_by { |row| [ row.stock_days.nil? ? 1 : 0, row.stock_days || 0, row.product.code ] }
+    ProductVariant.includes(:product).ordered_by_sku.map do |variant|
+      build_row(variant, stock_totals[variant.id], shipment_totals[variant.id])
+    end.sort_by { |row| [ row.stock_days.nil? ? 1 : 0, row.stock_days || 0, row.product_variant.sku ] }
   end
 
   private
 
-  def build_row(product, stock_total, shipment_total)
+  def build_row(variant, stock_total, shipment_total)
     total_quantity, allocatable_quantity = stock_total || [ 0, 0 ]
     shipped_quantity, returned_quantity = shipment_total || [ 0, 0 ]
     net_shipped_quantity = shipped_quantity - returned_quantity
@@ -89,7 +89,7 @@ class Reports::StockDaysReport
     stock_days = daily.positive? ? allocatable_quantity / daily : nil
 
     Row.new(
-      product: product,
+      product_variant: variant,
       total_quantity: total_quantity,
       allocatable_quantity: allocatable_quantity,
       shipped_quantity: shipped_quantity,
@@ -109,17 +109,17 @@ class Reports::StockDaysReport
     "normal"
   end
 
-  # 商品ごとの [総在庫, 引当可能数]（全倉庫合計）。
-  # 引当可能数の定義は Stock.allocatable_totals_by_product が正
+  # SKUごとの [総在庫, 引当可能数]（全倉庫合計）。
+  # 引当可能数の定義は Stock.allocatable_totals_by_product_variant が正
   def build_stock_totals
-    allocatable_totals = Stock.allocatable_totals_by_product
-    Stock.group(:product_id).sum(:quantity).to_h do |product_id, total|
-      [ product_id, [ total, allocatable_totals[product_id] ] ]
+    allocatable_totals = Stock.allocatable_totals_by_product_variant
+    Stock.group(:product_variant_id).sum(:quantity).to_h do |product_variant_id, total|
+      [ product_variant_id, [ total, allocatable_totals[product_variant_id] ] ]
     end
   end
 
-  # 商品ごとの [期間内出荷量, うち返品分]。定義は Reports::NetShipmentTotals が正
+  # SKUごとの [期間内出荷量, うち返品分]。定義は Reports::NetShipmentTotals が正
   def build_shipment_totals
-    @shipment_totals_source.by_product(period_days: period_days, now: @now)
+    @shipment_totals_source.by_product_variant(period_days: period_days, now: @now)
   end
 end

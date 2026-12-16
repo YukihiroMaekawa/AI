@@ -6,7 +6,7 @@ require "fileutils"
 
 # 業務フロー全体の通しテスト。
 # 注文登録→引当→箱割り→伝票出力→検品→出庫 を実際の画面・バッチ経由で進め、
-# 各ステップの状態遷移と、在庫数・引当済み数・商品単位集計（ProductStock）の
+# 各ステップの状態遷移と、在庫数・引当済み数・商品単位集計（ProductVariantStock）の
 # 最終状態まで検証する。個別ステップのテストは各画面・サービスのテストにあるが、
 # ステップ間の受け渡し（ステータス遷移や集計の追随）が改修で壊れても
 # 検出できるよう、ここでは一連の流れを通しで担保する。
@@ -34,7 +34,7 @@ RSpec.describe "Business flow" do
       expect {
         post orders_path, params: { order: {
           order_number: "ORD-FLOW-001", customer_id: customers(:cus_one).id, used_points: 0,
-          lines: [ { product_id: products(:one).id, quantity: 25 } ],
+          lines: [ { product_variant_id: product_variants(:one).id, quantity: 25 } ],
           recipient_name: "流れ太郎", recipient_address: "東京都千代田区1-1-1",
           recipient_phone: "", delivery_date: "2026-12-20", status: "pending"
         } }
@@ -52,7 +52,7 @@ RSpec.describe "Business flow" do
     expect(stocks(:a_002).reload.allocated_quantity).to eq(15)
     expect(stocks(:a_001).quantity).to eq(10)
     expect(stocks(:a_002).quantity).to eq(20)
-    summary = product_stocks(:one).reload
+    summary = product_variant_stocks(:one).reload
     expect(summary.quantity).to eq(30)
     expect(summary.allocated_quantity).to eq(25)
 
@@ -100,13 +100,13 @@ RSpec.describe "Business flow" do
     expect(stocks(:a_001).allocated_quantity).to eq(0)
     expect(stocks(:a_002).reload.quantity).to eq(5)
     expect(stocks(:a_002).allocated_quantity).to eq(0)
-    summary = product_stocks(:one).reload
+    summary = product_variant_stocks(:one).reload
     expect(summary.quantity).to eq(5)
     expect(summary.allocated_quantity).to eq(0)
   end
 
   it "product stock aggregate stays consistent through allocate, release and shipment" do
-    summary = product_stocks(:one)
+    summary = product_variant_stocks(:one)
     order_a = create_order_with_line(
       order_number: "ORD-FLOW-101", product: products(:one), quantity: 10
     )

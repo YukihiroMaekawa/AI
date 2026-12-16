@@ -6,7 +6,7 @@ class Warehouse < ApplicationRecord
   include WebhookNotifiable
   include AuditLoggable
   has_many :locations, dependent: :restrict_with_error
-  has_many :product_stocks, dependent: :restrict_with_error
+  has_many :product_variant_stocks, dependent: :restrict_with_error
   has_many :inbound_schedules, dependent: :restrict_with_error
 
   validates :code, presence: true, uniqueness: true

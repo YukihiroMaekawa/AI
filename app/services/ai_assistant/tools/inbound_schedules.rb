@@ -21,7 +21,7 @@ class AiAssistant::Tools::InboundSchedules < AiAssistant::Tools::Base
       return error
     end
 
-    schedules = InboundSchedule.includes(:supplier, :warehouse, inbound_schedule_lines: :product)
+    schedules = InboundSchedule.includes(:supplier, :warehouse, inbound_schedule_lines: { product_variant: :product })
                                .order(:scheduled_date, :id)
     schedules = schedules.where(status: status) if status.present?
     {
@@ -34,7 +34,7 @@ class AiAssistant::Tools::InboundSchedules < AiAssistant::Tools::Base
           status_label: schedule.status_label,
           overdue: schedule.overdue?,
           lines: schedule.inbound_schedule_lines.map do |line|
-            { product_code: line.product.code, quantity: line.quantity }
+            { sku: line.product_variant.sku, quantity: line.quantity }
           end
         }
       end

@@ -2,7 +2,7 @@
 
 module Api
   module V1
-    # 注文APIのレスポンス形式（識別子は注文番号、明細は商品コード形式）。
+    # 注文APIのレスポンス形式（識別子は注文番号、明細は販売用商品CD形式）。
     # 画面用の OrderSerializer（ラベル形式）とは別に、API の契約として独立させる。
     class OrderSerializer
       def initialize(order)
@@ -31,7 +31,7 @@ module Api
           point_discount_amount: @order.point_discount_amount,
           total_amount: @order.total_amount,
           lines: @order.order_lines.map do |line|
-            { product_code: line.product.code, product_name: line.product.name,
+            { sales_code: line.product_variant.sales_code, product_name: line.product_variant.product_name,
               quantity: line.quantity, unit_price: line.unit_price,
               tax_rate: line.tax_rate, amount: line.amount,
               coupon_code: line.coupon_code,

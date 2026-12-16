@@ -2,7 +2,7 @@
 
 # 注文登録・編集画面のポイント表示（残高・期限・利用可能上限・
 # 付与見込み）のサーバー側計算。フロントに金額計算を持たせないため、
-# 明細（商品×個数）と使用ポイントの入力値から、クーポン割引後の
+# 明細（販売用商品CD×個数）と使用ポイントの入力値から、クーポン割引後の
 # 注文金額を登録時と同じ経路（Coupons::ApplyToOrder +
 # Orders::OrderAmount）で求める。
 #
@@ -75,7 +75,7 @@ class Orders::PointPreview
     @rank_info ||= Customers::CustomerRank.info_for(@customer)
   end
 
-  # 入力中の明細から金額計算を作る。商品未選択・個数不正の行が
+  # 入力中の明細から金額計算を作る。販売用商品CD未選択・個数不正の行が
   # ある間は金額未確定として nil を返す（入力途中の表示用）。
   # クーポン割引は未保存の注文へ ApplyToOrder を当てて確定させる
   # （検証エラーは表示に使わない。登録時に改めて弾かれる）
@@ -86,8 +86,8 @@ class Orders::PointPreview
     Coupons::ApplyToOrder.call(preview_order)
     effective_lines = preview_order.order_lines.map do |line|
       OrderPointHandling::EffectiveLine.new(
-        unit_price: line.unit_price || line.product&.price,
-        tax_rate: line.tax_rate || line.product&.tax_rate,
+        unit_price: line.unit_price || line.product_variant&.price,
+        tax_rate: line.tax_rate || line.product_variant&.tax_rate,
         quantity: line.quantity,
         coupon_discount_amount: line.coupon_discount_amount
       )
@@ -96,14 +96,14 @@ class Orders::PointPreview
   end
 
   def build_preview_order
-    return nil if @lines.any? { |line| line[:product_id].to_i <= 0 }
+    return nil if @lines.any? { |line| line[:product_variant_id].to_i <= 0 }
 
     normalized = Order.normalize_lines(@lines)
     return nil if normalized.empty?
     return nil unless normalized.all? { |line| line[:quantity].to_i.positive? }
 
-    products = Product.where(id: normalized.map { |line| line[:product_id] }).index_by(&:id)
-    return nil unless normalized.all? { |line| products.key?(line[:product_id].to_i) }
+    variants = ProductVariant.where(id: normalized.map { |line| line[:product_variant_id] }).index_by(&:id)
+    return nil unless normalized.all? { |line| variants.key?(line[:product_variant_id].to_i) }
 
     preview_order = Order.new(id: @order&.id, customer: @customer,
                               used_points: @used_points, status: "pending")
@@ -113,10 +113,10 @@ class Orders::PointPreview
     preview_order
   end
 
-  # 編集中注文にある商品は単価・税率・クーポンのスナップショットを
+  # 編集中注文にある販売用商品CDは単価・税率・クーポンのスナップショットを
   # 引き継ぐ（保存時の Order#build_lines と同じ値で見積もる）
   def line_attributes(line)
-    snapshot = snapshots[line[:product_id].to_i]
+    snapshot = snapshots[line[:product_variant_id].to_i]
     return line unless snapshot
 
     line.merge(snapshot)
@@ -124,7 +124,7 @@ class Orders::PointPreview
 
   def snapshots
     @snapshots ||= (@order&.order_lines || []).to_h do |line|
-      [ line.product_id,
+      [ line.product_variant_id,
         { unit_price: line.unit_price, tax_rate: line.tax_rate,
           coupon_id: line.coupon_id, coupon_code: line.coupon_code,
           coupon_discount_type: line.coupon_discount_type,

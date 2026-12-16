@@ -61,7 +61,7 @@ class Orders::OrderAllocator
 
   # 引当候補の在庫（対象倉庫内、FEFO順）
   def candidate_stocks(line)
-    line.product.stocks
+    line.product_variant.stocks
         .includes(shelf: :location)
         .in_warehouse(@warehouse.id)
         .order(Arel.sql("stocks.expiry_date ASC NULLS LAST"), "locations.code", "shelves.code")

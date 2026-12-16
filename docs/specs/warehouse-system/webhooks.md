@@ -92,7 +92,7 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
     "used_points": 10,
     "earned_points": 0,
     "lines": [
-      { "product_code": "SKU-001", "product_name": "商品A", "quantity": 2 }
+      { "sales_code": "SKU-001", "product_name": "商品A", "quantity": 2 }
     ]
   }
 }
@@ -107,9 +107,9 @@ Webhook は複数登録でき、それぞれが購読するイベントを選べ
 - return.created / return.cancelled / return.restocked の `data` は返品の表現
   （伝票番号、同梱注文番号の一覧、返品理由コード・名称、在庫戻し済みか）。
 - sale.recorded の `data` は注文番号・顧客コード・売上日と、計上した明細
-  （商品コード・数量・単価・税率・税抜/税額/税込）とその合計。
+  （販売用商品CD・SKU・色・サイズ・数量・単価・税率・税抜/税額/税込）とその合計。
 - point.expired の `data` は顧客コード・顧客名・失効ポイント数・失効後の残高。
-- coupon 系の `data` はクーポン番号・名称・割引・期間・対象顧客コード・紐付け商品コード・利用件数。coupon.used の `data` は注文の表現に確定したクーポン（番号・商品コード・割引額）の一覧が加わる。
+- coupon 系の `data` はクーポン番号・名称・割引・期間・対象顧客コード・紐付け販売用商品CD（sales_codes）・利用件数。coupon.used の `data` は注文の表現に確定したクーポン（番号・販売用商品CD・割引額）の一覧が加わる。
 
 ## 送信と署名
 

@@ -7,7 +7,7 @@
 #
 # 用意するデータ:
 # - 倉庫2件（メイン/サブ）、ロケーション・棚
-# - 商品4件（通常・容積率あり/なし、メール便、クール便）
+# - 商品特性（通常・容積率あり/なし、メール便、クール便。販売用商品CDとSKUは同値）
 # - 状態の異なる注文（未出荷×2、引当済み、箱割り済み×2、在庫不足の未出荷×1）
 
 require "json"
@@ -56,7 +56,7 @@ PointTransaction.delete_all
 OrderLine.delete_all
 Order.delete_all
 CouponCustomer.delete_all
-ProductCoupon.delete_all
+ProductVariantCoupon.delete_all
 Coupon.delete_all
 Customer.delete_all
 InboundScheduleLine.delete_all
@@ -68,7 +68,7 @@ Supplier.delete_all
 StockDisposal.delete_all
 DisposalReason.delete_all
 Stock.delete_all
-ProductStock.delete_all
+ProductVariantStock.delete_all
 Shelf.delete_all
 Location.delete_all
 ProductRegistry.delete_all
@@ -104,36 +104,51 @@ shelf1 = Shelf.create!(location: loc, code: "001")
 shelf2 = Shelf.create!(location: loc, code: "002")
 sub_shelf = Shelf.create!(location: sub_loc, code: "001")
 
-p1 = Product.create!(code: "E2E-001", name: "E2E通常商品", category: "食品",
+# 商品（名称のみ）＋商品特性（販売用商品CD・SKU・販売金額）＋商品戸籍を作り、特性を返す
+def create_product_variant(code:, name:, category:, weight_grams:, packing_type:,
+                           volume_rate: nil, mail_delivery: false, cool_delivery: false,
+                           price: nil, tax_rate: 10, coupon: false)
+  product = Product.new(code: code, name: name)
+  variant = product.product_variants.build(sales_code: code, sku: code, price: price,
+                                           tax_rate: tax_rate)
+  variant.build_product_registry(category: category, weight_grams: weight_grams,
+                                 packing_type: packing_type, volume_rate: volume_rate,
+                                 mail_delivery: mail_delivery, cool_delivery: cool_delivery,
+                                 coupon: coupon)
+  product.save!
+  variant
+end
+
+p1 = create_product_variant(code: "E2E-001", name: "E2E通常商品", category: "食品",
                      weight_grams: 500, packing_type: "small", volume_rate: 20)
-p2 = Product.create!(code: "E2E-002", name: "E2Eサブ商品", category: "雑貨",
+p2 = create_product_variant(code: "E2E-002", name: "E2Eサブ商品", category: "雑貨",
                      weight_grams: 300, packing_type: "medium")
-mail_p = Product.create!(code: "E2E-MAIL", name: "E2Eメール便商品", category: "印刷物",
+mail_p = create_product_variant(code: "E2E-MAIL", name: "E2Eメール便商品", category: "印刷物",
                          weight_grams: 100, packing_type: "small",
                          mail_delivery: true, volume_rate: 10)
-cool_p = Product.create!(code: "E2E-COOL", name: "E2Eクール商品", category: "食品",
+cool_p = create_product_variant(code: "E2E-COOL", name: "E2Eクール商品", category: "食品",
                          weight_grams: 800, packing_type: "medium",
                          cool_delivery: true, volume_rate: 50)
 
 # クーポンE2E用: 価格あり商品・クーポン商品・全顧客対象の定額クーポン
-priced_p = Product.create!(code: "E2E-PRICED", name: "E2E価格あり商品", category: "食品",
+priced_p = create_product_variant(code: "E2E-PRICED", name: "E2E価格あり商品", category: "食品",
                            weight_grams: 500, packing_type: "small", price: 1000, tax_rate: 10)
-coupon_p = Product.create!(code: "E2E-COUPON", name: "E2Eクーポン商品", category: "クーポン",
+coupon_p = create_product_variant(code: "E2E-COUPON", name: "E2Eクーポン商品", category: "クーポン",
                            weight_grams: 1, packing_type: "small", price: 0, tax_rate: 10,
                            coupon: true)
 e2e_coupon = Coupon.create!(code: "E2E-CPN-500", name: "E2E500円引き", discount_type: "fixed",
                             discount_value: 500, starts_on: Date.current - 1,
                             all_customers: true)
-ProductCoupon.create!(product: coupon_p, coupon: e2e_coupon)
+ProductVariantCoupon.create!(product_variant: coupon_p, coupon: e2e_coupon)
 
-Stock.create!(product: p1, shelf: shelf1, quantity: 30)
+Stock.create!(product_variant: p1, shelf: shelf1, quantity: 30)
 # 棚002は多めに置く。引当済み46個（ORD-002の40＋ORD-003の6）を差し引いても
 # 引当可能が34個残り、worker-batches等が使っても余裕がある
-Stock.create!(product: p1, shelf: shelf2, quantity: 50)
-Stock.create!(product: mail_p, shelf: shelf1, quantity: 10)
-Stock.create!(product: cool_p, shelf: shelf2, quantity: 10)
-Stock.create!(product: p2, shelf: shelf2, quantity: 15)
-Stock.create!(product: p1, shelf: sub_shelf, quantity: 7)
+Stock.create!(product_variant: p1, shelf: shelf2, quantity: 50)
+Stock.create!(product_variant: mail_p, shelf: shelf1, quantity: 10)
+Stock.create!(product_variant: cool_p, shelf: shelf2, quantity: 10)
+Stock.create!(product_variant: p2, shelf: shelf2, quantity: 15)
+Stock.create!(product_variant: p1, shelf: sub_shelf, quantity: 7)
 
 def build_order(number, lines)
   order = Order.new(
@@ -142,7 +157,7 @@ def build_order(number, lines)
     recipient_address: "東京都千代田区1-1-1", recipient_phone: "090-0000-0000",
     delivery_date: Date.current + 13, status: "pending", carrier: "yamato"
   )
-  lines.each { |product, qty| order.order_lines.build(product: product, quantity: qty) }
+  lines.each { |variant, qty| order.order_lines.build(product_variant: variant, quantity: qty) }
   order.save!
   order
 end
@@ -182,13 +197,17 @@ PointLot.create!(
 # ここでは画面表示用に直接投入する
 SalesRecord.create!(
   sale_date: Date.current, kind: "sale", customer: customer,
-  order_number: "E2E-ORD-SALES", product_code: p1.code, product_name: p1.name,
+  order_number: "E2E-ORD-SALES", product_variant: p1,
+  product_code: p1.product_code, product_name: p1.product_name,
+  sales_code: p1.sales_code, sku: p1.sku,
   quantity: 2, unit_price: 1000, tax_rate: 10,
   amount_excluding_tax: 2000, tax_amount: 200, amount_including_tax: 2200
 )
 SalesRecord.create!(
   sale_date: Date.current, kind: "return", customer: customer,
-  order_number: "E2E-ORD-SALES", product_code: p1.code, product_name: p1.name,
+  order_number: "E2E-ORD-SALES", product_variant: p1,
+  product_code: p1.product_code, product_name: p1.product_name,
+  sales_code: p1.sales_code, sku: p1.sku,
   quantity: -1, unit_price: 1000, tax_rate: 10,
   amount_excluding_tax: -1000, tax_amount: -100, amount_including_tax: -1100
 )

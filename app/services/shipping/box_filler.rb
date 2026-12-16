@@ -32,7 +32,7 @@ class Shipping::BoxFiller
     entries = @allocations.each_with_index.map do |allocation, index|
       shelf = allocation.stock.shelf
       { allocation: allocation, index: index,
-        rate: Shipping::BoxCapacity.per_unit(allocation.stock.product.volume_rate),
+        rate: Shipping::BoxCapacity.per_unit(allocation.stock.product_variant.volume_rate),
         location_code: shelf.location.code, shelf_code: shelf.code,
         remaining: allocation.quantity }
     end

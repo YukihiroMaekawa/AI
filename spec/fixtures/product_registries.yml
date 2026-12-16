@@ -1,2 +1,11 @@
-# 商品マスター強化で追加。初期化対象として空で置く
-{}
+one:
+  product_variant: one
+  category: 食品
+  weight_grams: 500
+  packing_type: small
+
+two:
+  product_variant: two
+  category: 日用品
+  weight_grams: 1200
+  packing_type: medium

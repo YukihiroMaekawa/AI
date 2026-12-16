@@ -80,7 +80,7 @@ test.describe('顧客管理', () => {
     await selectField(page, '顧客').selectOption({
       label: `${code} ${renamed}（ポイント残高 70pt）`,
     })
-    await selectField(page, '商品').selectOption({ label: 'E2E-001 E2E通常商品' })
+    await selectField(page, '販売用商品CD').selectOption({ label: 'E2E-001 E2E通常商品' })
     await field(page, '個数').fill('1')
     await field(page, '出荷先名').fill('E2E花子')
     await field(page, '出荷先住所').fill('大阪府大阪市1-1-1')

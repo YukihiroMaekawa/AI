@@ -12,7 +12,7 @@ export default function InboundSchedulesIndex({
   pagination,
   suppliers,
   warehouses,
-  products,
+  product_variants: productVariants,
   statuses,
   filters,
 }: {
@@ -20,7 +20,7 @@ export default function InboundSchedulesIndex({
   pagination: Pagination
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
-  products: LabeledOption[]
+  product_variants: LabeledOption[]
   statuses: ValueOption[]
   filters: InboundScheduleFilters
 }) {
@@ -44,7 +44,7 @@ export default function InboundSchedulesIndex({
         pagination={pagination}
         suppliers={suppliers}
         warehouses={warehouses}
-        products={products}
+        productVariants={productVariants}
         statuses={statuses}
         form={form}
         exportHref={exportHref}

@@ -43,7 +43,7 @@ test.describe('ロット・賞味期限', () => {
     await field(page, '入庫予定番号').fill(scheduleNumber)
     await selectField(page, '仕入先').selectOption({ label: `${supplierCode} ${supplierName}` })
     await selectField(page, '倉庫').selectOption({ label: 'E2EWH E2Eメイン倉庫' })
-    await selectField(page, '商品').selectOption({ label: `${productCode} ${productName}` })
+    await selectField(page, 'SKU').selectOption({ label: `${productCode} ${productName}` })
     await field(page, '個数').fill('6')
     await field(page, '入庫予定日').fill(dateAfter(14))
     await page.getByRole('button', { name: '登録する' }).click()

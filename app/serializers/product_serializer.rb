@@ -1,12 +1,34 @@
 # frozen_string_literal: true
 
-# 商品マスター画面用の表示整形。梱包種別・取扱いのラベルや
-# 1箱あたり個数（容積率からの導出値）はサーバー側の結果を渡す。
-# API 用の Api::V1::ProductSerializer（コード形式の契約）とは別に、
-# 画面の形として独立させる。
+# 商品マスター画面用の表示整形。商品はコード・名称・企画だけを持ち、
+# 販売用商品CD・SKU・色・サイズ・販売金額は商品特性、
+# カテゴリ・容積率・取扱いなどは商品戸籍の値として特性ごとに渡す。
 class ProductSerializer
   def initialize(product)
     @product = product
+  end
+
+  def self.blank_form
+    {
+      code: "", name: "", product_plan_id: "",
+      product_variants_attributes: [ blank_variant_form ]
+    }
+  end
+
+  def self.blank_variant_form
+    {
+      id: nil, _destroy: false,
+      sales_code: "", sku: "", color: "", size: "", price: "",
+      tax_rate: TaxCalculator::RATES.first,
+      image_url: nil, image: nil, remove_image: false,
+      product_registry_attributes: {
+        id: nil, category: "", weight_grams: "", packing_type: "small",
+        mail_delivery: false, cool_delivery: false,
+        hazardous: false, fragile: false,
+        volume_rate: "", low_stock_threshold: "",
+        default_supplier_id: "", coupon: false
+      }
+    }
   end
 
   def base
@@ -14,43 +36,81 @@ class ProductSerializer
       id: @product.id,
       code: @product.code,
       name: @product.name,
-      category: @product.category,
-      weight_grams: @product.weight_grams,
-      packing_type: @product.packing_type,
-      packing_label: @product.packing_label,
-      mail_delivery: @product.mail_delivery,
-      cool_delivery: @product.cool_delivery,
-      fragile: @product.fragile,
-      hazardous: @product.hazardous,
-      handling_badges: @product.handling_badges,
-      default_supplier_id: @product.default_supplier_id,
-      default_supplier_label: @product.default_supplier&.label,
-      volume_rate: @product.volume_rate,
-      low_stock_threshold: @product.low_stock_threshold,
-      price: @product.price,
-      tax_rate: @product.tax_rate,
-      coupon: @product.coupon,
-      units_per_box: @product.units_per_box,
-      image_url: @product.image_path,
       product_plan_id: @product.product_plan_id,
       product_plan_label: @product.product_plan&.label,
-      sales_code: @product.sales_code,
-      sku: @product.default_variant.sku,
-      color: @product.color,
-      size: @product.size,
-      orderable: @product.orderable_on?
+      orderable: @product.orderable_on?,
+      variants: @product.product_variants.map { |variant| variant_base(variant) }
     }
   end
 
-  # 編集フォーム用。未設定の任意項目は入力欄の空文字として渡す。
-  # 画像は現在の表示用URL（image_url）と、新規アップロード用の空欄を分ける
+  # 編集フォーム用。未設定の任意項目は入力欄の空文字として渡す
   def form
-    base.merge(volume_rate: @product.volume_rate || "",
-               low_stock_threshold: @product.low_stock_threshold || "",
-               default_supplier_id: @product.default_supplier_id || "",
-               price: @product.price || "",
-               product_plan_id: @product.product_plan_id || "",
-               image: nil,
-               remove_image: false)
+    {
+      id: @product.id,
+      code: @product.code,
+      name: @product.name,
+      product_plan_id: @product.product_plan_id || "",
+      product_variants_attributes: @product.product_variants.map do |variant|
+        variant_form(variant)
+      end
+    }
+  end
+
+  private
+
+  def variant_base(variant)
+    registry = variant.registry
+    {
+      id: variant.id,
+      sales_code: variant.sales_code,
+      sku: variant.sku,
+      color: variant.color,
+      size: variant.size,
+      price: variant.price,
+      tax_rate: variant.tax_rate,
+      category: registry.category,
+      weight_grams: registry.weight_grams,
+      packing_type: registry.packing_type,
+      packing_label: registry.packing_label,
+      mail_delivery: registry.mail_delivery,
+      cool_delivery: registry.cool_delivery,
+      fragile: registry.fragile,
+      hazardous: registry.hazardous,
+      handling_badges: registry.handling_badges,
+      volume_rate: registry.volume_rate,
+      low_stock_threshold: registry.low_stock_threshold,
+      default_supplier_id: registry.default_supplier_id,
+      default_supplier_label: registry.default_supplier&.label,
+      coupon: registry.coupon,
+      units_per_box: registry.units_per_box,
+      image_url: variant.image_path,
+      orderable: variant.orderable_on?
+    }
+  end
+
+  def variant_form(variant)
+    registry = variant.registry
+    variant_base(variant).merge(
+      _destroy: false,
+      color: variant.color || "",
+      size: variant.size || "",
+      price: variant.price || "",
+      image: nil,
+      remove_image: false,
+      product_registry_attributes: {
+        id: registry.id,
+        category: registry.category,
+        weight_grams: registry.weight_grams,
+        packing_type: registry.packing_type,
+        mail_delivery: registry.mail_delivery,
+        cool_delivery: registry.cool_delivery,
+        hazardous: registry.hazardous,
+        fragile: registry.fragile,
+        volume_rate: registry.volume_rate || "",
+        low_stock_threshold: registry.low_stock_threshold || "",
+        default_supplier_id: registry.default_supplier_id || "",
+        coupon: registry.coupon
+      }
+    )
   end
 end

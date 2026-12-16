@@ -17,7 +17,7 @@ RSpec.describe AllocationSerializer do
   it "labels come from stock, shelf and location" do
     expect(@serializer.location_label).to eq("A001 第1倉庫")
     expect(@serializer.shelf_label).to eq("棚001")
-    expect(@serializer.product_code).to eq("SKU-001")
+    expect(@serializer.sku).to eq("SKU-001")
     expect(@serializer.product_name).to eq("商品A")
     expect(@serializer.product_label).to include("SKU-001")
   end

@@ -13,8 +13,8 @@ module Api
         shelf = @stock.shelf
         location = shelf.location
         {
-          product_code: @stock.product.code,
-          product_name: @stock.product.name,
+          sku: @stock.product_variant.sku,
+          product_name: @stock.product_variant.product_name,
           warehouse_code: location.warehouse.code,
           location_code: location.code,
           shelf_code: shelf.code,

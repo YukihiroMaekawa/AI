@@ -33,7 +33,7 @@ RSpec.describe OrderSerializer do
       recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
-    order.order_lines.create!(product: products(:two), quantity: 2)
+    order.order_lines.create!(product_variant: product_variants(:two), quantity: 2)
 
     expect(OrderSerializer.new(order.reload).base[:product_label]).to eq("#{products(:one).label} 他1件")
   end

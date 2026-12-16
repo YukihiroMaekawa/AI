@@ -7,10 +7,10 @@ RSpec.describe Shipping::BoxShipper do
   # 引当→箱割りまで済んだ注文と、その在庫を返す。
   # 在庫は棚 a001_001 に 100 個。volume_rate を渡すと複数箱に分かれる。
   def build_packed_order(number:, quantity:, volume_rate: nil)
-    product = Product.create!(code: "BS-P", name: "出庫テスト商品", category: "テスト",
+    product = create_product(code: "BS-P", name: "出庫テスト商品", category: "テスト",
                               weight_grams: 100, packing_type: "small",
                               volume_rate: volume_rate)
-    stocked = create_stocked_product(code: product.code, quantity: 100,
+    stocked = create_stocked_product(code: product.sku, quantity: 100,
                                      shelf: shelves(:a001_001), product: product)
     order = create_order_with_line(order_number: number, product: product, quantity: quantity)
     Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call

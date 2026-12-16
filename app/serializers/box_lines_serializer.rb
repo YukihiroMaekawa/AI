@@ -2,7 +2,7 @@
 
 # 箱（伝票）の明細行を画面共通の形に整える。
 # 共通部は AllocationSerializer.base に箱内数量を反映したもの。
-# 商品コード・検品状態など画面固有の項目はブロックで各行に merge する
+# SKU・検品状態など画面固有の項目はブロックで各行に merge する
 # （ブロックには item, allocation, AllocationSerializer が渡る）。
 class BoxLinesSerializer
   def initialize(box)
@@ -21,6 +21,6 @@ class BoxLinesSerializer
   private
 
   def items
-    @box.items.includes(allocation: { stock: [ :product, { shelf: :location } ] })
+    @box.items.includes(allocation: { stock: [ { product_variant: [ :product, :product_registry ] }, { shelf: :location } ] })
   end
 end

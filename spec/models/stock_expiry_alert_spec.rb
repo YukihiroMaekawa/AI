@@ -11,7 +11,7 @@ RSpec.describe "Stock expiry alerts" do
   # 同じ商品・棚・期限は一意なので、期限ごとに棚を分けて作る
   def create_lot(expiry_date:, quantity: 3, allocated_quantity: 0)
     shelf = Shelf.create!(location: locations(:a001), code: SecureRandom.hex(3).upcase, name: "期限テスト棚")
-    Stock.create!(product: products(:one), shelf: shelf, quantity: quantity,
+    Stock.create!(product_variant: product_variants(:one), shelf: shelf, quantity: quantity,
                   allocated_quantity: allocated_quantity, expiry_date: expiry_date)
   end
 

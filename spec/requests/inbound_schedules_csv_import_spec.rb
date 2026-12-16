@@ -30,7 +30,7 @@ RSpec.describe "Inbound schedules CSV import" do
     expect(batch.status).to eq("completed")
     expect(batch.success_count).to eq(2)
     expect(batch.failure_count).to eq(5)
-    expect(batch.details.any? { |d| d["reason"].to_s.include?("商品コードが存在しません") }).to be_truthy
+    expect(batch.details.any? { |d| d["reason"].to_s.include?("SKUが存在しません") }).to be_truthy
     expect(batch.details.any? { |d| d["reason"].to_s.include?("仕入先コードが存在しません") }).to be_truthy
     expect(batch.details.any? { |d| d["reason"].to_s.include?("倉庫コードが存在しません") }).to be_truthy
     expect(batch.details.any? { |d| d["reason"].to_s.include?("入庫予定番号が重複しています") }).to be_truthy
@@ -43,7 +43,7 @@ RSpec.describe "Inbound schedules CSV import" do
     schedule = InboundSchedule.find_by!(schedule_number: "INB-CSV-100")
     expect(schedule.inbound_schedule_lines.count).to eq(2)
     expect(schedule.total_quantity).to eq(6)
-    expect(schedule.inbound_schedule_lines.find_by!(product: products(:one)).quantity).to eq(3)
+    expect(schedule.inbound_schedule_lines.find_by!(product_variant: product_variants(:one)).quantity).to eq(3)
   end
 
   it "imported schedules have expected values and pending status" do
@@ -53,7 +53,7 @@ RSpec.describe "Inbound schedules CSV import" do
     expect(schedule.warehouse).to eq(warehouses(:sub))
     expect(schedule.scheduled_date).to eq(Date.new(2026, 12, 21))
     expect(schedule.status).to eq("pending")
-    expect(schedule.inbound_schedule_lines.first.product).to eq(products(:two))
+    expect(schedule.inbound_schedule_lines.first.product_variant).to eq(product_variants(:two))
   end
 
   it "missing headers are reported on the batch and nothing is imported" do
@@ -80,7 +80,7 @@ RSpec.describe "Inbound schedules CSV import" do
 
   it "rows that fail schedule validation are skipped with the validation reason" do
     content = <<~CSV
-      schedule_number,supplier_code,warehouse_code,scheduled_date,product_code,quantity
+      schedule_number,supplier_code,warehouse_code,scheduled_date,sku,quantity
       INB-CSV-900,SUP-001,MAIN,,SKU-001,2
     CSV
 

@@ -34,7 +34,7 @@ curl -X POST http://localhost:3000/api/v1/inbound_schedules \
   -H "Content-Type: application/json" \
   -d '{"schedule_number":"EXT-INB-001","supplier_code":"SUP-001",
        "warehouse_code":"MAIN","scheduled_date":"2026-12-20",
-       "lines":[{"product_code":"SKU-001","quantity":10}]}'
+       "lines":[{"sku":"SKU-001","quantity":10}]}'
 ```
 
 ## エンドポイント
@@ -59,13 +59,13 @@ curl -X POST http://localhost:3000/api/v1/inbound_schedules \
 | warehouse_code | ○ | 入庫先の倉庫コード（倉庫マスターに存在すること） |
 | scheduled_date | ○ | 入庫予定日（YYYY-MM-DD） |
 | lines | ○ | 明細の配列。1件以上必要 |
-| lines[].product_code | ○ | 商品コード（商品マスターに存在すること） |
+| lines[].sku | ○ | SKU（商品特性に存在すること） |
 | lines[].quantity | ○ | 予定数量（1以上の整数） |
 
 - 仕入先・倉庫・明細の商品は **各マスターのコード** で解決する。
   存在しないコードがある場合は登録・更新を行わず、
   どの項目・明細が原因かを特定できる形で 422 を返す
-- 同じ商品コードが複数行ある場合は合算して1明細にする（画面・CSVと同じ規則）
+- 同じSKUが複数行ある場合は合算して1明細にする（画面・CSVと同じ規則）
 - 登録時のステータスは常に pending（予定）。ボディで status は指定できない
 - 更新（PATCH）は **送られた項目だけ** を更新する。
   lines を送った場合のみ明細を全差し替えし、送らない場合は明細を維持する。
@@ -84,7 +84,7 @@ curl -X POST http://localhost:3000/api/v1/inbound_schedules \
   "warehouse_code": "MAIN",
   "scheduled_date": "2026-12-20",
   "lines": [
-    { "product_code": "SKU-001", "product_name": "商品A", "quantity": 10,
+    { "sku": "SKU-001", "product_name": "商品A", "quantity": 10,
       "location_code": null, "shelf_code": null, "received_at": null }
   ]
 }
@@ -103,7 +103,7 @@ curl -X POST http://localhost:3000/api/v1/inbound_schedules \
 （明細のエラーは `lines[行番号].項目` で特定できる形にする）。
 
 ```json
-{ "errors": ["lines[1].product_code: 商品コード「NO-SUCH」が存在しません"] }
+{ "errors": ["lines[1].sku: SKU「NO-SUCH」が存在しません"] }
 ```
 
 | ステータス | 場面 |
@@ -111,7 +111,7 @@ curl -X POST http://localhost:3000/api/v1/inbound_schedules \
 | 401 Unauthorized | APIキーがない・不正・サーバー側にキーが未設定 |
 | 404 Not Found | 入庫予定番号に一致する入庫予定が存在しない |
 | 409 Conflict | 入庫済みの入庫予定への更新・削除、状態に合わない入庫確定・入庫取消（業務ガード違反） |
-| 422 Unprocessable Entity | 検証エラー（必須不足、入庫予定番号の重複、存在しない仕入先・倉庫・商品コード、数量不正、棚の解決エラー、入庫取消のブロックなど） |
+| 422 Unprocessable Entity | 検証エラー（必須不足、入庫予定番号の重複、存在しない仕入先・倉庫・SKU、数量不正、棚の解決エラー、入庫取消のブロックなど） |
 | 429 Too Many Requests | レート制限の超過（注文APIと共通。詳細は api-orders.md の「レート制限」） |
 
 ## 業務ガード
@@ -144,7 +144,7 @@ curl -X POST http://localhost:3000/api/v1/inbound_schedules \
 | 項目 | 必須 | 説明 |
 |---|---|---|
 | lines | ○ | 明細ごとの棚指定の配列。**入庫予定の全明細分** が必要（部分入庫はしない） |
-| lines[].product_code | ○ | 商品コード（入庫予定の明細に存在すること） |
+| lines[].sku | ○ | SKU（入庫予定の明細に存在すること） |
 | lines[].location_code | ○ | 入庫先のロケーションコード |
 | lines[].shelf_code | ○ | 入庫先の棚コード |
 | lines[].expiry_date | - | 賞味期限（YYYY-MM-DD）。省略・null は期限なしロット。日付形式が不正な場合は 422。在庫は「棚 × 賞味期限（ロット）」で振り分ける（lots.md 参照） |
@@ -153,14 +153,14 @@ curl -X POST http://localhost:3000/api/v1/inbound_schedules \
 curl -X POST http://localhost:3000/api/v1/inbound_schedules/EXT-INB-001/receiving \
   -H "Authorization: Bearer dev-key-1" \
   -H "Content-Type: application/json" \
-  -d '{"lines":[{"product_code":"SKU-001","location_code":"A001","shelf_code":"001"}]}'
+  -d '{"lines":[{"sku":"SKU-001","location_code":"A001","shelf_code":"001"}]}'
 ```
 
 成功時は 201 で、入庫済みになった入庫予定の表現を返す
 （明細に location_code / shelf_code / expiry_date / received_at が記録される）。
 
 - 指定した棚の在庫（stocks）に予定数量を加算し、
-  product_stocks は既存の仕組みで自動同期される
+  product_variant_stocks は既存の仕組みで自動同期される
 - 全明細の加算は1つのトランザクションで囲み、途中で失敗したら
   全て巻き戻す（画面側と共通）
 - 棚は入庫予定の倉庫配下のものだけを受け付ける。別倉庫の棚や
@@ -191,5 +191,5 @@ curl -X POST http://localhost:3000/api/v1/inbound_schedules/EXT-INB-001/receivin
 | 401 Unauthorized | APIキーがない・不正・サーバー側にキーが未設定 |
 | 404 Not Found | 入庫予定番号に一致する入庫予定が存在しない |
 | 409 Conflict | 入庫確定: pending でない入庫予定（入庫済み）。入庫取消: received でない入庫予定（予定） |
-| 422 Unprocessable Entity | 明細分の棚指定の欠落、入庫予定明細にない商品コード、別倉庫の棚・存在しない棚の指定、入庫取消のブロック（在庫が使われている） |
+| 422 Unprocessable Entity | 明細分の棚指定の欠落、入庫予定明細にないSKU、別倉庫の棚・存在しない棚の指定、入庫取消のブロック（在庫が使われている） |
 | 429 Too Many Requests | レート制限の超過（注文APIと共通。詳細は api-orders.md の「レート制限」） |

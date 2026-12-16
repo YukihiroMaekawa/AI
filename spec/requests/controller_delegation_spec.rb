@@ -65,8 +65,8 @@ RSpec.describe "Controller delegation" do
 
   it "inbound receiving delegates shelf and expiry assignments per line to Inbound::InboundReceiver::Receive" do
     schedule = inbound_schedules(:inb_001)
-    line_one = schedule.inbound_schedule_lines.find_by!(product: products(:one))
-    line_two = schedule.inbound_schedule_lines.find_by!(product: products(:two))
+    line_one = schedule.inbound_schedule_lines.find_by!(product_variant: product_variants(:one))
+    line_two = schedule.inbound_schedule_lines.find_by!(product_variant: product_variants(:two))
     receiver = stub_service(Inbound::InboundReceiver::Receive, call: true)
 
     post inbound_schedule_receiving_path(schedule), params: {

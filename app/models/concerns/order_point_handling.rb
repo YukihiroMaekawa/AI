@@ -79,8 +79,8 @@ module OrderPointHandling
   # クーポン割引額は OrderCouponHandling の検証で確定済みのものを使う
   def effective_amount_calculation
     lines = order_lines.map do |line|
-      unit_price = line.unit_price || line.product&.price
-      tax_rate = line.tax_rate || line.product&.tax_rate
+      unit_price = line.unit_price || line.product_variant&.price
+      tax_rate = line.tax_rate || line.product_variant&.tax_rate
       EffectiveLine.new(unit_price: unit_price, tax_rate: tax_rate,
                         quantity: line.quantity,
                         coupon_discount_amount: line.coupon_discount_amount)

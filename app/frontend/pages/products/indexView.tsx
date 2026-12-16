@@ -9,6 +9,7 @@ import {
   Group,
   Image,
   Paper,
+  Stack,
   Table,
   Text,
   TextInput,
@@ -21,31 +22,34 @@ import { formatNumber } from '../../lib/format'
 import SearchPanel from '../../components/SearchPanel'
 import type { Pagination } from '../../types'
 
+export type ProductVariant = {
+  id: number
+  sales_code: string
+  sku: string
+  color: string | null
+  size: string | null
+  price: number | null
+  tax_rate: number
+  category: string
+  weight_grams: number
+  packing_label: string
+  mail_delivery: boolean
+  cool_delivery: boolean
+  handling_badges: HandlingBadge[]
+  volume_rate: number | null
+  units_per_box: number | null
+  coupon: boolean
+  default_supplier_label: string | null
+  image_url: string | null
+}
+
 export type Product = {
   id: number
   code: string
   name: string
-  category: string
-  weight_grams: number
-  packing_type: string
-  packing_label: string
-  mail_delivery: boolean
-  cool_delivery: boolean
-  fragile: boolean
-  hazardous: boolean
-  handling_badges: HandlingBadge[]
-  volume_rate: number | null
-  price: number | null
-  tax_rate: number
-  default_supplier_label: string | null
-  units_per_box: number | null
-  coupon: boolean
-  image_url: string | null
   product_plan_label: string | null
-  sales_code: string
-  color: string | null
-  size: string | null
   orderable: boolean
+  variants: ProductVariant[]
 }
 
 export type ProductFilters = {
@@ -54,6 +58,7 @@ export type ProductFilters = {
   category: string
   fragile: string
   hazardous: string
+  coupon: string
 }
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
@@ -78,6 +83,14 @@ export default function ProductsIndexView({
   onDelete: (product: Product) => void
   onPageChange: (page: number) => void
 }) {
+  const filtering =
+    filters.code ||
+    filters.name ||
+    filters.category ||
+    filters.fragile ||
+    filters.hazardous ||
+    filters.coupon
+
   return (
     <div>
       <Group justify="space-between" mb="lg">
@@ -91,7 +104,7 @@ export default function ProductsIndexView({
 
       <SearchPanel onSearch={onSearch}>
         <TextInput
-          label="商品コード"
+          label="商品コード・販売用商品CD・SKU"
           value={form.code}
           onChange={(e) => onFormChange({ ...form, code: e.target.value })}
         />
@@ -115,65 +128,32 @@ export default function ProductsIndexView({
           checked={form.hazardous === '1'}
           onChange={(e) => onFormChange({ ...form, hazardous: e.currentTarget.checked ? '1' : '' })}
         />
+        <Checkbox
+          label="クーポン対象のみ"
+          checked={form.coupon === '1'}
+          onChange={(e) => onFormChange({ ...form, coupon: e.currentTarget.checked ? '1' : '' })}
+        />
       </SearchPanel>
 
       {products.length === 0 ? (
         <Text c="dimmed">
-          {filters.code || filters.name || filters.category || filters.fragile || filters.hazardous
-            ? '該当する商品がありません'
-            : '商品が登録されていません'}
+          {filtering ? '該当する商品がありません' : '商品が登録されていません'}
         </Text>
       ) : (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
           <ScrollableTable striped highlightOnHover>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th>画像</Table.Th>
                 <Table.Th>商品コード</Table.Th>
                 <Table.Th>商品名</Table.Th>
                 <Table.Th>商品企画</Table.Th>
-                <Table.Th>色・サイズ</Table.Th>
-                <Table.Th>カテゴリ</Table.Th>
-                <Table.Th>重量（g）</Table.Th>
-                <Table.Th>梱包区分</Table.Th>
-                <Table.Th>容積率</Table.Th>
-                <Table.Th>価格（税抜）</Table.Th>
-                <Table.Th>配送</Table.Th>
-                <Table.Th>取扱</Table.Th>
-                <Table.Th>既定仕入先</Table.Th>
+                <Table.Th>商品特性（販売用商品CD / SKU）</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {products.map((product) => (
                 <Table.Tr key={product.id}>
-                  <Table.Td>
-                    {product.image_url ? (
-                      <Image
-                        src={product.image_url}
-                        alt={`${product.name}の画像`}
-                        w={48}
-                        h={48}
-                        fit="cover"
-                        radius="sm"
-                      />
-                    ) : (
-                      <Box
-                        w={48}
-                        h={48}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          border: '1px dashed var(--mantine-color-gray-4)',
-                          borderRadius: 'var(--mantine-radius-sm)',
-                          color: 'var(--mantine-color-dimmed)',
-                        }}
-                      >
-                        <ImageOff size={18} />
-                      </Box>
-                    )}
-                  </Table.Td>
                   <Table.Td>{product.code}</Table.Td>
                   <Table.Td>
                     {product.name}
@@ -185,45 +165,70 @@ export default function ProductsIndexView({
                   </Table.Td>
                   <Table.Td>{product.product_plan_label ?? '−'}</Table.Td>
                   <Table.Td>
-                    {[product.color, product.size].filter(Boolean).join(' / ') || '−'}
+                    <Stack gap="sm">
+                      {product.variants.map((variant) => (
+                        <Group key={variant.id} align="flex-start" wrap="nowrap">
+                          {variant.image_url ? (
+                            <Image
+                              src={variant.image_url}
+                              alt={`${product.name}の画像`}
+                              w={48}
+                              h={48}
+                              fit="cover"
+                              radius="sm"
+                            />
+                          ) : (
+                            <Box
+                              w={48}
+                              h={48}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                border: '1px dashed var(--mantine-color-gray-4)',
+                                borderRadius: 'var(--mantine-radius-sm)',
+                                color: 'var(--mantine-color-dimmed)',
+                              }}
+                            >
+                              <ImageOff size={18} />
+                            </Box>
+                          )}
+                          <Stack gap={2}>
+                            <Text size="sm">
+                              {variant.sales_code} / SKU {variant.sku}
+                              {[variant.color, variant.size].filter(Boolean).length > 0 &&
+                                `（${[variant.color, variant.size].filter(Boolean).join(' / ')}）`}
+                            </Text>
+                            <Text size="xs" c="dimmed">
+                              {variant.category}・{variant.weight_grams}g・{variant.packing_label}
+                              {variant.volume_rate &&
+                                `・容積率${variant.volume_rate}（1箱${variant.units_per_box}個まで）`}
+                              ・
+                              {variant.price === null
+                                ? '販売金額未設定'
+                                : `${formatNumber(variant.price)}円（${variant.tax_rate}%）`}
+                              {variant.default_supplier_label &&
+                                `・既定仕入先 ${variant.default_supplier_label}`}
+                            </Text>
+                            <Group gap={4}>
+                              {variant.coupon && (
+                                <Badge size="xs" color="grape">
+                                  クーポン
+                                </Badge>
+                              )}
+                              {variant.mail_delivery && <Badge size="xs">メール便</Badge>}
+                              {variant.cool_delivery && (
+                                <Badge size="xs" color="cyan">
+                                  クール便
+                                </Badge>
+                              )}
+                              <HandlingBadges badges={variant.handling_badges} />
+                            </Group>
+                          </Stack>
+                        </Group>
+                      ))}
+                    </Stack>
                   </Table.Td>
-                  <Table.Td>{product.category}</Table.Td>
-                  <Table.Td>{product.weight_grams}</Table.Td>
-                  <Table.Td>{product.packing_label}</Table.Td>
-                  <Table.Td>
-                    {product.volume_rate
-                      ? `${product.volume_rate}（1箱${product.units_per_box}個まで）`
-                      : '−'}
-                  </Table.Td>
-                  <Table.Td>
-                    {product.price === null
-                      ? '未設定'
-                      : `${formatNumber(product.price)}円（${product.tax_rate}%）`}
-                  </Table.Td>
-                  <Table.Td>
-                    <Group gap={4}>
-                      {product.coupon && (
-                        <Badge size="xs" color="grape">
-                          クーポン
-                        </Badge>
-                      )}
-                      {product.mail_delivery && <Badge size="xs">メール便</Badge>}
-                      {product.cool_delivery && (
-                        <Badge size="xs" color="cyan">
-                          クール便
-                        </Badge>
-                      )}
-                      {!product.coupon && !product.mail_delivery && !product.cool_delivery && '−'}
-                    </Group>
-                  </Table.Td>
-                  <Table.Td>
-                    {product.handling_badges.length > 0 ? (
-                      <HandlingBadges badges={product.handling_badges} />
-                    ) : (
-                      '−'
-                    )}
-                  </Table.Td>
-                  <Table.Td>{product.default_supplier_label ?? '−'}</Table.Td>
                   <Table.Td>
                     <Group gap="xs">
                       {permissions.update && (

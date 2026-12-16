@@ -3,8 +3,8 @@
 # クーポン。番号（code）で発行し、定額（円）または定率（%）の割引と
 # 有効期間（終了日が無ければ無期限）を持つ。使える顧客は
 # 全顧客対象（all_customers）か、対象顧客（CouponCustomer）の選択で決める。
-# クーポン商品（Product#coupon）への紐付けは ProductCoupon が持ち、
-# 同じ商品に期間が重なるクーポンは紐付けられない。
+# クーポン対象の販売用商品CDへの紐付けは ProductVariantCoupon が持ち、
+# 同じ販売用商品CDに期間が重なるクーポンは紐付けられない。
 # 注文登録時に確定した内容は注文明細へスナップショットされるため、
 # ここを編集しても確定済み注文の金額は変わらない。
 class Coupon < ApplicationRecord
@@ -22,8 +22,8 @@ class Coupon < ApplicationRecord
 
   has_many :coupon_customers, dependent: :destroy, inverse_of: :coupon
   has_many :customers, through: :coupon_customers
-  has_many :product_coupons, dependent: :destroy, inverse_of: :coupon
-  has_many :products, through: :product_coupons
+  has_many :product_variant_coupons, dependent: :destroy, inverse_of: :coupon
+  has_many :product_variants, through: :product_variant_coupons
   # 確定済み注文明細（利用履歴）。ある間は削除できない
   has_many :order_lines, dependent: :restrict_with_error, inverse_of: :coupon
 
@@ -37,7 +37,7 @@ class Coupon < ApplicationRecord
             if: -> { discount_type == "percentage" }
   validates :starts_on, presence: true
   validate :ends_on_not_before_starts_on
-  validate :period_does_not_overlap_linked_products, on: :update
+  validate :period_does_not_overlap_linked_variants, on: :update
 
   before_destroy :ensure_not_used, prepend: true
 
@@ -116,10 +116,10 @@ class Coupon < ApplicationRecord
     "#{code} #{name}"
   end
 
-  # 本体と対象顧客・商品紐付けを1トランザクションで保存する。
+  # 本体と対象顧客・販売用商品CD紐付けを1トランザクションで保存する。
   # クーポン行を先にロック（更新）してから紐付けを変えることで、
   # 注文登録側のロック確認と競合しない。検証エラーは自身に集める。
-  def save_with_links(customer_ids:, product_ids:)
+  def save_with_links(customer_ids:, product_variant_ids:)
     if !all_customers? && customer_ids.empty?
       errors.add(:base, "対象顧客を選択するか、全顧客対象にしてください")
       return false
@@ -129,7 +129,7 @@ class Coupon < ApplicationRecord
       save!
       lock!
       replace_links(coupon_customers, :customer_id, all_customers? ? [] : customer_ids)
-      replace_links(product_coupons, :product_id, product_ids)
+      replace_links(product_variant_coupons, :product_variant_id, product_variant_ids)
     end
     true
   rescue ActiveRecord::RecordInvalid => e
@@ -139,7 +139,7 @@ class Coupon < ApplicationRecord
 
   private
 
-  # 紐付け（対象顧客／商品）を指定IDの集合へ差し替える
+  # 紐付け（対象顧客／販売用商品CD）を指定IDの集合へ差し替える
   def replace_links(links, foreign_key, ids)
     links.where.not(foreign_key => ids).destroy_all
     (ids - links.pluck(foreign_key)).each do |id|
@@ -161,15 +161,15 @@ class Coupon < ApplicationRecord
     errors.add(:ends_on, "は開始日以降の日付にしてください")
   end
 
-  # 期間を変更すると、紐付いた商品で他のクーポンと期間が重なる場合がある
-  def period_does_not_overlap_linked_products
+  # 期間を変更すると、紐付いた販売用商品CDで他のクーポンと期間が重なる場合がある
+  def period_does_not_overlap_linked_variants
     return unless starts_on_changed? || ends_on_changed?
 
-    product_coupons.includes(product: { product_coupons: :coupon }).each do |link|
-      others = link.product.product_coupons.reject { |other| other.coupon_id == id }
+    product_variant_coupons.includes(product_variant: { product_variant_coupons: :coupon }).each do |link|
+      others = link.product_variant.product_variant_coupons.reject { |other| other.coupon_id == id }
       next unless others.any? { |other| period_overlaps?(other.coupon) }
 
-      errors.add(:base, "商品「#{link.product.label}」で他のクーポンと期間が重なります")
+      errors.add(:base, "販売用商品CD「#{link.product_variant.label}」で他のクーポンと期間が重なります")
       break
     end
   end

@@ -13,7 +13,7 @@ test.describe('在庫', () => {
   test('在庫を登録できる', async ({ page }) => {
     await page.goto('/stocks')
     await clickLink(page.getByRole('link', { name: '在庫登録' }), '**/stocks/new')
-    await selectField(page, '商品').selectOption({ label: 'E2E-002 E2Eサブ商品' })
+    await selectField(page, 'SKU').selectOption({ label: 'E2E-002 E2Eサブ商品' })
     await page
       .getByLabel('棚', { exact: true })
       .selectOption({ label: 'E2EL E2E第1ロケーション / 棚001' })

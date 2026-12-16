@@ -12,7 +12,7 @@ class AiAssistant::Tools::OverdueOrders < AiAssistant::Tools::Base
 
   def call
     {
-      orders: Order.overdue.includes(:customer, order_lines: :product).limit(LIMIT).map do |order|
+      orders: Order.overdue.includes(:customer, order_lines: { product_variant: :product }).limit(LIMIT).map do |order|
         order_summary(order).merge(days_overdue: order.days_overdue)
       end
     }

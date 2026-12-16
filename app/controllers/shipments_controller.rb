@@ -11,8 +11,8 @@ class ShipmentsController < ApplicationController
     # 一括出庫の選択はページを跨いで保持され、対象は選択した箱のみ
     waiting_scope = ShipmentBox.packed.ordered
                     .includes(:shipment_return, :allocations,
-                              items: { allocation: [ { stock: :product }, { order_line: :order } ] },
-                              order: [ :warehouse, { order_lines: :product } ])
+                              items: { allocation: [ { stock: { product_variant: :product } }, { order_line: :order } ] },
+                              order: [ :warehouse, { order_lines: { product_variant: :product } } ])
                     .order("orders.delivery_date", :id)
                     .joins(:order)
     page_waiting, pagination = paginate(waiting_scope)
@@ -20,8 +20,8 @@ class ShipmentsController < ApplicationController
     # 出庫済みに加えて返品済みの箱も同じ一覧に出す（返品バッジで区別する）
     shipped = ShipmentBox.shipped_or_returned
               .includes(:shipment_return, :allocations,
-                        items: { allocation: [ { stock: :product }, { order_line: :order } ] },
-                        order: [ :warehouse, { order_lines: :product } ])
+                        items: { allocation: [ { stock: { product_variant: :product } }, { order_line: :order } ] },
+                        order: [ :warehouse, { order_lines: { product_variant: :product } } ])
               .order(shipped_at: :desc).limit(RECENT_SHIPPED_LIMIT).map { |box| ShipmentBoxSerializer.new(box).summary }
     render inertia: "shipments/index",
            props: { waiting: waiting, pagination: pagination, shipped: shipped,

@@ -31,8 +31,10 @@ class StagnantStockReportsController < ApplicationController
 
   def serialize(row)
     {
-      product_code: row.product.code,
-      product_name: row.product.name,
+      sku: row.product_variant.sku,
+      product_name: row.product_variant.product_name,
+      color: row.product_variant.color,
+      size: row.product_variant.size,
       total_quantity: row.total_quantity,
       allocatable_quantity: row.allocatable_quantity,
       last_shipped_on: row.last_shipped_on&.iso8601,

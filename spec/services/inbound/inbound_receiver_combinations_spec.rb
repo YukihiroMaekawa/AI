@@ -11,7 +11,7 @@ RSpec.describe "Inbound::InboundReceiver combinations" do
       schedule_number: number, supplier: suppliers(:sup_one),
       warehouse: warehouses(:main), scheduled_date: Date.new(2026, 12, 20)
     )
-    lines.each { |product, quantity| schedule.inbound_schedule_lines.build(product: product, quantity: quantity) }
+    lines.each { |product, quantity| schedule.inbound_schedule_lines.build(product_variant: product_variant_of(product), quantity: quantity) }
     schedule.save!
     schedule
   end
@@ -26,7 +26,7 @@ RSpec.describe "Inbound::InboundReceiver combinations" do
   it "cancels when the drawable quantity exactly equals the received quantity (boundary)" do
     schedule = build_schedule(number: "INB-CC-001", lines: [ [ products(:one), 7 ] ])
     receive(schedule, [ [ products(:one), shelves(:a001_001) ] ])
-    stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
+    stock = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
     expect(stock.quantity).to eq(17)
     # 在庫数17 − 引当済み数10 = 7 が入庫分7とちょうど一致する（未満ではないので取消可）
     stock.update!(allocated_quantity: 10)
@@ -41,7 +41,7 @@ RSpec.describe "Inbound::InboundReceiver combinations" do
     schedule = build_schedule(number: "INB-CC-002", lines: [ [ products(:one), 5 ] ])
     receive(schedule, [ [ products(:one), shelves(:a001_001) ] ])
     line_of(schedule, products(:one)).update_columns(shelf_id: nil)
-    stock = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
+    stock = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
 
     error = nil
     begin
@@ -60,7 +60,7 @@ RSpec.describe "Inbound::InboundReceiver combinations" do
   it "is blocked with a reason when the received stock record no longer exists" do
     schedule = build_schedule(number: "INB-CC-003", lines: [ [ products(:two), 4 ] ])
     receive(schedule, [ [ products(:two), shelves(:a001_001) ] ])
-    stock = Stock.find_by!(product: products(:two), shelf: shelves(:a001_001))
+    stock = Stock.find_by!(product_variant: product_variants(:two), shelf: shelves(:a001_001))
     stock.destroy!
 
     error = nil
@@ -80,7 +80,7 @@ RSpec.describe "Inbound::InboundReceiver combinations" do
     schedule = build_schedule(number: "INB-CC-004",
                               lines: [ [ products(:one), 5 ], [ products(:two), 3 ] ])
     receive(schedule, [ [ products(:one), shelves(:a001_001) ], [ products(:two), shelves(:a002_001) ] ])
-    stock_one = Stock.find_by!(product: products(:one), shelf: shelves(:a001_001))
+    stock_one = Stock.find_by!(product_variant: product_variants(:one), shelf: shelves(:a001_001))
     stock_one.update!(allocated_quantity: 15) # 15 - 15 = 0 < 入庫分5（数量不足）
     line_of(schedule, products(:two)).update_columns(shelf_id: nil) # 棚未記録
 
@@ -109,7 +109,7 @@ RSpec.describe "Inbound::InboundReceiver combinations" do
     )
 
     expect(line.reload.expiry_date).to eq(Date.new(2027, 3, 31))
-    stock = Stock.find_by!(product: products(:two), shelf: shelves(:a001_001),
+    stock = Stock.find_by!(product_variant: product_variants(:two), shelf: shelves(:a001_001),
                            expiry_date: Date.new(2027, 3, 31))
     expect(stock.quantity).to eq(4)
   end

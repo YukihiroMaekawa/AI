@@ -10,7 +10,7 @@ export default function InboundScheduleForm({
   initial,
   suppliers,
   warehouses,
-  products,
+  productVariants,
   url,
   method,
   submitLabel,
@@ -19,7 +19,7 @@ export default function InboundScheduleForm({
   initial: InboundScheduleFormData
   suppliers: LabeledOption[]
   warehouses: LabeledOption[]
-  products: LabeledOption[]
+  productVariants: LabeledOption[]
   url: string
   method: 'post' | 'patch'
   submitLabel: string
@@ -34,7 +34,7 @@ export default function InboundScheduleForm({
   const { onLineChange, onAddLine, onRemoveLine } = useLineItems(
     data.lines,
     (lines) => setData('lines', lines),
-    () => ({ product_id: '', quantity: 1 }),
+    () => ({ product_variant_id: '', quantity: 1 }),
   )
 
   return (
@@ -44,7 +44,7 @@ export default function InboundScheduleForm({
       processing={processing}
       suppliers={suppliers}
       warehouses={warehouses}
-      products={products}
+      productVariants={productVariants}
       submitLabel={submitLabel}
       numberReadOnly={numberReadOnly}
       onFieldChange={onFieldChange}

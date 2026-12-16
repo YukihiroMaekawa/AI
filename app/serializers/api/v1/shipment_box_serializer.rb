@@ -26,11 +26,11 @@ module Api
       private
 
       def items
-        @box.items.includes(allocation: [ { stock: [ :product, { shelf: :location } ] },
+        @box.items.includes(allocation: [ { stock: [ { product_variant: [ :product, :product_registry ] }, { shelf: :location } ] },
                                           { order_line: :order } ]).map do |item|
           stock = item.allocation.stock
           { order_number: item.allocation.order.order_number,
-            product_code: stock.product.code, quantity: item.quantity,
+            sku: stock.product_variant.sku, quantity: item.quantity,
             location_code: stock.shelf.location.code, shelf_code: stock.shelf.code }
         end
       end

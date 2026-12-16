@@ -13,8 +13,8 @@ RSpec.describe "quantity DB constraints" do
     expect_check_violation { stocks(:a_001).update_columns(quantity: -1) }
   end
 
-  it "rejects a negative allocated quantity on product_stocks" do
-    expect_check_violation { product_stocks(:one).update_columns(allocated_quantity: -1) }
+  it "rejects a negative allocated quantity on product_variant_stocks" do
+    expect_check_violation { product_variant_stocks(:one).update_columns(allocated_quantity: -1) }
   end
 
   it "rejects a zero allocation quantity" do
@@ -31,18 +31,18 @@ RSpec.describe "quantity DB constraints" do
   end
 
   it "rejects a volume_rate above the box capacity" do
-    expect_check_violation { products(:one).update_columns(volume_rate: 101) }
+    expect_check_violation { product_registries(:one).update_columns(volume_rate: 101) }
   end
 
   it "rejects an unknown tax_rate" do
-    expect_check_violation { products(:one).update_columns(tax_rate: 5) }
+    expect_check_violation { product_variants(:one).update_columns(tax_rate: 5) }
   end
 
   it "allows zero stock and unset optional values" do
     expect { stocks(:a_001).update_columns(quantity: 0, allocated_quantity: 0) }
       .not_to raise_error
-    expect { products(:one).update_columns(volume_rate: nil, price: nil,
-                                           low_stock_threshold: nil) }
+    expect { product_registries(:one).update_columns(volume_rate: nil, low_stock_threshold: nil) }
       .not_to raise_error
+    expect { product_variants(:one).update_columns(price: nil) }.not_to raise_error
   end
 end

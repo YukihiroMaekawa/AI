@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
-# 注文明細（注文ヘッダーに対する商品×個数の行）。
-# 単価（税抜）と税率は注文時点の商品マスターの価格をスナップショットする。
-# 価格改定で過去注文の金額が変わらないようにするためで、商品価格が
+# 注文明細（注文ヘッダーに対する販売用商品CD×個数の行）。
+# 単価（税抜）と税率は注文時点の商品特性の販売金額をスナップショットする。
+# 価格改定で過去注文の金額が変わらないようにするためで、販売金額が
 # 未設定の場合は単価・税率とも未設定（nil）のままになる。
 class OrderLine < ApplicationRecord
   include AuditLoggable
   belongs_to :order
-  belongs_to :product
+  belongs_to :product_variant
   # 確定したクーポン（本体が削除されても番号等のスナップショットは残る）
   belongs_to :coupon, optional: true
   has_many :allocations, dependent: :destroy
@@ -16,7 +16,7 @@ class OrderLine < ApplicationRecord
 
   validates :quantity, presence: true,
             numericality: { only_integer: true, greater_than: 0 }
-  validates :product_id, uniqueness: { scope: :order_id }
+  validates :product_variant_id, uniqueness: { scope: :order_id }
   validates :unit_price, numericality: { only_integer: true,
                                          greater_than_or_equal_to: 0 },
             allow_nil: true
@@ -26,9 +26,9 @@ class OrderLine < ApplicationRecord
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
   before_validation :snapshot_price, on: :create
-  validate :product_orderable, on: :create
+  validate :variant_orderable, on: :create
 
-  # 価格が確定しているか（商品価格が未設定のまま注文された明細は未確定）
+  # 価格が確定しているか（販売金額が未設定のまま注文された明細は未確定）
   def priced?
     unit_price.present?
   end
@@ -43,18 +43,18 @@ class OrderLine < ApplicationRecord
   private
 
   # 販売期間外の企画の商品は注文登録できない（企画未設定は常時可）
-  def product_orderable
-    return if product.nil? || product.orderable_on?
+  def variant_orderable
+    return if product_variant.nil? || product_variant.orderable_on?
 
-    errors.add(:product, "は販売期間外の商品企画のため注文登録できません")
+    errors.add(:product_variant, "は販売期間外の商品企画のため注文登録できません")
   end
 
-  # 商品マスターの現在価格を写す。単価が明示されている場合（注文編集で
+  # 商品特性の現在の販売金額を写す。単価が明示されている場合（注文編集で
   # 既存明細のスナップショットを引き継ぐ場合）は上書きしない
   def snapshot_price
-    return if unit_price.present? || product.nil? || product.price.nil?
+    return if unit_price.present? || product_variant.nil? || product_variant.price.nil?
 
-    self.unit_price = product.price
-    self.tax_rate = product.tax_rate
+    self.unit_price = product_variant.price
+    self.tax_rate = product_variant.tax_rate
   end
 end

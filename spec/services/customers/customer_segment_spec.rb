@@ -63,7 +63,7 @@ RSpec.describe Customers::CustomerSegment do
     order = Order.new(customer: rich, order_number: "ORD-RANK-1",
                       recipient_name: "上位太郎", recipient_address: "東京都千代田区1-1-1",
                       delivery_date: Date.new(2026, 12, 20), status: "shipped")
-    order.order_lines.build(product: products(:one), quantity: 1,
+    order.order_lines.build(product_variant: product_variants(:one), quantity: 1,
                             unit_price: 100_000, tax_rate: 10)
     order.save!
 

@@ -104,7 +104,7 @@ RSpec.describe "consolidated shipment" do
     product = build_product(code: "CS-WH")
     sub_location = Location.create!(warehouse: warehouses(:sub), code: "S001", name: "サブロケ")
     sub_shelf = Shelf.create!(location: sub_location, code: "001", name: "サブ棚")
-    create_stocked_product(code: product.code, quantity: 100, shelf: sub_shelf, product: product)
+    create_stocked_product(code: product.sku, quantity: 100, shelf: sub_shelf, product: product)
 
     order_a = create_allocated_order_with_lines(order_number: "ORD-CS-021", lines: [ [ product, 1 ] ])
     order_b = create_allocated_order_with_lines(order_number: "ORD-CS-022", lines: [ [ product, 1 ] ],
@@ -189,7 +189,7 @@ RSpec.describe "consolidated shipment" do
     expect(box.reload.status).to eq("shipped")
     expect(order_a.reload.status).to eq("shipped")
     expect(order_b.reload.status).to eq("shipped")
-    stock = Stock.find_by!(product: product)
+    stock = Stock.find_by!(product_variant: product)
     expect(stock.quantity).to eq(95)
     expect(stock.allocated_quantity).to eq(0)
   end
