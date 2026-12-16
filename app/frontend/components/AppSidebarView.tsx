@@ -109,10 +109,10 @@ export default function AppSidebarView({
         </ThemeIcon>
         <div>
           <Text size="sm" fw={700} lh={1.2} c="white">
-            倉庫管理
+            注文管理
           </Text>
           <Text size="xs" lh={1.2} style={{ color: 'rgba(255,255,255,0.65)' }}>
-            Warehouse System
+            Order Management System
           </Text>
         </div>
       </Group>
@@ -160,7 +160,7 @@ export default function AppSidebarView({
       ))}
 
       <Text size="xs" px="xs" mt="auto" style={{ color: 'rgba(255,255,255,0.5)' }}>
-        SDD Warehouse Project
+        SDD Order Management Project
       </Text>
     </>
   )
