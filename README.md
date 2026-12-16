@@ -91,3 +91,5 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 - [仕様書](docs/specs/warehouse-system/README.md) — 要件・データモデル・画面・API・Webhook などの仕様一式
 - [操作マニュアル](docs/manual/README.md) — 倉庫担当者向けの画面操作手順
 - [開発ルール](docs/development-rules.md) — 設計・テスト・業務ルール・運用の約束事
+- [点検リスト](docs/audit-checklist.md) — 機能追加・修正のセルフチェックと定期点検の観点
+- [E2Eテスト](e2e/README.md) — Playwright の実行方法とテスト内容の一覧
