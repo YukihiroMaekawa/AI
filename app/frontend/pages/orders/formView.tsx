@@ -220,7 +220,7 @@ export default function OrderFormView({
             label="支払い方法"
             value={data.payment_method}
             onChange={(e) => onFieldChange('payment_method', e.target.value)}
-            data={[{ value: '', label: '未設定' }, ...paymentMethods]}
+            data={[{ value: '', label: '選択してください' }, ...paymentMethods]}
             error={errText(errors.payment_method)}
           />
           <Group mt="xs">

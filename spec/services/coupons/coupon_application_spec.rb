@@ -219,7 +219,7 @@ RSpec.describe "coupon application to orders" do
                                 category: "クーポン", weight_grams: 1,
                                 packing_type: "small", price: 0, tax_rate: 10, coupon: true)
       ProductVariantCoupon.create!(product_variant: another, coupon: coupon)
-      order = Order.new(order_number: "CPN-ORD-25", customer: customer,
+      order = Order.new(payment_method: "credit_card", order_number: "CPN-ORD-25", customer: customer,
                         recipient_name: "山田太郎", recipient_address: "東京都千代田区1-1-1",
                         delivery_date: today + 7)
       order.build_lines([ { product_variant_id: item.id, quantity: 2 },
@@ -239,7 +239,7 @@ RSpec.describe "coupon application to orders" do
       second = Coupon.create!(code: "CPN-B", name: "定額", discount_type: "fixed",
                               discount_value: 200, starts_on: today - 1, all_customers: true)
       ProductVariantCoupon.create!(product_variant: second_product, coupon: second)
-      order = Order.new(order_number: "CPN-ORD-26", customer: customer,
+      order = Order.new(payment_method: "credit_card", order_number: "CPN-ORD-26", customer: customer,
                         recipient_name: "山田太郎", recipient_address: "東京都千代田区1-1-1",
                         delivery_date: today + 7)
       order.build_lines([ { product_variant_id: item.id, quantity: 2 },

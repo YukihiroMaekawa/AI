@@ -9,6 +9,7 @@ RSpec.describe "Shipping::BoxPacker combinations" do
   # lines は [product, quantity, shelf] の配列。棚を指定して引当の並び順を決める
   def build_order(lines, number:)
     order = Order.new(
+      payment_method: "credit_card",
       customer: customers(:cus_one),
       order_number: number, recipient_name: "箱割り太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"

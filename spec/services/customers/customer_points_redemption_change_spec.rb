@@ -25,6 +25,7 @@ RSpec.describe "Customers::CustomerPoints redemption change" do
 
   def create_order(customer:, used_points: 0, quantity: 1, product: item)
     order = Order.new(
+      payment_method: "credit_card",
       customer: customer, used_points: used_points,
       order_number: "ORD-CHG-#{SecureRandom.hex(3).upcase}",
       recipient_name: "変更太郎", recipient_address: "東京都千代田区1-1-1",

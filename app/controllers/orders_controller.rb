@@ -54,7 +54,7 @@ class OrdersController < ApplicationController
     render inertia: "orders/edit", props: {
       order: serialize(order).merge(
         carrier: order.carrier || Order::DEFAULT_CARRIER,
-        payment_method: order.payment_method || "",
+        payment_method: order.payment_method,
         lines: order.order_lines.map { |line| { product_variant_id: line.product_variant_id, quantity: line.quantity } }
       ),
       product_variants: ProductVariant.sales_options,

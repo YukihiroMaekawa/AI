@@ -13,6 +13,7 @@ RSpec.describe "Customers::CustomerPoints return revocation" do
 
   def build_order(customer:, used_points: 0, quantity: 2, product: products(:one))
     order = Order.new(
+      payment_method: "credit_card",
       customer: customer, used_points: used_points,
       order_number: "ORD-RV-#{SecureRandom.hex(3).upcase}",
       recipient_name: "返品太郎", recipient_address: "東京都千代田区1-1-1",

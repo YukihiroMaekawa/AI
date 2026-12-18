@@ -49,7 +49,7 @@ RSpec.describe "coupon use under concurrency" do
     threads = 2.times.map do |index|
       Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
-          order = Order.new(order_number: "CPNC-#{@suffix}-ORD-#{index}",
+          order = Order.new(payment_method: "credit_card", order_number: "CPNC-#{@suffix}-ORD-#{index}",
                             customer_id: customer.id, recipient_name: "山田太郎",
                             recipient_address: "東京都千代田区1-1-1",
                             delivery_date: Time.zone.today + 7)

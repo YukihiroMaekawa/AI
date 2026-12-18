@@ -35,7 +35,7 @@ module CouponApplicationHelpers
 
   def build_order(number:, customer: self.customer, quantity: 2, coupon_quantity: 1,
                   with_coupon: true, status: "pending")
-    order = Order.new(order_number: number, customer: customer,
+    order = Order.new(payment_method: "credit_card", order_number: number, customer: customer,
                       recipient_name: "山田太郎", recipient_address: "東京都千代田区1-1-1",
                       delivery_date: today + 7, status: status)
     lines = [ { product_variant_id: item.id, quantity: quantity } ]

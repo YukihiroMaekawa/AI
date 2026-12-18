@@ -6,7 +6,7 @@ require "rails_helper"
 # 商品サマリーラベル（先頭明細＋他N件）と、未設定項目の nil 扱いを担保する。
 RSpec.describe OrderSerializer do
   it "product label is blank and delivery date is nil for an order without lines" do
-    order = Order.new(order_number: "ORD-SER-900", recipient_name: "テスト",
+    order = Order.new(payment_method: "credit_card", order_number: "ORD-SER-900", recipient_name: "テスト",
                       recipient_address: "東京都", status: "pending")
 
     base = OrderSerializer.new(order).base
@@ -41,7 +41,7 @@ RSpec.describe OrderSerializer do
   # 操作可否フラグ（フロントのボタン出し分け用）はステータスから導出する
   it "exposes action flags derived from the status" do
     flags = ->(status) {
-      base = OrderSerializer.new(Order.new(status: status)).base
+      base = OrderSerializer.new(Order.new(payment_method: "credit_card", status: status)).base
       base.slice(:awaiting_allocation, :packable, :boxed)
     }
 

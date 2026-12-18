@@ -87,7 +87,7 @@ RSpec.describe "audit log coverage" do
     product = Product.new(code: "SKU-1", name: "商品")
     variant = ProductVariant.new(product: product, sales_code: "SKU-1", sku: "SKU-1")
     registry = ProductRegistry.new(product_variant: variant)
-    order = Order.new(order_number: "ORD-1")
+    order = Order.new(payment_method: "credit_card", order_number: "ORD-1")
     order_line = OrderLine.new(order: order, product_variant: variant)
     inbound_schedule = InboundSchedule.new(schedule_number: "INB-1")
     purchase_order = PurchaseOrder.new(order_number: "PO-1")

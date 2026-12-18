@@ -45,7 +45,7 @@ RSpec.describe "Orders list" do
     build = ->(overrides = {}) {
       overrides = overrides.dup
       with_line = overrides.key?(:with_line) ? overrides.delete(:with_line) : true
-      order = Order.new({
+      order = Order.new({ payment_method: "credit_card",
         customer: customers(:cus_one),
         order_number: "ORD-X-1",
         recipient_name: "誰か", recipient_address: "どこか", delivery_date: Date.new(2026, 12, 1)
@@ -57,6 +57,7 @@ RSpec.describe "Orders list" do
     expect(build.call(order_number: "ORD-2026-001").valid?).to be_falsey
     expect(build.call(status: "unknown").valid?).to be_falsey
     expect(build.call(delivery_date: nil).valid?).to be_falsey
+    expect(build.call(payment_method: nil).valid?).to be_falsey
     expect(build.call(with_line: false).valid?).to be_falsey
   end
 

@@ -20,6 +20,7 @@ module ApiV1OrderHelpers
       recipient_address: "東京都千代田区9-9-9",
       recipient_phone: "03-0000-0000",
       delivery_date: "2026-12-25",
+      payment_method: "credit_card",
       lines: [ { sales_code: "SKU-001", quantity: 2 } ]
     }.merge(overrides)
   end

@@ -69,7 +69,7 @@ RSpec.describe "order header update under concurrency" do
     product = create_product(code: "CONC19-#{@suffix}-P", name: "並行テスト商品",
                               category: "テスト", weight_grams: 100, packing_type: "small",
                               price: 1000, tax_rate: 10)
-    order = Order.new(customer: customer, used_points: 100,
+    order = Order.new(payment_method: "credit_card", customer: customer, used_points: 100,
                       order_number: "CONC19-#{@suffix}-ORD",
                       recipient_name: "並行太郎", recipient_address: "東京都千代田区1-1-1",
                       delivery_date: Date.current + 7, status: "pending")

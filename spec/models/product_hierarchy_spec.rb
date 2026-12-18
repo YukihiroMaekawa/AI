@@ -107,7 +107,7 @@ RSpec.describe "product hierarchy" do
       expect(product.orderable_on?).to be(false)
       expect(variant.orderable_on?).to be(false)
 
-      order = Order.new(order_number: "ORD-1", customer: customers(:cus_one),
+      order = Order.new(payment_method: "credit_card", order_number: "ORD-1", customer: customers(:cus_one),
                         recipient_name: "受取人", recipient_address: "住所",
                         delivery_date: Date.current + 1)
       line = order.order_lines.build(product_variant: variant, quantity: 1)

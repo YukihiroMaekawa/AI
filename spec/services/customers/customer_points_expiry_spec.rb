@@ -30,6 +30,7 @@ RSpec.describe "Customers::CustomerPoints expiry" do
       fixture_product.update!(price: 1000, tax_rate: 10) if fixture_product.price.nil?
     end
     order = Order.new(
+      payment_method: "credit_card",
       customer: customer, used_points: used_points,
       order_number: "ORD-EXP-#{SecureRandom.hex(3).upcase}",
       recipient_name: "期限太郎", recipient_address: "東京都千代田区1-1-1",

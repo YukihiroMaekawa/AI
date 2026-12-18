@@ -33,6 +33,7 @@ RSpec.describe Reports::PointReport do
 
   def create_shipped_order(customer:, unit_price:)
     order = Order.new(
+      payment_method: "credit_card",
       customer: customer, order_number: "ORD-PR-#{SecureRandom.hex(3).upcase}",
       recipient_name: "集計太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.new(2026, 12, 20), status: "shipped"

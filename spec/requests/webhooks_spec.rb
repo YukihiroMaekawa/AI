@@ -149,6 +149,7 @@ RSpec.describe "Webhooks" do
              order_number: "WHF-API-001", customer_code: "CUS-001", used_points: 0,
              recipient_name: "連携太郎",
              recipient_address: "東京都千代田区9-9-9", delivery_date: "2026-12-25",
+             payment_method: "credit_card",
              lines: [ { sales_code: "SKU-001", quantity: 2 } ]
            },
            headers: auth_headers, as: :json
