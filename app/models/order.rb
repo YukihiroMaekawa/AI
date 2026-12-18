@@ -25,6 +25,7 @@ class Order < ApplicationRecord
   include OrderSearch
 
   has_label :status
+  has_label :payment_method
 
   # 配送先の個人情報は監査ログの変更前後の値に含めない
   audit_excluded_attributes %i[recipient_name recipient_address recipient_phone]
@@ -223,11 +224,6 @@ class Order < ApplicationRecord
 
   def self.carrier_options
     hash_options(CARRIERS)
-  end
-
-  # 支払い方法の表示名
-  def payment_method_label
-    PAYMENT_METHODS[payment_method]
   end
 
   def self.payment_method_options

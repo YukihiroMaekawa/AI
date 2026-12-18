@@ -32,10 +32,7 @@ class OrdersController < ApplicationController
         carrier: Order::DEFAULT_CARRIER, payment_method: "",
         lines: [ { product_variant_id: "", quantity: 1 } ]
       },
-      product_variants: ProductVariant.sales_options,
-      customers: Customer.labeled_options,
-      carriers: Order.carrier_options,
-      payment_methods: Order.payment_method_options
+      **form_props
     }
   end
 
@@ -51,26 +48,25 @@ class OrdersController < ApplicationController
 
   def edit
     order = Order.find(params[:id])
+    serialized = serialize(order)
+    lines = order.order_lines.map { |line| { product_variant_id: line.product_variant_id, quantity: line.quantity } }
     render inertia: "orders/edit", props: {
-      order: serialize(order).merge(
+      order: serialized.merge(
         carrier: order.carrier || Order::DEFAULT_CARRIER,
         payment_method: order.payment_method,
-        lines: order.order_lines.map { |line| { product_variant_id: line.product_variant_id, quantity: line.quantity } }
+        lines: lines
       ),
-      product_variants: ProductVariant.sales_options,
-      customers: Customer.labeled_options,
-      carriers: Order.carrier_options,
-      payment_methods: Order.payment_method_options,
+      **form_props,
       editable: order.editable?,
       # ポイント表示の初期値（残高・期限・利用可能上限・付与見込み）。
       # 入力変更後は point_preview へ問い合わせて更新する
       point_preview: Orders::PointPreview.call(
         customer: order.customer,
-        lines: order.order_lines.map { |line| { product_variant_id: line.product_variant_id, quantity: line.quantity } },
+        lines: lines,
         used_points: order.used_points, order: order
       ),
       # 金額表示用（明細の単価スナップショットと税込合計。計算はサーバー側）
-      amounts: serialize(order).slice(:lines, :subtotal, :tax_breakdown, :tax_total, :discount_total,
+      amounts: serialized.slice(:lines, :subtotal, :tax_breakdown, :tax_total, :discount_total,
                    :point_discount_amount, :total_amount)
     }
   end
@@ -88,6 +84,16 @@ class OrdersController < ApplicationController
   end
 
   private
+
+  # 登録・編集フォーム共通の選択肢props（正は各マスター・Order の定数）
+  def form_props
+    {
+      product_variants: ProductVariant.sales_options,
+      customers: Customer.labeled_options,
+      carriers: Order.carrier_options,
+      payment_methods: Order.payment_method_options
+    }
+  end
 
   def header_params
     # status は業務フローで遷移させるため受け付けない（直接変更で
