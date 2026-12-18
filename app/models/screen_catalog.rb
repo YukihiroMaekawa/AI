@@ -103,6 +103,9 @@ class ScreenCatalog
     # 伝票出力は出力済みへの状態変更を伴うため編集（CSV書き出しの参照とは別）
     "slip_exports" => { "export" => "update", "bulk_export" => "update" },
     "supplier_payment_destinations" => { "payment_test" => "update" },
+    # カード決済開始・Webhook受信は既存注文の決済状態の変更
+    "order_card_payments" => { "create" => "update" },
+    "stripe_webhooks" => { "create" => "update" },
     "users" => { "reissue_confirmation" => "update" },
     "webhook_deliveries" => { "resend" => "update" },
     "webhooks" => { "regenerate_secret" => "update" }
@@ -135,6 +138,8 @@ class ScreenCatalog
     "inbound_schedule_exports" => "inbound_schedules",
     "inbound_receivings" => "inbound_schedules",
     "orders" => "orders",
+    "order_card_payments" => "orders",
+    "stripe_webhooks" => "orders",
     "order_point_previews" => "orders",
     "order_imports" => "orders",
     "order_exports" => "orders",

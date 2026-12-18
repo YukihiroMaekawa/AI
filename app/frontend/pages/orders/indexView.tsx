@@ -3,7 +3,7 @@ import PageTitle from '../../components/PageTitle'
 import { Badge, Button, Group, NativeSelect, Paper, Table, Text, TextInput } from '@mantine/core'
 import { Download, Plus, Upload } from 'lucide-react'
 import LineSummaryCells from '../../components/LineSummaryCells'
-import { StatusBadge, ScrollableTable } from '../../components/ui'
+import { StatusBadge } from '../../components/ui'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import { selectOptions } from '../../lib/selectOptions'
@@ -35,6 +35,9 @@ export type Order = {
   recipient_phone: string
   delivery_date: string
   payment_method_label: string
+  // カード決済の状態ラベル（カード以外は「対象外」）と決済開始可否はサーバー判定
+  payment_status_label: string
+  card_payment_payable: boolean
   // 操作可否はサーバー側の判定結果（フロントは表示に徹する）
   awaiting_allocation: boolean
   packable: boolean
@@ -70,6 +73,8 @@ export default function OrdersIndexView({
   onSearch,
   onDelete,
   onPageChange,
+  cardPaymentEnabled,
+  onCardPayment,
 }: {
   permissions: ScreenPermissions
   orders: Order[]
@@ -83,6 +88,9 @@ export default function OrdersIndexView({
   onSearch: () => void
   onDelete: (order: Order) => void
   onPageChange: (page: number) => void
+  // Stripe のキーが設定されているか（未設定なら決済ボタンは無効表示）
+  cardPaymentEnabled: boolean
+  onCardPayment: (order: Order) => void
 }) {
   return (
     <div>
@@ -95,7 +103,19 @@ export default function OrdersIndexView({
         onFormChange={onFormChange}
         onSearch={onSearch}
       />
-      <OrdersTable permissions={permissions} orders={orders} onDelete={onDelete} />
+      {!cardPaymentEnabled && (
+        <Text c="dimmed" size="sm" mb="sm">
+          カード決済は未設定のため利用できません（STRIPE_SECRET_KEY
+          を設定すると、クレジットカードの注文を決済できます）
+        </Text>
+      )}
+      <OrdersTable
+        permissions={permissions}
+        orders={orders}
+        onDelete={onDelete}
+        cardPaymentEnabled={cardPaymentEnabled}
+        onCardPayment={onCardPayment}
+      />
       <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
   )
@@ -208,10 +228,14 @@ function OrdersTable({
   permissions,
   orders,
   onDelete,
+  cardPaymentEnabled,
+  onCardPayment,
 }: {
   permissions: ScreenPermissions
   orders: Order[]
   onDelete: (order: Order) => void
+  cardPaymentEnabled: boolean
+  onCardPayment: (order: Order) => void
 }) {
   const actionBtn = (href: string, label: string) => (
     <Button component={Link} href={href} size="xs" variant="subtle">
@@ -223,89 +247,112 @@ function OrdersTable({
     <Text c="dimmed">該当する注文がありません</Text>
   ) : (
     <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-      <ScrollableTable striped highlightOnHover verticalSpacing="sm">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>注文番号</Table.Th>
-            <Table.Th>顧客</Table.Th>
-            <Table.Th>販売用商品CD</Table.Th>
-            <Table.Th>個数</Table.Th>
-            <Table.Th>金額（税込）</Table.Th>
-            <Table.Th>ポイント</Table.Th>
-            <Table.Th>出荷先</Table.Th>
-            <Table.Th>配送予定日</Table.Th>
-            <Table.Th>支払い方法</Table.Th>
-            <Table.Th>ステータス</Table.Th>
-            <Table.Th>操作</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {orders.map((order) => (
-            <Table.Tr key={order.id}>
-              <Table.Td>{order.order_number}</Table.Td>
-              <Table.Td>{order.customer_label}</Table.Td>
-              <LineSummaryCells lines={order.lines} />
-              <Table.Td>
-                {order.total_amount === null ? '未設定' : `${formatNumber(order.total_amount)}円`}
-              </Table.Td>
-              <Table.Td>
-                使用 {order.used_points}pt
-                <Text size="xs" c="dimmed">
-                  付与 {order.earned_points}pt
-                </Text>
-              </Table.Td>
-              <Table.Td>
-                {order.recipient_name}
-                <Text size="xs" c="dimmed">
-                  {order.recipient_address}
-                </Text>
-                {order.recipient_phone && (
+      {/* 決済状態列が増えたため、この一覧だけ最小幅を広げる */}
+      <Table.ScrollContainer minWidth={1280}>
+        <Table striped highlightOnHover verticalSpacing="sm">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>注文番号</Table.Th>
+              <Table.Th>顧客</Table.Th>
+              <Table.Th>販売用商品CD</Table.Th>
+              <Table.Th>個数</Table.Th>
+              <Table.Th>金額（税込）</Table.Th>
+              <Table.Th>ポイント</Table.Th>
+              <Table.Th>出荷先</Table.Th>
+              <Table.Th>配送予定日</Table.Th>
+              <Table.Th style={{ whiteSpace: 'nowrap' }}>支払い方法</Table.Th>
+              <Table.Th style={{ whiteSpace: 'nowrap' }}>決済状態</Table.Th>
+              <Table.Th style={{ whiteSpace: 'nowrap' }}>ステータス</Table.Th>
+              <Table.Th>操作</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {orders.map((order) => (
+              <Table.Tr key={order.id}>
+                <Table.Td>{order.order_number}</Table.Td>
+                <Table.Td>{order.customer_label}</Table.Td>
+                <LineSummaryCells lines={order.lines} />
+                <Table.Td>
+                  {order.total_amount === null ? '未設定' : `${formatNumber(order.total_amount)}円`}
+                </Table.Td>
+                <Table.Td>
+                  使用 {order.used_points}pt
                   <Text size="xs" c="dimmed">
-                    {order.recipient_phone}
+                    付与 {order.earned_points}pt
                   </Text>
-                )}
-              </Table.Td>
-              <Table.Td>
-                {order.delivery_date}
-                {order.overdue && (
-                  <Badge color="red" variant="light" radius="sm" ml={6}>
-                    遅延 {order.days_overdue} 日
-                  </Badge>
-                )}
-              </Table.Td>
-              <Table.Td>{order.payment_method_label}</Table.Td>
-              <Table.Td>
-                <StatusBadge status={order.status} label={order.status_label} />
-              </Table.Td>
-              <Table.Td>
-                <Group gap={2} wrap="nowrap">
-                  {order.awaiting_allocation && actionBtn(`/orders/${order.id}/allocation`, '引当')}
-                  {order.packable && (
-                    <>
-                      {actionBtn(`/orders/${order.id}/allocation`, '引当内容')}
-                      {actionBtn(`/packings`, '箱割り')}
-                    </>
+                </Table.Td>
+                <Table.Td>
+                  {order.recipient_name}
+                  <Text size="xs" c="dimmed">
+                    {order.recipient_address}
+                  </Text>
+                  {order.recipient_phone && (
+                    <Text size="xs" c="dimmed">
+                      {order.recipient_phone}
+                    </Text>
                   )}
-                  {order.boxed && (
-                    <>
-                      {actionBtn(`/packings`, '伝票')}
-                      {actionBtn(`/shipments`, '出庫')}
-                    </>
+                </Table.Td>
+                <Table.Td>
+                  {order.delivery_date}
+                  {order.overdue && (
+                    <Badge color="red" variant="light" radius="sm" ml={6}>
+                      遅延 {order.days_overdue} 日
+                    </Badge>
                   )}
-                  {order.editable &&
-                    permissions.update &&
-                    actionBtn(`/orders/${order.id}/edit`, '編集')}
-                  {order.deletable && permissions.destroy && (
-                    <Button size="xs" variant="subtle" color="red" onClick={() => onDelete(order)}>
-                      削除
+                </Table.Td>
+                <Table.Td>{order.payment_method_label}</Table.Td>
+                <Table.Td>
+                  {order.payment_status_label}
+                  {order.card_payment_payable && permissions.update && (
+                    <Button
+                      size="xs"
+                      variant="subtle"
+                      disabled={!cardPaymentEnabled}
+                      onClick={() => onCardPayment(order)}
+                    >
+                      決済する
                     </Button>
                   )}
-                </Group>
-              </Table.Td>
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </ScrollableTable>
+                </Table.Td>
+                <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                  <StatusBadge status={order.status} label={order.status_label} />
+                </Table.Td>
+                <Table.Td>
+                  <Group gap={2} wrap="nowrap">
+                    {order.awaiting_allocation &&
+                      actionBtn(`/orders/${order.id}/allocation`, '引当')}
+                    {order.packable && (
+                      <>
+                        {actionBtn(`/orders/${order.id}/allocation`, '引当内容')}
+                        {actionBtn(`/packings`, '箱割り')}
+                      </>
+                    )}
+                    {order.boxed && (
+                      <>
+                        {actionBtn(`/packings`, '伝票')}
+                        {actionBtn(`/shipments`, '出庫')}
+                      </>
+                    )}
+                    {order.editable &&
+                      permissions.update &&
+                      actionBtn(`/orders/${order.id}/edit`, '編集')}
+                    {order.deletable && permissions.destroy && (
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="red"
+                        onClick={() => onDelete(order)}
+                      >
+                        削除
+                      </Button>
+                    )}
+                  </Group>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
     </Paper>
   )
 }

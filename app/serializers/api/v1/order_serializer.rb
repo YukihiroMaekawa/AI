@@ -22,6 +22,10 @@ module Api
           recipient_phone: @order.recipient_phone,
           carrier: @order.effective_carrier,
           payment_method: @order.payment_method,
+          # カード決済の状態（unpaid / paid / failed。カード以外は unpaid のまま）
+          payment_status: @order.payment_status,
+          paid_amount: @order.paid_amount,
+          paid_at: @order.paid_at&.utc&.iso8601,
           delivery_date: @order.delivery_date&.iso8601,
           # 金額は明細の単価スナップショットから計算する（価格未設定の
           # 明細を含む注文では subtotal / tax_total / total_amount が null）

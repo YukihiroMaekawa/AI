@@ -69,7 +69,7 @@ curl -X POST http://localhost:3000/api/v1/orders \
 | recipient_address | ○ | お届け先 住所 |
 | recipient_phone | | お届け先 電話番号 |
 | carrier | | 配送業者（yamato / sagawa / japan_post / seino）。空または未指定なら yamato（ヤマト運輸） |
-| payment_method | 登録時 ○ | 支払い方法（credit_card: クレジットカード / bank_transfer: 銀行振込 / cash_on_delivery: 代金引換 / convenience_store: コンビニ決済）。必須で、登録時の空・未指定と、更新時の空指定は422。実際の決済処理は行わない |
+| payment_method | 登録時 ○ | 支払い方法（credit_card: クレジットカード / bank_transfer: 銀行振込 / cash_on_delivery: 代金引換 / convenience_store: コンビニ決済）。必須で、登録時の空・未指定と、更新時の空指定は422。クレジットカードの決済は画面の「決済する」から Stripe Checkout で行い、APIからは開始できない |
 | delivery_date | ○ | 配送予定日（YYYY-MM-DD）。注文モデル共通の規則として必須（画面・CSVと同一） |
 | customer_code | 登録時 ○ | 顧客コード（顧客マスターに存在すること）。登録後は変更不可 |
 | used_points | | 使用ポイント（0以上の整数、未指定は0）。1pt = 1円の割引として注文合計から引く。使えるのは顧客残高と注文金額（クーポン割引後）の小さい方までで、超えると422。販売金額未設定の明細を含む注文では使えない。登録時に顧客残高から差し引く。未出荷の間は更新で変更でき、差分だけを追加利用／返還する（引当済み以降は変更不可） |
@@ -97,6 +97,9 @@ curl -X POST http://localhost:3000/api/v1/orders \
   "recipient_phone": "090-0000-0000",
   "carrier": "yamato",
   "payment_method": "credit_card",
+  "payment_status": "unpaid",
+  "paid_amount": null,
+  "paid_at": null,
   "delivery_date": "2026-12-20",
   "subtotal": 2000,
   "tax_breakdown": [
@@ -120,6 +123,9 @@ curl -X POST http://localhost:3000/api/v1/orders \
 - `status` は pending / allocated / packed / partially_shipped（一部出荷済み）/ shipped / partially_returned（一部返品）/ fully_returned（全返品）/ cancelled のいずれか
 - `carrier` は実効値（未指定で保存された場合も yamato）を返す
 - `payment_method` は必須項目のため、常にいずれかの値を返す
+- `payment_status` はカード決済の状態（unpaid: 未決済 / paid: 決済済み / failed: 決済失敗）。
+  クレジットカード以外は unpaid のまま。`paid_amount` は検証済みの決済金額（円）、
+  `paid_at` は決済日時（UTC）で、未決済ではどちらも null
 - 伝票番号は注文の表現には含まれない（伝票番号は箱割り時に箱ごとに採番される）
 - 明細の `unit_price` / `tax_rate` は注文時点の販売金額（税抜）と消費税率のスナップショットで、
   `amount` は数量 × 単価（税抜）。`subtotal` は税抜小計、`tax_breakdown` は税率ごとの内訳
@@ -196,6 +202,9 @@ curl -X POST http://localhost:3000/api/v1/orders/EXT-2026-001/allocations \
   "recipient_phone": "090-0000-0000",
   "carrier": "yamato",
   "payment_method": "credit_card",
+  "payment_status": "unpaid",
+  "paid_amount": null,
+  "paid_at": null,
   "delivery_date": "2026-12-20",
   "customer_code": "CUS-001",
   "customer_name": "顧客A",

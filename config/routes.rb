@@ -152,7 +152,11 @@ Rails.application.routes.draw do
   post "orders/point_preview", to: "order_point_previews#preview", as: :order_point_preview
   resources :orders, only: %i[index new create edit update destroy] do
     resource :allocation, only: %i[show create destroy]
+    # カード決済開始（Stripe Checkout へ遷移。入口は注文一覧）
+    resource :card_payment, only: %i[create], controller: "order_card_payments"
   end
+  # Stripe Webhook の受信口（署名検証で認証する。ログイン不要）
+  post "stripe/webhook", to: "stripe_webhooks#create", as: :stripe_webhook
   # 入庫予定CSV取り込み（入口は InboundImportsController、注文と同じ方式）
   get "inbound_schedules/export", to: "inbound_schedule_exports#export", as: :export_inbound_schedules
   get "inbound_schedules/import", to: "inbound_imports#import_form", as: :import_inbound_schedules

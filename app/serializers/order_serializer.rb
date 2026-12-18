@@ -31,6 +31,11 @@ class OrderSerializer
       carrier_label: @order.carrier_label,
       payment_method: @order.payment_method,
       payment_method_label: @order.payment_method_label,
+      # カード決済の状態（カード以外は「対象外」）と決済開始可否。
+      # 判定はサーバー側（OrderCardPayment）が正
+      payment_status: @order.payment_status,
+      payment_status_label: @order.card_payment_status_label,
+      card_payment_payable: @order.card_payment_payable?,
       status: @order.status,
       status_label: @order.status_label,
       # 操作可否はサーバー側（モデル）の判定結果を渡す（フロントは表示に徹する）

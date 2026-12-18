@@ -55,6 +55,8 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 | `SLIP_EXPORT_DIR` | 伝票PDFの保存先フォルダ | `storage/slip_exports` |
 | `GEMINI_API_KEY` | AIアシスタント照会チャット用の Gemini API キー。未設定の環境では無効表示で送信不可 | （なし） |
 | `GEMINI_MODEL` | AIアシスタントで使う Gemini モデル | `gemini-3.5-flash-lite` |
+| `STRIPE_SECRET_KEY` | 注文のカード決済（Stripe Checkout、テストキー前提）のシークレットキー。未設定の環境では決済ボタン無効 | （なし） |
+| `STRIPE_WEBHOOK_SECRET` | Stripe Webhook（`/stripe/webhook`）の署名シークレット。未設定では Webhook を受け付けない | （なし） |
 | `TRON_TESTNET_PRIVATE_KEY` | 仕入先USDT支払いテストの送金元秘密鍵（テストネット専用）。未設定では送金不可 | （なし） |
 | `TRON_TESTNET_API_URL` | TRONテストネット（Nile）の接続先 | `https://nile.trongrid.io` |
 | `ETHEREUM_SEPOLIA_PRIVATE_KEY` | 仕入先Ethereum USDT/USDC支払いテストの送金元秘密鍵（テストネット専用）。未設定では送金不可 | （なし） |

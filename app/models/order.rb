@@ -23,9 +23,12 @@ class Order < ApplicationRecord
   include OrderCouponHandling
   include OrderPointHandling
   include OrderSearch
+  # カード決済（Stripe）の状態判定・遷移と決済済み注文の保護
+  include OrderCardPayment
 
   has_label :status
   has_label :payment_method
+  has_label :payment_status
 
   # 配送先の個人情報は監査ログの変更前後の値に含めない
   audit_excluded_attributes %i[recipient_name recipient_address recipient_phone]
@@ -38,7 +41,9 @@ class Order < ApplicationRecord
                             partially_returned fully_returned cancelled]
   self.locked_message = "未出荷以外の注文は変更できません。引当済みの場合は先に引当を取り消してください"
   # 引当・引当取消の遷移では倉庫も、出荷完了では付与ポイントもシステム側で付け替える
-  self.locked_exempt_attributes = %w[status warehouse_id earned_points points_earned_at updated_at]
+  self.locked_exempt_attributes = %w[status warehouse_id earned_points points_earned_at
+                                     payment_status stripe_checkout_session_id
+                                     stripe_payment_intent_id paid_amount paid_at updated_at]
   # 顧客は必須（画面・CSV・APIの全経路で顧客コードを指定する）
   belongs_to :customer
   has_many :point_transactions, dependent: :nullify
@@ -92,8 +97,9 @@ class Order < ApplicationRecord
   # 配送業者の既定値（SSoT）。未指定（nil・空）の注文はこの業者として扱う。
   DEFAULT_CARRIER = "yamato"
 
-  # 支払い方法（SSoT）。実際の決済処理は持たず、項目として記録するだけ。
-  # 必須項目で、画面・CSV・APIの全経路で指定する。
+  # 支払い方法（SSoT）。必須項目で、画面・CSV・APIの全経路で指定する。
+  # クレジットカードは Stripe Checkout で決済でき、決済状態は
+  # OrderCardPayment が持つ。他の方法は記録のみで決済処理は持たない。
   PAYMENT_METHODS = {
     "credit_card" => "クレジットカード",
     "bank_transfer" => "銀行振込",
@@ -128,15 +134,17 @@ class Order < ApplicationRecord
     pending?
   end
 
-  # 内容を編集できる状態か（未出荷のみ。画面の操作出し分けとAPIで共通）
+  # 内容を編集できる状態か（未出荷のみ。画面の操作出し分けとAPIで共通）。
+  # 決済済みは金額条件が確定しているため、明細の作り直し編集は受け付けない
   def editable?
-    pending?
+    pending? && !payment_paid?
   end
 
   # 物理削除できる状態か（未出荷・キャンセルのみ。引当以降は引当済み数・
-  # 箱・履歴を壊すため、引当取消などで未出荷に戻してから削除する）
+  # 箱・履歴を壊すため、引当取消などで未出荷に戻してから削除する）。
+  # 決済済みは決済記録を消さないため削除できない
   def deletable?
-    pending? || cancelled?
+    (pending? || cancelled?) && !payment_paid?
   end
 
   # 箱割りできる状態か（引当済）
@@ -150,7 +158,8 @@ class Order < ApplicationRecord
   def cancel!
     transaction do
       lock!
-      return false unless pending?
+      # 決済済みのキャンセルは返金が伴うため受け付けない（返金は範囲外）
+      return false unless pending? && !payment_paid?
 
       update!(status: :cancelled)
       true
@@ -200,6 +209,11 @@ class Order < ApplicationRecord
   # 既存明細の単価・税率と、確定済みクーポンのスナップショットを控えておく
   # （同じ商品の明細は確定済みクーポンを引き継ぎ、割引額だけ再計算する）
   def update_with_lines(attributes, lines)
+    if payment_paid?
+      errors.add(:base, "決済済みの注文は編集できません")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
     @line_snapshots = order_lines.to_h do |line|
       [ line.product_variant_id,
         { unit_price: line.unit_price, tax_rate: line.tax_rate,
@@ -208,7 +222,12 @@ class Order < ApplicationRecord
           coupon_discount_value: line.coupon_discount_value,
           coupon_discount_amount: line.coupon_discount_amount } ]
     end
-    super
+    # 明細が変わると金額も変わり得るため、作成済みの決済セッションは
+    # 同じ保存で破棄する（次回の決済開始で新しい金額で作り直す）
+    if stripe_checkout_session_id.present?
+      attributes = attributes.merge(stripe_checkout_session_id: nil, payment_status: :unpaid)
+    end
+    super(attributes, lines)
   ensure
     @line_snapshots = nil
   end
