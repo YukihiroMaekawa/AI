@@ -93,7 +93,8 @@ module Api
         attrs[:customer] = customer
         attrs[:used_points] = 0 if attrs[:used_points].nil?
         attrs[:carrier] = Order::DEFAULT_CARRIER if attrs[:carrier].blank?
-        attrs[:payment_method] = nil if attrs[:payment_method].blank?
+        # 支払い方法の空文字→未指定の正規化はモデル側（Order の
+        # before_validation）が正のため、ここでは変換しない
         attrs
       end
 
@@ -101,7 +102,6 @@ module Api
         attrs = order_params.except(:order_number, :customer_code, :lines).to_h.symbolize_keys
         attrs[:customer] = @resolved_customer if @resolved_customer
         attrs[:carrier] = Order::DEFAULT_CARRIER if attrs.key?(:carrier) && attrs[:carrier].blank?
-        attrs[:payment_method] = nil if attrs.key?(:payment_method) && attrs[:payment_method].blank?
         attrs
       end
 
