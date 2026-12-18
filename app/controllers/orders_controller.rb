@@ -20,7 +20,9 @@ class OrdersController < ApplicationController
       product_variants: ProductVariant.sales_options,
       customers: Customer.labeled_options,
       statuses: Order.status_options,
-      filters: filter_params_for(Order)
+      filters: filter_params_for(Order),
+      # カード決済の利用可否（STRIPE_SECRET_KEY 未設定なら無効表示）
+      card_payment_enabled: Payments::StripeClient.enabled?
     }
   end
 

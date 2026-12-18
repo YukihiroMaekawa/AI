@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -427,12 +427,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_210000) do
     t.datetime "points_earned_at"
     t.datetime "points_refunded_at"
     t.string "payment_method", null: false
+    t.string "payment_status", default: "unpaid", null: false
+    t.string "stripe_checkout_session_id"
+    t.string "stripe_payment_intent_id"
+    t.integer "paid_amount"
+    t.datetime "paid_at"
     t.index ["customer_id"], name: "index_orders_on_customer_id"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
     t.index ["status", "delivery_date"], name: "index_orders_on_status_and_delivery_date"
+    t.index ["stripe_checkout_session_id"], name: "index_orders_on_stripe_checkout_session_id", unique: true, where: "(stripe_checkout_session_id IS NOT NULL)"
     t.index ["warehouse_id"], name: "index_orders_on_warehouse_id"
     t.check_constraint "earned_points >= 0", name: "orders_earned_points_non_negative"
-    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying, 'bank_transfer'::character varying, 'cash_on_delivery'::character varying, 'convenience_store'::character varying]::text[])", name: "orders_payment_method_valid"
+    t.check_constraint "paid_amount IS NULL OR paid_amount >= 0", name: "orders_paid_amount_non_negative"
+    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying::text, 'bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "orders_payment_method_valid"
+    t.check_constraint "payment_status::text = ANY (ARRAY['unpaid'::character varying::text, 'paid'::character varying::text, 'failed'::character varying::text])", name: "orders_payment_status_valid"
     t.check_constraint "used_points >= 0", name: "orders_used_points_non_negative"
   end
 

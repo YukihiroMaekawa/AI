@@ -26,6 +26,8 @@ class AiAssistant::Tools::OrderDetail < AiAssistant::Tools::Base
       carrier: order.carrier,
       payment_method: order.payment_method,
       payment_method_label: order.payment_method_label,
+      payment_status: order.payment_status,
+      payment_status_label: order.card_payment_status_label,
       warehouse_code: order.warehouse&.code,
       overdue: order.overdue?,
       subtotal: order.subtotal,

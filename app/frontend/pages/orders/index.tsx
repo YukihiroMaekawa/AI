@@ -14,6 +14,7 @@ export default function OrdersIndex({
   customers,
   statuses,
   filters,
+  card_payment_enabled: cardPaymentEnabled,
 }: {
   orders: Order[]
   pagination: Pagination
@@ -21,11 +22,20 @@ export default function OrdersIndex({
   customers: LabeledOption[]
   statuses: ValueOption[]
   filters: OrderFilters
+  card_payment_enabled: boolean
 }) {
   const permissions = useScreenPermissions('orders')
   const { form, setForm, search, movePage } = useListSearch('/orders', filters)
 
   const exportHref = csvExportHref('/orders', filters)
+
+  // カード決済開始。Stripe Checkout 画面へ外部遷移する（サーバーが
+  // inertia_location で遷移先を返す）
+  const cardPayment = (order: Order) => {
+    confirmAction(`注文「${order.order_number}」のカード決済を開始しますか？`, () =>
+      router.post(`/orders/${order.id}/card_payment`),
+    )
+  }
 
   const destroy = (order: Order) => {
     confirmAction(`注文「${order.order_number}」を削除しますか？`, () =>
@@ -49,6 +59,8 @@ export default function OrdersIndex({
         onSearch={search}
         onDelete={destroy}
         onPageChange={movePage}
+        cardPaymentEnabled={cardPaymentEnabled}
+        onCardPayment={cardPayment}
       />
     </>
   )
