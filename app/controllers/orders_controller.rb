@@ -6,7 +6,7 @@ class OrdersController < ApplicationController
   # 全項目を列挙する。lines は Order のカラムではないので、含めないと
   # params[:order] から明細が落ちてしまう
   HEADER_FIELDS = %i[order_number customer_id used_points recipient_name
-                     recipient_address recipient_phone delivery_date carrier].freeze
+                     recipient_address recipient_phone delivery_date carrier payment_method].freeze
   LINE_FIELDS = %i[product_variant_id quantity].freeze
 
   wrap_parameters :order, include: [ *HEADER_FIELDS, :lines ]
@@ -29,12 +29,13 @@ class OrdersController < ApplicationController
       order: {
         order_number: "", customer_id: "", used_points: 0, recipient_name: "",
         recipient_address: "", recipient_phone: "", delivery_date: "", status_label: Order::STATUSES["pending"],
-        carrier: Order::DEFAULT_CARRIER,
+        carrier: Order::DEFAULT_CARRIER, payment_method: "",
         lines: [ { product_variant_id: "", quantity: 1 } ]
       },
       product_variants: ProductVariant.sales_options,
       customers: Customer.labeled_options,
-      carriers: Order.carrier_options
+      carriers: Order.carrier_options,
+      payment_methods: Order.payment_method_options
     }
   end
 
@@ -53,11 +54,13 @@ class OrdersController < ApplicationController
     render inertia: "orders/edit", props: {
       order: serialize(order).merge(
         carrier: order.carrier || Order::DEFAULT_CARRIER,
+        payment_method: order.payment_method || "",
         lines: order.order_lines.map { |line| { product_variant_id: line.product_variant_id, quantity: line.quantity } }
       ),
       product_variants: ProductVariant.sales_options,
       customers: Customer.labeled_options,
       carriers: Order.carrier_options,
+      payment_methods: Order.payment_method_options,
       editable: order.editable?,
       # ポイント表示の初期値（残高・期限・利用可能上限・付与見込み）。
       # 入力変更後は point_preview へ問い合わせて更新する

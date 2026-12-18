@@ -65,6 +65,7 @@ export type OrderFormData = {
   delivery_date: string
   status_label: string
   carrier: string
+  payment_method: string
   lines: OrderLineForm[]
 }
 
@@ -76,6 +77,7 @@ export default function OrderFormView({
   productVariants,
   customers,
   carriers,
+  paymentMethods,
   submitLabel,
   numberReadOnly,
   amounts,
@@ -96,6 +98,7 @@ export default function OrderFormView({
   productVariants: LabeledOption[]
   customers: LabeledOption[]
   carriers: ValueOption[]
+  paymentMethods: ValueOption[]
   submitLabel: string
   numberReadOnly?: boolean
   amounts?: OrderAmounts
@@ -212,6 +215,13 @@ export default function OrderFormView({
             onChange={(e) => onFieldChange('carrier', e.target.value)}
             data={carriers}
             error={errText(errors.carrier)}
+          />
+          <NativeSelect
+            label="支払い方法"
+            value={data.payment_method}
+            onChange={(e) => onFieldChange('payment_method', e.target.value)}
+            data={[{ value: '', label: '未設定' }, ...paymentMethods]}
+            error={errText(errors.payment_method)}
           />
           <Group mt="xs">
             <Button type="submit" loading={processing}>

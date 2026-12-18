@@ -29,6 +29,8 @@ class OrderSerializer
       delivery_date: @order.delivery_date&.iso8601,
       carrier: @order.carrier,
       carrier_label: @order.carrier_label,
+      payment_method: @order.payment_method,
+      payment_method_label: @order.payment_method_label,
       status: @order.status,
       status_label: @order.status_label,
       # 操作可否はサーバー側（モデル）の判定結果を渡す（フロントは表示に徹する）

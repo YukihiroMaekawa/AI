@@ -37,6 +37,25 @@ RSpec.describe "Orders CRUD" do
     expect(response).to redirect_to(orders_path)
   end
 
+  it "create order with a payment method and show it in the list props" do
+    params = valid_params
+    params[:order][:payment_method] = "bank_transfer"
+    post orders_path, params: params
+    order = Order.find_by!(order_number: "ORD-2026-100")
+    expect(order.payment_method).to eq("bank_transfer")
+    expect(order.payment_method_label).to eq("銀行振込")
+
+    get orders_path
+    expect(response.body).to include("銀行振込")
+  end
+
+  it "create order without a payment method leaves it unset" do
+    post orders_path, params: valid_params
+    order = Order.find_by!(order_number: "ORD-2026-100")
+    expect(order.payment_method).to be_nil
+    expect(order.payment_method_label).to eq("未設定")
+  end
+
   it "create order with multiple lines" do
     params = valid_params
     params[:order][:lines] = [

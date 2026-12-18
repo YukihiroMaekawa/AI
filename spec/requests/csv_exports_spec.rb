@@ -28,7 +28,7 @@ RSpec.describe "CSV exports" do
       it "uses the import format headers without a status column" do
         expect(parsed_csv.headers)
           .to eq(%w[order_number customer_code used_points sales_code quantity
-                    recipient_name recipient_address recipient_phone delivery_date])
+                    recipient_name recipient_address recipient_phone delivery_date payment_method])
         expect(parsed_csv.headers).not_to include("status")
       end
 
@@ -49,6 +49,8 @@ RSpec.describe "CSV exports" do
         expect(first["recipient_address"]).to eq("東京都千代田区1-1-1")
         expect(first["recipient_phone"]).to eq("090-0000-0001")
         expect(first["delivery_date"]).to eq("2026-12-01")
+        # 未設定の支払い方法は空欄で出す
+        expect(first["payment_method"]).to be_nil
       end
     end
 

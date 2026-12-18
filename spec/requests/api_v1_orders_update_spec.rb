@@ -98,6 +98,24 @@ RSpec.describe "Api::V1 orders" do
     expect(order.reload.carrier).to eq("yamato")
   end
 
+  it "update payment method, and a blank value unsets it" do
+    order = orders(:ord_001)
+
+    patch api_v1_order_path(order.order_number),
+          params: { payment_method: "convenience_store" },
+          headers: auth_headers, as: :json
+    expect(response).to have_http_status(:success)
+    expect(response_json["payment_method"]).to eq("convenience_store")
+    expect(order.reload.payment_method).to eq("convenience_store")
+
+    patch api_v1_order_path(order.order_number),
+          params: { payment_method: "" },
+          headers: auth_headers, as: :json
+    expect(response).to have_http_status(:success)
+    expect(response_json["payment_method"]).to be_nil
+    expect(order.reload.payment_method).to be_nil
+  end
+
   it "update shipped order is conflict" do
     order = create_order_with_line(order_number: "API-2026-102",
                                    product: products(:one), quantity: 1)
