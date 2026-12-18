@@ -1,10 +1,11 @@
 import { useMasterForm } from '../../lib/useMasterForm'
 import { useEffect, useRef, useState } from 'react'
-import OrderFormView, { OrderAmounts, OrderFormData, OrderPointPreview } from './formView'
+import OrderFormView from './formView'
+import type { OrderAmounts, OrderFormData, OrderPointPreview } from './form/types'
 import { useLineItems } from '../../lib/useLineItems'
 import type { LabeledOption, ValueOption } from '../../types'
 
-export type { OrderAmounts, OrderFormData, OrderLineForm, OrderPointPreview } from './formView'
+export type { OrderAmounts, OrderFormData, OrderLineForm, OrderPointPreview } from './form/types'
 
 const POINT_PREVIEW_ERROR =
   'ポイント残高の取得に失敗しました。ネットワークやログイン状態を確認して、もう一度お試しください'
