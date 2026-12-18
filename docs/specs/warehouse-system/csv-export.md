@@ -37,7 +37,7 @@
 | 7 | recipient_address | 出荷先 住所 |
 | 8 | recipient_phone | 出荷先 電話番号 |
 | 9 | delivery_date | 配送予定日（YYYY-MM-DD） |
-| 10 | payment_method | 支払い方法（未設定は空欄） |
+| 10 | payment_method | 支払い方法（必須項目のため常に値が入る） |
 
 ## 入庫予定（/inbound_schedules/export）
 

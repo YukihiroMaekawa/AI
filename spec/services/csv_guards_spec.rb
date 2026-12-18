@@ -47,7 +47,7 @@ RSpec.describe "CSV entry guards" do
     def order_csv(rows)
       header = Orders::OrderCsvImporter::HEADERS.join(",")
       body = rows.map do |number|
-        "#{number},CUS-001,0,SKU-001,1,CSV太郎,東京都千代田区1-1-1,,2026-12-20"
+        "#{number},CUS-001,0,SKU-001,1,CSV太郎,東京都千代田区1-1-1,,2026-12-20,credit_card"
       end
       ([ header ] + body).join("\n") + "\n"
     end
@@ -87,7 +87,7 @@ RSpec.describe "CSV entry guards" do
     it "resolves products and customers with one query each regardless of row count" do
       header = Orders::OrderCsvImporter::HEADERS.join(",")
       body = (1..20).map do |i|
-        format("ORD-BULK-%03d,CUS-001,0,SKU-001,1,CSV太郎,東京都千代田区1-1-1,,2026-12-20", i)
+        format("ORD-BULK-%03d,CUS-001,0,SKU-001,1,CSV太郎,東京都千代田区1-1-1,,2026-12-20,credit_card", i)
       end
       content = ([ header ] + body).join("\n") + "\n"
 

@@ -60,7 +60,7 @@ RSpec.describe Customers::CustomerSegment do
 
   it "filters by minimum customer rank" do
     rich = Customer.create!(code: "CUS-010", name: "上位顧客", email: "rich@example.com")
-    order = Order.new(customer: rich, order_number: "ORD-RANK-1",
+    order = Order.new(payment_method: "credit_card", customer: rich, order_number: "ORD-RANK-1",
                       recipient_name: "上位太郎", recipient_address: "東京都千代田区1-1-1",
                       delivery_date: Date.new(2026, 12, 20), status: "shipped")
     order.order_lines.build(product_variant: product_variants(:one), quantity: 1,

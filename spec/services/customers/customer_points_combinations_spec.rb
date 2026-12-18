@@ -19,6 +19,7 @@ RSpec.describe "Customers::CustomerPoints combinations" do
   def build_order(customer:, used_points: 0, quantity: 3, status: "pending",
                   number: "ORD-PT-#{SecureRandom.hex(3).upcase}", product: priced_product)
     order = Order.new(
+      payment_method: "credit_card",
       customer: customer, used_points: used_points, order_number: number,
       recipient_name: "ポイント太郎", recipient_address: "東京都千代田区1-1-1",
       delivery_date: Date.new(2026, 12, 20), status: status

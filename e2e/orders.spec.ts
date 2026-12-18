@@ -30,6 +30,7 @@ test.describe('注文', () => {
     await field(page, '出荷先名').fill('E2E花子')
     await field(page, '出荷先住所').fill('大阪府大阪市1-1-1')
     await field(page, '配送予定日').fill(dateAfter(14))
+    await selectField(page, '支払い方法').selectOption({ label: 'クレジットカード' })
     await page.getByRole('button', { name: '登録する' }).click()
 
     const created = row(page, orderNumber)
@@ -109,6 +110,7 @@ test.describe('注文', () => {
     await field(page, '出荷先名').fill('E2Eポイント太郎')
     await field(page, '出荷先住所').fill('東京都千代田区1-1-1')
     await field(page, '配送予定日').fill(dateAfter(14))
+    await selectField(page, '支払い方法').selectOption({ label: 'クレジットカード' })
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, orderNumber)).toContainText('1,000円')
 

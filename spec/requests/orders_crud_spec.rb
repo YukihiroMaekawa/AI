@@ -8,7 +8,8 @@ RSpec.describe "Orders CRUD" do
       order_number: "ORD-2026-100", customer_id: customers(:cus_one).id, used_points: 0,
       lines: [ { product_variant_id: product_variants(:one).id, quantity: 2 } ],
       recipient_name: "新規太郎", recipient_address: "東京都新宿区1-1",
-      recipient_phone: "", delivery_date: "2026-12-20", status: "pending"
+      recipient_phone: "", delivery_date: "2026-12-20", status: "pending",
+      payment_method: "credit_card"
     } }
   end
 
@@ -30,7 +31,8 @@ RSpec.describe "Orders CRUD" do
           order_number: "ORD-2026-101", customer_id: customers(:cus_one).id, used_points: 0,
           lines: [ { product_variant_id: product_variants(:one).id, quantity: 2 } ],
           recipient_name: "JSON太郎", recipient_address: "東京都新宿区1-1",
-          recipient_phone: "", delivery_date: "2026-12-20", status: "pending", carrier: "yamato"
+          recipient_phone: "", delivery_date: "2026-12-20", status: "pending", carrier: "yamato",
+          payment_method: "credit_card"
         }, as: :json
       }.to change { OrderLine.count }.by(1)
     }.to change { Order.count }.by(1)
@@ -49,11 +51,13 @@ RSpec.describe "Orders CRUD" do
     expect(response.body).to include("銀行振込")
   end
 
-  it "create order without a payment method leaves it unset" do
-    post orders_path, params: valid_params
-    order = Order.find_by!(order_number: "ORD-2026-100")
-    expect(order.payment_method).to be_nil
-    expect(order.payment_method_label).to eq("未設定")
+  it "create order without a payment method is rejected" do
+    params = valid_params
+    params[:order].delete(:payment_method)
+    expect {
+      post orders_path, params: params
+    }.not_to change { Order.count }
+    expect(response).to redirect_to(new_order_path)
   end
 
   it "create order with multiple lines" do

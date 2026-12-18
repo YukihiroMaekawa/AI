@@ -15,6 +15,7 @@ RSpec.describe Customers::CustomerRank do
   def build_order(customer:, status: "shipped", unit_price: 10_000, tax_rate: 10,
                   quantity: 1, used_points: 0)
     order = Order.new(
+      payment_method: "credit_card",
       customer: customer, used_points: used_points,
       order_number: "ORD-RK-#{SecureRandom.hex(3).upcase}",
       recipient_name: "ランク太郎", recipient_address: "東京都千代田区1-1-1",

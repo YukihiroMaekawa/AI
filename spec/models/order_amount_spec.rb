@@ -12,7 +12,7 @@ RSpec.describe "Order amounts" do
   end
 
   def order_with(lines, order_number: "ORD-AMT-#{SecureRandom.hex(3).upcase}")
-    order = Order.new(order_number: order_number, customer: customers(:cus_one),
+    order = Order.new(payment_method: "credit_card", order_number: order_number, customer: customers(:cus_one),
                       recipient_name: "テスト太郎",
                       recipient_address: "東京都千代田区1-1-1",
                       delivery_date: Date.new(2026, 12, 20), status: "pending")

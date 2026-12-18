@@ -85,6 +85,7 @@ test.describe('顧客管理', () => {
     await field(page, '出荷先名').fill('E2E花子')
     await field(page, '出荷先住所').fill('大阪府大阪市1-1-1')
     await field(page, '配送予定日').fill(dateAfter(14))
+    await selectField(page, '支払い方法').selectOption({ label: 'クレジットカード' })
     await page.getByRole('button', { name: '登録する' }).click()
     await page.waitForURL('**/orders')
 

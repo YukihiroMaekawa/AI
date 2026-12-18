@@ -237,7 +237,7 @@ RSpec.describe "Orders CSV import" do
     expect(order.order_lines.sole.product_variant).to eq(variant)
     expect(result.errors.map { |e| e[:reason] }.join).to include("販売用商品CDが存在しません")
   end
-  it "imports payment_method, treats blank as unset, and skips invalid values" do
+  it "imports payment_method, and skips blank and invalid values" do
     content = <<~CSV
       order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method
       ORD-CSV-930,CUS-001,0,SKU-001,1,CSV太郎,東京都,,2026-12-20,convenience_store
@@ -245,10 +245,12 @@ RSpec.describe "Orders CSV import" do
       ORD-CSV-932,CUS-001,0,SKU-001,1,CSV太郎,東京都,,2026-12-20,bitcoin
     CSV
     result = Orders::OrderCsvImporter.new.call(content)
-    expect(result.imported).to eq(2)
-    expect(result.skipped).to eq(1)
+    expect(result.imported).to eq(1)
+    expect(result.skipped).to eq(2)
     expect(Order.find_by!(order_number: "ORD-CSV-930").payment_method).to eq("convenience_store")
-    expect(Order.find_by!(order_number: "ORD-CSV-931").payment_method).to be_nil
-    expect(result.errors.first[:reason]).to include("支払い方法が不正です: bitcoin")
+    expect(Order.find_by(order_number: "ORD-CSV-931")).to be_nil
+    reasons = result.errors.map { |e| e[:reason] }
+    expect(reasons).to include("支払い方法が未入力です")
+    expect(reasons.join).to include("支払い方法が不正です: bitcoin")
   end
 end

@@ -9,6 +9,7 @@ RSpec.describe "Shipping::ReturnRestocker combinations" do
   # 注文を作成→引当→箱割り→検品→出庫→返品登録まで進め、返品レコードを返す
   def ship_and_return(order_number:, lines:)
     order = Order.new(
+      payment_method: "credit_card",
       customer: customers(:cus_one),
       order_number: order_number,
       recipient_name: "テスト太郎",

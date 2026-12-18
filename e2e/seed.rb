@@ -152,6 +152,7 @@ Stock.create!(product_variant: p1, shelf: sub_shelf, quantity: 7)
 
 def build_order(number, lines)
   order = Order.new(
+    payment_method: "credit_card",
     customer: Customer.find_by!(code: "E2E-CUS"),
     order_number: number, recipient_name: "E2E太郎",
     recipient_address: "東京都千代田区1-1-1", recipient_phone: "090-0000-0000",

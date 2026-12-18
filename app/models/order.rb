@@ -92,7 +92,7 @@ class Order < ApplicationRecord
   DEFAULT_CARRIER = "yamato"
 
   # 支払い方法（SSoT）。実際の決済処理は持たず、項目として記録するだけ。
-  # 既存注文など未設定（nil）の注文は「未設定」として扱う。
+  # 必須項目で、画面・CSV・APIの全経路で指定する。
   PAYMENT_METHODS = {
     "credit_card" => "クレジットカード",
     "bank_transfer" => "銀行振込",
@@ -103,14 +103,15 @@ class Order < ApplicationRecord
   enum :payment_method, { credit_card: "credit_card", bank_transfer: "bank_transfer",
                           cash_on_delivery: "cash_on_delivery",
                           convenience_store: "convenience_store" },
-       validate: { allow_nil: true }
+       validate: true
 
   # 一覧・CSVエクスポート共通の絞り込みキー（ListFilters が参照する正。
   # 絞り込み自体は OrderSearch.filtered が担う）
   FILTER_KEYS = %i[order_number customer_id product_variant_id recipient_name status
                    delivery_from delivery_to].freeze
 
-  # フォーム・CSV・APIから空文字で来た支払い方法は未設定（nil）として扱う
+  # フォーム・CSV・APIから空文字で来た支払い方法は未指定（nil）として扱い、
+  # 必須検証で弾く
   before_validation { self.payment_method = nil if payment_method.blank? }
 
   validates :order_number, presence: true, uniqueness: true
@@ -118,6 +119,7 @@ class Order < ApplicationRecord
   validates :recipient_name, presence: true
   validates :recipient_address, presence: true
   validates :delivery_date, presence: true
+  validates :payment_method, presence: true
 
   # 引当できる状態か（未出荷）。画面の操作出し分けはこの判定を正とし、
   # フロントはステータス文字列で判定しない
@@ -223,9 +225,9 @@ class Order < ApplicationRecord
     hash_options(CARRIERS)
   end
 
-  # 支払い方法の表示名（未設定の注文は「未設定」）
+  # 支払い方法の表示名
   def payment_method_label
-    PAYMENT_METHODS[payment_method] || "未設定"
+    PAYMENT_METHODS[payment_method]
   end
 
   def self.payment_method_options

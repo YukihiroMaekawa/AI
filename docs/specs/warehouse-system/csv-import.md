@@ -27,7 +27,7 @@
 | 7 | recipient_address | ○ | 出荷先 住所 |
 | 8 | recipient_phone | | 出荷先 電話番号 |
 | 9 | delivery_date | ○ | 配送予定日（YYYY-MM-DD） |
-| 10 | payment_method | ○ | 支払い方法（credit_card / bank_transfer / cash_on_delivery / convenience_store。空欄は未設定） |
+| 10 | payment_method | ○ | 支払い方法（credit_card / bank_transfer / cash_on_delivery / convenience_store。必須で、空欄の注文は取り込まない） |
 
 同じ注文番号の行では、顧客コード・使用ポイント・出荷先・配送予定日・支払い方法は
 先頭行の値を使う。顧客コード列のない旧形式はフォーマットエラー。

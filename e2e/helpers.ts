@@ -188,6 +188,7 @@ export async function createOrder(
   await field(page, '出荷先名').fill(options.recipientName ?? 'E2E太郎')
   await field(page, '出荷先住所').fill(options.recipientAddress ?? '東京都千代田区1-1-1')
   await field(page, '配送予定日').fill(dateAfter(options.deliveryDays ?? 14))
+  await selectField(page, '支払い方法').selectOption({ label: 'クレジットカード' })
   await page.getByRole('button', { name: '登録する' }).click()
   await page.waitForURL('**/orders')
   await gotoList(page, '/orders', { order_number: orderNumber })

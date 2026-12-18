@@ -6,7 +6,7 @@
 # ステータスはCSVの列に含めない（取り込んだ注文は全件 pending で登録される）。
 # 顧客コード（customer_code）と使用ポイント（used_points）は必須列で、
 # 顧客コード列のない旧フォーマットはフォーマットエラーとして取り込まない
-# 支払い方法（payment_method）も必須列で、空欄は未設定として取り込む。
+# 支払い方法（payment_method）も必須列・必須項目で、空欄のグループは取り込まない。
 # （未リリースのため旧フォーマットとの互換は保たない）。
 # status 列を含むCSVも同様にフォーマットエラーにする。
 # 取り込みの骨格は BaseCsvImporter が担い、ここは注文固有の差分だけを持つ。
@@ -71,6 +71,10 @@ class Orders::OrderCsvImporter < BaseCsvImporter
     end
 
     payment_method = parse_payment_method(first_row["payment_method"])
+    if payment_method == :blank
+      skip_group(result, quantities, first_line, "支払い方法が未入力です")
+      return nil
+    end
     if payment_method == :invalid
       skip_group(result, quantities, first_line,
                  "支払い方法が不正です: #{first_row['payment_method']}")
@@ -113,10 +117,11 @@ class Orders::OrderCsvImporter < BaseCsvImporter
     order
   end
 
-  # 支払い方法は空欄を未設定（nil）とし、定義済みの値だけを受け付ける
+  # 支払い方法は必須。空欄は :blank、定義外の値は :invalid とし、
+  # どちらもグループごとスキップする
   def parse_payment_method(value)
     text = value.to_s.strip
-    return nil if text.empty?
+    return :blank if text.empty?
 
     Order::PAYMENT_METHODS.key?(text) ? text : :invalid
   end

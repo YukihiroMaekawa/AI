@@ -49,8 +49,7 @@ RSpec.describe "CSV exports" do
         expect(first["recipient_address"]).to eq("東京都千代田区1-1-1")
         expect(first["recipient_phone"]).to eq("090-0000-0001")
         expect(first["delivery_date"]).to eq("2026-12-01")
-        # 未設定の支払い方法は空欄で出す
-        expect(first["payment_method"]).to be_nil
+        expect(first["payment_method"]).to eq("credit_card")
       end
     end
 

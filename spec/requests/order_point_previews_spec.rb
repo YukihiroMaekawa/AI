@@ -76,7 +76,7 @@ RSpec.describe "Order point previews" do
   end
 
   it "編集中注文では現在の使用分を利用可能ポイントに足し戻す" do
-    order = Order.new(customer: customer, used_points: 300,
+    order = Order.new(payment_method: "credit_card", customer: customer, used_points: 300,
                       order_number: "ORD-PRV-1", recipient_name: "プレビュー太郎",
                       recipient_address: "東京都千代田区1-1-1",
                       delivery_date: Date.current + 7, status: "pending")
@@ -94,7 +94,7 @@ RSpec.describe "Order point previews" do
 
   it "別顧客の注文IDを渡しても現在の使用分は足し戻さない" do
     other = Customer.create!(code: "CUS-PRV-2", name: "別顧客", point_balance: 100)
-    order = Order.new(customer: other, used_points: 50,
+    order = Order.new(payment_method: "credit_card", customer: other, used_points: 50,
                       order_number: "ORD-PRV-2", recipient_name: "別太郎",
                       recipient_address: "東京都千代田区1-1-1",
                       delivery_date: Date.current + 7, status: "pending")
@@ -146,7 +146,7 @@ RSpec.describe "Order point previews" do
   end
 
   it "注文編集画面の初期表示にもプレビューが含まれる" do
-    order = Order.new(customer: customer, used_points: 100,
+    order = Order.new(payment_method: "credit_card", customer: customer, used_points: 100,
                       order_number: "ORD-PRV-3", recipient_name: "プレビュー太郎",
                       recipient_address: "東京都千代田区1-1-1",
                       delivery_date: Date.current + 7, status: "pending")

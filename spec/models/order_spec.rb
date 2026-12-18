@@ -5,6 +5,7 @@ require "rails_helper"
 RSpec.describe Order do
   def build_order(number: "ORD-MDL-100")
     order = Order.new(
+      payment_method: "credit_card",
       customer: customers(:cus_one),
       order_number: number, recipient_name: "テスト", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
@@ -35,10 +36,10 @@ RSpec.describe Order do
     expect(order.errors[:status]).to be_present
   end
 
-  it "payment_method must be one of the defined values or unset" do
+  it "payment_method is required and must be one of the defined values" do
     order = build_order
-    expect(order.payment_method).to be_nil
-    expect(order.payment_method_label).to eq("未設定")
+    expect(order.payment_method).to eq("credit_card")
+    expect(order.payment_method_label).to eq("クレジットカード")
 
     Order::PAYMENT_METHODS.each do |value, label|
       order.payment_method = value
@@ -47,7 +48,12 @@ RSpec.describe Order do
     end
 
     order.payment_method = ""
-    expect(order.payment_method).to be_nil
+    expect(order.valid?).to be_falsey
+    expect(order.errors[:payment_method]).to be_present
+
+    order.payment_method = nil
+    expect(order.valid?).to be_falsey
+    expect(order.errors[:payment_method]).to be_present
 
     order.payment_method = "bitcoin"
     expect(order.valid?).to be_falsey

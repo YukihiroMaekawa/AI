@@ -113,7 +113,7 @@ module TestDataHelpers
 
   # 注文（ヘッダー＋明細1行）を作る。明細は販売用商品CD単位（商品特性）。
   def create_order_with_line(order_number:, product:, quantity:, **attrs)
-    order = Order.new({
+    order = Order.new({ payment_method: "credit_card",
       customer: customers(:cus_one),
       order_number: order_number,
       recipient_name: "テスト太郎",
@@ -144,7 +144,7 @@ module TestDataHelpers
 
   # 注文（ヘッダー＋複数明細）を作る。lines は [[product_variant, quantity], ...]。
   def create_order_with_lines(lines:, order_number: nil, **attrs)
-    order = Order.new({
+    order = Order.new({ payment_method: "credit_card",
       customer: customers(:cus_one),
       order_number: order_number || "ORD-#{SecureRandom.hex(3).upcase}",
       recipient_name: "テスト太郎",

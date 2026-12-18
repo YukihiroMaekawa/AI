@@ -90,13 +90,30 @@ RSpec.describe "Api::V1 orders" do
     expect(response_json["carrier"]).to eq("sagawa")
   end
 
-  it "create order with a payment method keeps it, and unset stays null" do
+  it "create order with a payment method keeps it" do
     post api_v1_orders_path, params: valid_payload(payment_method: "cash_on_delivery"),
          headers: auth_headers, as: :json
     expect(response).to have_http_status(:created)
     expect(response_json["payment_method"]).to eq("cash_on_delivery")
     expect(Order.find_by!(order_number: ApiV1OrderHelpers::NEW_ORDER_NUMBER).payment_method)
       .to eq("cash_on_delivery")
+  end
+
+  it "create order without a payment method is unprocessable" do
+    payload = valid_payload
+    payload.delete(:payment_method)
+    expect {
+      post api_v1_orders_path, params: payload, headers: auth_headers, as: :json
+    }.not_to change { Order.count }
+    expect(response).to have_http_status(:unprocessable_entity)
+  end
+
+  it "create order with a blank payment method is unprocessable" do
+    expect {
+      post api_v1_orders_path, params: valid_payload(payment_method: ""),
+           headers: auth_headers, as: :json
+    }.not_to change { Order.count }
+    expect(response).to have_http_status(:unprocessable_entity)
   end
 
   it "create order with an invalid payment method is unprocessable" do

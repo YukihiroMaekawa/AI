@@ -34,6 +34,7 @@ test.describe('業務フロー通し（ブラウザ経由）', () => {
     await field(page, '出荷先名').fill('フロー太郎')
     await field(page, '出荷先住所').fill('東京都千代田区2-2-2')
     await field(page, '配送予定日').fill(dateAfter(14))
+    await selectField(page, '支払い方法').selectOption({ label: 'クレジットカード' })
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, orderNumber).getByText('未出荷')).toBeVisible()
 

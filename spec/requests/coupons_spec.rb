@@ -139,7 +139,8 @@ RSpec.describe "Coupons" do
         lines: [ { product_variant_id: item.id, quantity: 2 },
                  { product_variant_id: coupon_product.id, quantity: 1 } ],
         recipient_name: "山田太郎", recipient_address: "東京都千代田区1-1-1",
-        delivery_date: (today + 7).iso8601, status: "pending", carrier: "yamato"
+        delivery_date: (today + 7).iso8601, status: "pending", carrier: "yamato",
+        payment_method: "credit_card"
       } }
     end
 

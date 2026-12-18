@@ -7,6 +7,7 @@ ord_001:
   recipient_phone: "090-0000-0001"
   delivery_date: 2026-12-01
   status: pending
+  payment_method: credit_card
 
 ord_002:
   customer: cus_one
@@ -18,6 +19,7 @@ ord_002:
   recipient_phone: ""
   delivery_date: 2026-12-03
   status: shipped
+  payment_method: bank_transfer
 
 ord_003:
   customer: cus_two
@@ -27,3 +29,4 @@ ord_003:
   recipient_phone: ""
   delivery_date: 2026-12-10
   status: cancelled
+  payment_method: cash_on_delivery

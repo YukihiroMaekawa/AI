@@ -27,6 +27,7 @@ RSpec.describe "Customers::CustomerPoints amount discount" do
   def build_order(customer:, used_points: 0, quantity: 1, product: item,
                   with_coupon: false)
     order = Order.new(
+      payment_method: "credit_card",
       customer: customer, used_points: used_points,
       order_number: "ORD-AMT-#{SecureRandom.hex(3).upcase}",
       recipient_name: "金額太郎", recipient_address: "東京都千代田区1-1-1",
@@ -86,7 +87,7 @@ RSpec.describe "Customers::CustomerPoints amount discount" do
 
     it "明細が無い・顧客が無い場合は金額上限のエラーは重ねない" do
       customer = build_customer(balance: 100)
-      no_lines = Order.new(customer: customer, used_points: 10,
+      no_lines = Order.new(payment_method: "credit_card", customer: customer, used_points: 10,
                            order_number: "ORD-AMT-NOLINE",
                            recipient_name: "金額太郎",
                            recipient_address: "東京都千代田区1-1-1",

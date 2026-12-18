@@ -95,6 +95,7 @@ test.describe('ダッシュボード', () => {
     await field(page, '出荷先名').fill('E2E遅延テスト')
     await field(page, '出荷先住所').fill('東京都千代田区1-1-1')
     await field(page, '配送予定日').fill('2020-01-06')
+    await selectField(page, '支払い方法').selectOption({ label: 'クレジットカード' })
     await page.getByRole('button', { name: '登録する' }).click()
 
     // 注文一覧で遅延バッジが出る

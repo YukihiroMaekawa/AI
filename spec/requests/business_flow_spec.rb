@@ -36,7 +36,8 @@ RSpec.describe "Business flow" do
           order_number: "ORD-FLOW-001", customer_id: customers(:cus_one).id, used_points: 0,
           lines: [ { product_variant_id: product_variants(:one).id, quantity: 25 } ],
           recipient_name: "流れ太郎", recipient_address: "東京都千代田区1-1-1",
-          recipient_phone: "", delivery_date: "2026-12-20", status: "pending"
+          recipient_phone: "", delivery_date: "2026-12-20", status: "pending",
+          payment_method: "credit_card"
         } }
       }.to change { OrderLine.count }.by(1)
     }.to change { Order.count }.by(1)
