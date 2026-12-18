@@ -34,6 +34,7 @@ export type Order = {
   recipient_address: string
   recipient_phone: string
   delivery_date: string
+  payment_method_label: string
   // 操作可否はサーバー側の判定結果（フロントは表示に徹する）
   awaiting_allocation: boolean
   packable: boolean
@@ -233,6 +234,7 @@ function OrdersTable({
             <Table.Th>ポイント</Table.Th>
             <Table.Th>出荷先</Table.Th>
             <Table.Th>配送予定日</Table.Th>
+            <Table.Th>支払い方法</Table.Th>
             <Table.Th>ステータス</Table.Th>
             <Table.Th>操作</Table.Th>
           </Table.Tr>
@@ -271,6 +273,7 @@ function OrdersTable({
                   </Badge>
                 )}
               </Table.Td>
+              <Table.Td>{order.payment_method_label}</Table.Td>
               <Table.Td>
                 <StatusBadge status={order.status} label={order.status_label} />
               </Table.Td>

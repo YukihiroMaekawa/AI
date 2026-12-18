@@ -53,9 +53,9 @@ test.describe('注文', () => {
   test('CSV取り込みはバッチとして開始される', async ({ page }) => {
     const orderNumber = `E2E-CSV-${Date.now()}`
     const csv = [
-      'order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date',
-      `${orderNumber},E2E-CUS,0,E2E-001,2,CSV太郎,東京都,090-0000-0000,${dateAfter(15)}`,
-      `${orderNumber},E2E-CUS,0,E2E-MAIL,1,CSV太郎,東京都,090-0000-0000,${dateAfter(15)}`,
+      'order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method',
+      `${orderNumber},E2E-CUS,0,E2E-001,2,CSV太郎,東京都,090-0000-0000,${dateAfter(15)},credit_card`,
+      `${orderNumber},E2E-CUS,0,E2E-MAIL,1,CSV太郎,東京都,090-0000-0000,${dateAfter(15)},credit_card`,
     ].join('\n')
     await page.goto('/orders/import')
     await page.locator('input[type="file"]').setInputFiles({

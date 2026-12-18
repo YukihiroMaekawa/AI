@@ -130,6 +130,7 @@
 | recipient_phone | string | 任意 | 出荷先 電話番号 |
 | delivery_date | date | NOT NULL | 配送予定日（必須） |
 | carrier | string | 任意 | 配送業者（yamato: ヤマト運輸 / sagawa: 佐川急便 / japan_post: 日本郵便 / seino: 西濃運輸）。未指定時の既定は yamato |
+| payment_method | string | 任意 | 支払い方法（credit_card: クレジットカード / bank_transfer: 銀行振込 / cash_on_delivery: 代金引換 / convenience_store: コンビニ決済）。未設定は null（画面では「未設定」）。実際の決済処理は持たない |
 | customer_id | bigint | NOT NULL, FK → customers | 顧客。登録後の変更不可 |
 | used_points | integer | NOT NULL, 既定 0, >= 0 | 使用ポイント。登録時に残高から差し引き、登録後の変更不可 |
 | earned_points | integer | NOT NULL, 既定 0, >= 0 | 出荷完了時に付与したポイント（税込金額×ランク別還元率） |

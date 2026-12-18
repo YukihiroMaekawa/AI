@@ -35,6 +35,25 @@ RSpec.describe Order do
     expect(order.errors[:status]).to be_present
   end
 
+  it "payment_method must be one of the defined values or unset" do
+    order = build_order
+    expect(order.payment_method).to be_nil
+    expect(order.payment_method_label).to eq("未設定")
+
+    Order::PAYMENT_METHODS.each do |value, label|
+      order.payment_method = value
+      expect(order.valid?).to be_truthy, "payment_method=#{value} は有効なはず"
+      expect(order.payment_method_label).to eq(label)
+    end
+
+    order.payment_method = ""
+    expect(order.payment_method).to be_nil
+
+    order.payment_method = "bitcoin"
+    expect(order.valid?).to be_falsey
+    expect(order.errors[:payment_method]).to be_present
+  end
+
   it "an allocated order cannot change its header or lines" do
     order = allocated_order
     expect(order.status).to eq("allocated")

@@ -24,6 +24,8 @@ class AiAssistant::Tools::OrderDetail < AiAssistant::Tools::Base
     order_summary(order).merge(
       recipient_address: order.recipient_address,
       carrier: order.carrier,
+      payment_method: order.payment_method,
+      payment_method_label: order.payment_method_label,
       warehouse_code: order.warehouse&.code,
       overdue: order.overdue?,
       subtotal: order.subtotal,

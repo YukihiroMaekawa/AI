@@ -9,6 +9,7 @@ export default function OrderEdit({
   product_variants: productVariants,
   customers,
   carriers,
+  payment_methods: paymentMethods,
   amounts,
   editable,
   point_preview,
@@ -19,6 +20,7 @@ export default function OrderEdit({
   product_variants: LabeledOption[]
   customers: LabeledOption[]
   carriers: ValueOption[]
+  payment_methods: ValueOption[]
   editable: boolean
 }) {
   return (
@@ -35,6 +37,7 @@ export default function OrderEdit({
         productVariants={productVariants}
         customers={customers}
         carriers={carriers}
+        paymentMethods={paymentMethods}
         url={`/orders/${order.id}`}
         method="patch"
         submitLabel="更新する"

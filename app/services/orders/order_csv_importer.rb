@@ -6,13 +6,14 @@
 # ステータスはCSVの列に含めない（取り込んだ注文は全件 pending で登録される）。
 # 顧客コード（customer_code）と使用ポイント（used_points）は必須列で、
 # 顧客コード列のない旧フォーマットはフォーマットエラーとして取り込まない
+# 支払い方法（payment_method）も必須列で、空欄は未設定として取り込む。
 # （未リリースのため旧フォーマットとの互換は保たない）。
 # status 列を含むCSVも同様にフォーマットエラーにする。
 # 取り込みの骨格は BaseCsvImporter が担い、ここは注文固有の差分だけを持つ。
 class Orders::OrderCsvImporter < BaseCsvImporter
   HEADERS = %w[
     order_number customer_code used_points sales_code quantity recipient_name
-    recipient_address recipient_phone delivery_date
+    recipient_address recipient_phone delivery_date payment_method
   ].freeze
 
   # グループ化のキーになる番号列
@@ -25,8 +26,8 @@ class Orders::OrderCsvImporter < BaseCsvImporter
   FORBIDDEN_HEADERS = %w[status].freeze
 
   TEMPLATE_ROWS = [
-    [ "ORD-2026-001", "CUS-001", 0, "SKU-001", 3, "山田太郎", "東京都千代田区1-1-1", "090-0000-0000", "2026-12-01" ],
-    [ "ORD-2026-001", "CUS-001", 0, "SKU-002", 2, "山田太郎", "東京都千代田区1-1-1", "090-0000-0000", "2026-12-01" ]
+    [ "ORD-2026-001", "CUS-001", 0, "SKU-001", 3, "山田太郎", "東京都千代田区1-1-1", "090-0000-0000", "2026-12-01", "credit_card" ],
+    [ "ORD-2026-001", "CUS-001", 0, "SKU-002", 2, "山田太郎", "東京都千代田区1-1-1", "090-0000-0000", "2026-12-01", "credit_card" ]
   ].freeze
 
   private
@@ -69,7 +70,14 @@ class Orders::OrderCsvImporter < BaseCsvImporter
       return nil
     end
 
-    build_order(first_row, quantities, customer, used_points)
+    payment_method = parse_payment_method(first_row["payment_method"])
+    if payment_method == :invalid
+      skip_group(result, quantities, first_line,
+                 "支払い方法が不正です: #{first_row['payment_method']}")
+      return nil
+    end
+
+    build_order(first_row, quantities, customer, used_points, payment_method)
   end
 
   # 顧客コードから顧客を解決する（存在しなければスキップとして記録し nil）
@@ -88,7 +96,7 @@ class Orders::OrderCsvImporter < BaseCsvImporter
     result.errors << { line: first_line, reason: reason }
   end
 
-  def build_order(first_row, quantities, customer, used_points)
+  def build_order(first_row, quantities, customer, used_points, payment_method)
     order = Order.new(
       customer: customer,
       used_points: used_points,
@@ -96,12 +104,21 @@ class Orders::OrderCsvImporter < BaseCsvImporter
       recipient_name: first_row["recipient_name"].to_s.strip,
       recipient_address: first_row["recipient_address"].to_s.strip,
       recipient_phone: first_row["recipient_phone"].to_s.strip,
-      delivery_date: first_row["delivery_date"].to_s.strip
+      delivery_date: first_row["delivery_date"].to_s.strip,
+      payment_method: payment_method
     )
     quantities.each do |variant, quantity|
       order.order_lines.build(product_variant: variant, quantity: quantity)
     end
     order
+  end
+
+  # 支払い方法は空欄を未設定（nil）とし、定義済みの値だけを受け付ける
+  def parse_payment_method(value)
+    text = value.to_s.strip
+    return nil if text.empty?
+
+    Order::PAYMENT_METHODS.key?(text) ? text : :invalid
   end
 
   # 使用ポイントは空欄を0とし、0以上の整数だけを受け付ける
