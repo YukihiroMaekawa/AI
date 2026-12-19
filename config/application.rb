@@ -49,6 +49,11 @@ module Ai
         cron: "0 9 * * *",
         class: "PointExpiryNoticeJob",
         description: "有効期限の30日前・7日前のポイントを顧客へメールで知らせる"
+      },
+      card_payment_charge: {
+        cron: "0 * * * *",
+        class: "CardPaymentScheduleJob",
+        description: "全て出庫されたクレジットカード注文を登録済みカードで決済する"
       }
     }
 

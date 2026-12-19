@@ -23,7 +23,8 @@ class BatchRun < ApplicationRecord
     "slip_export" => "伝票出力",
     "bulk_shipping" => "一括出庫",
     "shortage_simulation" => "欠品シミュレーション",
-    "customer_mail" => "顧客メール通知"
+    "customer_mail" => "顧客メール通知",
+    "card_payment_charge" => "クレジットカード決済"
   }.freeze
 
   STATUSES = {

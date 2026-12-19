@@ -26,6 +26,12 @@ module Api
           payment_status: @order.payment_status,
           paid_amount: @order.paid_amount,
           paid_at: @order.paid_at&.utc&.iso8601,
+          # 入金データ（入金済みのみ。未入金は null）
+          order_payment: @order.order_payment && {
+            payment_method: @order.order_payment.payment_method,
+            amount: @order.order_payment.amount,
+            received_at: @order.order_payment.received_at.utc.iso8601
+          },
           delivery_date: @order.delivery_date&.iso8601,
           # 金額は明細の単価スナップショットから計算する（価格未設定の
           # 明細を含む注文では subtotal / tax_total / total_amount が null）

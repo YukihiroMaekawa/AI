@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -131,6 +131,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000000) do
     t.datetime "updated_at", null: false
     t.index ["kind"], name: "index_batch_runs_on_kind"
     t.index ["status"], name: "index_batch_runs_on_status"
+  end
+
+  create_table "card_payment_histories", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.string "kind", null: false
+    t.string "status", null: false
+    t.integer "amount", null: false
+    t.string "stripe_payment_intent_id"
+    t.string "message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_card_payment_histories_on_order_id"
+    t.check_constraint "amount >= 0", name: "card_payment_histories_amount_non_negative"
+    t.check_constraint "kind::text = ANY (ARRAY['authorization'::character varying, 'authorization_cancellation'::character varying, 'charge'::character varying]::text[])", name: "card_payment_histories_kind_valid"
+    t.check_constraint "status::text = ANY (ARRAY['succeeded'::character varying, 'failed'::character varying]::text[])", name: "card_payment_histories_status_valid"
   end
 
   create_table "coupon_customers", force: :cascade do |t|
@@ -410,6 +425,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000000) do
     t.check_constraint "unit_price >= 0", name: "order_lines_unit_price_non_negative"
   end
 
+  create_table "order_payments", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.string "payment_method", null: false
+    t.integer "amount", null: false
+    t.datetime "received_at", null: false
+    t.string "stripe_payment_intent_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_order_payments_on_order_id", unique: true
+    t.check_constraint "amount > 0", name: "order_payments_amount_positive"
+    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying, 'bank_transfer'::character varying, 'cash_on_delivery'::character varying, 'convenience_store'::character varying]::text[])", name: "order_payments_payment_method_valid"
+  end
+
   create_table "orders", force: :cascade do |t|
     t.string "order_number"
     t.string "recipient_name"
@@ -428,14 +456,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000000) do
     t.datetime "points_refunded_at"
     t.string "payment_method", null: false
     t.string "payment_status", default: "unpaid", null: false
-    t.string "stripe_checkout_session_id"
+    t.string "stripe_setup_session_id"
     t.string "stripe_payment_intent_id"
     t.integer "paid_amount"
     t.datetime "paid_at"
+    t.string "stripe_customer_id"
+    t.string "stripe_payment_method_id"
+    t.datetime "card_authorized_at"
     t.index ["customer_id"], name: "index_orders_on_customer_id"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
     t.index ["status", "delivery_date"], name: "index_orders_on_status_and_delivery_date"
-    t.index ["stripe_checkout_session_id"], name: "index_orders_on_stripe_checkout_session_id", unique: true, where: "(stripe_checkout_session_id IS NOT NULL)"
+    t.index ["stripe_setup_session_id"], name: "index_orders_on_stripe_setup_session_id", unique: true, where: "(stripe_setup_session_id IS NOT NULL)"
     t.index ["warehouse_id"], name: "index_orders_on_warehouse_id"
     t.check_constraint "earned_points >= 0", name: "orders_earned_points_non_negative"
     t.check_constraint "paid_amount IS NULL OR paid_amount >= 0", name: "orders_paid_amount_non_negative"
@@ -906,6 +937,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000000) do
   add_foreign_key "ai_operation_proposals", "ai_messages"
   add_foreign_key "allocations", "order_lines"
   add_foreign_key "allocations", "stocks"
+  add_foreign_key "card_payment_histories", "orders"
   add_foreign_key "coupon_customers", "coupons"
   add_foreign_key "coupon_customers", "customers"
   add_foreign_key "customer_mail_campaigns", "batch_runs"
@@ -922,6 +954,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000000) do
   add_foreign_key "order_lines", "coupons", on_delete: :nullify
   add_foreign_key "order_lines", "orders"
   add_foreign_key "order_lines", "product_variants"
+  add_foreign_key "order_payments", "orders"
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"
   add_foreign_key "point_expiry_notices", "point_lots"

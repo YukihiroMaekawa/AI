@@ -32,6 +32,8 @@ module AuditLoggable
     "Stock" => "stocks",
     "StockDisposal" => "stocks",
     "Order" => "orders",
+    "OrderPayment" => "orders",
+    "CardPaymentHistory" => "orders",
     "OrderLine" => "orders",
     "InboundSchedule" => "inbound_schedules",
     "InboundScheduleLine" => "inbound_schedules",

@@ -53,6 +53,8 @@ PointExpiryNotice.delete_all
 PointLotConsumption.delete_all
 PointLot.delete_all
 PointTransaction.delete_all
+CardPaymentHistory.delete_all
+OrderPayment.delete_all
 OrderLine.delete_all
 Order.delete_all
 CouponCustomer.delete_all

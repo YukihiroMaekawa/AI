@@ -39,8 +39,9 @@ test.describe('注文', () => {
     await expect(created).toContainText('E2E-001 E2E通常商品')
     await expect(created).toContainText('E2E-MAIL E2Eメール便商品')
     await expect(created.getByText('未出荷')).toBeVisible()
-    // クレジットカード注文は決済状態が未決済で表示される
-    await expect(created.getByText('未決済')).toBeVisible()
+    // クレジットカード注文はカード未登録で表示される
+    // （E2E環境は Stripe キー未設定のため登録画面へは進まない）
+    await expect(created.getByText('カード未登録')).toBeVisible()
   })
 
   test('注文番号で検索できる', async ({ page }) => {
@@ -84,11 +85,11 @@ test.describe('注文', () => {
 
     // 税抜1,000円×2個＋消費税10% = 2,200円
     await expect(row(page, orderNumber)).toContainText('2,200円')
-    // 価格のあるクレジットカード注文は決済ボタンが出る。
+    // クレジットカード注文はカード未登録で、カード登録ボタンが出る。
     // E2E環境は Stripe キー未設定のため無効で、案内も表示される
-    await expect(row(page, orderNumber).getByText('未決済')).toBeVisible()
-    await expect(row(page, orderNumber).getByRole('button', { name: '決済する' })).toBeDisabled()
-    await expect(page.getByText(/カード決済は未設定のため利用できません/)).toBeVisible()
+    await expect(row(page, orderNumber).getByText('カード未登録')).toBeVisible()
+    await expect(row(page, orderNumber).getByRole('button', { name: 'カード登録' })).toBeDisabled()
+    await expect(page.getByText(/カード登録・決済は未設定のため利用できません/)).toBeVisible()
   })
 
   test('ポイント残高・上限・付与見込みを表示し、未出荷中は使用ポイントを変更できる', async ({
