@@ -131,6 +131,9 @@ Rails.application.routes.draw do
        as: :reject_ai_operation_proposal
   # AI定期レポート（週次自動生成の一覧・本文表示と前週分の手動生成）
   resources :ai_weekly_reports, only: %i[index create]
+  # AI異常検知の原因候補の説明生成（検知はサーバー側、説明はGemini）
+  post "ai_assistant/anomalies/:kind/explain", to: "ai_assistant#explain_anomaly",
+       as: :explain_ai_anomaly
   resources :webhooks, only: %i[index show new create edit update destroy] do
     member do
       post :regenerate_secret

@@ -28,6 +28,7 @@ class AiAssistantController < ApplicationController
       messages: conversation ? conversation.ai_messages.includes(:ai_operation_proposals)
                                            .map { |message| AiMessageSerializer.new(message).base } : [],
       alerts: AiAssistant::Alerts.call(current_user),
+      anomalies: anomaly_props,
       suggestions: AiAssistant::Suggestions.call(current_user)
     }
   end
@@ -89,7 +90,35 @@ class AiAssistantController < ApplicationController
     redirect_back_to_conversation(proposal, notice: "提案を却下しました")
   end
 
+  # 検知された異常について、原因候補の説明を生成して保存する。
+  # 同じ種類・同じ検知日の説明があれば再生成せずそれを表示する。
+  def explain_anomaly
+    return redirect_disabled unless AiAssistant::GeminiClient.enabled?
+
+    AiAssistant::AnomalyExplainer.call(kind: params[:kind], user: current_user)
+    redirect_to ai_assistant_path, notice: "異常の原因候補を生成しました"
+  rescue AiAssistant::AnomalyExplainer::NotDetected,
+         AiAssistant::GeminiClient::Error => e
+    redirect_to ai_assistant_path, alert: e.message
+  end
+
   private
+
+  # 検知中の異常と、本日生成済みの説明。説明の生成可否
+  # （キー設定と追加権限）はサーバー側で決めて渡す
+  def anomaly_props
+    explanations = AiAnomalyExplanation.where(detected_on: Time.zone.today)
+                                       .index_by(&:kind)
+    AiAssistant::AnomalyDetector.call(user: current_user).map do |anomaly|
+      explanation = explanations[anomaly[:kind]]
+      anomaly.merge(
+        explanation: explanation&.explanation,
+        explanation_generated_at: explanation&.generated_at&.iso8601,
+        can_explain: AiAssistant::GeminiClient.enabled? &&
+                     current_user.can?("ai_assistant", "create")
+      )
+    end
+  end
 
   def normalized_question
     params[:question].to_s.strip.truncate(QUESTION_LIMIT, omission: "")

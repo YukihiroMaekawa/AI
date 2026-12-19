@@ -98,6 +98,11 @@ RSpec.describe "audit log coverage" do
 
     {
       "AiConversation" => [ AiConversation.new(id: 1), "AI会話 #1" ],
+      "AiAnomalyExplanation" => [
+        AiAnomalyExplanation.new(kind: "payment_failures",
+                                 detected_on: Date.new(2026, 12, 19)),
+        "AI異常検知 決済失敗の急増（2026-12-19）"
+      ],
       "Inquiry" => [ Inquiry.new(id: 1), "問い合わせ #1" ],
       "InquiryMessage" => [ InquiryMessage.new(id: 1), "問い合わせ発言 #1" ],
       "AiMessage" => [ AiMessage.new(id: 1), "AI発言 #1" ],

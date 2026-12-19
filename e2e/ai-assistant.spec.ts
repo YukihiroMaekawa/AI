@@ -26,4 +26,13 @@ test.describe('AIアシスタント', () => {
     await expect(page.getByText('売上（税込）')).toBeVisible()
     await expect(page.getByRole('button', { name: '今すぐ生成' })).toBeDisabled()
   })
+
+  test('異常検知が表示され、キー未設定時は原因候補を生成できない', async ({ page }) => {
+    await page.goto('/ai_assistant')
+
+    await expect(page.getByText('異常検知')).toBeVisible()
+    await expect(page.getByText('決済失敗の急増')).toBeVisible()
+    await expect(page.getByText(/直近7日で3件/)).toBeVisible()
+    await expect(page.getByRole('button', { name: '原因候補をAIに説明させる' })).toBeDisabled()
+  })
 })
