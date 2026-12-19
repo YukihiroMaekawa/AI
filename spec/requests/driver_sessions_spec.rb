@@ -24,6 +24,7 @@ RSpec.describe "Driver sessions", type: :request do
   end
 
   it "authenticates a driver, issues a hashed token, and records no password" do
+    expect(TruckTracking::LocationBroadcaster).to receive(:call).with(truck.id)
     post "/api/v1/driver_sessions", params: credentials, as: :json
 
     expect(response).to have_http_status(:created)

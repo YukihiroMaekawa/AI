@@ -451,7 +451,7 @@ function DriverDeliveryRoute({ session }) {
   return (
     <View style={styles.deliverySection}>
       <Text style={styles.label}>今日の配送先</Text>
-      <DriverLocationMap nextStop={nextStop} />
+      <DriverLocationMap nextStop={nextStop} session={session} />
       {loading ? <ActivityIndicator /> : null}
       {!loading && deliveries.length === 0 ? (
         <Text style={styles.expiry}>今日の配送先はありません</Text>
@@ -487,7 +487,7 @@ function DriverDeliveryRoute({ session }) {
   )
 }
 
-function DriverLocationMap({ nextStop }) {
+function DriverLocationMap({ nextStop, session }) {
   const [location, setLocation] = useState(null)
   const [permissionDenied, setPermissionDenied] = useState(false)
   const [error, setError] = useState('')
@@ -496,6 +496,7 @@ function DriverLocationMap({ nextStop }) {
 
   useEffect(() => {
     let active = true
+    let subscription
     const showCurrentLocation = async () => {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync()
@@ -504,8 +505,33 @@ function DriverLocationMap({ nextStop }) {
           return
         }
 
+        const publishLocation = ({ latitude, longitude }) =>
+          fetch(`${API_URL}/api/v1/driver_session/location`, {
+            method: 'PATCH',
+            headers: {
+              Authorization: ['Bearer', session.token].join(' '),
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ latitude, longitude }),
+          }).catch(() => {})
         const currentLocation = await Location.getCurrentPositionAsync({})
-        if (active) setLocation(currentLocation.coords)
+        if (!active) return
+        setLocation(currentLocation.coords)
+        publishLocation(currentLocation.coords)
+        subscription = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.Balanced,
+            timeInterval: 10000,
+            distanceInterval: 25,
+          },
+          (currentLocation) => {
+            if (!active) return
+
+            setLocation(currentLocation.coords)
+            publishLocation(currentLocation.coords)
+          },
+        )
+        if (!active) subscription.remove()
       } catch {
         if (!active) return
         setError('現在位置を取得できませんでした。端末の位置情報サービスを確認してください。')
@@ -515,8 +541,9 @@ function DriverLocationMap({ nextStop }) {
     showCurrentLocation()
     return () => {
       active = false
+      subscription?.remove()
     }
-  }, [])
+  }, [session.token])
 
   useEffect(() => {
     if (!location || !hasDestination) return

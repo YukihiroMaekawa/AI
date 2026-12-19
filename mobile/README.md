@@ -12,7 +12,7 @@ npx expo prebuild
 npm run android
 ```
 
-Androidで地図を表示するには、Google CloudでMaps SDK for Androidを有効にしたAPIキーを `GOOGLE_MAPS_API_KEY` に設定してください。iOSは端末標準のApple Mapsを使うため、Google Maps APIキーは不要です。ログイン後、現在位置を地図に表示するための位置情報許可をOSが求めます。許可しない場合は地図の代わりに「位置情報の使用が許可されていません。端末の設定で許可してください。」と表示します。位置情報はアプリ内の地図表示だけに使い、サーバーへ送信しません。次の配送先マーカーには注文で登録した緯度・経度を使い、住所の外部ジオコーディングは行いません。
+Androidで地図を表示するには、Google CloudでMaps SDK for Androidを有効にしたAPIキーを `GOOGLE_MAPS_API_KEY` に設定してください。iOSは端末標準のApple Mapsを使うため、Google Maps APIキーは不要です。ログイン後、現在位置を地図に表示するための位置情報許可をOSが求めます。許可しない場合は地図の代わりに「位置情報の使用が許可されていません。端末の設定で許可してください。」と表示します。許可された位置は有効なドライバーセッションで認証した `PATCH /api/v1/driver_session/location` へ送信し、管理画面の運行ダッシュボードへリアルタイム配信します。次の配送先マーカーには注文で登録した緯度・経度を使い、住所の外部ジオコーディングは行いません。
 
 Twilio VoiceはネイティブSDKを使うためExpo Goでは動作しません。Twilio通話を使う場合は、AndroidのFirebase `google-services.json` を用意し、`app.json` の `android.googleServicesFile` にファイルパスを設定してください。iOSは実機とPushKit用APNs Push Credentialが必要です。Twilio ConsoleでAndroid/iOSのPush Credentialを作成し、Railsの `TWILIO_PUSH_CREDENTIAL_SID` に設定します。通話環境変数が未設定でもログイン・メッセージは利用できますが、アプリからの着信登録は無効です。アプリ終了時の着信通知には別途プッシュ通知の設定が必要で、今回は対象外です。
 

@@ -84,6 +84,7 @@ RSpec.describe "Truck terminal messaging", type: :request do
     }.not_to change(TruckMessage, :count)
     expect(response).to have_http_status(:unprocessable_entity)
 
+    allow(TruckTracking::LocationBroadcaster).to receive(:call)
     patch "/api/v1/driver_session/status", params: { stopped: true },
                                            headers: headers, as: :json
     expect(response).to have_http_status(:success)
@@ -105,6 +106,8 @@ RSpec.describe "Truck terminal messaging", type: :request do
 
     patch "/api/v1/driver_session/status", params: { stopped: false },
                                            headers: headers, as: :json
+    expect(TruckTracking::LocationBroadcaster).to have_received(:call)
+      .with(terminal.truck_id).twice
     expect {
       post api_v1_driver_messages_path, params: { content: "移動中" },
                                         headers: headers, as: :json

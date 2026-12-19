@@ -56,7 +56,7 @@ Docker なしの場合は `docker compose up dynamodb` で DynamoDB Local だけ
 
 ### 運行管理の位置情報（ローカル確認）
 
-運行管理画面（`/truck_tracking`）は、現在位置をRedis、軌跡をDynamoDBから読み取ります。位置送信・保存の取り込み処理はまだ無いため、下記のようにデータを登録して確認できます。Docker ComposeではDynamoDB Localの接続先が設定済みです。テーブルは初回に作成します。
+運行管理画面（`/truck_tracking`）は、現在位置をRedis、軌跡をDynamoDBから読み取ります。ドライバーアプリから現在位置が届くと、Action Cableで接続中の画面へ配信されます。Redisの表示確認やDynamoDB Localへの軌跡登録は以下のとおりです。Docker ComposeではDynamoDB Localの接続先が設定済みです。テーブルは初回に作成します。
 
 ```bash
 docker compose up -d
