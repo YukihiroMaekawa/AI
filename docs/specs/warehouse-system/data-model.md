@@ -298,7 +298,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
-| suppliers | code（UNIQUE）, name, address | 仕入先マスター |
+| suppliers | code（UNIQUE）, name, address, closing_day（1〜31、31は末日） | 仕入先マスター。closing_day は請求管理（支払い通知）の締め日 |
 | supplier_payment_destinations | supplier_id, currency, address, network | 仕入先の支払い先（通貨＋アドレス。networkは形式から判定して内部にだけ持つ） |
 | inbound_schedules | schedule_number（UNIQUE）, supplier_id, warehouse_id, scheduled_date, status（pending / received） | 入庫予定ヘッダー |
 | inbound_schedule_lines | inbound_schedule_id, product_variant_id, quantity, shelf_id, expiry_date, received_at | 入庫予定明細。入庫確定時に棚・賞味期限・確定日時を記録する |
@@ -313,6 +313,15 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | purchase_order_lines | purchase_order_id, product_variant_id, quantity, unit_price, tax_rate（10 / 8） | 発注明細。単価は税抜（円） |
 
 詳細は purchase-orders.md を参照。
+
+## 請求まわり（仕入先への支払い）
+
+| テーブル | 主なカラム | 説明 |
+|---|---|---|
+| supplier_payment_notices | number（UNIQUE、自動採番）, supplier_id, supplier_code, supplier_name, closing_day, period_from, period_to, status（issued / cancelled）, issued_at, cancelled_at, amount_excluding_tax, tax_amount, amount_including_tax, tax_breakdown（jsonb） | 支払い通知ヘッダー。仕入先・締め日・期間・金額は発行時点のスナップショット。同じ仕入先・同じ締め日の発行済みは1件だけ（部分ユニークインデックス） |
+| supplier_payment_notice_lines | supplier_payment_notice_id, purchase_order_id, purchase_order_line_id, order_number, order_date, warehouse_label, product_code, product_name, sales_code, sku, color, size, quantity, unit_price, tax_rate, amount_excluding_tax | 支払い通知明細。発注明細1件ごとのスナップショット |
+
+詳細は billing.md を参照。
 
 ## 廃棄まわり
 
@@ -414,7 +423,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 - shelves.location_id は locations を、locations.warehouse_id は warehouses を参照する
 - 注文明細・在庫・入庫予定・発注が存在する商品・商品特性は削除できない（画面でエラーを表示する）
 - ロケーションが存在する倉庫、棚が存在するロケーション、在庫が存在する棚は削除できない
-- 入庫予定・発注が存在する仕入先、既定仕入先に指定されている仕入先は削除できない。廃棄履歴が存在する廃棄理由、返品履歴が存在する返品理由は削除できない
+- 入庫予定・発注・支払い通知が存在する仕入先、既定仕入先に指定されている仕入先は削除できない。廃棄履歴が存在する廃棄理由、返品履歴が存在する返品理由は削除できない
 - 注文・ポイント履歴／ロット・メール履歴・売上が存在する顧客は削除できない
 - 注文で利用済みのクーポンは削除できない（未利用のクーポンの紐付け・対象顧客は一緒に削除される）
 - ユーザーが割り当てられているロールと管理者ロールは削除できない。自分自身と最後の有効な管理者は削除できない

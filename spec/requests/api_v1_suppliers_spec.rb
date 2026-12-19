@@ -17,7 +17,7 @@ RSpec.describe "Api::V1 suppliers" do
   let(:create_extra) do
     lambda {
       expect(response_json).to eq({ "code" => "SUP-100", "name" => "仕入先X",
-                                    "address" => "北海道札幌市3-3-3",
+                                    "address" => "北海道札幌市3-3-3", "closing_day" => 31,
                                     "payment_destinations" => [] })
     }
   end
@@ -30,7 +30,7 @@ RSpec.describe "Api::V1 suppliers" do
   let(:show_extra) do
     lambda {
       expect(response_json).to eq({ "code" => "SUP-001", "name" => "仕入先A",
-                                    "address" => "東京都千代田区1-1-1",
+                                    "address" => "東京都千代田区1-1-1", "closing_day" => 31,
                                     "payment_destinations" => [] })
     }
   end
@@ -42,7 +42,7 @@ RSpec.describe "Api::V1 suppliers" do
   let(:update_extra) do
     lambda {
       expect(response_json).to eq({ "code" => "SUP-001", "name" => "仕入先A改",
-                                    "address" => "東京都港区4-4-4",
+                                    "address" => "東京都港区4-4-4", "closing_day" => 31,
                                     "payment_destinations" => [] })
       expect(suppliers(:sup_one).reload.name).to eq("仕入先A改")
     }
@@ -59,6 +59,24 @@ RSpec.describe "Api::V1 suppliers" do
   let(:unknown_delete_errors) { [ "仕入先コード NOPE の仕入先が見つかりません" ] }
 
   it_behaves_like "master api", "suppliers"
+
+  it "create and update accept closing_day" do
+    post api_v1_suppliers_path,
+         params: { code: "SUP-300", name: "締め日仕入先", closing_day: 20 },
+         headers: auth_headers, as: :json
+    expect(response).to have_http_status(:created)
+    expect(response_json["closing_day"]).to eq(20)
+
+    patch api_v1_supplier_path("SUP-300"),
+          params: { closing_day: 15 }, headers: auth_headers, as: :json
+    expect(response_json["closing_day"]).to eq(15)
+    expect(Supplier.find_by!(code: "SUP-300").closing_day).to eq(15)
+
+    patch api_v1_supplier_path("SUP-300"),
+          params: { closing_day: 32 }, headers: auth_headers, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(Supplier.find_by!(code: "SUP-300").closing_day).to eq(15)
+  end
 
   it "update with a blank name is unprocessable" do
     patch api_v1_supplier_path("SUP-001"),

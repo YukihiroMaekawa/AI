@@ -2,6 +2,8 @@
 
 # 仕入先マスター。入庫予定と発注が仕入先コード（CD）で参照し、
 # 商品戸籍の既定仕入先からも参照される。
+# 締め日（closing_day）は請求管理（仕入先への支払い）の締めに使う。
+# 1〜31で、31は末日として扱い、短い月は月末に寄せる。
 class Supplier < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable
@@ -13,6 +15,8 @@ class Supplier < ApplicationRecord
 
   has_many :inbound_schedules, dependent: :restrict_with_error
   has_many :purchase_orders, dependent: :restrict_with_error
+  has_many :supplier_payment_notices, dependent: :restrict_with_error,
+           inverse_of: :supplier
   has_many :payment_destinations, class_name: "SupplierPaymentDestination",
            dependent: :destroy, inverse_of: :supplier
   accepts_nested_attributes_for :payment_destinations, allow_destroy: true,
@@ -23,12 +27,45 @@ class Supplier < ApplicationRecord
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
+  validates :closing_day, inclusion: { in: 1..31 }
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_referenced, prepend: true
 
   def label
     "#{code} #{name}"
+  end
+
+  # 締め日の表示（31は末日）
+  def self.closing_day_label(day)
+    return "末日" if day == 31
+
+    "#{day}日"
+  end
+
+  def closing_day_label
+    self.class.closing_day_label(closing_day)
+  end
+
+  # 締め日の選択肢（画面フォーム用。値は文字列で渡す）
+  def self.closing_day_options
+    (1..31).map { |day| { value: day.to_s, label: closing_day_label(day) } }
+  end
+
+  # 指定した年月の締め日（短い月は月末に寄せる）
+  def closing_date_on(year, month)
+    last_day = Date.new(year, month, -1).day
+    Date.new(year, month, [ closing_day, last_day ].min)
+  end
+
+  # 締め日が指定した年月に属する請求期間 [開始日, 締め日]。
+  # 前月の締め日の翌日から今月の締め日までで、期間同士は
+  # 隙間なく・重なりなく続く（締め日20日なら前月21日〜今月20日）
+  def closing_period(year, month)
+    period_to = closing_date_on(year, month)
+    previous_month = Date.new(year, month, 1).prev_month
+    previous_closing = closing_date_on(previous_month.year, previous_month.month)
+    [ previous_closing + 1, period_to ]
   end
 
   scope :ordered, -> { order(:code) }
@@ -49,6 +86,9 @@ class Supplier < ApplicationRecord
   def ensure_not_referenced
     errors.add(:base, "入庫予定が存在する仕入先は削除できません") if inbound_schedules.exists?
     errors.add(:base, "発注が存在する仕入先は削除できません") if purchase_orders.exists?
+    if supplier_payment_notices.exists?
+      errors.add(:base, "支払い通知が存在する仕入先は削除できません")
+    end
     if default_product_registries.exists?
       errors.add(:base, "既定仕入先として設定されている仕入先は削除できません")
     end

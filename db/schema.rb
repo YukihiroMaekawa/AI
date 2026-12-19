@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -910,13 +910,71 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_130000) do
     t.index ["supplier_id"], name: "index_supplier_payment_destinations_on_supplier_id"
   end
 
+  create_table "supplier_payment_notice_lines", force: :cascade do |t|
+    t.bigint "supplier_payment_notice_id", null: false
+    t.bigint "purchase_order_id"
+    t.bigint "purchase_order_line_id"
+    t.string "order_number", null: false
+    t.date "order_date", null: false
+    t.string "warehouse_label", null: false
+    t.string "product_code", null: false
+    t.string "product_name", null: false
+    t.string "sales_code", null: false
+    t.string "sku", null: false
+    t.string "color"
+    t.string "size"
+    t.integer "quantity", null: false
+    t.integer "unit_price", null: false
+    t.integer "tax_rate", null: false
+    t.integer "amount_excluding_tax", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["purchase_order_id"], name: "index_supplier_payment_notice_lines_on_purchase_order_id"
+    t.index ["purchase_order_line_id"], name: "index_supplier_payment_notice_lines_on_purchase_order_line_id"
+    t.index ["supplier_payment_notice_id"], name: "idx_on_supplier_payment_notice_id_25077e35d3"
+    t.check_constraint "amount_excluding_tax = (quantity * unit_price)", name: "payment_notice_lines_amount_consistent"
+    t.check_constraint "quantity > 0", name: "payment_notice_lines_quantity_positive"
+    t.check_constraint "unit_price >= 0", name: "payment_notice_lines_unit_price_non_negative"
+  end
+
+  create_table "supplier_payment_notices", force: :cascade do |t|
+    t.string "number", null: false
+    t.bigint "supplier_id"
+    t.string "supplier_code", null: false
+    t.string "supplier_name", null: false
+    t.integer "closing_day", null: false
+    t.date "period_from", null: false
+    t.date "period_to", null: false
+    t.string "status", default: "issued", null: false
+    t.datetime "issued_at", null: false
+    t.datetime "cancelled_at"
+    t.integer "amount_excluding_tax", null: false
+    t.integer "tax_amount", null: false
+    t.integer "amount_including_tax", null: false
+    t.jsonb "tax_breakdown", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["number"], name: "index_supplier_payment_notices_on_number", unique: true
+    t.index ["period_to"], name: "index_supplier_payment_notices_on_period_to"
+    t.index ["status"], name: "index_supplier_payment_notices_on_status"
+    t.index ["supplier_id", "period_to"], name: "index_payment_notices_on_supplier_and_period_issued", unique: true, where: "(((status)::text = 'issued'::text) AND (supplier_id IS NOT NULL))"
+    t.index ["supplier_id"], name: "index_supplier_payment_notices_on_supplier_id"
+    t.check_constraint "amount_excluding_tax >= 0 AND tax_amount >= 0", name: "supplier_payment_notices_amounts_non_negative"
+    t.check_constraint "amount_including_tax = (amount_excluding_tax + tax_amount)", name: "supplier_payment_notices_amounts_consistent"
+    t.check_constraint "closing_day >= 1 AND closing_day <= 31", name: "supplier_payment_notices_closing_day_valid"
+    t.check_constraint "period_from <= period_to", name: "supplier_payment_notices_period_valid"
+    t.check_constraint "status::text = ANY (ARRAY['issued'::character varying, 'cancelled'::character varying]::text[])", name: "supplier_payment_notices_status_valid"
+  end
+
   create_table "suppliers", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
     t.text "address"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "closing_day", default: 31, null: false
     t.index ["code"], name: "index_suppliers_on_code", unique: true
+    t.check_constraint "closing_day >= 1 AND closing_day <= 31", name: "suppliers_closing_day_valid"
   end
 
   create_table "users", force: :cascade do |t|
@@ -1065,6 +1123,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_130000) do
   add_foreign_key "stocktaking_lines", "stocktakings", on_delete: :cascade
   add_foreign_key "stocktakings", "warehouses"
   add_foreign_key "supplier_payment_destinations", "suppliers"
+  add_foreign_key "supplier_payment_notice_lines", "purchase_order_lines", on_delete: :nullify
+  add_foreign_key "supplier_payment_notice_lines", "purchase_orders", on_delete: :nullify
+  add_foreign_key "supplier_payment_notice_lines", "supplier_payment_notices", on_delete: :cascade
+  add_foreign_key "supplier_payment_notices", "suppliers", on_delete: :nullify
   add_foreign_key "users", "roles"
   add_foreign_key "webhook_deliveries", "webhooks"
   add_foreign_key "webhook_delivery_attempts", "webhook_deliveries"

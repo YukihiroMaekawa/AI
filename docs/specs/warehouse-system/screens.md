@@ -145,6 +145,7 @@
 | 滞留在庫レポート | /stagnant_stock_report | stories/stagnant-stock-report.md |
 | ABC分析 | /abc_report | stories/abc-analysis.md |
 | 売上管理 | /sales_report | sales.md |
+| 請求管理 | /supplier_payment_notices | billing.md |
 | ポイントレポート | /point_report | customers-points.md |
 | 問い合わせ管理 | /inquiries | inquiries.md |
 | メール通知 | /customer_mails | customer-mails.md |

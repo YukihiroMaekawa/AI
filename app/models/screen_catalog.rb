@@ -40,6 +40,8 @@ class ScreenCatalog
     { key: "stagnant_stock_reports", label: "滞留在庫レポート", group: "業務", path: "/stagnant_stock_report" },
     { key: "abc_reports", label: "ABC分析", group: "業務", path: "/abc_report" },
     { key: "sales_reports", label: "売上管理", group: "業務", path: "/sales_report" },
+    { key: "supplier_payment_notices", label: "請求管理", group: "業務",
+      path: "/supplier_payment_notices" },
     { key: "point_reports", label: "ポイントレポート", group: "業務", path: "/point_report" },
     { key: "shortage_simulations", label: "欠品シミュレーション", group: "業務", path: "/shortage_simulations" },
     { key: "batch_runs", label: "バッチ管理", group: "業務", path: "/batch_runs" },
@@ -102,6 +104,8 @@ class ScreenCatalog
                            "cancel" => "update" },
     # 棚卸しの確定・取消は既存レコードの状態変更（実数入力は update の既定どおり編集）
     "stocktakings" => { "complete" => "update", "cancel" => "update" },
+    # 支払い通知の取消は既存レコードの状態変更（発行は create の既定どおり追加）
+    "supplier_payment_notices" => { "cancel" => "update" },
     "shipment_returns" => { "restock" => "update" },
     "shipments" => { "create" => "update", "bulk_ship" => "update" },
     # 伝票出力は出力済みへの状態変更を伴うため編集（CSV書き出しの参照とは別）
@@ -165,6 +169,7 @@ class ScreenCatalog
     "stagnant_stock_reports" => "stagnant_stock_reports",
     "abc_reports" => "abc_reports",
     "sales_reports" => "sales_reports",
+    "supplier_payment_notices" => "supplier_payment_notices",
     "point_reports" => "point_reports",
     "shortage_simulations" => "shortage_simulations",
     "batch_runs" => "batch_runs",

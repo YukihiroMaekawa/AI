@@ -19,6 +19,7 @@ export type Supplier = {
   code: string
   name: string
   address: string
+  closing_day_label: string
   payment_destinations: PaymentDestination[]
 }
 
@@ -82,6 +83,7 @@ export default function SuppliersIndexView({
                 <Table.Th>仕入先コード</Table.Th>
                 <Table.Th>名称</Table.Th>
                 <Table.Th>住所</Table.Th>
+                <Table.Th>締め日</Table.Th>
                 <Table.Th>支払い先</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
@@ -92,6 +94,7 @@ export default function SuppliersIndexView({
                   <Table.Td>{supplier.code}</Table.Td>
                   <Table.Td>{supplier.name}</Table.Td>
                   <Table.Td>{supplier.address}</Table.Td>
+                  <Table.Td>{supplier.closing_day_label}</Table.Td>
                   <Table.Td>
                     <Stack gap={4}>
                       {supplier.payment_destinations.map((destination) => (

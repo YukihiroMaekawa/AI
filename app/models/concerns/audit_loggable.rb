@@ -56,6 +56,8 @@ module AuditLoggable
     "CustomerMailCampaign" => "customer_mails",
     "CustomerMailDelivery" => "customer_mails",
     "SalesRecord" => "sales",
+    "SupplierPaymentNotice" => "supplier_payment_notices",
+    "SupplierPaymentNoticeLine" => "supplier_payment_notices",
     "User" => "users",
     "Role" => "roles",
     "RolePermission" => "roles",

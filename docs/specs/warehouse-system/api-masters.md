@@ -79,6 +79,9 @@
 | 更新 | PATCH /api/v1/suppliers/:code | 200 |
 | 削除 | DELETE /api/v1/suppliers/:code | 200 |
 
+仕入先の項目は `code` / `name` / `address` / `closing_day`（請求管理の締め日。
+1〜31、31は末日。省略時は31）/ `payment_destinations`。
+
 ### 顧客
 
 | 操作 | メソッドとパス | 成功時のステータス |
