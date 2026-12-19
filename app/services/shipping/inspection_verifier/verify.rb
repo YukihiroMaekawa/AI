@@ -38,8 +38,8 @@ class Shipping::InspectionVerifier
         return if allocation.inspected?
 
         allocation.update!(inspected_at: Time.current)
+        Webhooks::Dispatcher.dispatch_event("inspection.completed", allocation)
       end
-      Webhooks::Dispatcher.dispatch_event("inspection.completed", allocation)
     end
   end
 end

@@ -465,7 +465,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
 | webhooks | name, url, secret, enabled, events（jsonb） | 通知先と購読イベント |
-| webhook_deliveries | webhook_id, event, payload（jsonb）, status, attempts_count, last_response_code, last_error, delivered_at | 配送レコード |
+| webhook_deliveries | webhook_id, event, payload（jsonb）, status, attempts_count, next_attempt_at, dispatch_claimed_at, last_response_code, last_error, delivered_at | 送信予定（アウトボックス）と配送状態 |
 | webhook_delivery_attempts | webhook_delivery_id, attempt_number, response_code, error_message, succeeded | 試行ごとの記録 |
 
 詳細は webhooks.md を参照。

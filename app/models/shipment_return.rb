@@ -40,10 +40,9 @@ class ShipmentReturn < ApplicationRecord
   after_create :reconcile_point_revocation
   after_destroy :mark_box_shipped
   after_destroy :reconcile_point_revocation
-  # Webhook 通知はコミット後に発火する（WebhookNotifiable と同じ流儀。
-  # 在庫戻しの return.restocked は Shipping::ReturnRestocker が発火する）
-  after_commit :dispatch_webhook_created, on: :create
-  after_commit :dispatch_webhook_cancelled, on: :destroy
+  # Webhook の配送レコードも返品登録・取消と同じトランザクションで作成する
+  before_commit :dispatch_webhook_created, on: :create
+  before_commit :dispatch_webhook_cancelled, on: :destroy
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 

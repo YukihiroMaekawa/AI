@@ -33,8 +33,8 @@ class Inbound::InboundReceiver
           line.update!(shelf: nil, received_at: nil, expiry_date: nil)
         end
         @schedule.update!(status: "pending")
+        Webhooks::Dispatcher.dispatch_event("inbound_schedule.receiving_cancelled", @schedule)
       end
-      Webhooks::Dispatcher.dispatch_event("inbound_schedule.receiving_cancelled", @schedule)
       @schedule
     end
 

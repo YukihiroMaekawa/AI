@@ -5,9 +5,11 @@ import { confirmAction } from '../../lib/confirm'
 // コンテナコンポーネント: 通信（再発行・削除）を担当し、描画は View に委ねる
 export default function WebhookShow({
   webhook,
+  pending_deliveries_count,
   deliveries,
 }: {
   webhook: WebhookDetail
+  pending_deliveries_count: number
   deliveries: WebhookDelivery[]
 }) {
   const regenerateSecret = () => {
@@ -34,6 +36,7 @@ export default function WebhookShow({
       <Head title="Webhook詳細" />
       <WebhookShowView
         webhook={webhook}
+        pendingDeliveriesCount={pending_deliveries_count}
         deliveries={deliveries}
         onRegenerateSecret={regenerateSecret}
         onDelete={destroy}

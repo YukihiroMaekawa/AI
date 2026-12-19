@@ -36,8 +36,10 @@ class Shipping::SlipExporter
     end
     File.binwrite(File.join(dir, "packing_#{@run.id}_all.pdf"), Shipping::DeliverySlipPdf.render_boxes(boxes))
 
-    @run.update!(exported_at: Time.current)
-    Webhooks::Dispatcher.dispatch_event("slip_export.completed", @run)
+    @run.transaction do
+      @run.update!(exported_at: Time.current)
+      Webhooks::Dispatcher.dispatch_event("slip_export.completed", @run)
+    end
     boxes.size
   end
 end

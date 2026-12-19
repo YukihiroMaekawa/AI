@@ -9,25 +9,27 @@
 class Customers::CustomerPoints
   class ExpireOverdue
     def self.call(customer, today: Date.current)
-      customer.lock!
-      lots = customer.point_lots.overdue(today).fefo.lock.load
-      expired_points = lots.sum(&:remaining_points)
-      return 0 if expired_points <= 0
+      customer.transaction do
+        customer.lock!
+        lots = customer.point_lots.overdue(today).fefo.lock.load
+        expired_points = lots.sum(&:remaining_points)
+        next 0 if expired_points <= 0
 
-      lots.each { |lot| lot.update!(remaining_points: 0) }
-      # 残高とロット合計がずれていても残高をマイナスにしない
-      deducted = [ expired_points, customer.point_balance ].min
-      customer.update!(point_balance: customer.point_balance - deducted)
-      PointTransaction.create!(
-        customer: customer, kind: "expired", points: expired_points,
-        balance_after: customer.point_balance
-      )
-      Webhooks::Dispatcher.call(
-        event: "point.expired",
-        data: Api::V1::PointExpirySerializer.new(customer, expired_points).as_json,
-        subject_label: Webhooks::Payload.subject_label(customer)
-      )
-      expired_points
+        lots.each { |lot| lot.update!(remaining_points: 0) }
+        # 残高とロット合計がずれていても残高をマイナスにしない
+        deducted = [ expired_points, customer.point_balance ].min
+        customer.update!(point_balance: customer.point_balance - deducted)
+        PointTransaction.create!(
+          customer: customer, kind: "expired", points: expired_points,
+          balance_after: customer.point_balance
+        )
+        Webhooks::Dispatcher.call(
+          event: "point.expired",
+          data: Api::V1::PointExpirySerializer.new(customer, expired_points).as_json,
+          subject_label: Webhooks::Payload.subject_label(customer)
+        )
+        expired_points
+      end
     end
   end
 end

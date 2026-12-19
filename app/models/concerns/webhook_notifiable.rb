@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 # マスター・注文・在庫の CRUD を Webhook イベントとして発火する concern。
-# 作成・更新は after_commit、削除は削除直前にペイロードを捕捉して
-# after_commit で発火する（削除後は関連データが読めないため）。
+# 作成・更新・削除は業務データと同じトランザクション内で発火する。
+# 削除は削除直前にペイロードを捕捉する（削除後は関連データが読めないため）。
 # イベント名は「<prefix>.created / .updated / .deleted」で、
 # prefix はクラス側で webhook_event_prefix として定義する。
 # 更新イベントのカスタマイズ（注文のキャンセル判定、在庫の内部更新の抑制など）は
@@ -11,10 +11,10 @@ module WebhookNotifiable
   extend ActiveSupport::Concern
 
   included do
-    after_commit :dispatch_webhook_created, on: :create
-    after_commit :dispatch_webhook_updated, on: :update
+    before_commit :dispatch_webhook_created, on: :create
+    before_commit :dispatch_webhook_updated, on: :update
     before_destroy :capture_webhook_deleted_payload, prepend: true
-    after_commit :dispatch_webhook_deleted, on: :destroy
+    before_commit :dispatch_webhook_deleted, on: :destroy
   end
 
   class_methods do
