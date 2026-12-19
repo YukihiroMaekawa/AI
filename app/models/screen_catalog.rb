@@ -140,6 +140,7 @@ class ScreenCatalog
     "supplier_payment_notices" => { "cancel" => "update" },
     "shipment_returns" => { "restock" => "update" },
     "shipments" => { "create" => "update", "bulk_ship" => "update" },
+    "truck_dispatches" => { "confirm" => "update" },
     # 伝票出力は出力済みへの状態変更を伴うため編集（CSV書き出しの参照とは別）
     "slip_exports" => { "export" => "update", "bulk_export" => "update" },
     "supplier_payment_destinations" => { "payment_test" => "update" },
@@ -203,6 +204,7 @@ class ScreenCatalog
     "slip_exports" => "slip_exports",
     "picking_lists" => "slip_exports",
     "shipments" => "shipments",
+    "truck_dispatches" => "shipments",
     "delivery_slips" => "shipments",
     "inspections" => "shipments",
     "shipment_returns" => "shipment_returns",

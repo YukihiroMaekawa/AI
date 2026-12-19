@@ -17,6 +17,10 @@ export type SeedPackingRun = {
 }
 
 export type SeedData = {
+  dispatch: {
+    delivery_date: string
+    slip_number: string
+  }
   orders: {
     pending: string
     pending_bulk: string
