@@ -33,6 +33,7 @@ module Api
           category: registry.category,
           weight_grams: registry.weight_grams,
           packing_type: registry.packing_type,
+          packaging_size: registry.packaging_size,
           mail_delivery: registry.mail_delivery,
           cool_delivery: registry.cool_delivery,
           fragile: registry.fragile,

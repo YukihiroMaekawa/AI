@@ -19,6 +19,7 @@ export default function ProductFormView({
   errors,
   processing,
   packingTypes,
+  packagingSizes,
   taxRates,
   suppliers,
   productPlans,
@@ -37,6 +38,7 @@ export default function ProductFormView({
   errors: FormErrors
   processing: boolean
   packingTypes: ValueOption[]
+  packagingSizes: ValueOption[]
   taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
   productPlans: LabeledOption[]
@@ -95,6 +97,7 @@ export default function ProductFormView({
               index={index}
               errors={errors}
               packingTypes={packingTypes}
+              packagingSizes={packagingSizes}
               taxRates={taxRates}
               suppliers={suppliers}
               imageAccept={imageAccept}

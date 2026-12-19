@@ -12,7 +12,8 @@ RSpec.describe "Products CSV import/export" do
       sales_start_on: "", sales_end_on: "",
       sales_code: "0001-1", sku: "1111", color: "白", size: "100",
       price: 1500, tax_rate: 10, category: "衣類", weight_grams: 300,
-      packing_type: "small", mail_delivery: "false", cool_delivery: "false",
+      packing_type: "small", packaging_size: 100,
+      mail_delivery: "false", cool_delivery: "false",
       hazardous: "false", fragile: "false", volume_rate: 20,
       low_stock_threshold: 5, default_supplier_code: "", coupon: "false",
       subscription_delivery: "false"
@@ -69,6 +70,7 @@ RSpec.describe "Products CSV import/export" do
     expect(variant.price).to eq(1500)
     expect(variant.product_registry.category).to eq("衣類")
     expect(variant.product_registry.volume_rate).to eq(20)
+    expect(variant.product_registry.packaging_size).to eq(100)
     expect(variant.product_registry.default_supplier).to eq(suppliers(:sup_one))
   end
 

@@ -154,8 +154,15 @@ class Products::ProductCsvRowParser
     supplier, error = resolve_supplier(row)
     return [ nil, error ] if error
 
+    packaging_size, error = parse_integer(row["packaging_size"], "梱包サイズ", required: true)
+    return [ nil, error ] if error
+    unless ProductRegistry::PACKAGING_SIZES.include?(packaging_size)
+      return [ nil, "梱包サイズが不正です: #{row['packaging_size']}" ]
+    end
+
     [ flags.merge(category: category, weight_grams: weight, packing_type: packing_type,
-                  volume_rate: volume_rate, low_stock_threshold: low_stock_threshold,
+                  packaging_size: packaging_size, volume_rate: volume_rate,
+                  low_stock_threshold: low_stock_threshold,
                   default_supplier: supplier), nil ]
   end
 

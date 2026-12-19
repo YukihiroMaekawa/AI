@@ -36,6 +36,15 @@ RSpec.describe AuditLog do
     expect(record_log(action: "something_new").action_label).to eq("something_new")
   end
 
+  it "labels packaging size changes in Japanese" do
+    log = record_log(changes: {
+      "packaging_size" => [ 100, 200 ]
+    })
+
+    expect(AuditLogSerializer.changes_for(log).sole)
+      .to include(field: "packaging_size", field_label: "梱包サイズ区分")
+  end
+
   # 件数ではなく作ったレコードのID集合で照合する
   # （テーブル全体の件数には依存しない）
   it "filtered narrows by feature and channel" do

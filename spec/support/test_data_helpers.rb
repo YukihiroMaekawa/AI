@@ -2,13 +2,13 @@
 
 # テスト用データ作成ヘルパー。
 # 商品は名称のみ、販売用商品CD・SKU・販売金額は商品特性、
-# カテゴリ・容積率・取扱属性は商品戸籍が持つ。
+# カテゴリ・梱包サイズ・容積率・取扱属性は商品戸籍が持つ。
 # 旧来の呼び出し（create_product / create_stocked_product の product キー）は
 # 運用単位である商品特性（ProductVariant）を返す。
 module TestDataHelpers
   VARIANT_ATTRS = %i[sales_code sku color size price tax_rate image remove_image].freeze
   REGISTRY_ATTRS = %i[
-    category weight_grams packing_type mail_delivery cool_delivery fragile hazardous
+    category weight_grams packing_type packaging_size mail_delivery cool_delivery fragile hazardous
     volume_rate low_stock_threshold default_supplier default_supplier_id coupon
   ].freeze
 

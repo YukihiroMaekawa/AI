@@ -47,7 +47,7 @@ export default function ProductVariantSummaryView({
             `（${[variant.color, variant.size].filter(Boolean).join(' / ')}）`}
         </Text>
         <Text size="xs" c="dimmed">
-          {variant.category}・{variant.weight_grams}g・{variant.packing_label}
+          {`${variant.category}・${variant.weight_grams}g・${variant.packing_label}・梱包サイズ${variant.packaging_size}`}
           {variant.volume_rate &&
             `・容積率${variant.volume_rate}（1箱${variant.units_per_box}個まで）`}
           ・

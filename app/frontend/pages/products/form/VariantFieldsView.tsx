@@ -24,6 +24,7 @@ export default function VariantFieldsView({
   index,
   errors,
   packingTypes,
+  packagingSizes,
   taxRates,
   suppliers,
   imageAccept,
@@ -36,6 +37,7 @@ export default function VariantFieldsView({
   index: number
   errors: FormErrors
   packingTypes: ValueOption[]
+  packagingSizes: ValueOption[]
   taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
   imageAccept: string
@@ -121,6 +123,7 @@ export default function VariantFieldsView({
           unitsPerBox={variant.units_per_box}
           errors={errors}
           packingTypes={packingTypes}
+          packagingSizes={packagingSizes}
           suppliers={suppliers}
           boxCapacity={boxCapacity}
           onRegistryChange={onRegistryChange}

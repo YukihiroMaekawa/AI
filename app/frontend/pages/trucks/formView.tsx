@@ -81,6 +81,7 @@ export default function TruckFormView({
         />
         <NumberInput
           label="積載量"
+          description="梱包サイズ区分と同じ単位で入力してください"
           min={0}
           decimalScale={2}
           value={data.capacity}

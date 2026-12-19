@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # 商品戸籍（SKU単位の属性情報）。
-# カテゴリ・重量・梱包・配送・容積率・在庫下限・既定仕入先・
+# カテゴリ・重量・梱包・配送・梱包サイズ・容積率・在庫下限・既定仕入先・
 # クーポンフラグ・危険物・割れ物・定期配送可否は、商品ではなくSKUごとに持つ。
 # 監査は商品戸籍単位で記録する。
 class ProductRegistry < ApplicationRecord
@@ -17,6 +17,10 @@ class ProductRegistry < ApplicationRecord
     "large" => "大箱",
     "fragile" => "壊れ物（専用梱包）"
   }.freeze
+  PACKAGING_SIZES = [ 80, 100, 200 ].freeze
+  PACKAGING_SIZE_OPTIONS = PACKAGING_SIZES.map do |size|
+    { value: size.to_s, label: size.to_s }
+  end.freeze
 
   # 取扱フラグの表示名（SSoT）。表示順は危険物を先にする
   HANDLING_LABELS = {
@@ -36,6 +40,7 @@ class ProductRegistry < ApplicationRecord
   validates :weight_grams, presence: true,
             numericality: { only_integer: true, greater_than: 0 }
   validates :packing_type, presence: true, inclusion: { in: PACKING_TYPES.keys }
+  validates :packaging_size, inclusion: { in: PACKAGING_SIZES }
   validates :volume_rate, numericality: { only_integer: true,
                                             greater_than_or_equal_to: 1,
                                             less_than_or_equal_to: Shipping::BoxCapacity::CAPACITY },
@@ -50,6 +55,10 @@ class ProductRegistry < ApplicationRecord
   # 1箱に入る個数（容積率から導出。未設定なら nil）
   def units_per_box
     Shipping::BoxCapacity.units_per_box(volume_rate)
+  end
+
+  def self.packaging_size_options
+    PACKAGING_SIZE_OPTIONS
   end
 
   # 箱割りで伝票を分ける配送種別。メール便とクール便は排他

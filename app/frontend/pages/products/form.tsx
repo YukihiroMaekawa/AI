@@ -12,6 +12,7 @@ export type { ProductFormData, ProductVariantForm } from './form/types'
 export default function ProductForm({
   initial,
   packingTypes,
+  packagingSizes,
   taxRates,
   suppliers,
   productPlans,
@@ -25,6 +26,7 @@ export default function ProductForm({
 }: {
   initial: ProductFormData
   packingTypes: ValueOption[]
+  packagingSizes: ValueOption[]
   taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
   productPlans: LabeledOption[]
@@ -77,6 +79,7 @@ export default function ProductForm({
       errors={errors}
       processing={processing}
       packingTypes={packingTypes}
+      packagingSizes={packagingSizes}
       taxRates={taxRates}
       suppliers={suppliers}
       productPlans={productPlans}

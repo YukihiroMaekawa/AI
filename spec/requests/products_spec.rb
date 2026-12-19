@@ -89,6 +89,23 @@ RSpec.describe "Products" do
       .to eq([ false, true ])
   end
 
+  it "accepts supported packaging size categories on the product registry" do
+    post products_path, params: { product: product_params(
+      "SKU-SIZE", "サイズ区分商品", registry: { packaging_size: 200 }
+    ) }
+
+    registry = Product.find_by!(code: "SKU-SIZE").product_variants.first.product_registry
+    expect(registry.packaging_size).to eq(200)
+  end
+
+  it "rejects unsupported packaging size categories" do
+    expect {
+      post products_path, params: { product: product_params(
+        "SKU-BAD-SIZE", "不正サイズ", registry: { packaging_size: 150 }
+      ) }
+    }.not_to change(Product, :count)
+  end
+
   it "create and update accept low_stock_threshold, negative is rejected" do
     post products_path, params: { product: product_params(
       "SKU-210", "下限あり商品", registry: { low_stock_threshold: 8 }

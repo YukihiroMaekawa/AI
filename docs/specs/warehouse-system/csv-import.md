@@ -87,15 +87,16 @@ ORD-2026-0002,CUS-002,0,SKU-002,1,佐藤花子,東京都荒川区南千住1-2-3,
 | 13 | category | ○ | カテゴリ（商品戸籍） |
 | 14 | weight_grams | ○ | 重量（g、1以上の整数） |
 | 15 | packing_type | ○ | 梱包区分（small / medium / large / fragile） |
-| 16 | mail_delivery | | メール便対応（true/false・1/0。空欄は false） |
-| 17 | cool_delivery | | クール便（同上。メール便と同時指定は不可） |
-| 18 | hazardous | | 危険物（同上） |
-| 19 | fragile | | 割れ物（同上） |
-| 20 | volume_rate | | 容積率（1〜100。空欄は未設定） |
-| 21 | low_stock_threshold | | 在庫下限数（0以上の整数。空欄は未設定） |
-| 22 | default_supplier_code | | 既定仕入先コード（仕入先マスターに存在すること。空欄は未設定） |
-| 23 | coupon | | クーポン対象（true/false・1/0。空欄は false） |
-| 24 | subscription_delivery | | 定期配送可否（true/false・1/0。空欄は false） |
+| 16 | packaging_size | ○ | 梱包サイズ区分（80・100・200） |
+| 17 | mail_delivery | | メール便対応（true/false・1/0。空欄は false） |
+| 18 | cool_delivery | | クール便（同上。メール便と同時指定は不可） |
+| 19 | hazardous | | 危険物（同上） |
+| 20 | fragile | | 割れ物（同上） |
+| 21 | volume_rate | | 容積率（1〜100。空欄は未設定） |
+| 22 | low_stock_threshold | | 在庫下限数（0以上の整数。空欄は未設定） |
+| 23 | default_supplier_code | | 既定仕入先コード（仕入先マスターに存在すること。空欄は未設定） |
+| 24 | coupon | | クーポン対象（true/false・1/0。空欄は false） |
+| 25 | subscription_delivery | | 定期配送可否（true/false・1/0。空欄は false） |
 
 ### 登録・更新の判定
 

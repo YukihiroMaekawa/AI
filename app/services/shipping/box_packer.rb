@@ -21,15 +21,20 @@ class Shipping::BoxPacker
   class InvalidStatus < StandardError; end
   class AlreadyShipped < StandardError; end
 
-  # 箱を分ける単位（SSoT）: [配送種別, 危険物か]。
-  # 伝票番号の枝番はこの順に振る（配送種別ごとに、通常品の箱→危険物の箱）
+  # 箱を分ける単位（SSoT）: [配送種別, 危険物か, 梱包サイズ]。
+  # 伝票番号の枝番は配送種別・危険物・梱包サイズの順に振る
   GROUP_ORDER = %w[normal mail cool].product([ false, true ]).freeze
+  PACKING_GROUP_ORDER = GROUP_ORDER.flat_map do |type, hazardous|
+    ProductRegistry::PACKAGING_SIZES.sort.reverse.map do |size|
+      [ type, hazardous, size ]
+    end
+  end.freeze
 
   # 商品が属する箱分けグループ。危険物は通常品と同梱しないため、
   # 配送種別が同じでも危険物の有無で箱を分ける
   def self.packing_group(product_variant)
     registry = product_variant.product_registry
-    [ registry.delivery_type, registry.hazardous ]
+    [ registry.delivery_type, registry.hazardous, registry.packaging_size ]
   end
 
   # 同一出荷先の判定キー（SSoT）: 宛名・住所・配送予定日・配送業者・出荷元倉庫。
@@ -79,14 +84,14 @@ class Shipping::BoxPacker
 
   private
 
-  # 箱分けグループ（配送種別×危険物）の順に箱を作る。
+  # 箱分けグループ（配送種別×危険物×梱包サイズ）の順に箱を作る。
   # 枝番（sequence）はグループをまたいで通し番号にする。
   # まとめ出荷では全注文の引当を1つの詰め込み単位として扱う
   def pack_boxes(run, packed_on:)
     sequence = 0
     grouped = allocations.group_by { |alloc| self.class.packing_group(alloc.stock.product_variant) }
-    GROUP_ORDER.each do |(type, hazardous)|
-      group_allocations = grouped[[ type, hazardous ]]
+    PACKING_GROUP_ORDER.each do |(type, hazardous, packaging_size)|
+      group_allocations = grouped[[ type, hazardous, packaging_size ]]
       next if group_allocations.blank?
 
       Shipping::BoxFiller.new(group_allocations).boxes.each do |box_items|

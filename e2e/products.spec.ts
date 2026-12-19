@@ -9,7 +9,7 @@ test.describe('商品マスター', () => {
     await expect(row(page, 'E2E-COOL').getByText('クール便', { exact: true })).toBeVisible()
   })
 
-  test('色×サイズの特性を複数登録すると一覧に表示される（容積率・メール便フラグつき）', async ({
+  test('色×サイズの特性を複数登録すると一覧に表示される（梱包サイズ・容積率・配送フラグつき）', async ({
     page,
   }) => {
     const code = `E2E-P-${Date.now()}`
@@ -23,6 +23,7 @@ test.describe('商品マスター', () => {
     await field(page, 'サイズ').fill('100')
     await field(page, 'カテゴリ').fill('食品')
     await field(page, '重量（g）').fill('300')
+    await selectField(page, '梱包サイズ区分').selectOption({ label: '200' })
     await field(page, '販売金額（税抜・円）').fill('1500')
     await selectField(page, '消費税率').selectOption({ label: '8%' })
     await field(page, '容積率（箱の容量100に対する1個の割合、1〜100）').fill('25')
@@ -40,6 +41,8 @@ test.describe('商品マスター', () => {
     await expect(row(page, code)).toContainText(`${code}-1`)
     await expect(row(page, code)).toContainText(`${code}-2`)
     await expect(row(page, code)).toContainText('25（1箱4個まで）')
+    await expect(row(page, code)).toContainText('梱包サイズ200')
+    await expect(row(page, code)).toContainText('梱包サイズ100')
     await expect(row(page, code)).toContainText('1,500円（8%）')
     await expect(row(page, code)).toContainText('1,600円')
     await expect(row(page, code).getByText('メール便')).toBeVisible()
@@ -91,9 +94,9 @@ test.describe('商品マスター', () => {
   test('CSV取り込みはバッチとして開始される', async ({ page }) => {
     const code = `E2E-CSV-${Date.now()}`
     const csv = [
-      'product_code,product_name,product_plan_code,product_plan_name,sales_start_on,sales_end_on,sales_code,sku,color,size,price,tax_rate,category,weight_grams,packing_type,mail_delivery,cool_delivery,hazardous,fragile,volume_rate,low_stock_threshold,default_supplier_code,coupon,subscription_delivery',
-      `${code},E2E CSV商品,,,,,${code}-1,${code}-SKU,白,100,1500,10,食品,300,small,false,false,false,false,20,5,,false,true`,
-      `${code},E2E CSV商品,,,,,${code}-2,${code}-SKU2,白,110,1600,10,食品,330,small,false,false,false,false,20,5,,false,false`,
+      'product_code,product_name,product_plan_code,product_plan_name,sales_start_on,sales_end_on,sales_code,sku,color,size,price,tax_rate,category,weight_grams,packing_type,packaging_size,mail_delivery,cool_delivery,hazardous,fragile,volume_rate,low_stock_threshold,default_supplier_code,coupon,subscription_delivery',
+      `${code},E2E CSV商品,,,,,${code}-1,${code}-SKU,白,100,1500,10,食品,300,small,100,false,false,false,false,20,5,,false,true`,
+      `${code},E2E CSV商品,,,,,${code}-2,${code}-SKU2,白,110,1600,10,食品,330,small,100,false,false,false,false,20,5,,false,false`,
     ].join('\n')
     await page.goto('/products/import')
     await page.locator('input[type="file"]').setInputFiles({

@@ -11,6 +11,7 @@ export default function RegistryFieldsView({
   unitsPerBox,
   errors,
   packingTypes,
+  packagingSizes,
   suppliers,
   boxCapacity,
   onRegistryChange,
@@ -19,6 +20,7 @@ export default function RegistryFieldsView({
   unitsPerBox: ProductVariantForm['units_per_box']
   errors: FormErrors
   packingTypes: ValueOption[]
+  packagingSizes: ValueOption[]
   suppliers: LabeledOption[]
   boxCapacity: number
   onRegistryChange: (patch: Partial<ProductRegistryForm>) => void
@@ -48,6 +50,13 @@ export default function RegistryFieldsView({
         onChange={(e) => onRegistryChange({ packing_type: e.target.value })}
         data={packingTypes}
         error={registryError('packing_type')}
+      />
+      <NativeSelect
+        label="梱包サイズ区分"
+        value={String(registry.packaging_size)}
+        onChange={(e) => onRegistryChange({ packaging_size: Number(e.target.value) })}
+        data={packagingSizes}
+        error={registryError('packaging_size')}
       />
       <NumberInput
         label={`容積率（箱の容量${boxCapacity}に対する1個の割合、1〜${boxCapacity}）`}
