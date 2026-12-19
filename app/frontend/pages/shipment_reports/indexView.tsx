@@ -89,7 +89,7 @@ export default function ShipmentReportsIndexView({
             <Table.Tbody>
               {rows.map((row) => (
                 <Table.Tr key={row.key}>
-                  <Table.Td>{row.date?.replaceAll('-', '/')}</Table.Td>
+                  <Table.Td>{row.date?.replace(/-/g, '/')}</Table.Td>
                   <Table.Td>{row.carrier_label}</Table.Td>
                   <Table.Td>{formatNumber(row.order_count)}</Table.Td>
                   <Table.Td>{yen(row.amount_including_tax)}</Table.Td>

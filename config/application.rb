@@ -54,6 +54,11 @@ module Ai
         cron: "0 * * * *",
         class: "CardPaymentScheduleJob",
         description: "全て出庫されたクレジットカード注文を登録済みカードで決済する"
+      },
+      ai_weekly_report: {
+        cron: "0 8 * * 1",
+        class: "AiWeeklyReportJob",
+        description: "前週の売上・在庫・問い合わせを集計し、AI定期レポートを生成する"
       }
     }
 

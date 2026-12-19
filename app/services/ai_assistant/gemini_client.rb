@@ -81,11 +81,13 @@ class AiAssistant::GeminiClient
     request = Net::HTTP::Post.new(uri)
     request["Content-Type"] = "application/json"
     request["x-goog-api-key"] = @api_key
-    request.body = JSON.generate(
+    payload = {
       systemInstruction: { parts: [ { text: system_instruction } ] },
-      contents: contents,
-      tools: [ { functionDeclarations: tools } ]
-    )
+      contents: contents
+    }
+    # 定期レポートのようにツールを使わない文章化では tools 自体を送らない
+    payload[:tools] = [ { functionDeclarations: tools } ] if tools.present?
+    request.body = JSON.generate(payload)
     request
   end
 

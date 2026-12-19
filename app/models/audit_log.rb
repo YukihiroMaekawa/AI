@@ -67,6 +67,7 @@ class AuditLog < ApplicationRecord
     "inquiries" => "問い合わせ",
     "customer_mails" => "メール通知",
     "ai_assistant" => "AIアシスタント",
+    "ai_weekly_reports" => "AI定期レポート",
     "sessions" => "ログイン",
     "users" => "ユーザー管理",
     "roles" => "ロール権限"
@@ -156,6 +157,10 @@ class AuditLog < ApplicationRecord
     "hazardous" => "危険物",
     "coupon" => "クーポン対象",
     "subscription_delivery" => "定期配送可否",
+    "period_start" => "対象期間開始日",
+    "period_end" => "対象期間終了日",
+    "model" => "AIモデル",
+    "generated_at" => "生成日時",
     "image_filename" => "商品画像",
     "remove_image" => "商品画像の削除",
     "discount_type" => "割引種別",
@@ -350,6 +355,7 @@ class AuditLog < ApplicationRecord
     when AiConversation then "AI会話 ##{record.id}"
     when AiMessage then "AI発言 ##{record.id}"
     when AiOperationProposal then "AI操作提案 ##{record.id}（#{record.kind_label} #{record.order_number}）"
+    when AiWeeklyReport then "AI定期レポート #{record.period_label}"
     when CustomerMailCampaign then "メール通知 ##{record.id}"
     when CustomerMailDelivery then "メール送信履歴 ##{record.id}"
     when SalesRecord then "#{record.kind_label} #{record.order_number} #{record.sales_code}"
