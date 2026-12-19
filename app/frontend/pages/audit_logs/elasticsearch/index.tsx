@@ -1,9 +1,11 @@
 import { Head } from '@inertiajs/react'
-import { NativeSelect, Text, TextInput } from '@mantine/core'
+import { Button, NativeSelect, Text, TextInput } from '@mantine/core'
+import { useEffect, useRef, useState } from 'react'
 import AuditLogsTable from '../../../components/AuditLogsTable'
 import PageTitle from '../../../components/PageTitle'
 import Pager from '../../../components/Pager'
 import SearchPanel from '../../../components/SearchPanel'
+import { subscribeElasticsearchAuditLogs } from '../../../lib/cable'
 import { useListSearch } from '../../../lib/useListSearch'
 import type { Pagination, ValueOption } from '../../../types'
 import type { AuditLogEntry } from '../indexView'
@@ -32,6 +34,51 @@ export default function ElasticsearchAuditLogsIndex({
   message: string | null
 }) {
   const { form, setForm, search, movePage } = useListSearch('/audit_logs/elasticsearch', filters)
+  const [liveLogs, setLiveLogs] = useState(logs)
+  const [paused, setPaused] = useState(false)
+  const pausedRef = useRef(paused)
+  const pendingLogs = useRef<AuditLogEntry[]>([])
+
+  useEffect(() => setLiveLogs(logs), [logs])
+
+  useEffect(() => {
+    pausedRef.current = paused
+  }, [paused])
+
+  useEffect(() => {
+    pendingLogs.current = []
+  }, [filters])
+
+  useEffect(() => {
+    if (paused || pendingLogs.current.length === 0) return
+
+    const queuedLogs = pendingLogs.current
+    pendingLogs.current = []
+    setLiveLogs((current) =>
+      [
+        ...queuedLogs,
+        ...current.filter((currentLog) => !queuedLogs.some((log) => log.id === currentLog.id)),
+      ].slice(0, 20),
+    )
+  }, [paused])
+
+  useEffect(() => {
+    if (pagination.page !== 1 || message) return
+
+    return subscribeElasticsearchAuditLogs(filters, (log) => {
+      if (pausedRef.current) {
+        pendingLogs.current = [
+          log,
+          ...pendingLogs.current.filter((pendingLog) => pendingLog.id !== log.id),
+        ].slice(0, 20)
+        return
+      }
+
+      setLiveLogs((current) =>
+        [log, ...current.filter((currentLog) => currentLog.id !== log.id)].slice(0, 20),
+      )
+    })
+  }, [filters, message, pagination.page])
 
   return (
     <>
@@ -73,7 +120,12 @@ export default function ElasticsearchAuditLogsIndex({
           {message}
         </Text>
       )}
-      <AuditLogsTable logs={logs} />
+      {!message && (
+        <Button mb="md" disabled={pagination.page !== 1} onClick={() => setPaused(!paused)}>
+          {paused ? 'ライブ再開' : 'ライブ一時停止'}
+        </Button>
+      )}
+      <AuditLogsTable logs={liveLogs} />
       <Pager pagination={pagination} onPageChange={movePage} />
     </>
   )

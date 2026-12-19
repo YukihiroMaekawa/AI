@@ -1,6 +1,7 @@
 import { createConsumer, type Consumer } from '@rails/actioncable'
 import type { BatchRun } from '../pages/batches/indexView'
 import type { TruckMessage } from '../pages/truck_messages/index'
+import type { AuditLogEntry } from '../pages/audit_logs/indexView'
 
 let consumer: Consumer | null = null
 
@@ -43,6 +44,34 @@ export function subscribeTruckMessages(
       received(data: { message?: TruckMessage; stopped?: boolean }) {
         if (data.message) onMessage(data.message)
         if (typeof data.stopped === 'boolean') onStopped?.(data.stopped)
+      },
+    },
+  )
+  return () => subscription.unsubscribe()
+}
+
+export function subscribeElasticsearchAuditLogs(
+  filters: {
+    query: string
+    feature: string
+    channel: string
+    date_from: string
+    date_to: string
+  },
+  onLog: (log: AuditLogEntry) => void,
+): () => void {
+  const subscription = getConsumer().subscriptions.create(
+    {
+      channel: 'AuditLogs::ElasticsearchChannel',
+      query: filters.query,
+      feature: filters.feature,
+      filter_channel: filters.channel,
+      date_from: filters.date_from,
+      date_to: filters.date_to,
+    },
+    {
+      received(data: { log?: AuditLogEntry }) {
+        if (data.log) onLog(data.log)
       },
     },
   )
