@@ -62,6 +62,16 @@ RSpec.describe Inquiry do
       expect(inquiry.reload).to be_in_progress
     end
 
+    it "完了で完了日時を記録し、再開で消す" do
+      inquiry = create_inquiry!
+      expect(inquiry.completed_at).to be_nil
+      inquiry.start!
+      inquiry.complete!
+      expect(inquiry.reload.completed_at).to be_present
+      inquiry.reopen!
+      expect(inquiry.reload.completed_at).to be_nil
+    end
+
     it "完了からは対応開始・完了・未対応戻しができない" do
       inquiry = create_inquiry!
       inquiry.start!

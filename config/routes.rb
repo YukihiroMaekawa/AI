@@ -104,6 +104,9 @@ Rails.application.routes.draw do
   # ポイント負債・利用状況レポート（表示とCSV書き出し）
   get "point_report", to: "point_reports#index", as: :point_report
   get "point_report/export", to: "point_reports#export", as: :export_point_report
+  # 問い合わせ分析（分類別・推移・対応時間・注文との関係・発言数・滞留とCSV書き出し）
+  get "inquiry_report", to: "inquiry_reports#index", as: :inquiry_report
+  get "inquiry_report/export", to: "inquiry_reports#export", as: :export_inquiry_report
   resources :audit_logs, only: %i[index]
   # 問い合わせ管理（画面登録のみ。やり取りはチャット形式のスレッド）
   resources :inquiries, only: %i[index show new create edit update] do

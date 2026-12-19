@@ -393,7 +393,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面・全操作可・編集不可 |
 | role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)）, can_read, can_create, can_update, can_destroy | カスタムロールの画面ごとの操作別権限（参照・追加・編集・削除）。参照が前提で、参照なしの後続権限は check 制約で禁止。行が無い画面は全操作不可。管理者ロールは権限行を持たず判定で常に許可する |
 
-- 対象画面（screen_key）の正は `ScreenCatalog`（全38画面）
+- 対象画面（screen_key）の正は `ScreenCatalog`（全39画面）
 - 詳細は authentication.md を参照
 
 ## 売上まわり
@@ -408,7 +408,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
-| inquiries | subject, customer_name, customer_contact（任意）, category, status（unhandled / in_progress / completed）, order_id（任意） | 問い合わせヘッダー。注文番号で任意に紐付ける |
+| inquiries | subject, customer_name, customer_contact（任意）, category, status（unhandled / in_progress / completed）, order_id（任意）, completed_at（任意） | 問い合わせヘッダー。注文番号で任意に紐付ける。完了日時は対応時間の集計に使う |
 | inquiry_messages | inquiry_id, sender_type, body | チャット形式のやり取り。登録内容が最初のメッセージになる |
 | shortage_simulation_runs | batch_run_id（UNIQUE）, trigger, orders_count, allocatable_count, inbound_covered_count, shortage_count, executed_at | 欠品シミュレーションの実行単位と判定件数 |
 | shortage_simulation_results | shortage_simulation_run_id, order_id（任意）, order_number, delivery_date, status, available_date（任意）, in_time（任意）, shortages（jsonb） | 注文ごとの判定結果 |
