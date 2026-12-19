@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import { Badge, Button, Group, Paper, Stack, Table, Text } from '@mantine/core'
-import { Plus } from 'lucide-react'
+import { Download, Plus, Upload } from 'lucide-react'
 import type { Pagination, ScreenPermissions } from '../../types'
 import Pager from '../../components/Pager'
 import ProductSearchView from './index/ProductSearchView'
@@ -15,6 +15,7 @@ export type { Product, ProductFilters, ProductVariant } from './index/types'
 // 検索条件は index/ProductSearchView、特性サマリーは index/ProductVariantSummaryView。
 export default function ProductsIndexView({
   permissions,
+  exportHref,
   products,
   pagination,
   filters,
@@ -25,6 +26,7 @@ export default function ProductsIndexView({
   onPageChange,
 }: {
   permissions: ScreenPermissions
+  exportHref: string
   products: Product[]
   pagination: Pagination
   filters: ProductFilters
@@ -46,11 +48,31 @@ export default function ProductsIndexView({
     <div>
       <Group justify="space-between" mb="lg">
         <PageTitle>商品マスター</PageTitle>
-        {permissions.create && (
-          <Button component={Link} href="/products/new" leftSection={<Plus size={16} />}>
-            新規登録
+        <Group gap="sm">
+          {permissions.create && (
+            <Button
+              component={Link}
+              href="/products/import"
+              variant="default"
+              leftSection={<Upload size={16} />}
+            >
+              CSV取り込み
+            </Button>
+          )}
+          <Button
+            component="a"
+            href={exportHref}
+            variant="default"
+            leftSection={<Download size={16} />}
+          >
+            CSVダウンロード
           </Button>
-        )}
+          {permissions.create && (
+            <Button component={Link} href="/products/new" leftSection={<Plus size={16} />}>
+              新規登録
+            </Button>
+          )}
+        </Group>
       </Group>
 
       <ProductSearchView form={form} onFormChange={onFormChange} onSearch={onSearch} />

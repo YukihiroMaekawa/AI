@@ -43,6 +43,11 @@ Rails.application.routes.draw do
   # 顧客へのメール通知（セグメント抽出・選択送信・送信履歴。送信はバッチ）
   resources :customer_mails, only: %i[index show create]
   resources :product_plans, only: %i[index new create edit update destroy]
+  # 商品CSV取り込み・書き出し（入口は ProductImports/ExportsController、注文と同じ方式）
+  get "products/export", to: "product_exports#export", as: :export_products
+  get "products/import", to: "product_imports#import_form", as: :import_products
+  post "products/import", to: "product_imports#import_csv"
+  get "products/template", to: "product_imports#template", as: :template_products
   resources :products, only: %i[index new create edit update destroy]
   # クーポン（発行・対象顧客選択・クーポン商品への紐付け）
   resources :coupons, only: %i[index new create edit update destroy]

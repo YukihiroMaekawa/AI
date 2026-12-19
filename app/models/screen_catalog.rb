@@ -130,6 +130,8 @@ class ScreenCatalog
     "customer_point_adjustments" => "customers",
     "product_plans" => "product_plans",
     "products" => "products",
+    "product_imports" => "products",
+    "product_exports" => "products",
     "coupons" => "coupons",
     "locations" => "locations",
     "shelves" => "shelves",
