@@ -64,6 +64,11 @@ module Ai
         cron: "0 8 * * 1",
         class: "AiWeeklyReportJob",
         description: "前週の売上・在庫・問い合わせを集計し、AI定期レポートを生成する"
+      },
+      ai_agent_monitor: {
+        cron: "0 5 * * *",
+        class: "AiAgentMonitorJob",
+        description: "AIエージェントが欠品・配送遅延・問い合わせを点検する"
       }
     }
 

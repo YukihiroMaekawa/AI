@@ -95,6 +95,10 @@ RSpec.describe ScreenCatalog do
     expect(described_class.operation_for("order_imports", "import_csv")).to eq("create")
     expect(described_class.operation_for("order_exports", "export")).to eq("read")
     expect(described_class.operation_for("orders", "unknown_action")).to be_nil
+    expect(described_class.screen_key_for_controller("ai_agent_requests"))
+      .to eq("ai_agent_requests")
+    expect(described_class.operation_for("ai_agent_requests", "approve")).to eq("update")
+    expect(described_class.operation_for("ai_agent_requests", "reject")).to eq("update")
     expect(described_class.operation_label_for("read")).to eq("参照")
     expect(described_class.operation_label_for("destroy")).to eq("削除")
   end

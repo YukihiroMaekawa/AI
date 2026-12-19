@@ -208,6 +208,7 @@
 | Webhook管理 | /webhooks | webhooks.md |
 | AIアシスタント | /ai_assistant | ai-assistant.md |
 | AI定期レポート | /ai_weekly_reports | ai-assistant.md |
+| AIエージェント申請 | /ai_agent_requests | ai-assistant.md |
 | PostgreSQL監査ログ | /audit_logs | audit-logs.md |
 | DynamoDB監査ログ | /audit_logs/dynamodb | audit-logs.md |
 | Elasticsearch監査ログ | /audit_logs/elasticsearch | audit-logs.md |

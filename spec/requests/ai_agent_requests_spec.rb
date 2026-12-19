@@ -1,0 +1,164 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "AI agent requests" do
+  def request_for(variant, action_type: "purchase_order_draft")
+    AiAgentRequest.create!(
+      action_type: action_type,
+      source_type: "ProductVariant",
+      source_id: variant.id,
+      detected_on: Date.current,
+      title: "在庫下限の発注下書き",
+      body: "発注前に単価を確認してください。",
+      payload: { quantity: 4 }
+    )
+  end
+
+  def create_ai_request(action_type:, source_type:, source_id:, body:, payload: {})
+    AiAgentRequest.create!(
+      action_type: action_type, source_type: source_type, source_id: source_id,
+      detected_on: Date.current, title: "AI対応案", body: body, payload: payload
+    )
+  end
+
+  it "keeps proposals pending without executing them until a human approves" do
+    stocked = create_stocked_product(
+      code: "AGENT-PENDING", quantity: 1, low_stock_threshold: 5,
+      default_supplier: suppliers(:sup_one)
+    )
+    request = request_for(stocked[:product_variant])
+
+    expect(request).to be_pending
+    expect(PurchaseOrder.count).to eq(0)
+    expect(AuditLog.where(subject_type: "AiAgentRequest", subject_id: request.id, action: "execute"))
+      .not_to exist
+    expect {
+      AiAgent::RequestExecutor.call(request)
+    }.to raise_error(AiAgent::RequestExecutor::InvalidRequest, "人の承認が必要です")
+    expect(PurchaseOrder.count).to eq(0)
+  end
+
+  it "creates a purchase-order draft exactly once after an authorized human approves" do
+    stocked = create_stocked_product(
+      code: "AGENT-APPROVE", quantity: 1, low_stock_threshold: 5,
+      default_supplier: suppliers(:sup_one)
+    )
+    request = request_for(stocked[:product_variant])
+    user = create_user_with_screens(
+      %w[ai_agent_requests purchase_orders],
+      email: "ai-agent-approver@example.com",
+      role_name: "AI申請承認者"
+    )
+    sign_in_as(user)
+
+    expect {
+      post approve_ai_agent_request_path(request)
+    }.to change(PurchaseOrder, :count).by(1)
+
+    purchase_order = PurchaseOrder.order(:id).last
+    expect(purchase_order).to be_draft
+    expect(purchase_order.supplier).to eq(suppliers(:sup_one))
+    expect(purchase_order.purchase_order_lines.first).to have_attributes(
+      product_variant: stocked[:product_variant], quantity: 4, unit_price: 0
+    )
+    expect(request.reload).to have_attributes(
+      status: "executed",
+      decided_by: user,
+      result_message: "承認された下書きを作成しました"
+    )
+    expect(request.result_payload).to include(
+      "record_type" => "PurchaseOrder", "record_id" => purchase_order.id
+    )
+    expect(AuditLog.where(subject_type: "AiAgentRequest", subject_id: request.id,
+                           action: %w[approve execute]).count).to eq(2)
+
+    expect { post approve_ai_agent_request_path(request) }.not_to change(PurchaseOrder, :count)
+  end
+
+  it "rejects a proposal without changing business records" do
+    stocked = create_stocked_product(
+      code: "AGENT-REJECT", quantity: 1, low_stock_threshold: 5,
+      default_supplier: suppliers(:sup_one)
+    )
+    request = request_for(stocked[:product_variant])
+    sign_in_as(create_user_with_screens(
+      %w[ai_agent_requests purchase_orders],
+      email: "ai-agent-rejector@example.com",
+      role_name: "AI申請却下者"
+    ))
+
+    expect {
+      post reject_ai_agent_request_path(request),
+           params: { ai_agent_request: { decision_reason: "発注数量を再確認します" } }
+    }.not_to change(PurchaseOrder, :count)
+    expect(request.reload).to have_attributes(
+      status: "rejected", decision_reason: "発注数量を再確認します"
+    )
+  end
+
+  it "requires permission for both the request screen and the proposed action" do
+    stocked = create_stocked_product(
+      code: "AGENT-AUTH", quantity: 1, low_stock_threshold: 5,
+      default_supplier: suppliers(:sup_one)
+    )
+    request = request_for(stocked[:product_variant])
+    sign_in_as(create_user_with_screens(
+      %w[ai_agent_requests], email: "ai-agent-readonly@example.com",
+      role_name: "AI申請のみ"
+    ))
+
+    post approve_ai_agent_request_path(request)
+
+    expect(response).to have_http_status(:forbidden)
+    expect(request.reload).to be_pending
+    expect(PurchaseOrder.count).to eq(0)
+  end
+
+  it "creates an unsent customer notification draft after approval" do
+    order = orders(:ord_001)
+    request = create_ai_request(
+      action_type: "delivery_notice_draft", source_type: "Order", source_id: order.id,
+      body: "配送状況を確認しております。"
+    )
+    sign_in_as(create_user_with_screens(
+      %w[ai_agent_requests customer_mails],
+      email: "ai-mail-approver@example.com", role_name: "通知下書き承認者"
+    ))
+
+    expect {
+      post approve_ai_agent_request_path(request)
+    }.to change(CustomerMailCampaign, :count).by(1)
+
+    campaign = CustomerMailCampaign.order(:id).last
+    expect(campaign).to have_attributes(batch_run: nil, body: "配送状況を確認しております。")
+    expect(campaign.customer_mail_deliveries.first).to have_attributes(
+      customer: order.customer, status: "queued"
+    )
+    expect(request.reload).to be_executed
+  end
+
+  it "classifies an inquiry and stores the reply draft only after approval" do
+    inquiry = Inquiry.create!(
+      subject: "問い合わせの分類", customer_name: "顧客",
+      status: "unhandled", category: "other"
+    )
+    request = create_ai_request(
+      action_type: "inquiry_reply_draft", source_type: "Inquiry", source_id: inquiry.id,
+      body: "ご連絡ありがとうございます。", payload: { category: "product" }
+    )
+    sign_in_as(create_user_with_screens(
+      %w[ai_agent_requests inquiries],
+      email: "ai-inquiry-approver@example.com", role_name: "問い合わせ申請承認者"
+    ))
+
+    expect {
+      post approve_ai_agent_request_path(request)
+    }.to change { inquiry.reload.category }.from("other").to("product")
+
+    expect(inquiry.inquiry_messages).to be_empty
+    expect(request.reload.result_payload).to include(
+      "record_type" => "Inquiry", "reply_draft" => "ご連絡ありがとうございます。"
+    )
+  end
+end

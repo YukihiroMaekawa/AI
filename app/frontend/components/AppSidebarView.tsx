@@ -98,6 +98,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   batch_runs: History,
   ai_assistant: Sparkles,
   ai_weekly_reports: Newspaper,
+  ai_agent_requests: Sparkles,
   webhooks: Webhook,
   audit_logs: ScrollText,
   audit_logs_dynamodb: Database,
