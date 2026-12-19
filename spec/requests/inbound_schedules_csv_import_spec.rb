@@ -86,7 +86,7 @@ RSpec.describe "Inbound schedules CSV import" do
 
     result = nil
     expect {
-      result = Inbound::InboundCsvImporter.new.call(content)
+      result = Inbound::InboundCsvImporter.call(content)
     }.not_to change { InboundSchedule.count }
     expect(result.imported).to eq(0)
     expect(result.skipped).to eq(1)
@@ -97,7 +97,7 @@ RSpec.describe "Inbound schedules CSV import" do
 
   it "importer handles BOM and duplicate rows inside the file" do
     content = "\uFEFF" + File.read(Rails.root.join("spec/fixtures/files/inbound_schedules.csv"))
-    result = Inbound::InboundCsvImporter.new.call(content)
+    result = Inbound::InboundCsvImporter.call(content)
     expect(result.imported).to eq(2)
     expect(result.skipped).to eq(5)
   end
@@ -112,7 +112,7 @@ RSpec.describe "Inbound schedules CSV import" do
                  row.call("INB-DIST-3", "0001") ]).join("\n")
 
     result = nil
-    expect { result = Inbound::InboundCsvImporter.new.call(content) }
+    expect { result = Inbound::InboundCsvImporter.call(content) }
       .to change { InboundSchedule.count }.by(1)
     expect(result.imported).to eq(1)
     expect(result.skipped).to eq(2)

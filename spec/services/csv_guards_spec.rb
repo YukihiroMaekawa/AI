@@ -56,7 +56,7 @@ RSpec.describe "CSV entry guards" do
       content = order_csv([ "ORD-LIMIT-1" ]) + ("x" * BaseCsvImporter::MAX_FILE_BYTES)
 
       result = nil
-      expect { result = Orders::OrderCsvImporter.new.call(content) }
+      expect { result = Orders::OrderCsvImporter.call(content) }
         .not_to change { Order.count }
       expect(result.imported).to eq(0)
       expect(result.errors.first[:reason]).to include("CSVファイルが大きすぎます")
@@ -67,7 +67,7 @@ RSpec.describe "CSV entry guards" do
       content = order_csv(%w[ORD-LIMIT-2 ORD-LIMIT-3 ORD-LIMIT-4])
 
       result = nil
-      expect { result = Orders::OrderCsvImporter.new.call(content) }
+      expect { result = Orders::OrderCsvImporter.call(content) }
         .not_to change { Order.count }
       expect(result.imported).to eq(0)
       expect(result.errors.first[:reason]).to include("データ行数が多すぎます")
@@ -77,7 +77,7 @@ RSpec.describe "CSV entry guards" do
       stub_const("BaseCsvImporter::MAX_DATA_ROWS", 2)
       content = order_csv(%w[ORD-LIMIT-5 ORD-LIMIT-6])
 
-      result = Orders::OrderCsvImporter.new.call(content)
+      result = Orders::OrderCsvImporter.call(content)
 
       expect(result.imported).to eq(2)
     end
@@ -101,7 +101,7 @@ RSpec.describe "CSV entry guards" do
       result = nil
       ActiveRecord::Base.connection.clear_query_cache
       ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
-        result = Orders::OrderCsvImporter.new.call(content)
+        result = Orders::OrderCsvImporter.call(content)
       end
 
       expect(result.imported).to eq(20)
