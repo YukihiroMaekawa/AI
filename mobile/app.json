@@ -7,8 +7,11 @@
     "userInterfaceStyle": "light",
     "plugins": ["@twilio/voice-react-native-sdk"],
     "ios": {
+      "bundleIdentifier": "com.example.deliverydriver",
       "supportsTablet": false
     },
-    "android": {}
+    "android": {
+      "package": "com.example.deliverydriver"
+    }
   }
 }
