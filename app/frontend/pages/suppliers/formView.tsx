@@ -8,11 +8,52 @@ import {
   Textarea,
   TextInput,
 } from '@mantine/core'
+import { useEffect, useState } from 'react'
 import type { ValueOption } from '../../types'
 import { Plus, Trash2 } from 'lucide-react'
 import FormActions from '../../components/FormActions'
 import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
+
+function NetworkDisplay({ address }: { address: string }) {
+  const [lookup, setLookup] = useState<{ address: string; network: string | null } | null>(null)
+
+  useEffect(() => {
+    if (!address.trim()) return
+
+    const controller = new AbortController()
+    const timeout = window.setTimeout(async () => {
+      try {
+        const response = await fetch(`/suppliers/network?address=${encodeURIComponent(address)}`, {
+          signal: controller.signal,
+        })
+        if (!response.ok) {
+          setLookup({ address, network: null })
+          return
+        }
+        const result: { network: string | null } = await response.json()
+        setLookup({ address, network: result.network })
+      } catch {
+        if (!controller.signal.aborted) setLookup({ address, network: null })
+      }
+    }, 250)
+
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [address])
+
+  if (!address.trim()) return null
+
+  const network = lookup?.address === address ? lookup.network : undefined
+
+  return (
+    <Text size="xs" c="dimmed">
+      ネットワーク: {network === undefined ? '判定中…' : (network ?? '判定できません')}
+    </Text>
+  )
+}
 
 export type PaymentDestinationForm = {
   id?: number
@@ -104,12 +145,14 @@ export default function SupplierFormView({
                   onChange={(value) => onDestinationChange(index, { currency: value ?? 'USDT' })}
                   w={110}
                 />
-                <TextInput
-                  label="アドレス"
-                  value={destination.address}
-                  onChange={(e) => onDestinationChange(index, { address: e.target.value })}
-                  style={{ flex: 1 }}
-                />
+                <Stack gap={2} style={{ flex: 1 }}>
+                  <TextInput
+                    label="アドレス"
+                    value={destination.address}
+                    onChange={(e) => onDestinationChange(index, { address: e.target.value })}
+                  />
+                  <NetworkDisplay address={destination.address} />
+                </Stack>
                 <Button
                   variant="subtle"
                   color="red"

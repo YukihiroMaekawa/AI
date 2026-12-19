@@ -11,6 +11,7 @@ export type PaymentDestination = {
   id: number
   currency: string
   address: string
+  network: string
   label: string
 }
 
@@ -99,7 +100,9 @@ export default function SuppliersIndexView({
                     <Stack gap={4}>
                       {supplier.payment_destinations.map((destination) => (
                         <Group key={destination.id} gap="xs" wrap="nowrap">
-                          <Text size="sm">{destination.label}</Text>
+                          <Text size="sm">
+                            {destination.network} ・ {destination.label}
+                          </Text>
                           {permissions.update && (
                             <Button
                               size="xs"

@@ -35,6 +35,7 @@ Rails.application.routes.draw do
   resources :driver_message_templates, only: %i[index new create edit update destroy]
   resources :truck_messages, only: %i[index create]
   resources :suppliers, only: %i[index new create edit update destroy] do
+    get :network, on: :collection
     # 支払い先への支払いテスト（テスト用ネットワークへ少額送金）
     resources :payment_destinations, only: [],
               controller: "supplier_payment_destinations" do

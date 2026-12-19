@@ -394,7 +394,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
 | suppliers | code（UNIQUE）, name, address, closing_day（1〜31、31は末日） | 仕入先マスター。closing_day は請求管理（支払い通知）の締め日 |
-| supplier_payment_destinations | supplier_id, currency, address, network | 仕入先の支払い先（通貨＋アドレス。networkは形式から判定して内部にだけ持つ） |
+| supplier_payment_destinations | supplier_id, currency, address, network | 仕入先の支払い先（通貨＋アドレス。networkはアドレス形式からサーバー側で判定し、一覧と登録・編集画面に表示する） |
 | inbound_schedules | schedule_number（UNIQUE）, supplier_id, warehouse_id, scheduled_date, status（pending / received） | 入庫予定ヘッダー |
 | inbound_schedule_lines | inbound_schedule_id, product_variant_id, quantity, shelf_id, expiry_date, received_at | 入庫予定明細。入庫確定時に棚・賞味期限・確定日時を記録する |
 
