@@ -119,6 +119,16 @@ RSpec.describe "audit log coverage" do
       "Allocation" => [ allocation, "注文 ORD-1" ],
       "BatchRun" => [ BatchRun.new(id: 1, kind: "bulk_allocation"), "バッチ #1（一括引当）" ],
       "Driver" => [ Driver.new(driver_code: "DRV-1", name: "山田太郎"), "ドライバー DRV-1 山田太郎" ],
+      "AdminMessageTemplate" => [
+        AdminMessageTemplate.new(id: 1), "管理者向け定型文 #1"
+      ],
+      "DriverMessageTemplate" => [
+        DriverMessageTemplate.new(id: 1), "ドライバー向け定型文 #1"
+      ],
+      "TruckMessage" => [
+        TruckMessage.new(id: 1, vehicle_terminal: VehicleTerminal.new(terminal_code: "TERM-1")),
+        "トラックメッセージ #1（TERM-1）"
+      ],
       "DisposalReason" => [ DisposalReason.new(name: "破損"), "廃棄理由 破損" ],
       "InboundSchedule" => [ inbound_schedule, "入庫予定 INB-1" ],
       "InboundScheduleLine" => [

@@ -30,6 +30,9 @@ Rails.application.routes.draw do
   resources :trucks, only: %i[index new create edit update destroy]
   resources :vehicle_terminals, only: %i[index new create edit update destroy]
   resources :drivers, only: %i[index new create edit update destroy]
+  resources :admin_message_templates, only: %i[index new create edit update destroy]
+  resources :driver_message_templates, only: %i[index new create edit update destroy]
+  resources :truck_messages, only: %i[index create]
   resources :suppliers, only: %i[index new create edit update destroy] do
     # 支払い先への支払いテスト（テスト用ネットワークへ少額送金）
     resources :payment_destinations, only: [],
@@ -234,6 +237,8 @@ Rails.application.routes.draw do
     namespace :v1 do
       post "driver_sessions", to: "driver_sessions#create"
       get "driver_session", to: "driver_sessions#show"
+      patch "driver_session/status", to: "driver_messages#update_status"
+      resources :driver_messages, only: %i[index create]
       resources :orders, only: %i[show create update destroy], param: :order_number do
         resource :allocations, only: %i[create destroy]
       end

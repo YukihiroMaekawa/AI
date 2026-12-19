@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -38,7 +39,7 @@ export default function App() {
         })
         if (!response.ok) throw new Error('ログインの有効期限が切れました')
         const currentSession = await response.json()
-        if (active) setSession(currentSession)
+        if (active) setSession({ ...currentSession, token })
       } catch {
         await SecureStore.deleteItemAsync(TOKEN_KEY)
       } finally {
@@ -89,16 +90,7 @@ export default function App() {
         {loading ? (
           <ActivityIndicator size="large" />
         ) : session ? (
-          <View style={styles.card}>
-            <Text style={styles.title}>ログイン中</Text>
-            <Text style={styles.label}>ドライバー</Text>
-            <Text style={styles.value}>{session.driver.name}</Text>
-            <Text style={styles.label}>車両</Text>
-            <Text style={styles.value}>{session.truck.vehicle_number}</Text>
-            <Text style={styles.expiry}>
-              有効期限: {new Date(session.expires_at).toLocaleString()}
-            </Text>
-          </View>
+          <DriverMessages session={session} />
         ) : (
           <View style={styles.card}>
             <Text style={styles.title}>車両端末ログイン</Text>
@@ -134,6 +126,177 @@ export default function App() {
   )
 }
 
+function DriverMessages({ session }) {
+  const [messages, setMessages] = useState([])
+  const [templates, setTemplates] = useState([])
+  const [stopped, setStopped] = useState(Boolean(session.stopped))
+  const [content, setContent] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    const headers = { Authorization: ['Bearer', session.token].join(' ') }
+    let socket
+
+    const loadMessages = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/v1/driver_messages`, { headers })
+        if (!response.ok) throw new Error('メッセージを取得できませんでした')
+        const result = await response.json()
+        if (active) {
+          setMessages(result.messages)
+          setTemplates(result.templates)
+          setStopped(result.stopped)
+        }
+      } catch (loadError) {
+        if (active) setError(loadError.message)
+      }
+    }
+
+    loadMessages()
+    const cableUrl = `${API_URL.replace(/^http/, 'ws')}/cable`
+    socket = new WebSocket(cableUrl, [
+      'actioncable-v1-json',
+      `driver-session.${session.token}`,
+    ])
+    socket.onopen = () => {
+      socket.send(JSON.stringify({
+        command: 'subscribe',
+        identifier: JSON.stringify({
+          channel: 'TruckMessagesChannel',
+          vehicle_terminal_id: session.vehicle_terminal_id,
+        }),
+      }))
+    }
+    socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data)
+        const payload = data.message
+        if (payload?.message) {
+          setMessages((current) =>
+            current.some((message) => message.id === payload.message.id)
+              ? current
+              : [...current, payload.message],
+          )
+        }
+        if (typeof payload?.stopped === 'boolean') setStopped(payload.stopped)
+      } catch {
+        setError('リアルタイム接続の応答を読み取れませんでした')
+      }
+    }
+    socket.onerror = () => {
+      if (active) setError('リアルタイム接続に失敗しました。更新して再接続してください')
+    }
+
+    return () => {
+      active = false
+      socket?.close()
+    }
+  }, [session.token, session.vehicle_terminal_id])
+
+  const send = async (message) => {
+    setError('')
+    setSaving(true)
+    try {
+      const response = await fetch(`${API_URL}/api/v1/driver_messages`, {
+        method: 'POST',
+        headers: {
+          Authorization: ['Bearer', session.token].join(' '),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(message),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.errors?.[0] || '送信できませんでした')
+      setMessages((current) =>
+        current.some((item) => item.id === result.message.id)
+          ? current
+          : [...current, result.message],
+      )
+      setContent('')
+    } catch (sendError) {
+      setError(sendError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const updateStatus = async (nextStopped) => {
+    setError('')
+    setSaving(true)
+    try {
+      const response = await fetch(`${API_URL}/api/v1/driver_session/status`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: ['Bearer', session.token].join(' '),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ stopped: nextStopped }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.errors?.[0] || '状態を更新できませんでした')
+      setStopped(result.stopped)
+    } catch (statusError) {
+      setError(statusError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <ScrollView contentContainerStyle={styles.messageScreen}>
+      <View style={styles.card}>
+        <Text style={styles.title}>車両端末メッセージ</Text>
+        <Text style={styles.value}>{session.driver.name} / {session.truck.vehicle_number}</Text>
+        <Text style={styles.label}>{stopped ? '停止中' : '走行中'}</Text>
+        <Button
+          title={stopped ? '走行中として更新' : '停止中として更新'}
+          onPress={() => updateStatus(!stopped)}
+          disabled={saving}
+        />
+        <Text style={styles.label}>管理者とのメッセージ</Text>
+        <View style={styles.messageList}>
+          {messages.map((message) => (
+            <View key={message.id} style={styles.message}>
+              <Text style={styles.label}>{message.sender_name}</Text>
+              <Text style={styles.value}>{message.content}</Text>
+            </View>
+          ))}
+          {messages.length === 0 && <Text style={styles.expiry}>メッセージはありません</Text>}
+        </View>
+        <Text style={styles.label}>返信の定型文</Text>
+        {templates.map((template) => (
+          <Button
+            key={template.id}
+            title={template.content}
+            onPress={() => send({ template_id: template.id })}
+            disabled={saving}
+          />
+        ))}
+        <Text style={styles.label}>フリーテキスト（停止中のみ）</Text>
+        <TextInput
+          style={[styles.input, !stopped && styles.disabledInput]}
+          value={content}
+          onChangeText={setContent}
+          editable={stopped && !saving}
+          accessibilityLabel="メッセージ"
+          multiline
+        />
+        <Button
+          title="送信"
+          onPress={() => send({ content })}
+          disabled={!stopped || !content.trim() || saving}
+        />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Text style={styles.expiry}>
+          有効期限: {new Date(session.expires_at).toLocaleString()}
+        </Text>
+      </View>
+    </ScrollView>
+  )
+}
+
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#f4f6f8' },
   container: { flex: 1, justifyContent: 'center', padding: 24 },
@@ -151,4 +314,8 @@ const styles = StyleSheet.create({
   },
   error: { color: '#b42318' },
   expiry: { marginTop: 16, fontSize: 14, color: '#667085' },
+  messageScreen: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  messageList: { gap: 8, maxHeight: 300 },
+  message: { gap: 4, padding: 10, borderRadius: 8, backgroundColor: '#f4f6f8' },
+  disabledInput: { backgroundColor: '#eaecf0' },
 })
