@@ -54,6 +54,27 @@ Docker なしの場合は `docker compose up dynamodb` で DynamoDB Local だけ
 `AUDIT_LOG_DYNAMODB_TABLE=audit_logs AUDIT_LOG_DYNAMODB_REGION=ap-northeast-1 AUDIT_LOG_DYNAMODB_ENDPOINT=http://localhost:8000 AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local`
 を設定して同じ rake タスクを実行します。キー設計は `docs/specs/warehouse-system/audit-logs.md` を参照。
 
+### 運行管理の位置情報（ローカル確認）
+
+運行管理画面（`/truck_tracking`）は、現在位置をRedis、軌跡をDynamoDBから読み取ります。位置送信・保存の取り込み処理はまだ無いため、下記のようにデータを登録して確認できます。Docker ComposeではDynamoDB Localの接続先が設定済みです。テーブルは初回に作成します。
+
+```bash
+docker compose up -d
+docker compose run --rm web bin/rails truck_tracking:create_dynamodb_table
+docker compose exec redis redis-cli SET truck_location:1 '{"latitude":35.6812,"longitude":139.7671,"recorded_at":"2026-12-19T08:00:00Z"}'
+```
+
+軌跡を登録する場合は、AWS CLIをホストに用意し、DynamoDB Localへ書き込みます。`truck_id` は対象トラックのDB IDに置き換えてください。
+
+```bash
+AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local aws dynamodb put-item \
+  --endpoint-url http://localhost:8000 --region ap-northeast-1 \
+  --table-name truck_locations \
+  --item '{"truck_id":{"S":"1"},"recorded_at":{"S":"2026-12-19T08:00:00.000000Z"},"latitude":{"N":"35.6812"},"longitude":{"N":"139.7671"}}'
+```
+
+Redisキー接頭辞は `TRACK_LOCATION_REDIS_KEY_PREFIX`（既定 `truck_location`）、DynamoDB設定は `TRACK_LOCATION_DYNAMODB_TABLE`、`TRACK_LOCATION_DYNAMODB_REGION`、`TRACK_LOCATION_DYNAMODB_ENDPOINT` で変更できます。画面の地図は緯度経度をアプリ内で描画し、外部地図サービスへ位置情報を送信しません。Redis/DynamoDBクライアントのRSpecはモックを使います。
+
 ### 配送ドライバーアプリ（Android / iOS）
 
 Webアプリを起動した状態で、`mobile/README.md` の手順に従ってExpoアプリを起動してください。車両端末マスターの端末IDを環境変数に設定し、アプリでドライバーIDと6桁パスワードを入力します。
@@ -80,6 +101,10 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 |---|---|---|
 | `ORDER_API_KEYS` | 公開APIの許可キー（カンマ区切り）。未設定の環境ではAPIは全て401 | （なし） |
 | `REDIS_URL` | Redis の接続先（Cable・レート制限・キャッシュ） | `redis://localhost:6379/0` |
+| `TRACK_LOCATION_REDIS_KEY_PREFIX` | 運行管理画面の現在位置キー接頭辞 | `truck_location` |
+| `TRACK_LOCATION_DYNAMODB_TABLE` | 運行管理画面の軌跡テーブル名。未設定では履歴照会を無効化 | （なし） |
+| `TRACK_LOCATION_DYNAMODB_REGION` | 運行管理画面の軌跡DynamoDBリージョン | （なし） |
+| `TRACK_LOCATION_DYNAMODB_ENDPOINT` | 軌跡DynamoDBの接続先（ローカルは `http://localhost:8000`） | （なし） |
 | `AUDIT_LOG_ELASTICSEARCH_URL` | 監査ログの外部保存先。未設定では外部保存を無効化 | （なし） |
 | `AUDIT_LOG_ELASTICSEARCH_INDEX` | 監査ログのElasticsearchインデックス名 | `audit_logs` |
 | `API_RATE_LIMIT_PER_MINUTE` | 公開APIのレート制限（APIキーごとに1分あたり） | 300 |

@@ -54,6 +54,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   warehouses: Warehouse,
   areas: MapPin,
   trucks: Truck,
+  truck_tracking: MapPin,
   vehicle_terminals: Tablet,
   drivers: Users,
   admin_message_templates: ScrollText,

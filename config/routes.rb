@@ -30,6 +30,7 @@ Rails.application.routes.draw do
   resources :areas, only: %i[index new create edit update destroy]
   resources :trucks, only: %i[index new create edit update destroy]
   post "trucks/:id/voice_token", to: "trucks#voice_token", as: :truck_voice_token
+  get "truck_tracking", to: "truck_tracking#index", as: :truck_tracking
   post "voice_calls/incoming", to: "voice_calls#incoming"
   post "voice_calls/complete", to: "voice_calls#complete"
   resources :vehicle_terminals, only: %i[index new create edit update destroy]

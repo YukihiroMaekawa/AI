@@ -34,6 +34,7 @@ class AuditLog < ApplicationRecord
     "warehouses" => "倉庫",
     "areas" => "エリア",
     "trucks" => "トラック",
+    "truck_tracking" => "運行管理",
     "vehicle_terminals" => "車両端末",
     "drivers" => "ドライバー",
     "admin_message_templates" => "管理者向け定型文",
