@@ -13,6 +13,8 @@
 class AuditLog < ApplicationRecord
   include HasLabels
 
+  after_create_commit :enqueue_elasticsearch_export
+
   has_label :channel
   has_label :feature, fallback: true
   has_label :action, fallback: true
@@ -318,6 +320,14 @@ class AuditLog < ApplicationRecord
       user_id: (user || AuditContext.user)&.id,
       user_label: (user || AuditContext.user)&.label
     )
+  end
+
+  private def enqueue_elasticsearch_export
+    return unless AuditLogs::ElasticsearchClient.enabled?
+
+    AuditLogExportJob.perform_later(id)
+  rescue StandardError => e
+    Rails.logger.error("監査ログのElasticsearchジョブ登録に失敗しました: #{e.class}")
   end
 
   # 対象レコードの表示名。Webhook の対象ラベル（Webhooks::Payload）を正とし、
