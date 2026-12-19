@@ -25,15 +25,13 @@ RSpec.describe CsvImportJob do
     result = BaseCsvImporter::Result.new(
       imported: 1, skipped: 1, errors: [ { line: 3, reason: "販売用商品CDが存在しません" } ]
     )
-    importer = instance_double(Orders::OrderCsvImporter)
-    allow(importer).to receive(:call).and_return(result)
     importer_class = class_double(Orders::OrderCsvImporter)
-    allow(importer_class).to receive(:new).and_return(importer)
+    allow(importer_class).to receive(:call).and_return(result)
     allow(CsvImportJob).to receive(:importer_class).and_return(importer_class)
 
     CsvImportJob.perform_now(batch.id)
 
-    expect(importer).to have_received(:call).with("csv-body")
+    expect(importer_class).to have_received(:call).with("csv-body")
     batch.reload
     expect(batch.success_count).to eq(1)
     expect(batch.failure_count).to eq(1)

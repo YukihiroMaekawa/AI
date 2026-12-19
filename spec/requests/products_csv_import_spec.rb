@@ -25,7 +25,7 @@ RSpec.describe "Products CSV import/export" do
   end
 
   def import(content)
-    Products::ProductCsvImporter.new.call(content)
+    Products::ProductCsvImporter.call(content)
   end
 
   it "import page renders the products/import component" do

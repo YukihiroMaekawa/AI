@@ -128,10 +128,9 @@ class Orders::OrderCsvImporter < BaseCsvImporter
 
   # 使用ポイントは空欄を0とし、0以上の整数だけを受け付ける
   def parse_used_points(value)
-    text = value.to_s.strip
-    return 0 if text.empty?
+    points, error = parse_integer(value, "使用ポイント", range: 0..)
+    return nil if error
 
-    points = Integer(text, exception: false)
-    points if points && points >= 0
+    points || 0
   end
 end

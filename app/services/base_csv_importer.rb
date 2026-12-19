@@ -27,6 +27,9 @@ require "csv"
 # - build_record（ヘッダーの組み立て。グループ単位でスキップする場合は
 #   理由を result に記録して nil を返す）
 class BaseCsvImporter
+  # 整数・真偽値・日付の解釈（行パーサーと共用）
+  include CsvValueParsing
+
   Result = Struct.new(:imported, :skipped, :errors, keyword_init: true)
 
   # 廃止した列。CSVに含まれていたらフォーマットエラーとして取り込まない
@@ -60,6 +63,11 @@ class BaseCsvImporter
       csv << self::HEADERS
       self::TEMPLATE_ROWS.each { |row| csv << row }
     end
+  end
+
+  # 入口はエクスポーター（BaseCsvExporter.call）とそろえて .call に統一する
+  def self.call(content)
+    new.call(content)
   end
 
   def call(content)
@@ -200,8 +208,8 @@ class BaseCsvImporter
                            reason: "#{self.class::VARIANT_CODE_LABEL}が存在しません: #{row[header]}" }
         next
       end
-      quantity = Integer(row["quantity"].to_s.strip, exception: false)
-      if quantity.nil? || quantity <= 0
+      quantity, quantity_error = parse_integer(row["quantity"], "個数", required: true, range: 1..)
+      if quantity_error
         result.skipped += 1
         result.errors << { line: line, reason: "個数が不正です: #{row['quantity']}" }
         next
