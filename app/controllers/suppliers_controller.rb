@@ -18,7 +18,7 @@ class SuppliersController < ApplicationController
 
   def new
     render inertia: "suppliers/new", props: {
-      supplier: { code: "", name: "", address: "", closing_day: "31",
+      supplier: { code: "", name: "", address: "", closing_day: Supplier::DEFAULT_CLOSING_DAY.to_s,
                   payment_destinations_attributes: [] },
       closing_day_options: Supplier.closing_day_options
     }

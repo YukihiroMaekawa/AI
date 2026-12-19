@@ -62,6 +62,15 @@ RSpec.describe Supplier do
     expect(blank.errors[:address]).to be_present
   end
 
+  it "締め日は CLOSING_DAYS の範囲だけ受け付け、既定は末日" do
+    expect(Supplier::CLOSING_DAYS).to eq(1..31)
+    expect(Supplier::DEFAULT_CLOSING_DAY).to eq(31)
+    expect(Supplier.new(code: "SUP-300", name: "締め日0", closing_day: 0)).not_to be_valid
+    expect(Supplier.new(code: "SUP-301", name: "締め日32", closing_day: 32)).not_to be_valid
+    expect(Supplier.closing_day_options.size).to eq(31)
+    expect(Supplier.closing_day_options.last).to eq({ value: "31", label: "末日" })
+  end
+
   it "can be destroyed when no inbound schedule references it" do
     supplier = Supplier.create!(code: "SUP-999", name: "未使用仕入先")
     expect { supplier.destroy }.to change { Supplier.count }.by(-1)

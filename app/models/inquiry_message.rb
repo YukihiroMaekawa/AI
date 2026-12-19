@@ -21,8 +21,4 @@ class InquiryMessage < ApplicationRecord
   enum :sender_type, { customer: "customer", staff: "staff" }, validate: true
 
   validates :body, presence: true
-
-  def self.sender_type_options
-    SENDER_TYPES.map { |value, label| { value: value, label: label } }
-  end
 end

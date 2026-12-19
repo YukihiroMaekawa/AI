@@ -36,10 +36,6 @@ class InboundSchedule < ApplicationRecord
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_received, prepend: true
 
-  def self.status_options
-    hash_options(STATUSES)
-  end
-
   # 編集・削除ができるか（「予定」のものだけ）。
   # 画面のボタン表示もこの判定（シリアライザ経由）を使う
   def editable?

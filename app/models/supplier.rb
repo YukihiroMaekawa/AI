@@ -9,6 +9,10 @@ class Supplier < ApplicationRecord
   include WebhookNotifiable
   include AuditLoggable
 
+  # 締め日の範囲と既定値（末日）の正。支払い通知側の検証もここを参照する
+  CLOSING_DAYS = (1..31).freeze
+  DEFAULT_CLOSING_DAY = CLOSING_DAYS.end
+
   # 住所は監査ログへ複製しない（支払い先アドレスは
   # SupplierPaymentDestination 側で変更を監査ログに残す）
   audit_excluded_attributes %i[address]
@@ -27,7 +31,7 @@ class Supplier < ApplicationRecord
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
-  validates :closing_day, inclusion: { in: 1..31 }
+  validates :closing_day, inclusion: { in: CLOSING_DAYS }
 
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_not_referenced, prepend: true
@@ -38,7 +42,7 @@ class Supplier < ApplicationRecord
 
   # 締め日の表示（31は末日）
   def self.closing_day_label(day)
-    return "末日" if day == 31
+    return "末日" if day == DEFAULT_CLOSING_DAY
 
     "#{day}日"
   end
@@ -49,7 +53,7 @@ class Supplier < ApplicationRecord
 
   # 締め日の選択肢（画面フォーム用。値は文字列で渡す）
   def self.closing_day_options
-    (1..31).map { |day| { value: day.to_s, label: closing_day_label(day) } }
+    CLOSING_DAYS.map { |day| { value: day.to_s, label: closing_day_label(day) } }
   end
 
   # 指定した年月の締め日（短い月は月末に寄せる）

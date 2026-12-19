@@ -46,10 +46,6 @@ class PurchaseOrder < ApplicationRecord
   # 削除ガード（文言はモデル側に持ち、コントローラは errors をそのまま返す）
   before_destroy :ensure_draft, prepend: true
 
-  def self.status_options
-    hash_options(STATUSES)
-  end
-
   def self.tax_rate_options
     TaxCalculator.rate_options
   end

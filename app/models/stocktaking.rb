@@ -41,10 +41,6 @@ class Stocktaking < ApplicationRecord
     stocktaking_lines.all?(&:counted?)
   end
 
-  def self.status_options
-    STATUSES.map { |value, label| { value: value, label: label } }
-  end
-
   # 一覧共通の絞り込みキー（ListFilters が参照する正）
   FILTER_KEYS = %i[warehouse_id status].freeze
 

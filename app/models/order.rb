@@ -244,14 +244,6 @@ class Order < ApplicationRecord
     hash_options(CARRIERS)
   end
 
-  def self.payment_method_options
-    hash_options(PAYMENT_METHODS)
-  end
-
-  def self.status_options
-    hash_options(STATUSES)
-  end
-
   private
 
   # 明細差し替え後のフック（HasLines）。明細だけの変更でも Webhook の

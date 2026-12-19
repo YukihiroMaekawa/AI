@@ -52,14 +52,6 @@ class Inquiry < ApplicationRecord
     @related_order_number.nil? ? order&.order_number : @related_order_number
   end
 
-  def self.status_options
-    hash_options(STATUSES)
-  end
-
-  def self.category_options
-    hash_options(CATEGORIES)
-  end
-
   # 状態遷移の可否（画面のボタン表示と遷移メソッドのガードで共用する）
   def startable?
     unhandled?

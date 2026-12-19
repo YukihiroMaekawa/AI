@@ -362,12 +362,4 @@ class AuditLog < ApplicationRecord
     when ProductRegistry then "商品戸籍 #{record.product_variant.sku}"
     end
   end
-
-  def self.feature_options
-    FEATURES.map { |value, label| { value: value, label: label } }
-  end
-
-  def self.channel_options
-    CHANNELS.map { |value, label| { value: value, label: label } }
-  end
 end
