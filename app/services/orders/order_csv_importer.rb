@@ -65,18 +65,18 @@ class Orders::OrderCsvImporter < BaseCsvImporter
 
     used_points = parse_used_points(first_row["used_points"])
     if used_points.nil?
-      skip_group(result, quantities, first_line,
+      skip_group(result, quantities.size, first_line,
                  "使用ポイントが不正です: #{first_row['used_points']}")
       return nil
     end
 
     payment_method = parse_payment_method(first_row["payment_method"])
     if payment_method == :blank
-      skip_group(result, quantities, first_line, "支払い方法が未入力です")
+      skip_group(result, quantities.size, first_line, "支払い方法が未入力です")
       return nil
     end
     if payment_method == :invalid
-      skip_group(result, quantities, first_line,
+      skip_group(result, quantities.size, first_line,
                  "支払い方法が不正です: #{first_row['payment_method']}")
       return nil
     end
@@ -90,14 +90,9 @@ class Orders::OrderCsvImporter < BaseCsvImporter
     customer = @customers_by_code[customer_code]
     return customer if customer
 
-    skip_group(result, quantities, first_line,
+    skip_group(result, quantities.size, first_line,
                "顧客コードが存在しません: #{customer_code}")
     nil
-  end
-
-  def skip_group(result, quantities, first_line, reason)
-    result.skipped += quantities.size
-    result.errors << { line: first_line, reason: reason }
   end
 
   def build_order(first_row, quantities, customer, used_points, payment_method)

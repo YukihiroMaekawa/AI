@@ -57,11 +57,9 @@ class Inbound::InboundCsvImporter < BaseCsvImporter
   def build_record(first_row, lines, result, first_line)
     supplier = @suppliers_by_code[first_row["supplier_code"].to_s.strip]
     warehouse = @warehouses_by_code[first_row["warehouse_code"].to_s.strip]
-    if supplier.nil? || warehouse.nil?
-      result.skipped += lines.size
-      result.errors << { line: first_line, reason: missing_master_reason(first_row, supplier, warehouse) }
-      return
-    end
+    return skip_group(
+      result, lines.size, first_line, missing_master_reason(first_row, supplier, warehouse)
+    ) if supplier.nil? || warehouse.nil?
 
     schedule = InboundSchedule.new(
       schedule_number: first_row["schedule_number"].to_s.strip,
