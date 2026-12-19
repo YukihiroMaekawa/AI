@@ -123,6 +123,7 @@
 | variants[].low_stock_threshold | | 在庫下限数（SKU単位。商品戸籍） |
 | variants[].default_supplier_code | | 既定仕入先コード（商品戸籍。存在しないコードは422） |
 | variants[].coupon | | クーポンフラグ（商品戸籍） |
+| variants[].subscription_delivery | | 定期配送可否（商品戸籍） |
 
 ### 倉庫
 
@@ -191,7 +192,7 @@
       "packing_type": "small", "mail_delivery": false, "cool_delivery": false,
       "fragile": false, "hazardous": false, "volume_rate": 20,
       "low_stock_threshold": 10, "default_supplier_code": "SUP-001",
-      "coupon": false, "units_per_box": 5, "image_url": null, "orderable": true
+      "coupon": false, "subscription_delivery": false, "units_per_box": 5, "image_url": null, "orderable": true
     }
   ]
 }

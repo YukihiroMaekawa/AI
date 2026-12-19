@@ -15,7 +15,8 @@ class Products::ProductCsvRowParser
     "cool_delivery" => "クール便",
     "hazardous" => "危険物",
     "fragile" => "割れ物",
-    "coupon" => "クーポン対象"
+    "coupon" => "クーポン対象",
+    "subscription_delivery" => "定期配送可否"
   }.freeze
 
   def initialize(plans_by_code:, suppliers_by_code:, variants_by_sales_code:, variants_by_sku:)

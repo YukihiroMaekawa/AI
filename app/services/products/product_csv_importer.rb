@@ -31,10 +31,10 @@ class Products::ProductCsvImporter < BaseCsvImporter
   TEMPLATE_ROWS = [
     [ "0001", "洋服", "2026-SPRING", "2026春物", "2026-03-01", "2026-05-31",
       "0001-1", "1111", "白", "100", 1500, 10,
-      "衣類", 300, "small", false, false, false, false, 20, 5, "SUP-001", false ],
+      "衣類", 300, "small", false, false, false, false, 20, 5, "SUP-001", false, true ],
     [ "0001", "洋服", "2026-SPRING", "2026春物", "2026-03-01", "2026-05-31",
       "0001-2", "2222", "白", "110", 1600, 10,
-      "衣類", 330, "small", false, false, false, false, 20, 5, "SUP-001", false ]
+      "衣類", 330, "small", false, false, false, false, 20, 5, "SUP-001", false, false ]
   ].freeze
 
   private

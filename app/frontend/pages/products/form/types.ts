@@ -11,6 +11,7 @@ export type ProductRegistryForm = {
   low_stock_threshold: number | string
   default_supplier_id: number | string
   coupon: boolean
+  subscription_delivery: boolean
 }
 
 export type ProductVariantForm = {

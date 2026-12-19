@@ -91,9 +91,9 @@ test.describe('商品マスター', () => {
   test('CSV取り込みはバッチとして開始される', async ({ page }) => {
     const code = `E2E-CSV-${Date.now()}`
     const csv = [
-      'product_code,product_name,product_plan_code,product_plan_name,sales_start_on,sales_end_on,sales_code,sku,color,size,price,tax_rate,category,weight_grams,packing_type,mail_delivery,cool_delivery,hazardous,fragile,volume_rate,low_stock_threshold,default_supplier_code,coupon',
-      `${code},E2E CSV商品,,,,,${code}-1,${code}-SKU,白,100,1500,10,食品,300,small,false,false,false,false,20,5,,false`,
-      `${code},E2E CSV商品,,,,,${code}-2,${code}-SKU2,白,110,1600,10,食品,330,small,false,false,false,false,20,5,,false`,
+      'product_code,product_name,product_plan_code,product_plan_name,sales_start_on,sales_end_on,sales_code,sku,color,size,price,tax_rate,category,weight_grams,packing_type,mail_delivery,cool_delivery,hazardous,fragile,volume_rate,low_stock_threshold,default_supplier_code,coupon,subscription_delivery',
+      `${code},E2E CSV商品,,,,,${code}-1,${code}-SKU,白,100,1500,10,食品,300,small,false,false,false,false,20,5,,false,true`,
+      `${code},E2E CSV商品,,,,,${code}-2,${code}-SKU2,白,110,1600,10,食品,330,small,false,false,false,false,20,5,,false,false`,
     ].join('\n')
     await page.goto('/products/import')
     await page.locator('input[type="file"]').setInputFiles({

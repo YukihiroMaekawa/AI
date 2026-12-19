@@ -2,7 +2,7 @@
 
 # 商品戸籍（SKU単位の属性情報）。
 # カテゴリ・重量・梱包・配送・容積率・在庫下限・既定仕入先・
-# クーポンフラグ・危険物・割れ物は、商品ではなくSKUごとに持つ。
+# クーポンフラグ・危険物・割れ物・定期配送可否は、商品ではなくSKUごとに持つ。
 # 監査は商品戸籍単位で記録する。
 class ProductRegistry < ApplicationRecord
   include LabeledOptions

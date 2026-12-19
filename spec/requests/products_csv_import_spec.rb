@@ -14,7 +14,8 @@ RSpec.describe "Products CSV import/export" do
       price: 1500, tax_rate: 10, category: "衣類", weight_grams: 300,
       packing_type: "small", mail_delivery: "false", cool_delivery: "false",
       hazardous: "false", fragile: "false", volume_rate: 20,
-      low_stock_threshold: 5, default_supplier_code: "", coupon: "false"
+      low_stock_threshold: 5, default_supplier_code: "", coupon: "false",
+      subscription_delivery: "false"
     }
     values = defaults.merge(overrides)
     Products::ProductCsvImporter::HEADERS.map { |header| values[header.to_sym] }.join(",")
@@ -229,7 +230,8 @@ RSpec.describe "Products CSV import/export" do
   it "accepts true/1/0 booleans and blank optional fields" do
     content = product_csv(csv_row(color: "", size: "", price: "", volume_rate: "",
                                   low_stock_threshold: "", mail_delivery: "true",
-                                  hazardous: "1", fragile: "0", coupon: "true"))
+                                  hazardous: "1", fragile: "0", coupon: "true",
+                                  subscription_delivery: "1"))
 
     result = import(content)
 
@@ -242,6 +244,7 @@ RSpec.describe "Products CSV import/export" do
     expect(variant.product_registry.hazardous).to be(true)
     expect(variant.product_registry.fragile).to be(false)
     expect(variant.product_registry.coupon).to be(true)
+    expect(variant.product_registry.subscription_delivery).to be(true)
   end
 
   it "skips groups with invalid plan fields" do

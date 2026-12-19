@@ -41,6 +41,7 @@ module Api
           low_stock_threshold: registry.low_stock_threshold,
           default_supplier_code: registry.default_supplier&.code,
           coupon: registry.coupon,
+          subscription_delivery: registry.subscription_delivery,
           units_per_box: registry.units_per_box,
           image_url: variant.image_path,
           orderable: variant.orderable_on?

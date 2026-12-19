@@ -20,7 +20,7 @@
 - `product_plans`（商品企画）: code（UNIQUE）・name・sales_start_on / sales_end_on（販売期間、片方だけ・両方未設定も可）。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）。企画未設定の商品は常時販売可
 - `products`（商品）: 商品コード・商品名と任意の商品企画だけを持つ。カテゴリ・価格・容積率・取扱フラグなどの属性は持たない
 - `product_variants`（商品特性）: product_id・sales_code（販売用商品CD、UNIQUE）・sku（UNIQUE）・color（色）・size（サイズ）・price（販売金額、税抜）・tax_rate（消費税率）。色×サイズごとに1行で、同じ商品内で色・サイズの組み合わせは重複できない。商品には特性が1件以上必須。注文は販売用商品CD単位、在庫・入庫・発注はSKU単位でこの行を参照する。商品画像も特性ごとに1枚持つ
-- `product_registries`（商品戸籍）: product_variant_id（UNIQUE）ごとに、category・weight_grams・packing_type・mail_delivery・cool_delivery・volume_rate（容積率）・low_stock_threshold・default_supplier_id・coupon・hazardous（危険物）・fragile（割れ物）を持つSKU単位の属性。メール便とクール便は同時ON不可
+- `product_registries`（商品戸籍）: product_variant_id（UNIQUE）ごとに、category・weight_grams・packing_type・mail_delivery・cool_delivery・volume_rate（容積率）・low_stock_threshold・default_supplier_id・coupon・hazardous（危険物）・fragile（割れ物）・subscription_delivery（定期配送可否）を持つSKU単位の属性。メール便とクール便は同時ON不可
 
 例: 商品 `0001` 洋服 → 特性 `0001-1`（白100、SKU `1111`）／`0001-2`（白110、SKU `2222`）。
 
@@ -64,6 +64,7 @@
 | default_supplier_id | bigint | 任意, FK → suppliers | 既定仕入先（発注時の自動補完用） |
 | coupon | boolean | NOT NULL, 既定 false | クーポンフラグ。この販売用商品CDにだけクーポンを紐付けできる |
 | hazardous / fragile | boolean | NOT NULL, 既定 false | 危険物／割れ物 |
+| subscription_delivery | boolean | NOT NULL, 既定 false | 定期配送可否 |
 | created_at / updated_at | datetime | NOT NULL | |
 
 ## locations（ロケーションマスター）

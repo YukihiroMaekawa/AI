@@ -95,6 +95,7 @@ ORD-2026-0002,CUS-002,0,SKU-002,1,佐藤花子,東京都荒川区南千住1-2-3,
 | 21 | low_stock_threshold | | 在庫下限数（0以上の整数。空欄は未設定） |
 | 22 | default_supplier_code | | 既定仕入先コード（仕入先マスターに存在すること。空欄は未設定） |
 | 23 | coupon | | クーポン対象（true/false・1/0。空欄は false） |
+| 24 | subscription_delivery | | 定期配送可否（true/false・1/0。空欄は false） |
 
 ### 登録・更新の判定
 
