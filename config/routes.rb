@@ -152,8 +152,10 @@ Rails.application.routes.draw do
   post "orders/point_preview", to: "order_point_previews#preview", as: :order_point_preview
   resources :orders, only: %i[index new create edit update destroy] do
     resource :allocation, only: %i[show create destroy]
-    # カード決済開始（Stripe Checkout へ遷移。入口は注文一覧）
-    resource :card_payment, only: %i[create], controller: "order_card_payments"
+    # カード登録（Stripe Checkout setup へ遷移し、戻りで完了を反映する）
+    resource :card_payment, only: %i[create], controller: "order_card_payments" do
+      get :complete
+    end
   end
   # Stripe Webhook の受信口（署名検証で認証する。ログイン不要）
   post "stripe/webhook", to: "stripe_webhooks#create", as: :stripe_webhook

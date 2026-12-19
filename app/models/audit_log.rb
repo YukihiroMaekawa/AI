@@ -304,6 +304,9 @@ class AuditLog < ApplicationRecord
     when ReturnReason then "返品理由 #{record.name}"
     when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"
     when StockDisposal then "在庫廃棄 ##{record.id}"
+    when OrderPayment then "入金 #{record.order.order_number} #{record.amount}円"
+    when CardPaymentHistory
+      "カード履歴 #{record.order.order_number} #{record.kind_label}（#{record.status_label}）"
     when OrderLine then "注文明細 #{record.order.order_number} #{record.product_variant.sales_code}"
     when InboundScheduleLine
       "入庫予定明細 #{record.inbound_schedule.schedule_number} #{record.product_variant.sku}"

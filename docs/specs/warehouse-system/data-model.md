@@ -132,7 +132,10 @@
 | carrier | string | 任意 | 配送業者（yamato: ヤマト運輸 / sagawa: 佐川急便 / japan_post: 日本郵便 / seino: 西濃運輸）。未指定時の既定は yamato |
 | payment_method | string | 必須 | 支払い方法（credit_card: クレジットカード / bank_transfer: 銀行振込 / cash_on_delivery: 代金引換 / convenience_store: コンビニ決済）。NOT NULL・チェック制約付き |
 | payment_status | string (enum) | NOT NULL, default: unpaid | カード決済の状態（unpaid: 未決済 / paid: 決済済み / failed: 決済失敗）。クレジットカード以外は unpaid のまま（表示は「対象外」）。チェック制約付き |
-| stripe_checkout_session_id | string | 任意, UNIQUE（部分） | 作成済みの Stripe Checkout Session ID。明細・支払い条件の変更で破棄する |
+| stripe_setup_session_id | string | 任意, UNIQUE（部分） | 作成済みの Stripe Checkout（setup）Session ID。カード登録完了・支払い方法変更で破棄する |
+| stripe_customer_id | string | 任意 | カード登録先の Stripe Customer ID（カード情報自体は保持しない） |
+| stripe_payment_method_id | string | 任意 | 登録済みカードの Stripe PaymentMethod ID |
+| card_authorized_at | datetime | 任意 | 注文時の1円与信が成功した日時（与信はすぐ取り消す） |
 | stripe_payment_intent_id | string | 任意 | 決済完了時の Stripe PaymentIntent ID |
 | paid_amount | integer | 任意, >= 0 | 検証済みの決済金額（円）。注文金額と一致した場合だけ記録する |
 | paid_at | datetime | 任意 | 決済日時 |
@@ -146,6 +149,15 @@
 | created_at / updated_at | datetime | NOT NULL | |
 
 伝票番号は注文には持たせない。箱割り時に箱（shipment_boxes）ごとに採番する（詳細は stories/box-packing.md）。
+
+クレジットカード決済は一般的な流れ: 注文時にカード登録＋1円与信→取り消し、
+注文が全て出庫されたらバッチ（1時間ごと）で注文金額を決済する。
+クレカのやり取りは card_payment_histories（kind: authorization /
+authorization_cancellation / charge、status: succeeded / failed、金額・
+PaymentIntent ID・失敗理由）に残し、入金データは order_payments
+（注文ごとに1件、支払い方法・金額・入金日時）に**入金済みのみ**作る。
+決済失敗では入金データを作らず、再決済もしない。他の支払い方法の
+入金は今後追加する。
 
 ### status（注文ステータス）
 
@@ -224,7 +236,7 @@
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
 | id | bigint | PK | |
-| kind | string | NOT NULL | 種別: bulk_allocation / csv_import / inbound_csv_import / box_packing / slip_export / bulk_shipping / shortage_simulation / customer_mail |
+| kind | string | NOT NULL | 種別: bulk_allocation / csv_import / inbound_csv_import / box_packing / slip_export / bulk_shipping / shortage_simulation / customer_mail / card_payment_charge |
 | status | string | NOT NULL, default: queued | queued / processing / completed / failed |
 | total_count / success_count / failure_count | integer | NOT NULL, 既定 0 | 件数 |
 | details | jsonb | | 対象ごとの結果と理由 |

@@ -35,9 +35,11 @@ export type Order = {
   recipient_phone: string
   delivery_date: string
   payment_method_label: string
-  // カード決済の状態ラベル（カード以外は「対象外」）と決済開始可否はサーバー判定
+  // カード決済の状態ラベル（カード以外は「対象外」）とカード登録の要否は
+  // サーバー判定。入金データは入金済みのみ（未入金は null）
   payment_status_label: string
-  card_payment_payable: boolean
+  card_registration_required: boolean
+  order_payment: { payment_method_label: string; amount: number; received_at: string } | null
   // 操作可否はサーバー側の判定結果（フロントは表示に徹する）
   awaiting_allocation: boolean
   packable: boolean
@@ -88,7 +90,7 @@ export default function OrdersIndexView({
   onSearch: () => void
   onDelete: (order: Order) => void
   onPageChange: (page: number) => void
-  // Stripe のキーが設定されているか（未設定なら決済ボタンは無効表示）
+  // Stripe のキーが設定されているか（未設定ならカード登録ボタンは無効表示）
   cardPaymentEnabled: boolean
   onCardPayment: (order: Order) => void
 }) {
@@ -105,8 +107,8 @@ export default function OrdersIndexView({
       />
       {!cardPaymentEnabled && (
         <Text c="dimmed" size="sm" mb="sm">
-          カード決済は未設定のため利用できません（STRIPE_SECRET_KEY
-          を設定すると、クレジットカードの注文を決済できます）
+          カード登録・決済は未設定のため利用できません（STRIPE_SECRET_KEY
+          を設定すると、クレジットカードの注文でカード登録と出庫後の決済ができます）
         </Text>
       )}
       <OrdersTable
@@ -303,14 +305,20 @@ function OrdersTable({
                 <Table.Td>{order.payment_method_label}</Table.Td>
                 <Table.Td>
                   {order.payment_status_label}
-                  {order.card_payment_payable && permissions.update && (
+                  {order.order_payment && (
+                    <Text size="xs" c="dimmed">
+                      入金 {formatNumber(order.order_payment.amount)}円（
+                      {order.order_payment.received_at}）
+                    </Text>
+                  )}
+                  {order.card_registration_required && permissions.update && (
                     <Button
                       size="xs"
                       variant="subtle"
                       disabled={!cardPaymentEnabled}
                       onClick={() => onCardPayment(order)}
                     >
-                      決済する
+                      カード登録
                     </Button>
                   )}
                 </Table.Td>

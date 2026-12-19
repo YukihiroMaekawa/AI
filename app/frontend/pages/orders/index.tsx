@@ -29,11 +29,13 @@ export default function OrdersIndex({
 
   const exportHref = csvExportHref('/orders', filters)
 
-  // カード決済開始。Stripe Checkout 画面へ外部遷移する（サーバーが
-  // inertia_location で遷移先を返す）
+  // カード登録開始。Stripe Checkout（setup）画面へ外部遷移する
+  // （サーバーが inertia_location で遷移先を返す）。登録時に1円与信を
+  // 取ってすぐ取り消し、決済は出庫後にバッチで行う
   const cardPayment = (order: Order) => {
-    confirmAction(`注文「${order.order_number}」のカード決済を開始しますか？`, () =>
-      router.post(`/orders/${order.id}/card_payment`),
+    confirmAction(
+      `注文「${order.order_number}」のカード登録を開始しますか？（1円与信を取ってすぐ取り消します）`,
+      () => router.post(`/orders/${order.id}/card_payment`),
     )
   }
 

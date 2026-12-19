@@ -3,7 +3,7 @@
 require "openssl"
 
 # Stripe Webhook の受信処理。署名（Stripe-Signature）を検証してから、
-# Checkout Session の完了・失敗を注文の決済状態へ反映する。
+# カード登録の完了と決済結果を注文へ反映する。
 # 署名シークレットは環境変数 STRIPE_WEBHOOK_SECRET から読み、未設定なら
 # 受け付けない（fail-closed）。金額は注文金額と一致した場合だけ
 # 決済済みにし、再送されても二重に反映しない（注文側で冪等）。
@@ -17,14 +17,17 @@ class Payments::StripeWebhookHandler
   # 署名タイムスタンプの許容ずれ（秒）。古い署名の再送を弾く
   SIGNATURE_TOLERANCE_SECONDS = 300
 
-  def self.call(payload:, signature:, secret: ENV["STRIPE_WEBHOOK_SECRET"])
-    new(payload: payload, signature: signature, secret: secret).call
+  def self.call(payload:, signature:, secret: ENV["STRIPE_WEBHOOK_SECRET"],
+                completer_class: Payments::CardRegistrationCompleter)
+    new(payload: payload, signature: signature, secret: secret,
+        completer_class: completer_class).call
   end
 
-  def initialize(payload:, signature:, secret:)
+  def initialize(payload:, signature:, secret:, completer_class:)
     @payload = payload.to_s
     @signature = signature.to_s
     @secret = secret
+    @completer_class = completer_class
   end
 
   def call
@@ -61,30 +64,67 @@ class Payments::StripeWebhookHandler
   end
 
   def apply_event(event)
-    session = event.dig("data", "object") || {}
-    order = find_order(session)
-    return unless order
-
+    object = event.dig("data", "object") || {}
     case event["type"]
-    when "checkout.session.completed", "checkout.session.async_payment_succeeded"
-      # completed でも非同期決済の未完了（payment_status が unpaid）は待つ
-      return unless session["payment_status"] == "paid"
-
-      paid = order.mark_card_payment_paid!(
-        amount: session["amount_total"].to_i,
-        payment_intent_id: session["payment_intent"]
-      )
-      # 金額不一致などで決済済みにできなければ失敗として見せる
-      order.mark_card_payment_failed! if !paid && order.credit_card?
-    when "checkout.session.async_payment_failed", "checkout.session.expired"
-      order.mark_card_payment_failed!
+    when "checkout.session.completed"
+      complete_card_registration(object)
+    when "payment_intent.succeeded"
+      apply_charge_succeeded(object)
+    when "payment_intent.payment_failed"
+      apply_charge_failed(object)
     end
   end
 
-  # セッションIDを正とし、明細変更でセッションを破棄した後に届いた
-  # 完了通知は metadata の注文番号で引く（金額一致の検証は注文側で行う）
-  def find_order(session)
-    Order.find_by(stripe_checkout_session_id: session["id"]) ||
-      Order.find_by(order_number: session.dig("metadata", "order_number"))
+  # カード登録（setup モード）の完了。反映と1円与信→取り消しは
+  # Completer が担う（Checkout からの戻りと冪等に共存する）
+  def complete_card_registration(session)
+    return unless session["mode"] == "setup"
+
+    order = Order.find_by(stripe_setup_session_id: session["id"]) ||
+            Order.find_by(order_number: session.dig("metadata", "order_number"))
+    return unless order
+
+    @completer_class.call(order: order, session_id: session["id"])
+  end
+
+  # バッチ決済の成功通知（同期応答で反映済みの場合は何もしない）。
+  # 1円与信（purpose: authorization）は決済ではないため対象外
+  def apply_charge_succeeded(intent)
+    order = charge_order(intent)
+    return unless order
+    return if order.card_payment_histories.charge.status_succeeded
+                   .exists?(stripe_payment_intent_id: intent["id"])
+
+    amount = intent["amount_received"].to_i
+    return unless order.mark_card_payment_paid!(
+      amount: amount, payment_intent_id: intent["id"]
+    )
+
+    order.card_payment_histories.create!(
+      kind: :charge, status: :succeeded, amount: amount,
+      stripe_payment_intent_id: intent["id"]
+    )
+  end
+
+  # バッチ決済の失敗通知（同期応答で反映済みの場合は何もしない）。
+  # 入金データは作らない
+  def apply_charge_failed(intent)
+    order = charge_order(intent)
+    return unless order
+    return if order.card_payment_histories.charge
+                   .exists?(stripe_payment_intent_id: intent["id"])
+
+    message = intent.dig("last_payment_error", "message")
+    order.card_payment_histories.create!(
+      kind: :charge, status: :failed, amount: intent["amount"].to_i,
+      stripe_payment_intent_id: intent["id"], message: message
+    )
+    order.mark_card_payment_failed!
+  end
+
+  def charge_order(intent)
+    return nil unless intent.dig("metadata", "purpose") == "charge"
+
+    Order.find_by(order_number: intent.dig("metadata", "order_number"))
   end
 end

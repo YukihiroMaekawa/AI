@@ -42,8 +42,10 @@ class Order < ApplicationRecord
   self.locked_message = "未出荷以外の注文は変更できません。引当済みの場合は先に引当を取り消してください"
   # 引当・引当取消の遷移では倉庫も、出荷完了では付与ポイントもシステム側で付け替える
   self.locked_exempt_attributes = %w[status warehouse_id earned_points points_earned_at
-                                     payment_status stripe_checkout_session_id
-                                     stripe_payment_intent_id paid_amount paid_at updated_at]
+                                     payment_status stripe_setup_session_id
+                                     stripe_customer_id stripe_payment_method_id
+                                     card_authorized_at stripe_payment_intent_id
+                                     paid_amount paid_at updated_at]
   # 顧客は必須（画面・CSV・APIの全経路で顧客コードを指定する）
   belongs_to :customer
   has_many :point_transactions, dependent: :nullify
@@ -98,8 +100,8 @@ class Order < ApplicationRecord
   DEFAULT_CARRIER = "yamato"
 
   # 支払い方法（SSoT）。必須項目で、画面・CSV・APIの全経路で指定する。
-  # クレジットカードは Stripe Checkout で決済でき、決済状態は
-  # OrderCardPayment が持つ。他の方法は記録のみで決済処理は持たない。
+  # クレジットカードは注文時にカード登録＋1円与信、出庫後にバッチ決済し、
+  # 決済状態は OrderCardPayment が持つ。他の方法は記録のみで決済処理は持たない。
   PAYMENT_METHODS = {
     "credit_card" => "クレジットカード",
     "bank_transfer" => "銀行振込",
@@ -222,11 +224,8 @@ class Order < ApplicationRecord
           coupon_discount_value: line.coupon_discount_value,
           coupon_discount_amount: line.coupon_discount_amount } ]
     end
-    # 明細が変わると金額も変わり得るため、作成済みの決済セッションは
-    # 同じ保存で破棄する（次回の決済開始で新しい金額で作り直す）
-    if stripe_checkout_session_id.present?
-      attributes = attributes.merge(stripe_checkout_session_id: nil, payment_status: :unpaid)
-    end
+    # 明細が変わっても登録済みカードはそのまま使える
+    # （決済金額は出庫後のバッチで確定金額を使うため）
     super(attributes, lines)
   ensure
     @line_snapshots = nil

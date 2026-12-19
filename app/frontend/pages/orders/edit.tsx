@@ -2,6 +2,10 @@ import { Head } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import { Alert } from '@mantine/core'
 import OrderForm, { OrderAmounts, OrderFormData, OrderPointPreview } from './form'
+import CardPaymentHistoryView, {
+  CardPaymentHistory,
+  OrderPayment,
+} from './form/CardPaymentHistoryView'
 import type { LabeledOption, ValueOption } from '../../types'
 
 export default function OrderEdit({
@@ -13,6 +17,8 @@ export default function OrderEdit({
   amounts,
   editable,
   point_preview,
+  card_payment_histories: cardPaymentHistories,
+  order_payment: orderPayment,
 }: {
   order: OrderFormData & { id: number }
   amounts: OrderAmounts
@@ -22,6 +28,8 @@ export default function OrderEdit({
   carriers: ValueOption[]
   payment_methods: ValueOption[]
   editable: boolean
+  card_payment_histories: CardPaymentHistory[]
+  order_payment: OrderPayment | null
 }) {
   return (
     <div>
@@ -48,6 +56,7 @@ export default function OrderEdit({
         orderId={order.id}
         initialPointPreview={point_preview}
       />
+      <CardPaymentHistoryView histories={cardPaymentHistories} orderPayment={orderPayment} />
     </div>
   )
 }

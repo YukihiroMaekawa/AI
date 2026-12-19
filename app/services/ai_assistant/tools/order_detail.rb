@@ -28,6 +28,8 @@ class AiAssistant::Tools::OrderDetail < AiAssistant::Tools::Base
       payment_method_label: order.payment_method_label,
       payment_status: order.payment_status,
       payment_status_label: order.card_payment_status_label,
+      order_payment_amount: order.order_payment&.amount,
+      order_payment_received_at: order.order_payment&.received_at&.in_time_zone&.iso8601,
       warehouse_code: order.warehouse&.code,
       overdue: order.overdue?,
       subtotal: order.subtotal,

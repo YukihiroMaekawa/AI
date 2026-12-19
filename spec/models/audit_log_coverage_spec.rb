@@ -115,6 +115,13 @@ RSpec.describe "audit log coverage" do
       ],
       "Location" => [ location, "ロケーション WH-1/LOC-1" ],
       "Order" => [ order, "注文 ORD-1" ],
+      "OrderPayment" => [
+        OrderPayment.new(order: order, amount: 1100), "入金 ORD-1 1100円"
+      ],
+      "CardPaymentHistory" => [
+        CardPaymentHistory.new(order: order, kind: "authorization", status: "succeeded"),
+        "カード履歴 ORD-1 1円与信（成功）"
+      ],
       "OrderLine" => [ order_line, "注文明細 ORD-1 SKU-1" ],
       "PackingRun" => [ PackingRun.new(id: 1), "箱割り番号 1" ],
       "Product" => [ product, "商品 SKU-1" ],

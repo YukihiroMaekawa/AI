@@ -12,7 +12,9 @@ class OrdersController < ApplicationController
   wrap_parameters :order, include: [ *HEADER_FIELDS, :lines ]
 
   def index
-    page_orders, pagination = paginate(filtered_orders.order(:delivery_date, :order_number))
+    page_orders, pagination = paginate(
+      filtered_orders.includes(:order_payment).order(:delivery_date, :order_number)
+    )
 
     render inertia: "orders/index", props: {
       orders: page_orders.map { |order| serialize(order) },
@@ -21,7 +23,7 @@ class OrdersController < ApplicationController
       customers: Customer.labeled_options,
       statuses: Order.status_options,
       filters: filter_params_for(Order),
-      # カード決済の利用可否（STRIPE_SECRET_KEY 未設定なら無効表示）
+      # カード登録の利用可否（STRIPE_SECRET_KEY 未設定なら無効表示）
       card_payment_enabled: Payments::StripeClient.enabled?
     }
   end
@@ -42,7 +44,8 @@ class OrdersController < ApplicationController
     order = Order.new(header_params)
     order.build_lines(line_params)
     if order.save
-      redirect_to orders_path
+      # クレジットカードの注文は登録直後にカード登録（1円与信）へ進む
+      redirect_after_save(order)
     else
       redirect_with_errors(new_order_path, order)
     end
@@ -69,14 +72,27 @@ class OrdersController < ApplicationController
       ),
       # 金額表示用（明細の単価スナップショットと税込合計。計算はサーバー側）
       amounts: serialized.slice(:lines, :subtotal, :tax_breakdown, :tax_total, :discount_total,
-                   :point_discount_amount, :total_amount)
+                   :point_discount_amount, :total_amount),
+      # クレカのやり取り履歴と入金データ（入金済みのみ）
+      card_payment_histories: order.card_payment_histories.recent_first.map { |history|
+        { id: history.id, kind_label: history.kind_label,
+          status_label: history.status_label, amount: history.amount,
+          message: history.message,
+          created_at: history.created_at.in_time_zone.strftime("%Y-%m-%d %H:%M") }
+      },
+      order_payment: order.order_payment && {
+        payment_method_label: order.order_payment.payment_method_label,
+        amount: order.order_payment.amount,
+        received_at: order.order_payment.received_at.in_time_zone.strftime("%Y-%m-%d %H:%M")
+      }
     }
   end
 
   def update
     order = Order.find(params[:id])
     order.update_with_lines(header_params.except(:order_number), line_params)
-    redirect_to orders_path
+    # 支払い方法をクレジットカードへ変えた場合はカード登録へ進む
+    redirect_after_save(order)
   rescue ActiveRecord::RecordInvalid
     redirect_with_errors(edit_order_path(order), order)
   end
@@ -86,6 +102,27 @@ class OrdersController < ApplicationController
   end
 
   private
+
+  # 保存後の遷移。カード未登録のクレジットカード注文は、キー設定済みの
+  # 場合だけ Stripe Checkout（setup）へ進み、それ以外は一覧へ戻る
+  def redirect_after_save(order)
+    unless order.card_registration_required? && Payments::StripeClient.enabled?
+      return redirect_to orders_path
+    end
+
+    result = Payments::CardRegistrationCheckout.call(
+      order: order,
+      success_url: complete_order_card_payment_url(
+        order, session_id: "{CHECKOUT_SESSION_ID}"
+      ),
+      cancel_url: orders_url
+    )
+    if result.success?
+      inertia_location(result.checkout_url)
+    else
+      redirect_to orders_path, alert: "注文を保存しましたが、カード登録を開始できませんでした（#{result.message}）"
+    end
+  end
 
   # 登録・編集フォーム共通の選択肢props（正は各マスター・Order の定数）
   def form_props

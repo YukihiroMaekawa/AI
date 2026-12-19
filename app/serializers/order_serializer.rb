@@ -31,11 +31,14 @@ class OrderSerializer
       carrier_label: @order.carrier_label,
       payment_method: @order.payment_method,
       payment_method_label: @order.payment_method_label,
-      # カード決済の状態（カード以外は「対象外」）と決済開始可否。
-      # 判定はサーバー側（OrderCardPayment）が正
+      # カード決済の状態（カード以外は「対象外」）とカード登録の要否。
+      # 判定はサーバー側（OrderCardPayment）が正。入金データは入金済みのみ
       payment_status: @order.payment_status,
       payment_status_label: @order.card_payment_status_label,
-      card_payment_payable: @order.card_payment_payable?,
+      card_registration_required: @order.card_registration_required?,
+      # 入金データは決済済みの注文にだけ存在するため、未決済では引かない
+      # （引当・箱割り一覧など未決済注文のリストで N+1 にしない）
+      order_payment: payment_receipt,
       status: @order.status,
       status_label: @order.status_label,
       # 操作可否はサーバー側（モデル）の判定結果を渡す（フロントは表示に徹する）
@@ -71,6 +74,19 @@ class OrderSerializer
   end
 
   private
+
+  def payment_receipt
+    return nil unless @order.payment_paid?
+
+    receipt = @order.order_payment
+    return nil unless receipt
+
+    {
+      payment_method_label: receipt.payment_method_label,
+      amount: receipt.amount,
+      received_at: receipt.received_at.in_time_zone.strftime("%Y-%m-%d %H:%M")
+    }
+  end
 
   def line_records
     @order.order_lines
