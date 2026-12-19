@@ -14,6 +14,8 @@ module AuditLoggable
   FEATURE_BY_MODEL = {
     "Warehouse" => "warehouses",
     "Truck" => "trucks",
+    "VehicleTerminal" => "vehicle_terminals",
+    "Driver" => "drivers",
     "Location" => "locations",
     "Shelf" => "shelves",
     "Product" => "products",

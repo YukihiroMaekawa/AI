@@ -118,6 +118,7 @@ RSpec.describe "audit log coverage" do
       ],
       "Allocation" => [ allocation, "注文 ORD-1" ],
       "BatchRun" => [ BatchRun.new(id: 1, kind: "bulk_allocation"), "バッチ #1（一括引当）" ],
+      "Driver" => [ Driver.new(driver_code: "DRV-1", name: "山田太郎"), "ドライバー DRV-1 山田太郎" ],
       "DisposalReason" => [ DisposalReason.new(name: "破損"), "廃棄理由 破損" ],
       "InboundSchedule" => [ inbound_schedule, "入庫予定 INB-1" ],
       "InboundScheduleLine" => [
@@ -126,6 +127,9 @@ RSpec.describe "audit log coverage" do
       ],
       "Location" => [ location, "ロケーション WH-1/LOC-1" ],
       "Truck" => [ truck, "トラック TR-1" ],
+      "VehicleTerminal" => [
+        VehicleTerminal.new(terminal_code: "VT-1"), "車両端末 VT-1"
+      ],
       "Order" => [ order, "注文 ORD-1" ],
       "OrderPayment" => [
         OrderPayment.new(order: order, amount: 1100), "入金 ORD-1 1100円"

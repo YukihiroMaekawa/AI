@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_210100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_210200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -245,6 +245,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["code"], name: "index_disposal_reasons_on_code", unique: true
+  end
+
+  create_table "driver_sessions", force: :cascade do |t|
+    t.bigint "vehicle_terminal_id", null: false
+    t.bigint "driver_id", null: false
+    t.string "token_digest", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["driver_id"], name: "index_driver_sessions_on_driver_id"
+    t.index ["expires_at"], name: "index_driver_sessions_on_expires_at"
+    t.index ["token_digest"], name: "index_driver_sessions_on_token_digest", unique: true
+    t.index ["vehicle_terminal_id"], name: "index_driver_sessions_on_vehicle_terminal_id"
+  end
+
+  create_table "drivers", force: :cascade do |t|
+    t.string "driver_code", null: false
+    t.string "name", null: false
+    t.string "phone"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["driver_code"], name: "index_drivers_on_driver_code", unique: true
   end
 
   create_table "good_job_batches", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -552,8 +574,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210100) do
     t.string "match_reason"
     t.index ["unique_key"], name: "index_payment_receipts_on_unique_key", unique: true
     t.check_constraint "amount > 0", name: "payment_receipts_amount_positive"
-    t.check_constraint "match_reason IS NULL OR (match_reason::text = ANY (ARRAY['order_not_found'::character varying, 'already_paid'::character varying, 'amount_mismatch'::character varying, 'payment_method_mismatch'::character varying]::text[]))", name: "payment_receipts_match_reason_valid"
-    t.check_constraint "match_status::text = ANY (ARRAY['matched'::character varying, 'unmatched'::character varying, 'mismatch'::character varying]::text[])", name: "payment_receipts_match_status_valid"
+    t.check_constraint "match_reason IS NULL OR (match_reason::text = ANY (ARRAY['order_not_found'::character varying::text, 'already_paid'::character varying::text, 'amount_mismatch'::character varying::text, 'payment_method_mismatch'::character varying::text]))", name: "payment_receipts_match_reason_valid"
+    t.check_constraint "match_status::text = ANY (ARRAY['matched'::character varying::text, 'unmatched'::character varying::text, 'mismatch'::character varying::text])", name: "payment_receipts_match_status_valid"
     t.check_constraint "payment_method::text = ANY (ARRAY['bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "payment_receipts_payment_method_valid"
   end
 
@@ -1094,6 +1116,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210100) do
     t.check_constraint "confirmation_purpose IS NULL OR (confirmation_purpose::text = ANY (ARRAY['confirmation'::character varying::text, 'password_reset'::character varying::text]))", name: "users_confirmation_purpose_valid"
   end
 
+  create_table "vehicle_terminals", force: :cascade do |t|
+    t.string "terminal_code", null: false
+    t.string "password_digest", null: false
+    t.bigint "truck_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["terminal_code"], name: "index_vehicle_terminals_on_terminal_code", unique: true
+    t.index ["truck_id"], name: "index_vehicle_terminals_on_truck_id"
+  end
+
   create_table "warehouses", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -1154,6 +1186,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210100) do
   add_foreign_key "customer_mail_campaigns", "batch_runs"
   add_foreign_key "customer_mail_deliveries", "customer_mail_campaigns"
   add_foreign_key "customer_mail_deliveries", "customers"
+  add_foreign_key "driver_sessions", "drivers"
+  add_foreign_key "driver_sessions", "vehicle_terminals"
   add_foreign_key "inbound_schedule_lines", "inbound_schedules"
   add_foreign_key "inbound_schedule_lines", "product_variants"
   add_foreign_key "inbound_schedule_lines", "shelves"
@@ -1226,6 +1260,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210100) do
   add_foreign_key "supplier_payment_notices", "suppliers", on_delete: :nullify
   add_foreign_key "trucks", "warehouses", on_delete: :restrict
   add_foreign_key "users", "roles"
+  add_foreign_key "vehicle_terminals", "trucks"
   add_foreign_key "webhook_deliveries", "webhooks"
   add_foreign_key "webhook_delivery_attempts", "webhook_deliveries"
 end

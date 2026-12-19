@@ -31,6 +31,36 @@
 写真はActive Storageで管理し、商品画像と同じ形式・サイズ制限を適用する。
 トラックは倉庫に所属し、状態と所属倉庫で一覧を絞り込める。
 
+## vehicle_terminals（車両端末マスター）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| terminal_code | string | NOT NULL, UNIQUE | アプリが端末を識別するID。登録後の変更不可 |
+| password_digest | string | NOT NULL | 6桁パスワードのbcryptハッシュ。平文は保存しない |
+| truck_id | bigint | NOT NULL, FK → trucks | 固定するトラック |
+| created_at / updated_at | datetime | NOT NULL | |
+
+## drivers（ドライバーマスター）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| driver_code | string | NOT NULL, UNIQUE | 任意に設定できるドライバーID。登録後の変更不可 |
+| name | string | NOT NULL | 氏名 |
+| phone | string | 任意 | 電話番号 |
+| created_at / updated_at | datetime | NOT NULL | |
+
+## driver_sessions（ドライバーアプリセッション）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| vehicle_terminal_id | bigint | NOT NULL, FK → vehicle_terminals | 認証に使った端末 |
+| driver_id | bigint | NOT NULL, FK → drivers | ログインしたドライバー |
+| token_digest | string | NOT NULL, UNIQUE | BearerセッションのSHA-256ダイジェスト |
+| expires_at | datetime | NOT NULL | 発行から24時間後 |
+| created_at / updated_at | datetime | NOT NULL | |
+
+生トークンはログイン成功時に一度だけ返し、DBには保存しない。端末削除・ドライバー削除時は関連セッションも削除する。
+
 ## 商品マスターの階層（商品企画 → 商品 → 商品特性 → 商品戸籍）
 
 - `product_plans`（商品企画）: code（UNIQUE）・name・sales_start_on / sales_end_on（販売期間、片方だけ・両方未設定も可）。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）。企画未設定の商品は常時販売可
@@ -429,7 +459,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面・全操作可・編集不可 |
 | role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)）, can_read, can_create, can_update, can_destroy | カスタムロールの画面ごとの操作別権限（参照・追加・編集・削除）。参照が前提で、参照なしの後続権限は check 制約で禁止。行が無い画面は全操作不可。管理者ロールは権限行を持たず判定で常に許可する |
 
-- 対象画面（screen_key）の正は `ScreenCatalog`（全46画面）
+- 対象画面（screen_key）の正は `ScreenCatalog`（全48画面）
 - 詳細は authentication.md を参照
 
 ## 売上まわり

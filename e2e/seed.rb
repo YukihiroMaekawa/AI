@@ -74,6 +74,9 @@ SupplierPaymentNoticeLine.delete_all
 SupplierPaymentNotice.delete_all
 SupplierPaymentDestination.delete_all
 Supplier.delete_all
+DriverSession.delete_all
+VehicleTerminal.delete_all
+Driver.delete_all
 StocktakingLine.delete_all
 Stocktaking.delete_all
 StockMovement.delete_all

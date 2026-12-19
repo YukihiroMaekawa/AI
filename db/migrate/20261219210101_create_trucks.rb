@@ -2,6 +2,8 @@
 
 class CreateTrucks < ActiveRecord::Migration[8.1]
   def change
+    return if table_exists?(:trucks)
+
     create_table :trucks do |t|
       t.string :vehicle_number, null: false
       t.string :registration_number, null: false
