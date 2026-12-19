@@ -70,7 +70,7 @@
 |---|---|---|
 | PostgreSQL監査ログ | `/audit_logs` | PostgreSQL。日付範囲・機能・経路 |
 | DynamoDB監査ログ | `/audit_logs/dynamodb` | DynamoDB。機能または操作ユーザーIDのパーティションから、新しい順。日付範囲も指定可能 |
-| Elasticsearch監査ログ | `/audit_logs/elasticsearch` | Elasticsearch。全文検索に日付範囲・機能・経路を組み合わせる |
+| Elasticsearch監査ログ | `/audit_logs/elasticsearch` | Elasticsearch。全文検索に日付範囲・機能・経路を組み合わせる。Action Cable で条件一致ログを1ページ目へ配信し、一時停止・再開できる |
 
 - PostgreSQL・Elasticsearchの一覧は新しい順、20件ごとのページネーション。DynamoDBはキー設計に沿った20件単位のカーソル検索で、次の20件へ進める。
 - 絞り込み: 日付範囲（から・まで、いずれもその日全体を含む）、機能、経路。
@@ -78,6 +78,7 @@
 - 判定・整形（ラベル解決、変更前後の整形）はバックエンド（AuditLog / AuditLogSerializer）が担い、フロントは表示のみ。
 - DynamoDBはテーブルのパーティションキー（`feature`）またはGSI（`user_id-created_at-index`）を用いるため、機能または操作ユーザーIDのいずれかを必須とする。両方同時には検索できない。
 - Elasticsearchは監査ログに含まれる対象・ユーザー・経路・操作・変更・付帯情報を全文検索し、機能・経路・日付条件を加えられる。
+- Elasticsearch監査ログのリアルタイム配信は、Elasticsearchへの保存成功後に Action Cable で通知する。接続ユーザーには `audit_logs_elasticsearch` の参照権限が必要で、絞り込みはサーバー側で適用する。
 - 外部保存先が未設定または検索に失敗した場合、各画面に未設定・接続不可の案内を表示する。空の検索結果とは区別する。
 - 権限キーは `audit_logs`（PostgreSQL）、`audit_logs_dynamodb`、`audit_logs_elasticsearch` とし、それぞれ独立した画面権限で制御する。
 
