@@ -40,6 +40,22 @@ module Api
         }, status: :created
       end
 
+      def voice_token
+        session = DriverSession.active_for_token(bearer_token)
+        return render json: { errors: [ "セッションの有効期限が切れています" ] },
+                      status: :unauthorized unless session
+        return render json: { errors: [ "Twilio通話は設定されていません" ] },
+                      status: :service_unavailable unless VoiceCalls::Configuration.enabled?
+
+        response.headers["Cache-Control"] = "no-store"
+        render json: {
+          token: VoiceCalls::AccessToken.call(
+            identity: "terminal-#{session.vehicle_terminal_id}",
+            valid_until: session.expires_at.to_i
+          )
+        }
+      end
+
       private
 
       def audit_channel

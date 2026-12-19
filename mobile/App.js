@@ -4,6 +4,7 @@ import {
   Button,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -12,6 +13,7 @@ import {
   View,
 } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
+import { Call, Voice } from '@twilio/voice-react-native-sdk'
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:3000'
 const TERMINAL_CODE = process.env.EXPO_PUBLIC_TERMINAL_CODE || ''
@@ -133,6 +135,41 @@ function DriverMessages({ session }) {
   const [content, setContent] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [incomingCall, setIncomingCall] = useState(null)
+  const [activeCall, setActiveCall] = useState(null)
+  const [callError, setCallError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    let voice
+    let token
+
+    const registerForCalls = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/v1/driver_session/voice_token`, {
+          headers: { Authorization: ['Bearer', session.token].join(' ') },
+        })
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.errors?.[0] || '通話を利用できません')
+        if (!active) return
+
+        token = result.token
+        voice = new Voice()
+        voice.on(Voice.Event.CallInvite, (invite) => setIncomingCall(invite))
+        voice.on(Voice.Event.Error, () => setCallError('通話の接続に失敗しました'))
+        await voice.register(token)
+      } catch (voiceError) {
+        if (active) setCallError(voiceError.message || '通話を利用できません')
+      }
+    }
+
+    registerForCalls()
+    return () => {
+      active = false
+      voice?.removeAllListeners()
+      if (voice && token) voice.unregister(token).catch(() => {})
+    }
+  }, [session.token])
 
   useEffect(() => {
     let active = true
@@ -244,11 +281,70 @@ function DriverMessages({ session }) {
     }
   }
 
+  const acceptCall = async () => {
+    setCallError('')
+    try {
+      const call = await incomingCall.accept()
+      setIncomingCall(null)
+      setActiveCall(call)
+      call.on(Call.Event.Disconnected, () => setActiveCall(null))
+      call.on(Call.Event.ConnectFailure, () => {
+        setActiveCall(null)
+        setCallError('通話に接続できませんでした')
+      })
+    } catch {
+      setCallError('通話に応答できませんでした')
+      setIncomingCall(null)
+    }
+  }
+
+  const rejectCall = async () => {
+    try {
+      await incomingCall.reject()
+      setIncomingCall(null)
+    } catch {
+      setCallError('着信を拒否できませんでした')
+    }
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.messageScreen}>
       <View style={styles.card}>
         <Text style={styles.title}>車両端末メッセージ</Text>
         <Text style={styles.value}>{session.driver.name} / {session.truck.vehicle_number}</Text>
+        {incomingCall ? (
+          <View style={styles.callPanel}>
+            <Text style={styles.callTitle}>管理者から着信中</Text>
+            <Text style={styles.value}>{incomingCall.getFrom()}</Text>
+            <Pressable
+              style={[styles.callButton, styles.acceptButton]}
+              onPress={acceptCall}
+              accessibilityRole="button"
+            >
+              <Text style={styles.callButtonText}>通話に応答</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.callButton, styles.rejectButton]}
+              onPress={rejectCall}
+              accessibilityRole="button"
+            >
+              <Text style={styles.callButtonText}>拒否</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {activeCall ? (
+          <View style={styles.callPanel}>
+            <Text style={styles.callTitle}>通話中</Text>
+            <Pressable
+              style={[styles.callButton, styles.rejectButton]}
+              onPress={() => activeCall.disconnect()}
+              accessibilityRole="button"
+            >
+              <Text style={styles.callButtonText}>通話終了</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {callError ? <Text style={styles.error}>{callError}</Text> : null}
         <Text style={styles.label}>{stopped ? '停止中' : '走行中'}</Text>
         <Button
           title={stopped ? '走行中として更新' : '停止中として更新'}
@@ -318,4 +414,10 @@ const styles = StyleSheet.create({
   messageList: { gap: 8, maxHeight: 300 },
   message: { gap: 4, padding: 10, borderRadius: 8, backgroundColor: '#f4f6f8' },
   disabledInput: { backgroundColor: '#eaecf0' },
+  callPanel: { gap: 12, padding: 16, borderRadius: 12, backgroundColor: '#eff8ff' },
+  callTitle: { fontSize: 22, fontWeight: '700', color: '#182230', textAlign: 'center' },
+  callButton: { minHeight: 64, justifyContent: 'center', borderRadius: 12, padding: 12 },
+  acceptButton: { backgroundColor: '#039855' },
+  rejectButton: { backgroundColor: '#d92d20' },
+  callButtonText: { color: '#fff', fontSize: 20, fontWeight: '700', textAlign: 'center' },
 })

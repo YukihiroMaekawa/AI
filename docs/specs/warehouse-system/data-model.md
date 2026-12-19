@@ -47,6 +47,21 @@
 | truck_id | bigint | NOT NULL, FK → trucks | 固定するトラック |
 | created_at / updated_at | datetime | NOT NULL | |
 
+## truck_calls（トラック通話履歴）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| user_id | bigint | 任意, FK → users（削除時NULL） | 発信した管理者 |
+| vehicle_terminal_id | bigint | 任意, FK → vehicle_terminals（削除時NULL） | 着信した車両端末 |
+| twilio_call_sid | string | NOT NULL, UNIQUE | Twilio通話ID |
+| status | string | NOT NULL | `ringing` / `completed` / `busy` / `no-answer` / `failed` / `canceled` |
+| started_at | datetime | NOT NULL | Twilioから着信Webhookを受けた時刻 |
+| ended_at | datetime | 任意 | 通話完了Webhookを受けた時刻 |
+| duration_seconds | integer | 任意, 0以上 | Twilioが返す通話時間 |
+| created_at / updated_at | datetime | NOT NULL | |
+
+通話録音は保存しない。履歴の作成・完了は署名検証済みTwilio Webhookで行い、監査機能キーは `trucks` とする。
+
 ## drivers（ドライバーマスター）
 
 | カラム | 型 | 制約 | 説明 |

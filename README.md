@@ -34,6 +34,14 @@ docker compose up --build
 
 - dynamodb: DynamoDB Local（ポート 8000、監査ログの外部保存の確認用。データはメモリ上のみ）
 
+### Twilio Voice 通話（ローカル確認）
+
+通話を有効にするには、TwilioでAPIキー、Voice用TwiMLアプリ、利用する端末OSのPush Credentialを作成し、次の環境変数を設定します。未設定項目が1つでもあれば通話トークンは発行されず、管理画面の通話ボタンも無効です。
+
+`TWILIO_PUBLIC_URL` にはngrokなどで公開したHTTPSのベースURLを設定し、TwilioのTwiMLアプリのVoice URLを `https://<公開URL>/voice_calls/incoming`（HTTP POST）にします。公開URLはTwilio Webhookの署名検証と通話完了コールバックにも使います。アカウントSID、APIキーSID／Secret、Auth Token、TwiMLアプリSID、Push Credential SIDの値を環境変数で渡してから `docker compose up --build` を実行してください。
+
+配送アプリはExpo Goではなくネイティブ開発ビルドが必要です。AndroidはFirebaseの `google-services.json` を用意して `mobile/app.json` の `android.googleServicesFile` に指定し、iOSはPushKit用のAPNs証明書をTwilio Push Credentialに登録してください。管理画面で車両端末が紐付いたトラックの「通話」を押し、起動中のアプリでドライバーが応答します。アプリ終了時の着信通知は対象外です。手順は [`mobile/README.md`](mobile/README.md) を参照してください。
+
 ### 監査ログの DynamoDB 外部保存（ローカル確認）
 
 docker compose の web / worker には環境変数が設定済みです。初回（および `dynamodb` 再起動後）にテーブルを作成してください。
@@ -78,6 +86,12 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 | `GEMINI_MODEL` | AIアシスタントで使う Gemini モデル | `gemini-3.5-flash-lite` |
 | `STRIPE_SECRET_KEY` | 注文のカード登録・決済（Stripe、テストキー前提）のシークレットキー。未設定の環境ではカード登録ボタン無効・バッチ決済なし | （なし） |
 | `STRIPE_WEBHOOK_SECRET` | Stripe Webhook（`/stripe/webhook`）の署名シークレット。未設定では Webhook を受け付けない | （なし） |
+| `TWILIO_ACCOUNT_SID` | TwilioアカウントSID。通話設定 | （なし） |
+| `TWILIO_API_KEY_SID` / `TWILIO_API_KEY_SECRET` | Twilioアクセストークンの署名キーとSecret | （なし） |
+| `TWILIO_AUTH_TOKEN` | Twilio Webhook署名検証用Auth Token | （なし） |
+| `TWILIO_TWIML_APP_SID` | ブラウザ／端末のVoice通話を接続するTwiMLアプリSID | （なし） |
+| `TWILIO_PUSH_CREDENTIAL_SID` | 端末アプリの着信通知に使うPush Credential SID | （なし） |
+| `TWILIO_PUBLIC_URL` | ngrok等のHTTPS公開ベースURL。TwiML/Webhook署名検証に使用 | （なし） |
 | `TRON_TESTNET_PRIVATE_KEY` | 仕入先USDT支払いテストの送金元秘密鍵（テストネット専用）。未設定では送金不可 | （なし） |
 | `TRON_TESTNET_API_URL` | TRONテストネット（Nile）の接続先 | `https://nile.trongrid.io` |
 | `ETHEREUM_SEPOLIA_PRIVATE_KEY` | 仕入先Ethereum USDT/USDC支払いテストの送金元秘密鍵（テストネット専用）。未設定では送金不可 | （なし） |

@@ -54,3 +54,30 @@
 `stopped` は位置情報連携までの間、端末から申告する。フリーテキストの送信可否はサーバーがセッションの保存状態を見て判定し、走行中は `422 Unprocessable Entity` を返す。定型文は停止状態にかかわらず返信できる。すべてのメッセージは `truck_messages` に保存してから Action Cable の端末別ストリームへ配信する。
 
 Action Cable接続では通常のブラウザーは署名付きログインCookie、配送アプリはWebSocketの `Sec-WebSocket-Protocol` に指定する `driver-session.<token>` で認証する。アプリからは `TruckMessagesChannel` に `vehicle_terminal_id` を渡して購読し、自分の端末のメッセージだけを受け取る。
+
+## Twilio Voice通話
+
+電話番号を使わず、管理画面ユーザーと車両端末のTwilio Client identity間を通話させます。identityは `admin-<user id>` と `terminal-<vehicle_terminal id>` です。ブラウザ用アクセストークンは1時間、端末用アクセストークンはドライバーセッションの残り時間（最大24時間）有効です。
+
+以下の全環境変数が設定されている場合だけ通話を有効化します。1つでも未設定なら管理画面の通話ボタンを無効にし、トークンAPIとWebhookは利用不可として応答します。
+
+- `TWILIO_ACCOUNT_SID`
+- `TWILIO_API_KEY_SID` / `TWILIO_API_KEY_SECRET`
+- `TWILIO_AUTH_TOKEN`
+- `TWILIO_TWIML_APP_SID`
+- `TWILIO_PUSH_CREDENTIAL_SID`
+- `TWILIO_PUBLIC_URL`（ngrok等で公開したHTTPSベースURL）
+
+### 管理画面トークン
+
+`POST /trucks/:id/voice_token` はトラック画面の編集権限を要求します。指定トラックに紐付く車両端末がある場合、管理者identityのアクセストークンと着信先identityを返します。Twilio Voice SDKは `To` に着信先identityを指定して発信します。
+
+### 端末トークン
+
+`GET /api/v1/driver_session/voice_token` はドライバーセッションのBearerトークンを要求し、端末identity用アクセストークンを返します。モバイルVoice SDKはこれを使って着信を待ち受け、ドライバーに応答または拒否を選ばせます。
+
+### TwiML・履歴Webhook
+
+TwilioのTwiMLアプリVoice URLは `POST /voice_calls/incoming` に設定します。Railsは発信者の有効な管理者identityと編集権限、宛先の車両端末を検証し、端末へ接続するTwiMLを返すとともに `truck_calls` に `ringing` を記録します。`<Dial>` の完了URL `POST /voice_calls/complete` でTwilioの通話状態・時間を履歴へ反映します。どちらの入口も `X-Twilio-Signature` を検証し、未署名・不正なコールバックは拒否します。録音は行いません。
+
+Twilio Push Credentialと端末OSの設定が必要です。アプリが終了している間の着信通知は対象外です。環境変数とngrokを使ったローカル接続手順はルートのREADMEを参照してください。

@@ -17,6 +17,7 @@ module AuditLoggable
     "AreaComponent" => "areas",
     "WarehouseArea" => "warehouses",
     "Truck" => "trucks",
+    "TruckCall" => "trucks",
     "VehicleTerminal" => "vehicle_terminals",
     "Driver" => "drivers",
     "AdminMessageTemplate" => "admin_message_templates",

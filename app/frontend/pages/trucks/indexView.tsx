@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react'
 import { Box, Button, Group, Image, NativeSelect, Paper, Table, Text } from '@mantine/core'
 import { ImageOff, Plus } from 'lucide-react'
+import TruckCallButton from '../../components/TruckCallButton'
 import { ScrollableTable } from '../../components/ui'
 import PageTitle from '../../components/PageTitle'
 import Pager from '../../components/Pager'
@@ -18,6 +19,7 @@ export type Truck = {
   status_label: string
   inspection_due_on: string
   photo_url: string | null
+  vehicle_terminal_id: number | null
 }
 
 export type TruckFilters = {
@@ -32,6 +34,7 @@ export default function TrucksIndexView({
   filters,
   warehouses,
   statuses,
+  voiceCallsEnabled,
   onFiltersChange,
   onSearch,
   onDelete,
@@ -43,6 +46,7 @@ export default function TrucksIndexView({
   filters: TruckFilters
   warehouses: LabeledOption[]
   statuses: ValueOption[]
+  voiceCallsEnabled: boolean
   onFiltersChange: (filters: TruckFilters) => void
   onSearch: () => void
   onDelete: (truck: Truck) => void
@@ -113,6 +117,13 @@ export default function TrucksIndexView({
                   <Table.Td>{truck.inspection_due_on}</Table.Td>
                   <Table.Td>
                     <Group gap="xs" wrap="nowrap">
+                      {permissions.update && (
+                        <TruckCallButton
+                          truckId={truck.id}
+                          terminalId={truck.vehicle_terminal_id}
+                          enabled={voiceCallsEnabled}
+                        />
+                      )}
                       {permissions.update && (
                         <Button
                           component={Link}
