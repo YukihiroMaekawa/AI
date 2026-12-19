@@ -40,6 +40,13 @@ services:
       timeout: 5s
       retries: 30
 
+  # 監査ログ外部保存のローカル確認用（メモリ上のみ。永続データは持たない）
+  dynamodb:
+    image: amazon/dynamodb-local
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+    ports:
+      - "8000:8000"
+
   web:
     build:
       context: .
@@ -50,6 +57,11 @@ services:
       DB_PASSWORD: postgres
       REDIS_URL: redis://redis:6379/0
       AUDIT_LOG_ELASTICSEARCH_URL: http://elasticsearch:9200
+      AUDIT_LOG_DYNAMODB_TABLE: audit_logs
+      AUDIT_LOG_DYNAMODB_REGION: ap-northeast-1
+      AUDIT_LOG_DYNAMODB_ENDPOINT: http://dynamodb:8000
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
     ports:
       - "3000:3000"
       - "3036:3036"
@@ -76,6 +88,11 @@ services:
       DB_PASSWORD: postgres
       REDIS_URL: redis://redis:6379/0
       AUDIT_LOG_ELASTICSEARCH_URL: http://elasticsearch:9200
+      AUDIT_LOG_DYNAMODB_TABLE: audit_logs
+      AUDIT_LOG_DYNAMODB_REGION: ap-northeast-1
+      AUDIT_LOG_DYNAMODB_ENDPOINT: http://dynamodb:8000
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
     volumes:
       - .:/rails
       - bundle_cache:/usr/local/bundle

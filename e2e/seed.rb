@@ -19,6 +19,7 @@ require "json"
 AiOperationProposal.delete_all
 AiMessage.delete_all
 AiConversation.delete_all
+AiWeeklyReport.delete_all
 User.delete_all
 RolePermission.delete_all
 Role.delete_all
@@ -234,6 +235,22 @@ e2e_purchase_order.purchase_order_lines.build(
   product_variant: p1, quantity: 2, unit_price: 1000, tax_rate: 10
 )
 e2e_purchase_order.save!
+
+# AI定期レポート画面テスト用の生成済みレポート（前週分）。
+# E2E環境では GEMINI_API_KEY を設定しないため、閲覧と生成不可を確認する
+weekly_period_start = Date.current.beginning_of_week - 7.days
+AiWeeklyReport.create!(
+  period_start: weekly_period_start,
+  period_end: weekly_period_start + 6.days,
+  summary: "概要\n- E2E用の週次要約です\n売上\n- 売上は1,100円でした",
+  metrics: {
+    "sales" => { "amount_including_tax" => 1100, "amount_change_percent" => 0.0 },
+    "inventory" => { "total_quantity" => 122, "low_stock_count" => 0 },
+    "inquiries" => { "received_count" => 1, "completed_count" => 1 }
+  },
+  model: "gemini-e2e",
+  generated_at: Time.current
+)
 
 def box_payloads(order)
   order.shipment_boxes.ordered.map do |box|

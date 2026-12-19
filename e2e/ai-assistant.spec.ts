@@ -16,4 +16,14 @@ test.describe('AIアシスタント', () => {
     // 質問サジェストは表示されるが、キー未設定時は送信できない
     await expect(page.getByRole('button', { name: '返品の手順を教えて' })).toBeDisabled()
   })
+
+  test('AI定期レポートを閲覧でき、キー未設定時は生成できない', async ({ page }) => {
+    await page.goto('/ai_weekly_reports')
+
+    await expect(page.getByRole('heading', { name: 'AI定期レポート' })).toBeVisible()
+    await expect(page.getByText('AI定期レポートは無効です')).toBeVisible()
+    await expect(page.getByText('E2E用の週次要約です')).toBeVisible()
+    await expect(page.getByText('売上（税込）')).toBeVisible()
+    await expect(page.getByRole('button', { name: '今すぐ生成' })).toBeDisabled()
+  })
 })

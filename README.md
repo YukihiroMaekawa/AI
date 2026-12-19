@@ -32,6 +32,20 @@ docker compose up --build
 - redis: Redis 7（ポート 6379、配信・キャッシュ用で永続データは持たない）
 - elasticsearch: Elasticsearch 8（ポート 9200、ローカル用・シングルノード）
 
+- dynamodb: DynamoDB Local（ポート 8000、監査ログの外部保存の確認用。データはメモリ上のみ）
+
+### 監査ログの DynamoDB 外部保存（ローカル確認）
+
+docker compose の web / worker には環境変数が設定済みです。初回（および `dynamodb` 再起動後）にテーブルを作成してください。
+
+```bash
+docker compose run --rm web bin/rails audit_logs:create_dynamodb_table
+```
+
+Docker なしの場合は `docker compose up dynamodb` で DynamoDB Local だけ起動し、
+`AUDIT_LOG_DYNAMODB_TABLE=audit_logs AUDIT_LOG_DYNAMODB_REGION=ap-northeast-1 AUDIT_LOG_DYNAMODB_ENDPOINT=http://localhost:8000 AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local`
+を設定して同じ rake タスクを実行します。キー設計は `docs/specs/warehouse-system/audit-logs.md` を参照。
+
 停止は `docker compose down`、データごと消す場合は `docker compose down -v` です。
 
 ## ローカル起動（Dockerなし）
@@ -68,6 +82,9 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 | `SOLANA_DEVNET_RPC_URL` | Solana devnet の接続先 | `https://api.devnet.solana.com` |
 | `GCS_PROJECT` / `GCS_BUCKET` / `GOOGLE_APPLICATION_CREDENTIALS` | 本番の商品特性画像保存先 GCS（プロジェクト／バケット／サービスアカウント鍵ファイルのパス） | （なし） |
 | `ACTIVE_STORAGE_SERVICE` | 本番の画像保存先の上書き（検証用に `local` へ戻す場合） | `google` |
+| `AUDIT_LOG_DYNAMODB_TABLE` | 監査ログの外部保存先 DynamoDB のテーブル名。未設定（またはリージョン未設定）の環境では外部保存は無効 | （なし） |
+| `AUDIT_LOG_DYNAMODB_REGION` | 外部保存先 DynamoDB のリージョン。未設定では外部保存は無効 | （なし） |
+| `AUDIT_LOG_DYNAMODB_ENDPOINT` | 外部保存先 DynamoDB の接続先（ローカルは DynamoDB Local の `http://localhost:8000`）。AWS では未設定 | （なし） |
 | `WEBHOOK_ALLOW_PRIVATE_URLS` | Webhook 送信先に内部アドレス（localhost 等）を許可する。開発用 | （なし） |
 
 ## テスト・CI

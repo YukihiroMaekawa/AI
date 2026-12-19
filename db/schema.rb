@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -76,6 +76,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.datetime "updated_at", null: false
     t.index ["ai_message_id"], name: "index_ai_operation_proposals_on_ai_message_id"
     t.index ["status"], name: "index_ai_operation_proposals_on_status"
+  end
+
+  create_table "ai_weekly_reports", force: :cascade do |t|
+    t.date "period_start", null: false
+    t.date "period_end", null: false
+    t.text "summary", null: false
+    t.jsonb "metrics", default: {}, null: false
+    t.string "model", null: false
+    t.datetime "generated_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["period_start", "period_end"], name: "index_ai_weekly_reports_on_period_start_and_period_end", unique: true
+    t.check_constraint "period_end >= period_start", name: "ai_weekly_reports_period_order"
   end
 
   create_table "allocations", force: :cascade do |t|
