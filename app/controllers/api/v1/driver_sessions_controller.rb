@@ -47,7 +47,10 @@ module Api
       end
 
       def bearer_token
-        request.headers["Authorization"].to_s[/\ABearer\s+(.+)\z/i, 1]&.strip
+        scheme, token = request.headers["Authorization"].to_s.split(" ", 2)
+        return unless scheme&.casecmp?("Bearer")
+
+        token&.strip.presence
       end
 
       def enforce_login_rate_limit!
