@@ -2,14 +2,17 @@ import { Head, router, useForm } from '@inertiajs/react'
 import CustomerShowView, { CustomerDetail, PointAdjustmentForm } from './showView'
 import { baseErrText } from '../../lib/format'
 import type { Pagination } from '../../types'
+import type { PendingPointAdjustmentRequest } from './show/types'
 
 // コンテナコンポーネント: ポイント履歴のページ移動とポイント手動増減の
 // フォーム状態・送信を担当し、描画は View に委ねる
 export default function CustomerShow({
   customer,
+  pending_point_adjustment_requests,
   pagination,
 }: {
   customer: CustomerDetail
+  pending_point_adjustment_requests: PendingPointAdjustmentRequest[]
   pagination: Pagination
 }) {
   const movePage = (page: number) => {
@@ -34,7 +37,7 @@ export default function CustomerShow({
       <Head title={`顧客 ${customer.code}`} />
       <CustomerShowView
         customer={customer}
-        pendingRequests={customer.pending_point_adjustment_requests}
+        pendingRequests={pending_point_adjustment_requests}
         pagination={pagination}
         onPageChange={movePage}
         adjustment={form.data}

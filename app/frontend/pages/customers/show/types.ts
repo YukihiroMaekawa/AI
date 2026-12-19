@@ -68,5 +68,4 @@ export type CustomerDetail = Customer & {
   orders_total_count: number
   inquiries: CustomerInquiry[]
   inquiries_total_count: number
-  pending_point_adjustment_requests: PendingPointAdjustmentRequest[]
 }
