@@ -3,7 +3,7 @@
 class VoiceCallsController < ApplicationController
   skip_before_action :require_login
   skip_before_action :authorize_screen
-  skip_before_action :verify_authenticity_token
+  protect_from_forgery with: :null_session
 
   def incoming
     return head :service_unavailable unless VoiceCalls::Configuration.enabled?
