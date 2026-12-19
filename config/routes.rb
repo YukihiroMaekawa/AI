@@ -63,6 +63,8 @@ Rails.application.routes.draw do
     resource :disposal, only: %i[new create], controller: "stock_disposals"
   end
   resources :stock_transfers, only: %i[new create]
+  # 在庫移動台帳（参照専用の一覧）
+  resources :stock_movements, only: %i[index]
   resources :shipments, only: %i[index]
   post "shipments/bulk", to: "shipments#bulk_ship", as: :bulk_ship_shipments
   resources :batch_runs, only: %i[index show]

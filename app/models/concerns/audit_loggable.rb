@@ -31,6 +31,7 @@ module AuditLoggable
     "ShipmentReturn" => "returns",
     "Stock" => "stocks",
     "StockDisposal" => "stocks",
+    "StockMovement" => "stock_movements",
     "Order" => "orders",
     "OrderPayment" => "orders",
     "CardPaymentHistory" => "orders",

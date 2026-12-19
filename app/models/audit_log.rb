@@ -38,6 +38,7 @@ class AuditLog < ApplicationRecord
     "return_reasons" => "返品理由",
     "stocks" => "在庫",
     "stock_transfers" => "在庫移動",
+    "stock_movements" => "在庫移動台帳",
     "inbound_schedules" => "入庫予定",
     "purchase_orders" => "発注",
     "orders" => "注文",
@@ -304,6 +305,7 @@ class AuditLog < ApplicationRecord
     when ReturnReason then "返品理由 #{record.name}"
     when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"
     when StockDisposal then "在庫廃棄 ##{record.id}"
+    when StockMovement then "在庫移動 #{record.sku} #{record.kind_label} #{record.quantity_delta_label}"
     when OrderPayment then "入金 #{record.order.order_number} #{record.amount}円"
     when CardPaymentHistory
       "カード履歴 #{record.order.order_number} #{record.kind_label}（#{record.status_label}）"

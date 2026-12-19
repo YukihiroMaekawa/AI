@@ -84,6 +84,8 @@ class Shipping::ReturnRestocker
     # 廃棄で在庫数が引当済み数を下回っているロットへ戻す場合も、
     # 戻し自体は止めない（在庫数は増える方向のため）
     Stock.add_to_lot!(product_variant_id: product_variant_id, shelf_id: shelf_id, expiry_date: expiry_date,
-                      quantity: quantity, allow_quantity_below_allocated: true)
+                      quantity: quantity, allow_quantity_below_allocated: true,
+                      movement_kind: "return_restock",
+                      reference_label: "伝票 #{@shipment_return.shipment_box.slip_number}")
   end
 end

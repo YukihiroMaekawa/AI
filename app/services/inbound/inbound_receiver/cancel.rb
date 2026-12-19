@@ -25,6 +25,11 @@ class Inbound::InboundReceiver
         ensure_cancellable!(lines, stocks)
         lines.each do |line|
           stocks[line.id].update!(quantity: stocks[line.id].quantity - line.quantity)
+          Inventory::StockMovementRecorder.call(
+            stock: stocks[line.id], kind: "inbound_cancellation",
+            quantity_delta: -line.quantity,
+            reference_label: "入庫予定 #{@schedule.schedule_number}"
+          )
           line.update!(shelf: nil, received_at: nil, expiry_date: nil)
         end
         @schedule.update!(status: "pending")

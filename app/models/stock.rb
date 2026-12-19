@@ -80,9 +80,25 @@ class Stock < ApplicationRecord
   # 既にロック済みの行をここで再度ロックしても問題ない。
   # 期限切れ数は保存時の同期（sync_expired_quantity）で即時反映される。
   # 同じロットを同時に新規作成した場合は一意制約（または一意性検証）で
-  # 競合するため、セーブポイントで受けて既存ロットへ合算し直す
+  # 競合するため、セーブポイントで受けて既存ロットへ合算し直す。
+  # 加算は在庫移動台帳にも同じトランザクションで記録する。movement_kind は
+  # 理由（入庫・棚移動（入）・返品戻し・在庫登録）で、呼び出し側が渡す
   def self.add_to_lot!(product_variant_id:, shelf_id:, expiry_date:, quantity:,
-                       allow_quantity_below_allocated: false)
+                       allow_quantity_below_allocated: false,
+                       movement_kind: "registration", reference_label: nil)
+    transaction do
+      stock = add_to_lot_without_movement!(product_variant_id: product_variant_id, shelf_id: shelf_id,
+                                           expiry_date: expiry_date, quantity: quantity,
+                                           allow_quantity_below_allocated: allow_quantity_below_allocated)
+      Inventory::StockMovementRecorder.call(stock: stock, kind: movement_kind,
+                                            quantity_delta: quantity.to_i,
+                                            reference_label: reference_label)
+      stock
+    end
+  end
+
+  def self.add_to_lot_without_movement!(product_variant_id:, shelf_id:, expiry_date:, quantity:,
+                                        allow_quantity_below_allocated:)
     stock = lot_for(product_variant_id: product_variant_id, shelf_id: shelf_id, expiry_date: expiry_date)
     return add_to_existing_lot!(stock, quantity, allow_quantity_below_allocated) if stock
 
@@ -104,6 +120,7 @@ class Stock < ApplicationRecord
       add_to_existing_lot!(stock, quantity, allow_quantity_below_allocated)
     end
   end
+  private_class_method :add_to_lot_without_movement!
 
   def self.add_to_existing_lot!(stock, quantity, allow_quantity_below_allocated)
     stock.lock!

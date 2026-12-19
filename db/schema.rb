@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -470,7 +470,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_090000) do
     t.index ["warehouse_id"], name: "index_orders_on_warehouse_id"
     t.check_constraint "earned_points >= 0", name: "orders_earned_points_non_negative"
     t.check_constraint "paid_amount IS NULL OR paid_amount >= 0", name: "orders_paid_amount_non_negative"
-    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying::text, 'bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "orders_payment_method_valid"
+    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying, 'bank_transfer'::character varying, 'cash_on_delivery'::character varying, 'convenience_store'::character varying]::text[])", name: "orders_payment_method_valid"
     t.check_constraint "payment_status::text = ANY (ARRAY['unpaid'::character varying::text, 'paid'::character varying::text, 'failed'::character varying::text])", name: "orders_payment_status_valid"
     t.check_constraint "used_points >= 0", name: "orders_used_points_non_negative"
   end
@@ -819,6 +819,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_090000) do
     t.check_constraint "quantity > 0", name: "stock_disposals_quantity_positive"
   end
 
+  create_table "stock_movements", force: :cascade do |t|
+    t.bigint "product_variant_id"
+    t.bigint "shelf_id"
+    t.string "sku", null: false
+    t.string "product_label", null: false
+    t.string "shelf_label", null: false
+    t.string "lot_number"
+    t.date "expiry_date"
+    t.string "kind", null: false
+    t.integer "quantity_delta", null: false
+    t.integer "quantity_after", null: false
+    t.string "reference_label"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_stock_movements_on_created_at"
+    t.index ["kind"], name: "index_stock_movements_on_kind"
+    t.index ["product_variant_id"], name: "index_stock_movements_on_product_variant_id"
+    t.index ["shelf_id"], name: "index_stock_movements_on_shelf_id"
+    t.check_constraint "kind::text = ANY (ARRAY['inbound'::character varying, 'inbound_cancellation'::character varying, 'shipment'::character varying, 'return_restock'::character varying, 'disposal'::character varying, 'transfer_out'::character varying, 'transfer_in'::character varying, 'registration'::character varying, 'adjustment'::character varying]::text[])", name: "stock_movements_kind_valid"
+    t.check_constraint "quantity_after >= 0", name: "stock_movements_quantity_after_non_negative"
+    t.check_constraint "quantity_delta <> 0", name: "stock_movements_quantity_delta_non_zero"
+  end
+
   create_table "stocks", force: :cascade do |t|
     t.bigint "shelf_id", null: false
     t.integer "quantity", null: false
@@ -995,6 +1018,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_090000) do
   add_foreign_key "shortage_simulation_runs", "batch_runs"
   add_foreign_key "stock_disposals", "disposal_reasons"
   add_foreign_key "stock_disposals", "stocks"
+  add_foreign_key "stock_movements", "product_variants", on_delete: :nullify
+  add_foreign_key "stock_movements", "shelves", on_delete: :nullify
   add_foreign_key "stocks", "product_variants"
   add_foreign_key "stocks", "shelves"
   add_foreign_key "supplier_payment_destinations", "suppliers"

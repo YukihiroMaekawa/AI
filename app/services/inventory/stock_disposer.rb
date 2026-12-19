@@ -79,6 +79,10 @@ class Inventory::StockDisposer
 
     @stock.allow_quantity_below_allocated = true
     @stock.update!(quantity: new_quantity, expired_quantity: new_expired)
-    StockDisposal.create!(stock: @stock, disposal_reason: reason, quantity: quantity)
+    disposal = StockDisposal.create!(stock: @stock, disposal_reason: reason, quantity: quantity)
+    Inventory::StockMovementRecorder.call(stock: @stock, kind: "disposal",
+                                          quantity_delta: -quantity,
+                                          reference_label: "廃棄理由 #{reason.name}")
+    disposal
   end
 end

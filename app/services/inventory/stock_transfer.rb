@@ -37,6 +37,10 @@ class Inventory::StockTransfer
       lock_stocks!(destination)
       ensure_transferable!(qty)
       @source_stock.update!(quantity: @source_stock.quantity - qty)
+      Inventory::StockMovementRecorder.call(
+        stock: @source_stock, kind: "transfer_out", quantity_delta: -qty,
+        reference_label: "移動先 #{destination_shelf.full_label}"
+      )
       add_to_destination!(destination_shelf, qty)
     end
   end
@@ -76,6 +80,8 @@ class Inventory::StockTransfer
   # （移動先行のロックは lock_stocks! で取得済み）
   def add_to_destination!(shelf, quantity)
     Stock.add_to_lot!(product_variant_id: @source_stock.product_variant_id, shelf_id: shelf.id,
-                      expiry_date: @source_stock.expiry_date, quantity: quantity)
+                      expiry_date: @source_stock.expiry_date, quantity: quantity,
+                      movement_kind: "transfer_in",
+                      reference_label: "移動元 #{@source_stock.shelf.full_label}")
   end
 end
