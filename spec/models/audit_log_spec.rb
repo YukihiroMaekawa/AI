@@ -86,4 +86,37 @@ RSpec.describe AuditLog do
     expect(AuditLog.new(channel: "screen", feature: "products", action: "create",
                         result: "unknown")).not_to be_valid
   end
+
+  context "external save to DynamoDB" do
+    include ActiveJob::TestHelper
+
+    around do |example|
+      original = ActiveJob::Base.queue_adapter
+      ActiveJob::Base.queue_adapter = :test
+      example.run
+      ActiveJob::Base.queue_adapter = original
+    end
+
+    it "enqueues the export job when the external save is enabled" do
+      allow(AuditLogs::DynamodbClient).to receive(:enabled?).and_return(true)
+
+      log = nil
+      expect { log = record_log }.to have_enqueued_job(AuditLogDynamodbJob)
+      expect(AuditLogDynamodbJob).to have_been_enqueued.with(log.id)
+    end
+
+    it "does not enqueue when the environment variables are unset" do
+      allow(AuditLogs::DynamodbClient).to receive(:enabled?).and_return(false)
+
+      expect { record_log }.not_to have_enqueued_job(AuditLogDynamodbJob)
+    end
+
+    it "keeps the audit log when enqueueing fails" do
+      allow(AuditLogs::DynamodbClient).to receive(:enabled?).and_return(true)
+      allow(AuditLogDynamodbJob).to receive(:perform_later).and_raise(StandardError, "down")
+      allow(Rails.logger).to receive(:error)
+
+      expect { record_log }.to change(AuditLog, :count).by(1)
+    end
+  end
 end
