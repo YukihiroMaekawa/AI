@@ -5,11 +5,16 @@ Expo / React Native のローカルアプリです。事前に車両端末マス
 ```bash
 cd mobile
 npm install
+npx expo prebuild
 EXPO_PUBLIC_API_URL=http://10.0.2.2:3000 \
 EXPO_PUBLIC_TERMINAL_CODE=端末ID \
 npm run android
 ```
 
+Twilio VoiceはネイティブSDKを使うためExpo Goでは動作しません。Twilio通話を使う場合は、AndroidのFirebase `google-services.json` を用意し、`app.json` の `android.googleServicesFile` にファイルパスを設定してください。iOSは実機とPushKit用APNs Push Credentialが必要です。Twilio ConsoleでAndroid/iOSのPush Credentialを作成し、Railsの `TWILIO_PUSH_CREDENTIAL_SID` に設定します。通話環境変数が未設定でもログイン・メッセージは利用できますが、アプリからの着信登録は無効です。アプリ終了時の着信通知には別途プッシュ通知の設定が必要で、今回は対象外です。
+
 Android エミュレーターでは `10.0.2.2` が開発ホストを指します。iOS シミュレーターの場合は `EXPO_PUBLIC_API_URL=http://localhost:3000` を指定して `npm run ios` を実行してください。実機では、開発サーバーへ到達できるホストのIPアドレスを指定します。
 
 アプリのログイン情報は `POST /api/v1/driver_sessions` へ送信され、返された24時間セッションのトークンは端末の SecureStore に保存されます。次回起動時に `GET /api/v1/driver_session` で有効性を確認します。ログイン後は管理画面とリアルタイムメッセージを送受信し、返信定型文をタップして送信できます。停止／走行状態は位置情報連携までの端末申告で、サーバーは停止中だけフリーテキスト返信を受け付けます。位置情報は取得・送信しません。
+
+Twilio通話が設定されている場合はログイン後に着信を待ち受け、管理者からの着信画面で「通話に応答」または「拒否」を押します。通話機能の環境変数とローカル接続手順はルートのREADMEを参照してください。

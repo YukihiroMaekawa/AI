@@ -114,6 +114,8 @@ class ScreenCatalog
   # 引当・入庫確定・出庫のように、REST 上は create/destroy でも
   # 業務上は既存レコードの状態変更であるものは「編集」とする。
   CONTROLLER_ACTION_OPERATIONS = {
+    "trucks" => { "voice_token" => "update" },
+    "voice_calls" => { "incoming" => "update", "complete" => "update" },
     # AIへの質問は会話への追加、操作提案の承認・却下は編集
     "ai_assistant" => { "ask" => "create", "execute_operation" => "update",
                         "reject_operation" => "update", "explain_anomaly" => "create" },
@@ -156,6 +158,7 @@ class ScreenCatalog
     "warehouses" => "warehouses",
     "areas" => "areas",
     "trucks" => "trucks",
+    "voice_calls" => "trucks",
     "vehicle_terminals" => "vehicle_terminals",
     "drivers" => "drivers",
     "admin_message_templates" => "admin_message_templates",

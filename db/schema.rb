@@ -1145,6 +1145,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210500) do
     t.index ["vehicle_terminal_id"], name: "index_truck_messages_on_vehicle_terminal_id"
   end
 
+  create_table "truck_calls", force: :cascade do |t|
+    t.bigint "user_id"
+    t.bigint "vehicle_terminal_id"
+    t.string "twilio_call_sid", null: false
+    t.string "status", null: false
+    t.datetime "started_at", null: false
+    t.datetime "ended_at"
+    t.integer "duration_seconds"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["twilio_call_sid"], name: "index_truck_calls_on_twilio_call_sid", unique: true
+    t.index ["user_id"], name: "index_truck_calls_on_user_id"
+    t.index ["vehicle_terminal_id"], name: "index_truck_calls_on_vehicle_terminal_id"
+  end
+
   create_table "trucks", force: :cascade do |t|
     t.string "vehicle_number", null: false
     t.string "registration_number", null: false
@@ -1343,6 +1358,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210500) do
   add_foreign_key "supplier_payment_notices", "suppliers", on_delete: :nullify
   add_foreign_key "truck_messages", "driver_sessions", on_delete: :nullify
   add_foreign_key "truck_messages", "vehicle_terminals"
+  add_foreign_key "truck_calls", "users", on_delete: :nullify
+  add_foreign_key "truck_calls", "vehicle_terminals", on_delete: :nullify
   add_foreign_key "trucks", "warehouses", on_delete: :restrict
   add_foreign_key "users", "roles"
   add_foreign_key "vehicle_terminals", "trucks"

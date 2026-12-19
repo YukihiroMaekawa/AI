@@ -131,6 +131,8 @@ class AuditLog < ApplicationRecord
     "mark_unhandled" => "未対応に戻す",
     "reopen" => "再開",
     "execute" => "バッチ実行",
+    "voice_token" => "通話トークン発行",
+    "incoming" => "着信",
     "retry_payment_import_row" => "入金CSV行再取り込み",
     "refresh" => "期限切れ再計算",
     "expire_points" => "ポイント失効",
@@ -436,6 +438,7 @@ class AuditLog < ApplicationRecord
     when SupplierPaymentDestination
       "支払い先 #{record.supplier.code} #{record.currency}"
     when Truck then "トラック #{record.vehicle_number}"
+    when TruckCall then "通話履歴 ##{record.id}（#{record.vehicle_terminal&.terminal_code || "端末不明"}）"
     when VehicleTerminal then record.label
     when Driver then record.label
     when AdminMessageTemplate then "管理者向け定型文 ##{record.id}"

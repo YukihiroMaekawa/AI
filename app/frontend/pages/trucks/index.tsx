@@ -11,12 +11,14 @@ export default function TrucksIndex({
   filters,
   warehouses,
   statuses,
+  voice_calls_enabled: voiceCallsEnabled,
 }: {
   trucks: Truck[]
   pagination: Pagination
   filters: TruckFilters
   warehouses: LabeledOption[]
   statuses: ValueOption[]
+  voice_calls_enabled: boolean
 }) {
   const permissions = useScreenPermissions('trucks')
   const [form, setForm] = useState(filters)
@@ -39,6 +41,7 @@ export default function TrucksIndex({
         filters={form}
         warehouses={warehouses}
         statuses={statuses}
+        voiceCallsEnabled={voiceCallsEnabled}
         onFiltersChange={setForm}
         onSearch={search}
         onDelete={destroy}

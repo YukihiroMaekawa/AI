@@ -12,14 +12,29 @@ class TrucksController < ApplicationController
   master_crud Truck, permitted: FORM_FIELDS, immutable: %i[vehicle_number]
 
   def index
-    scope = Truck.search(**filter_params_for(Truck))
+    scope = Truck.search(**filter_params_for(Truck)).includes(:vehicle_terminals)
     render_paginated_master_index("trucks/index", :trucks, scope,
                                   extra_props: {
                                     warehouses: Warehouse.labeled_options,
-                                    statuses: Truck.status_options
+                                    statuses: Truck.status_options,
+                                    voice_calls_enabled: VoiceCalls::Configuration.enabled?
                                   }) do |trucks|
       trucks.map { |truck| serialize(truck) }
     end
+  end
+
+  def voice_token
+    return render json: { error: "Twilio通話は設定されていません" }, status: :service_unavailable unless
+      VoiceCalls::Configuration.enabled?
+
+    terminal = Truck.find(params[:id]).vehicle_terminals.first
+    return render json: { error: "車両端末が登録されていません" }, status: :unprocessable_entity unless terminal
+
+    response.headers["Cache-Control"] = "no-store"
+    render json: {
+      token: VoiceCalls::AccessToken.call(identity: "admin-#{current_user.id}"),
+      identity: "terminal-#{terminal.id}"
+    }
   end
 
   def new
@@ -53,6 +68,7 @@ class TrucksController < ApplicationController
   def serialize(truck)
     {
       id: truck.id,
+      vehicle_terminal_id: truck.vehicle_terminals.first&.id,
       vehicle_number: truck.vehicle_number,
       registration_number: truck.registration_number,
       vehicle_type: truck.vehicle_type,

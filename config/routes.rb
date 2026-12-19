@@ -29,6 +29,9 @@ Rails.application.routes.draw do
   resources :warehouses, only: %i[index new create edit update destroy]
   resources :areas, only: %i[index new create edit update destroy]
   resources :trucks, only: %i[index new create edit update destroy]
+  post "trucks/:id/voice_token", to: "trucks#voice_token", as: :truck_voice_token
+  post "voice_calls/incoming", to: "voice_calls#incoming"
+  post "voice_calls/complete", to: "voice_calls#complete"
   resources :vehicle_terminals, only: %i[index new create edit update destroy]
   resources :drivers, only: %i[index new create edit update destroy]
   resources :admin_message_templates, only: %i[index new create edit update destroy]
@@ -246,6 +249,7 @@ Rails.application.routes.draw do
     namespace :v1 do
       post "driver_sessions", to: "driver_sessions#create"
       get "driver_session", to: "driver_sessions#show"
+      get "driver_session/voice_token", to: "driver_sessions#voice_token"
       patch "driver_session/status", to: "driver_messages#update_status"
       resources :driver_messages, only: %i[index create]
       resources :orders, only: %i[show create update destroy], param: :order_number do

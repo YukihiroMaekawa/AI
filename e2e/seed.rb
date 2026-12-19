@@ -22,6 +22,10 @@ AiOperationProposal.delete_all
 AiMessage.delete_all
 AiConversation.delete_all
 AiWeeklyReport.delete_all
+TruckCall.delete_all
+TruckMessage.delete_all
+DriverMessageTemplate.delete_all
+AdminMessageTemplate.delete_all
 User.delete_all
 RolePermission.delete_all
 Role.delete_all
