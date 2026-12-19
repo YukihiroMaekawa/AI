@@ -36,10 +36,15 @@ class Customers::CustomerPoints
         lots.grant!(credited, source_kind: "earned", transaction: transaction)
       end
       earned_at = Time.current
+      changes = {
+        "earned_points" => [ order.earned_points, points ],
+        "points_earned_at" => [ order.points_earned_at&.iso8601, earned_at.iso8601 ]
+      }
       order.update_columns(earned_points: points, points_earned_at: earned_at,
                            updated_at: earned_at)
       order.earned_points = points
       order.points_earned_at = earned_at
+      AuditLog.record_change!(subject: order, feature: "orders", changes: changes)
     end
 
     # 付与ポイント数（ポイント割引後の税込金額 × 還元率、切り捨て）。

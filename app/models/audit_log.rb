@@ -310,6 +310,30 @@ class AuditLog < ApplicationRecord
     )
   end
 
+  # コールバックを通さない永続化の変更も、通常のモデル変更行と同じ文脈で記録する。
+  def self.record_change!(subject:, feature:, changes:)
+    return unless AuditContext.active?
+
+    context_action = AuditContext.action
+    action = context_action.present? && !%w[create update destroy].include?(context_action) ?
+      context_action : "updated"
+    record!(
+      channel: AuditContext.channel,
+      feature: %w[screen api].include?(AuditContext.channel) && AuditContext.feature.present? ?
+        AuditContext.feature : feature,
+      action: action,
+      subject: subject,
+      ip_address: AuditContext.ip_address,
+      http_method: AuditContext.http_method,
+      path: AuditContext.path,
+      changes: changes,
+      details: AuditContext.details || {}
+    )
+    AuditContext.count_change!
+  rescue => e
+    Rails.logger.error("監査ログの記録に失敗しました: #{e.class}: #{e.message}")
+  end
+
   # 対象レコードの表示名。Webhook の対象ラベル（Webhooks::Payload）を正とし、
   # Webhook の対象にならないモデルはここで補う。
   def self.subject_label_for(record)
