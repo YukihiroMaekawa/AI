@@ -48,6 +48,13 @@
 - 操作: 在庫登録（SKUと棚を選択し数量を入力）、数量の編集、削除（確認ダイアログあり）、在庫移動（/stock_transfers/new）、廃棄（/stocks/:id/disposal/new）、CSVダウンロード（現在の検索条件で全件、形式は csv-export.md）
 - 在庫はロット（SKU × 棚 × 賞味期限）単位。同じロットの在庫が既にある場合は、そのロットへ合算する
 
+## 4-1. 在庫移動台帳画面（/stock_movements）
+
+- 在庫数量が変わるたびに記録された台帳を、新しい順に一覧表示する（参照専用）
+- 表示項目: 日時、種別（入庫・入庫取消・出庫・返品戻し・廃棄・棚移動（出／入）・在庫登録・在庫調整）、商品（SKU）、棚、ロット、増減、変更後在庫数、関連（入庫予定番号・伝票番号・廃棄理由など）
+- 検索: SKU・商品名（部分一致）、種別（選択式）、日付範囲
+- 権限は画面キー `stock_movements` の参照権限で判定する
+
 ## 5. 在庫引当画面（/allocations、/orders/:id/allocation）
 
 - 引当一覧（/allocations）には未出荷と引当済みの注文が表示され、個別引当・一括引当（バッチ）と引当取消ができる
@@ -123,6 +130,7 @@
 | 入庫予定 | /inbound_schedules | inbound-schedules.md |
 | 発注 | /purchase_orders | purchase-orders.md |
 | 在庫移動 | /stock_transfers/new | stock-transfers.md |
+| 在庫移動台帳 | /stock_movements | data-model.md |
 | 欠品シミュレーション | /shortage_simulations | stories/shortage-simulation.md |
 | 在庫日数レポート | /stock_days_report | stories/stock-days-report.md |
 | 滞留在庫レポート | /stagnant_stock_report | stories/stagnant-stock-report.md |

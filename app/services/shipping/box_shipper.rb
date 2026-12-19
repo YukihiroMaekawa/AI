@@ -58,6 +58,9 @@ class Shipping::BoxShipper
 
       stock.update!(quantity: stock.quantity - item.quantity,
                     allocated_quantity: stock.allocated_quantity - item.quantity)
+      Inventory::StockMovementRecorder.call(stock: stock, kind: "shipment",
+                                            quantity_delta: -item.quantity,
+                                            reference_label: "伝票 #{@box.slip_number}")
     end
   end
 end

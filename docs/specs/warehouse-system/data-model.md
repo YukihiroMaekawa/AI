@@ -119,6 +119,29 @@
 
 - stocks（棚別在庫）から自動で再計算される派生データ。直接編集はしない
 
+## stock_movements（在庫移動台帳）
+
+在庫数量が変わるたびに1行記録する台帳。記録は在庫変更と同一トランザクションで
+`Inventory::StockMovementRecorder` が行う。台帳導入前の移動は記録がないため、
+導入後の移動から並ぶ。引当・引当取消・期限切れ数の再計算は数量そのものが
+変わらないため記録しない。
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| id | bigint | PK | |
+| product_variant_id | bigint | 任意, FK → product_variants（削除時 NULL） | SKU（商品特性） |
+| shelf_id | bigint | 任意, FK → shelves（削除時 NULL） | 棚 |
+| sku | string | NOT NULL | SKUのスナップショット |
+| product_label | string | NOT NULL | 商品表示名（SKU＋商品名＋色・サイズ）のスナップショット |
+| shelf_label | string | NOT NULL | 棚ラベルのスナップショット |
+| lot_number | string | 任意 | ロット番号のスナップショット |
+| expiry_date | date | 任意 | 賞味期限 |
+| kind | string | NOT NULL | 種別（inbound 入庫 / inbound_cancellation 入庫取消 / shipment 出庫 / return_restock 返品戻し / disposal 廃棄 / transfer_out 棚移動（出） / transfer_in 棚移動（入） / registration 在庫登録 / adjustment 在庫調整） |
+| quantity_delta | integer | NOT NULL, <> 0 | 増減（正は増加、負は減少） |
+| quantity_after | integer | NOT NULL, >= 0 | 変更後の在庫数 |
+| reference_label | string | 任意 | 関連（入庫予定番号・伝票番号・廃棄理由など） |
+| created_at / updated_at | datetime | NOT NULL | 記録日時 |
+
 ## orders（注文ヘッダー）
 
 | カラム | 型 | 制約 | 説明 |

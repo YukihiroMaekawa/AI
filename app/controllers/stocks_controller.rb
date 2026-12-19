@@ -63,15 +63,35 @@ class StocksController < ApplicationController
     }
   end
 
+  # 数量の変更は在庫調整として台帳に記録する（賞味期限だけの変更は記録しない）
   def update
     stock = Stock.find(params[:id])
-    return redirect_with_errors(edit_stock_path(stock), stock) unless stock.update(update_params)
+    quantity_before = stock.quantity
+    updated = Stock.transaction do
+      next false unless stock.update(update_params)
+
+      Inventory::StockMovementRecorder.call(stock: stock, kind: "adjustment",
+                                            quantity_delta: stock.quantity - quantity_before)
+      true
+    end
+    return redirect_with_errors(edit_stock_path(stock), stock) unless updated
 
     redirect_to stocks_path
   end
 
+  # 在庫行の削除は残数量分の在庫調整として台帳に記録してから消す
   def destroy
-    destroy_and_redirect(Stock.find(params[:id]), stocks_path)
+    stock = Stock.find(params[:id])
+    Stock.transaction do
+      Inventory::StockMovementRecorder.call(stock: stock, kind: "adjustment",
+                                            quantity_delta: -stock.quantity,
+                                            quantity_after: 0,
+                                            reference_label: "在庫削除")
+      raise ActiveRecord::Rollback unless stock.destroy
+    end
+    return redirect_to stocks_path if stock.destroyed?
+
+    redirect_to stocks_path, inertia: { errors: { base: stock.errors[:base].first } }
   end
 
   private

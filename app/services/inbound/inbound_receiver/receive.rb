@@ -68,7 +68,9 @@ class Inbound::InboundReceiver
     # 棚・賞味期限（ロット）の在庫へ予定数量を加算する
     def add_to_stock!(line, shelf, expiry_date)
       Stock.add_to_lot!(product_variant_id: line.product_variant_id, shelf_id: shelf.id,
-                        expiry_date: expiry_date, quantity: line.quantity)
+                        expiry_date: expiry_date, quantity: line.quantity,
+                        movement_kind: "inbound",
+                        reference_label: "入庫予定 #{@schedule.schedule_number}")
     end
   end
 end
