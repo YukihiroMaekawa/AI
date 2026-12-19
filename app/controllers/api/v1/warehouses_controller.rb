@@ -47,10 +47,7 @@ module Api
       private
 
       def set_warehouse
-        @warehouse = Warehouse.find_by(code: params[:code])
-        return if @warehouse
-
-        render_not_found("倉庫コード #{params[:code]} の倉庫が見つかりません")
+        @warehouse = find_by_code_or_render(Warehouse, "倉庫")
       end
 
       def warehouse_params

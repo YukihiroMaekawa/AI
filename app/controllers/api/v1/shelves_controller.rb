@@ -52,10 +52,7 @@ module Api
 
       # 親ロケーションの配下から探すため、別ロケーションの棚は 404 になる
       def set_shelf
-        @shelf = @location.shelves.find_by(code: params[:code])
-        return if @shelf
-
-        render_not_found("棚コード #{params[:code]} の棚が見つかりません")
+        @shelf = find_by_code_or_render(@location.shelves, "棚")
       end
 
       def shelf_params

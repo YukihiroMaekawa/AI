@@ -52,10 +52,7 @@ module Api
       private
 
       def set_product
-        @product = Product.with_variants.find_by(code: params[:code])
-        return if @product
-
-        render_not_found("商品コード #{params[:code]} の商品が見つかりません")
+        @product = find_by_code_or_render(Product.with_variants, "商品")
       end
 
       def product_params

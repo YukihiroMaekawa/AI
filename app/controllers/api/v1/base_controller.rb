@@ -37,6 +37,14 @@ module Api
         render json: { errors: [ message ] }, status: :not_found
       end
 
+      # コードで対象を探し、見つからなければ 404 を描画して nil を返す。
+      # 例: find_by_code_or_render(Customer, "顧客") → 「顧客コード X の顧客が見つかりません」
+      def find_by_code_or_render(scope, name)
+        record = scope.find_by(code: params[:code])
+        render_not_found("#{name}コード #{params[:code]} の#{name}が見つかりません") unless record
+        record
+      end
+
       # 階層形APIの親倉庫を warehouse_code パラメータから解決する
       def set_parent_warehouse
         @warehouse = Warehouse.find_by(code: params[:warehouse_code])
