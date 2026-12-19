@@ -46,7 +46,7 @@ test.describe('顧客管理', () => {
     await field(page, '理由').fill('キャンペーン特典')
     await page.getByRole('button', { name: '申請内容へ進む' }).click()
     await page.waitForURL('**/customers/*/point_adjustment/new**')
-    await selectField(page, '承認者').selectOption({
+    await page.getByRole('combobox', { name: '承認者' }).selectOption({
       label: 'E2E承認者（point-approver@example.com）',
     })
     await page.screenshot({
@@ -91,7 +91,7 @@ test.describe('顧客管理', () => {
     await field(page, '理由').fill('誤付与の取消')
     await page.getByRole('button', { name: '申請内容へ進む' }).click()
     await page.waitForURL('**/customers/*/point_adjustment/new**')
-    await selectField(page, '承認者').selectOption({
+    await page.getByRole('combobox', { name: '承認者' }).selectOption({
       label: 'E2E承認者（point-approver@example.com）',
     })
     await page.getByRole('button', { name: '申請する' }).click()
