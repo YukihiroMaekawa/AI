@@ -17,6 +17,7 @@ require "json"
 # 実HTTP送信（最大10秒タイムアウト）でバッチ完了が遅延する。
 # 実行回数を重ねるほど蓄積して悪化するため、毎回ここで掃除する。
 AiAnomalyExplanation.delete_all
+AiAgentRequest.delete_all
 PointAdjustmentRequest.delete_all
 AiOperationProposal.delete_all
 AiMessage.delete_all
@@ -357,6 +358,18 @@ AiWeeklyReport.create!(
   },
   model: "gemini-e2e",
   generated_at: Time.current
+)
+
+agent_order = build_order("E2E-ORD-AI-001", [ [ p1, 1 ] ])
+agent_order.update!(delivery_date: Date.current - 1)
+AiAgentRequest.create!(
+  action_type: "delivery_notice_draft",
+  source_type: "Order",
+  source_id: agent_order.id,
+  detected_on: Date.current,
+  title: "注文#{agent_order.order_number}の配送遅延通知下書き",
+  body: "件名: 配送状況のご案内\n\nE2E顧客様\nご注文につきまして、配送状況を確認しております。",
+  payload: {}
 )
 
 def box_payloads(order)

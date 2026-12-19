@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_155100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_155200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -47,6 +47,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_155100) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "ai_agent_requests", force: :cascade do |t|
+    t.string "action_type", null: false
+    t.string "source_type", null: false
+    t.bigint "source_id", null: false
+    t.date "detected_on", null: false
+    t.string "title", null: false
+    t.text "body", null: false
+    t.jsonb "payload", default: {}, null: false
+    t.jsonb "result_payload", default: {}, null: false
+    t.string "status", default: "pending", null: false
+    t.string "decision_reason"
+    t.datetime "decided_at"
+    t.datetime "executed_at"
+    t.string "result_message"
+    t.bigint "decided_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["action_type", "source_type", "source_id", "detected_on"], name: "index_ai_agent_requests_on_source_and_detection", unique: true
+    t.index ["decided_by_id"], name: "index_ai_agent_requests_on_decided_by_id"
+    t.index ["status", "created_at"], name: "index_ai_agent_requests_on_status_and_created_at"
+    t.check_constraint "action_type::text = 'purchase_order_draft'::text AND source_type::text = 'ProductVariant'::text OR action_type::text = 'delivery_notice_draft'::text AND source_type::text = 'Order'::text OR action_type::text = 'inquiry_reply_draft'::text AND source_type::text = 'Inquiry'::text", name: "ai_agent_requests_source_matches_action_check"
+    t.check_constraint "action_type::text = ANY (ARRAY['purchase_order_draft'::character varying, 'delivery_notice_draft'::character varying, 'inquiry_reply_draft'::character varying]::text[])", name: "ai_agent_requests_action_type_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'executed'::character varying, 'failed'::character varying]::text[])", name: "ai_agent_requests_status_check"
   end
 
   create_table "ai_anomaly_explanations", force: :cascade do |t|
@@ -1277,6 +1302,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_155100) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "ai_agent_requests", "users", column: "decided_by_id"
   add_foreign_key "ai_conversations", "users"
   add_foreign_key "ai_messages", "ai_conversations"
   add_foreign_key "ai_operation_proposals", "ai_messages"

@@ -81,6 +81,7 @@ class AuditLog < ApplicationRecord
     "customer_mails" => "メール通知",
     "ai_assistant" => "AIアシスタント",
     "ai_weekly_reports" => "AI定期レポート",
+    "ai_agent_requests" => "AIエージェント申請",
     "sessions" => "ログイン",
     "users" => "ユーザー管理",
     "roles" => "ロール権限"
@@ -128,6 +129,7 @@ class AuditLog < ApplicationRecord
     "ask" => "質問送信",
     "explain_anomaly" => "異常の原因候補生成",
     "create_draft" => "AI返信下書き生成",
+    "create_agent_draft" => "AIエージェント下書き作成",
     "start" => "対応開始",
     "mark_unhandled" => "未対応に戻す",
     "reopen" => "再開",
@@ -426,6 +428,7 @@ class AuditLog < ApplicationRecord
     when AiMessage then "AI発言 ##{record.id}"
     when AiOperationProposal then "AI操作提案 ##{record.id}（#{record.kind_label} #{record.order_number}）"
     when AiWeeklyReport then "AI定期レポート #{record.period_label}"
+    when AiAgentRequest then "AIエージェント申請 ##{record.id}（#{record.action_type_label}）"
     when AiAnomalyExplanation then "AI異常検知 #{record.kind_label}（#{record.detected_on}）"
     when CustomerMailCampaign then "メール通知 ##{record.id}"
     when CustomerMailDelivery then "メール送信履歴 ##{record.id}"
