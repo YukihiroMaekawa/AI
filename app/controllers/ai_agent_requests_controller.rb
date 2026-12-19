@@ -134,7 +134,7 @@ class AiAgentRequestsController < ApplicationController
 
   def status_color(request)
     return "yellow" if request.pending?
-    return "red" if request.failed?
+    return "red" if request.status == "failed"
 
     "gray"
   end

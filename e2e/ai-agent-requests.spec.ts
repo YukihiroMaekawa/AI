@@ -5,7 +5,10 @@ test.describe('AIエージェント申請', () => {
     await page.goto('/ai_agent_requests')
 
     await expect(page.getByRole('heading', { name: 'AIエージェント申請' })).toBeVisible()
-    await page.getByRole('link', { name: /配送遅延通知下書き/ }).click()
+    await page
+      .getByRole('row', { name: /配送遅延通知下書き/ })
+      .getByRole('link')
+      .click()
     await expect(page.getByText('E2E顧客様')).toBeVisible()
     await expect(page.getByRole('button', { name: '承認して下書きを作成' })).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath('ai-agent-requests.png'), fullPage: true })
