@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# 消費税の計算ルール（SSoT）。発注と注文で共用する。
+# 消費税の計算ルール（SSoT）。発注・注文・支払い通知で共用する。
 # - 税額は税率ごとに課税対象額（税抜金額の合計）を合計し、税率を掛けて
 #   1円未満を切り捨てる（税率ごとに1回だけ端数処理する。
 #   明細ごとの切り捨てはしない）
@@ -28,5 +28,21 @@ class TaxCalculator
   # 税額合計（円）
   def self.tax_total(lines)
     breakdown(lines).sum { |row| row[:tax_amount] }
+  end
+
+  # 複数の内訳を税率ごとに積み上げる（税率の高い順）。
+  # breakdowns は breakdown の戻り値の並び。端数処理は各内訳の作成時点で
+  # 済んでいる前提で、ここでは再計算せず課税対象額と税額を合算するだけ
+  # （発注ごとに切り捨てた税額を支払い通知へ集計するときなど）
+  def self.merge_breakdowns(breakdowns)
+    breakdowns.flatten.group_by { |row| row[:tax_rate] }
+              .sort_by { |rate, _rows| -rate }
+              .map do |rate, rows|
+      {
+        tax_rate: rate,
+        taxable_amount: rows.sum { |row| row[:taxable_amount] },
+        tax_amount: rows.sum { |row| row[:tax_amount] }
+      }
+    end
   end
 end
