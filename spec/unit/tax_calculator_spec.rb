@@ -30,4 +30,45 @@ RSpec.describe TaxCalculator do
     expect(described_class.breakdown([])).to eq([])
     expect(described_class.tax_total([])).to eq(0)
   end
+
+  describe ".merge_breakdowns" do
+    it "複数の内訳を税率ごとに積み上げ、税率の高い順に返す" do
+      breakdowns = [
+        [ { tax_rate: 8, taxable_amount: 500, tax_amount: 40 },
+          { tax_rate: 10, taxable_amount: 2000, tax_amount: 200 } ],
+        [ { tax_rate: 10, taxable_amount: 999, tax_amount: 99 } ]
+      ]
+
+      expect(described_class.merge_breakdowns(breakdowns)).to eq([
+        { tax_rate: 10, taxable_amount: 2999, tax_amount: 299 },
+        { tax_rate: 8, taxable_amount: 500, tax_amount: 40 }
+      ])
+    end
+
+    it "端数処理済みの税額を再計算せずそのまま合算する" do
+      # 明細全体で再計算すると 18 * 10% = 1 になるが、
+      # 内訳ごとに切り捨てた 0 + 0 を保つ
+      breakdowns = [
+        [ { tax_rate: 10, taxable_amount: 9, tax_amount: 0 } ],
+        [ { tax_rate: 10, taxable_amount: 9, tax_amount: 0 } ]
+      ]
+
+      expect(described_class.merge_breakdowns(breakdowns)).to eq([
+        { tax_rate: 10, taxable_amount: 18, tax_amount: 0 }
+      ])
+    end
+
+    it "内訳がなければ空を返す" do
+      expect(described_class.merge_breakdowns([])).to eq([])
+      expect(described_class.merge_breakdowns([ [], [] ])).to eq([])
+    end
+
+    it "片方の税率だけの内訳もそのまま返す" do
+      breakdowns = [ [ { tax_rate: 8, taxable_amount: 100, tax_amount: 8 } ] ]
+
+      expect(described_class.merge_breakdowns(breakdowns)).to eq([
+        { tax_rate: 8, taxable_amount: 100, tax_amount: 8 }
+      ])
+    end
+  end
 end
