@@ -2,7 +2,7 @@
 
 共通: ログイン必須（ログイン画面は /login）。画面ごとのアクセス権限はロールで判定し、
 権限の無い画面はサイドバーで非表示、サーバー側でも403を返す（authentication.md）。
-対象画面の正は `ScreenCatalog`（全39画面）で、サイドバー構成と対応する。
+対象画面の正は `ScreenCatalog`（全42画面）で、サイドバー構成と対応する。
 全画面日本語。一覧は20件ごとのページネーションを基本とする。
 
 ## 1. 商品マスターメンテナンス画面
@@ -147,6 +147,7 @@
 | 滞留在庫レポート | /stagnant_stock_report | stories/stagnant-stock-report.md |
 | ABC分析 | /abc_report | stories/abc-analysis.md |
 | 売上管理 | /sales_report | sales.md |
+| 需要予測 | /demand_forecast_report | stories/demand-forecast.md |
 | 出荷レポート | /shipment_report | sales.md |
 | 請求管理 | /supplier_payment_notices | billing.md |
 | ポイントレポート | /point_report | customers-points.md |
@@ -156,6 +157,7 @@
 | バッチ管理 | /batch_runs | stories/batch-runs.md |
 | Webhook管理 | /webhooks | webhooks.md |
 | AIアシスタント | /ai_assistant | ai-assistant.md |
+| AI定期レポート | /ai_weekly_reports | ai-assistant.md |
 | 監査ログ | /audit_logs | audit-logs.md |
 | ユーザー管理 | /users | authentication.md |
 | ロール権限 | /roles | authentication.md |

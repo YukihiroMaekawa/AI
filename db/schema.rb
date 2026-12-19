@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "ai_anomaly_explanations", force: :cascade do |t|
+    t.string "kind", null: false
+    t.date "detected_on", null: false
+    t.string "title", null: false
+    t.jsonb "metrics", default: {}, null: false
+    t.text "explanation", null: false
+    t.string "model", null: false
+    t.datetime "generated_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kind", "detected_on"], name: "index_ai_anomaly_explanations_on_kind_and_detected_on", unique: true
   end
 
   create_table "ai_conversations", force: :cascade do |t|
@@ -76,6 +89,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.datetime "updated_at", null: false
     t.index ["ai_message_id"], name: "index_ai_operation_proposals_on_ai_message_id"
     t.index ["status"], name: "index_ai_operation_proposals_on_status"
+  end
+
+  create_table "ai_weekly_reports", force: :cascade do |t|
+    t.date "period_start", null: false
+    t.date "period_end", null: false
+    t.text "summary", null: false
+    t.jsonb "metrics", default: {}, null: false
+    t.string "model", null: false
+    t.datetime "generated_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["period_start", "period_end"], name: "index_ai_weekly_reports_on_period_start_and_period_end", unique: true
+    t.check_constraint "period_end >= period_start", name: "ai_weekly_reports_period_order"
   end
 
   create_table "allocations", force: :cascade do |t|
@@ -144,8 +170,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.datetime "updated_at", null: false
     t.index ["order_id"], name: "index_card_payment_histories_on_order_id"
     t.check_constraint "amount >= 0", name: "card_payment_histories_amount_non_negative"
-    t.check_constraint "kind::text = ANY (ARRAY['authorization'::character varying::text, 'authorization_cancellation'::character varying::text, 'charge'::character varying::text])", name: "card_payment_histories_kind_valid"
-    t.check_constraint "status::text = ANY (ARRAY['succeeded'::character varying::text, 'failed'::character varying::text])", name: "card_payment_histories_status_valid"
+    t.check_constraint "kind::text = ANY (ARRAY['authorization'::character varying, 'authorization_cancellation'::character varying, 'charge'::character varying]::text[])", name: "card_payment_histories_kind_valid"
+    t.check_constraint "status::text = ANY (ARRAY['succeeded'::character varying, 'failed'::character varying]::text[])", name: "card_payment_histories_status_valid"
   end
 
   create_table "coupon_customers", force: :cascade do |t|
@@ -437,7 +463,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.datetime "updated_at", null: false
     t.index ["order_id"], name: "index_order_payments_on_order_id", unique: true
     t.check_constraint "amount > 0", name: "order_payments_amount_positive"
-    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying::text, 'bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "order_payments_payment_method_valid"
+    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying, 'bank_transfer'::character varying, 'cash_on_delivery'::character varying, 'convenience_store'::character varying]::text[])", name: "order_payments_payment_method_valid"
   end
 
   create_table "orders", force: :cascade do |t|
@@ -472,8 +498,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.index ["warehouse_id"], name: "index_orders_on_warehouse_id"
     t.check_constraint "earned_points >= 0", name: "orders_earned_points_non_negative"
     t.check_constraint "paid_amount IS NULL OR paid_amount >= 0", name: "orders_paid_amount_non_negative"
-    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying::text, 'bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "orders_payment_method_valid"
-    t.check_constraint "payment_status::text = ANY (ARRAY['unpaid'::character varying::text, 'paid'::character varying::text, 'failed'::character varying::text])", name: "orders_payment_status_valid"
+    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying, 'bank_transfer'::character varying, 'cash_on_delivery'::character varying, 'convenience_store'::character varying]::text[])", name: "orders_payment_method_valid"
+    t.check_constraint "payment_status::text = ANY (ARRAY['unpaid'::character varying, 'paid'::character varying, 'failed'::character varying]::text[])", name: "orders_payment_status_valid"
     t.check_constraint "used_points >= 0", name: "orders_used_points_non_negative"
   end
 
@@ -495,7 +521,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.index ["point_lot_id", "notice_days"], name: "index_point_expiry_notices_unique_lot_timing", unique: true
     t.index ["point_lot_id"], name: "index_point_expiry_notices_on_point_lot_id"
     t.check_constraint "notice_days > 0", name: "point_expiry_notices_notice_days_positive"
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text])", name: "point_expiry_notices_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sent'::character varying, 'failed'::character varying]::text[])", name: "point_expiry_notices_status_valid"
   end
 
   create_table "point_lot_consumptions", force: :cascade do |t|
@@ -727,7 +753,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.index ["shipment_return_id"], name: "index_sales_records_on_shipment_return_id"
     t.check_constraint "amount_including_tax = (amount_excluding_tax + tax_amount)", name: "sales_records_amount_consistency"
     t.check_constraint "kind::text = 'sale'::text AND quantity > 0 OR kind::text = 'return'::text AND quantity < 0", name: "sales_records_quantity_sign"
-    t.check_constraint "kind::text = ANY (ARRAY['sale'::character varying::text, 'return'::character varying::text])", name: "sales_records_kind_valid"
+    t.check_constraint "kind::text = ANY (ARRAY['sale'::character varying, 'return'::character varying]::text[])", name: "sales_records_kind_valid"
     t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "sales_records_tax_rate_valid"
     t.check_constraint "unit_price >= 0", name: "sales_records_unit_price_non_negative"
   end
@@ -840,7 +866,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.index ["kind"], name: "index_stock_movements_on_kind"
     t.index ["product_variant_id"], name: "index_stock_movements_on_product_variant_id"
     t.index ["shelf_id"], name: "index_stock_movements_on_shelf_id"
-    t.check_constraint "kind::text = ANY (ARRAY['inbound'::character varying::text, 'inbound_cancellation'::character varying::text, 'shipment'::character varying::text, 'return_restock'::character varying::text, 'disposal'::character varying::text, 'transfer_out'::character varying::text, 'transfer_in'::character varying::text, 'registration'::character varying::text, 'adjustment'::character varying::text, 'stocktaking'::character varying::text])", name: "stock_movements_kind_valid"
+    t.check_constraint "kind::text = ANY (ARRAY['inbound'::character varying, 'inbound_cancellation'::character varying, 'shipment'::character varying, 'return_restock'::character varying, 'disposal'::character varying, 'transfer_out'::character varying, 'transfer_in'::character varying, 'registration'::character varying, 'adjustment'::character varying, 'stocktaking'::character varying]::text[])", name: "stock_movements_kind_valid"
     t.check_constraint "quantity_after >= 0", name: "stock_movements_quantity_after_non_negative"
     t.check_constraint "quantity_delta <> 0", name: "stock_movements_quantity_delta_non_zero"
   end
@@ -899,7 +925,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.datetime "updated_at", null: false
     t.index ["status"], name: "index_stocktakings_on_status"
     t.index ["warehouse_id"], name: "index_stocktakings_on_warehouse_id"
-    t.check_constraint "status::text = ANY (ARRAY['counting'::character varying::text, 'completed'::character varying::text, 'cancelled'::character varying::text])", name: "stocktakings_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['counting'::character varying, 'completed'::character varying, 'cancelled'::character varying]::text[])", name: "stocktakings_status_valid"
   end
 
   create_table "supplier_payment_destinations", force: :cascade do |t|
@@ -966,7 +992,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.check_constraint "amount_including_tax = (amount_excluding_tax + tax_amount)", name: "supplier_payment_notices_amounts_consistent"
     t.check_constraint "closing_day >= 1 AND closing_day <= 31", name: "supplier_payment_notices_closing_day_valid"
     t.check_constraint "period_from <= period_to", name: "supplier_payment_notices_period_valid"
-    t.check_constraint "status::text = ANY (ARRAY['issued'::character varying::text, 'cancelled'::character varying::text])", name: "supplier_payment_notices_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['issued'::character varying, 'cancelled'::character varying]::text[])", name: "supplier_payment_notices_status_valid"
   end
 
   create_table "suppliers", force: :cascade do |t|
@@ -1001,7 +1027,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.index ["confirmation_token_digest"], name: "index_users_on_confirmation_token_digest", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["role_id"], name: "index_users_on_role_id"
-    t.check_constraint "confirmation_purpose IS NULL OR (confirmation_purpose::text = ANY (ARRAY['confirmation'::character varying::text, 'password_reset'::character varying::text]))", name: "users_confirmation_purpose_valid"
+    t.check_constraint "confirmation_purpose IS NULL OR (confirmation_purpose::text = ANY (ARRAY['confirmation'::character varying, 'password_reset'::character varying]::text[]))", name: "users_confirmation_purpose_valid"
   end
 
   create_table "warehouses", force: :cascade do |t|

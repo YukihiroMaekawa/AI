@@ -98,12 +98,22 @@ RSpec.describe "audit log coverage" do
 
     {
       "AiConversation" => [ AiConversation.new(id: 1), "AI会話 #1" ],
+      "AiAnomalyExplanation" => [
+        AiAnomalyExplanation.new(kind: "payment_failures",
+                                 detected_on: Date.new(2026, 12, 19)),
+        "AI異常検知 決済失敗の急増（2026-12-19）"
+      ],
       "Inquiry" => [ Inquiry.new(id: 1), "問い合わせ #1" ],
       "InquiryMessage" => [ InquiryMessage.new(id: 1), "問い合わせ発言 #1" ],
       "AiMessage" => [ AiMessage.new(id: 1), "AI発言 #1" ],
       "AiOperationProposal" => [
         AiOperationProposal.new(id: 1, kind: "allocate_order", order_number: "ORD-1"),
         "AI操作提案 #1（注文を引当 ORD-1）"
+      ],
+      "AiWeeklyReport" => [
+        AiWeeklyReport.new(period_start: Date.new(2026, 12, 7),
+                           period_end: Date.new(2026, 12, 13)),
+        "AI定期レポート 2026/12/07〜2026/12/13"
       ],
       "Allocation" => [ allocation, "注文 ORD-1" ],
       "BatchRun" => [ BatchRun.new(id: 1, kind: "bulk_allocation"), "バッチ #1（一括引当）" ],

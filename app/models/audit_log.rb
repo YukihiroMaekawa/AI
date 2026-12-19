@@ -6,10 +6,14 @@
 # 画面/API が AuditLogging（コントローラ層）、変更前後の値が
 # AuditLoggable（モデル層）、バッチと Webhook 送信が各ジョブに置く。
 # 保持期間は無期限で、自動削除はしない。
+# 記録のたびに、環境変数が設定されていれば DynamoDB へも非同期で保存する
+# （AuditLogDynamodbJob。失敗しても本体の処理は止めない）。
 # 画面操作は操作ユーザー（user_id / user_label）を記録する。
 # 公開API・バッチ・Webhook はユーザーが無いため IP アドレスと経路で区別する。
 class AuditLog < ApplicationRecord
   include HasLabels
+
+  after_create_commit :enqueue_elasticsearch_export
 
   has_label :channel
   has_label :feature, fallback: true
@@ -56,6 +60,7 @@ class AuditLog < ApplicationRecord
     "stagnant_stock_reports" => "滞留在庫レポート",
     "abc_reports" => "ABC分析",
     "sales" => "売上管理",
+    "demand_forecast_reports" => "需要予測",
     "supplier_payment_notices" => "請求管理",
     "point_reports" => "ポイントレポート",
     "inquiry_reports" => "問い合わせ分析",
@@ -65,6 +70,7 @@ class AuditLog < ApplicationRecord
     "inquiries" => "問い合わせ",
     "customer_mails" => "メール通知",
     "ai_assistant" => "AIアシスタント",
+    "ai_weekly_reports" => "AI定期レポート",
     "sessions" => "ログイン",
     "users" => "ユーザー管理",
     "roles" => "ロール権限"
@@ -106,6 +112,7 @@ class AuditLog < ApplicationRecord
     "template" => "テンプレートダウンロード",
     "regenerate_secret" => "シークレット再発行",
     "ask" => "質問送信",
+    "explain_anomaly" => "異常の原因候補生成",
     "start" => "対応開始",
     "mark_unhandled" => "未対応に戻す",
     "reopen" => "再開",
@@ -154,6 +161,10 @@ class AuditLog < ApplicationRecord
     "hazardous" => "危険物",
     "coupon" => "クーポン対象",
     "subscription_delivery" => "定期配送可否",
+    "period_start" => "対象期間開始日",
+    "period_end" => "対象期間終了日",
+    "model" => "AIモデル",
+    "generated_at" => "生成日時",
     "image_filename" => "商品画像",
     "remove_image" => "商品画像の削除",
     "discount_type" => "割引種別",
@@ -266,6 +277,8 @@ class AuditLog < ApplicationRecord
   validates :action, presence: true
   validates :result, presence: true, inclusion: { in: RESULTS.keys }
 
+  after_create_commit :enqueue_dynamodb_export
+
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
   # 一覧共通の絞り込みキー（ListFilters が参照する正）
@@ -334,6 +347,14 @@ class AuditLog < ApplicationRecord
     Rails.logger.error("監査ログの記録に失敗しました: #{e.class}: #{e.message}")
   end
 
+  private def enqueue_elasticsearch_export
+    return unless AuditLogs::ElasticsearchClient.enabled?
+
+    AuditLogExportJob.perform_later(id)
+  rescue StandardError => e
+    Rails.logger.error("監査ログのElasticsearchジョブ登録に失敗しました: #{e.class}")
+  end
+
   # 対象レコードの表示名。Webhook の対象ラベル（Webhooks::Payload）を正とし、
   # Webhook の対象にならないモデルはここで補う。
   def self.subject_label_for(record)
@@ -370,6 +391,8 @@ class AuditLog < ApplicationRecord
     when AiConversation then "AI会話 ##{record.id}"
     when AiMessage then "AI発言 ##{record.id}"
     when AiOperationProposal then "AI操作提案 ##{record.id}（#{record.kind_label} #{record.order_number}）"
+    when AiWeeklyReport then "AI定期レポート #{record.period_label}"
+    when AiAnomalyExplanation then "AI異常検知 #{record.kind_label}（#{record.detected_on}）"
     when CustomerMailCampaign then "メール通知 ##{record.id}"
     when CustomerMailDelivery then "メール送信履歴 ##{record.id}"
     when SalesRecord then "#{record.kind_label} #{record.order_number} #{record.sales_code}"
@@ -388,5 +411,16 @@ class AuditLog < ApplicationRecord
     when ProductVariant then "商品特性 #{record.sales_code} / #{record.sku}"
     when ProductRegistry then "商品戸籍 #{record.product_variant.sku}"
     end
+  end
+
+  private
+
+  # 外部保存が無効（環境変数未設定）なら何もしない。投入に失敗しても記録は残す
+  def enqueue_dynamodb_export
+    return unless AuditLogs::DynamodbClient.enabled?
+
+    AuditLogDynamodbJob.perform_later(id)
+  rescue => e
+    Rails.logger.error("監査ログの DynamoDB 保存ジョブの投入に失敗しました: #{e.class}: #{e.message}")
   end
 end

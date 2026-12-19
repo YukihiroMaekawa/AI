@@ -26,6 +26,27 @@ services:
       timeout: 5s
       retries: 10
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.3
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  # 監査ログ外部保存のローカル確認用（メモリ上のみ。永続データは持たない）
+  dynamodb:
+    image: amazon/dynamodb-local
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+    ports:
+      - "8000:8000"
+
   web:
     build:
       context: .
@@ -35,6 +56,12 @@ services:
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       REDIS_URL: redis://redis:6379/0
+      AUDIT_LOG_ELASTICSEARCH_URL: http://elasticsearch:9200
+      AUDIT_LOG_DYNAMODB_TABLE: audit_logs
+      AUDIT_LOG_DYNAMODB_REGION: ap-northeast-1
+      AUDIT_LOG_DYNAMODB_ENDPOINT: http://dynamodb:8000
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
     ports:
       - "3000:3000"
       - "3036:3036"
@@ -47,6 +74,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
 
   worker:
     build:
@@ -58,6 +87,12 @@ services:
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       REDIS_URL: redis://redis:6379/0
+      AUDIT_LOG_ELASTICSEARCH_URL: http://elasticsearch:9200
+      AUDIT_LOG_DYNAMODB_TABLE: audit_logs
+      AUDIT_LOG_DYNAMODB_REGION: ap-northeast-1
+      AUDIT_LOG_DYNAMODB_ENDPOINT: http://dynamodb:8000
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
     volumes:
       - .:/rails
       - bundle_cache:/usr/local/bundle
@@ -66,6 +101,8 @@ services:
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      elasticsearch:
         condition: service_healthy
 
 volumes:

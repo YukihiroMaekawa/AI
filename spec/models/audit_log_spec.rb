@@ -86,4 +86,69 @@ RSpec.describe AuditLog do
     expect(AuditLog.new(channel: "screen", feature: "products", action: "create",
                         result: "unknown")).not_to be_valid
   end
+
+  describe "Elasticsearch export" do
+    let(:audit_log) do
+      AuditLog.new(id: 123, channel: "screen", feature: "products",
+                   action: "index", result: "success")
+    end
+
+    it "registers the enqueue callback after a successful create commit" do
+      expect(AuditLog._commit_callbacks.map(&:filter)).to include(:enqueue_elasticsearch_export)
+    end
+
+    it "queues an export only when Elasticsearch is configured" do
+      allow(AuditLogs::ElasticsearchClient).to receive(:enabled?).and_return(true)
+      expect(AuditLogExportJob).to receive(:perform_later).with(123)
+
+      audit_log.send(:enqueue_elasticsearch_export)
+    end
+
+    it "does not queue an export when Elasticsearch is not configured" do
+      allow(AuditLogs::ElasticsearchClient).to receive(:enabled?).and_return(false)
+      expect(AuditLogExportJob).not_to receive(:perform_later)
+
+      audit_log.send(:enqueue_elasticsearch_export)
+    end
+
+    it "keeps the audit operation successful if queuing the export fails" do
+      allow(AuditLogs::ElasticsearchClient).to receive(:enabled?).and_return(true)
+      allow(AuditLogExportJob).to receive(:perform_later).and_raise(StandardError, "queue unavailable")
+
+      expect { audit_log.send(:enqueue_elasticsearch_export) }.not_to raise_error
+    end
+  end
+
+  context "external save to DynamoDB" do
+    include ActiveJob::TestHelper
+
+    around do |example|
+      original = ActiveJob::Base.queue_adapter
+      ActiveJob::Base.queue_adapter = :test
+      example.run
+      ActiveJob::Base.queue_adapter = original
+    end
+
+    it "enqueues the export job when the external save is enabled" do
+      allow(AuditLogs::DynamodbClient).to receive(:enabled?).and_return(true)
+
+      log = nil
+      expect { log = record_log }.to have_enqueued_job(AuditLogDynamodbJob)
+      expect(AuditLogDynamodbJob).to have_been_enqueued.with(log.id)
+    end
+
+    it "does not enqueue when the environment variables are unset" do
+      allow(AuditLogs::DynamodbClient).to receive(:enabled?).and_return(false)
+
+      expect { record_log }.not_to have_enqueued_job(AuditLogDynamodbJob)
+    end
+
+    it "keeps the audit log when enqueueing fails" do
+      allow(AuditLogs::DynamodbClient).to receive(:enabled?).and_return(true)
+      allow(AuditLogDynamodbJob).to receive(:perform_later).and_raise(StandardError, "down")
+      allow(Rails.logger).to receive(:error)
+
+      expect { record_log }.to change(AuditLog, :count).by(1)
+    end
+  end
 end

@@ -66,6 +66,20 @@ RSpec.describe AiAssistant::GeminiClient do
     end
   end
 
+  it "omits tools when no function declarations are given" do
+    http = stub_http(code: 200, body: JSON.generate(candidates: []))
+
+    described_class.new(api_key: "test-key").generate_content(
+      contents: [ { role: "user", parts: [ { text: "要約して" } ] } ],
+      system_instruction: "指示",
+      tools: []
+    )
+
+    expect(http).to have_received(:request) do |request|
+      expect(JSON.parse(request.body)).not_to have_key("tools")
+    end
+  end
+
   it "maps 429 to a rate limit error" do
     stub_http(code: 429, body: JSON.generate(error: { message: "quota" }))
 

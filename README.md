@@ -30,6 +30,21 @@ docker compose up --build
 - worker: GoodJob ワーカー（バッチ処理・Webhook送信）
 - db: PostgreSQL 16（ポート 5432、データは Docker volume に保存）
 - redis: Redis 7（ポート 6379、配信・キャッシュ用で永続データは持たない）
+- elasticsearch: Elasticsearch 8（ポート 9200、ローカル用・シングルノード）
+
+- dynamodb: DynamoDB Local（ポート 8000、監査ログの外部保存の確認用。データはメモリ上のみ）
+
+### 監査ログの DynamoDB 外部保存（ローカル確認）
+
+docker compose の web / worker には環境変数が設定済みです。初回（および `dynamodb` 再起動後）にテーブルを作成してください。
+
+```bash
+docker compose run --rm web bin/rails audit_logs:create_dynamodb_table
+```
+
+Docker なしの場合は `docker compose up dynamodb` で DynamoDB Local だけ起動し、
+`AUDIT_LOG_DYNAMODB_TABLE=audit_logs AUDIT_LOG_DYNAMODB_REGION=ap-northeast-1 AUDIT_LOG_DYNAMODB_ENDPOINT=http://localhost:8000 AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local`
+を設定して同じ rake タスクを実行します。キー設計は `docs/specs/warehouse-system/audit-logs.md` を参照。
 
 停止は `docker compose down`、データごと消す場合は `docker compose down -v` です。
 
@@ -51,6 +66,8 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 |---|---|---|
 | `ORDER_API_KEYS` | 公開APIの許可キー（カンマ区切り）。未設定の環境ではAPIは全て401 | （なし） |
 | `REDIS_URL` | Redis の接続先（Cable・レート制限・キャッシュ） | `redis://localhost:6379/0` |
+| `AUDIT_LOG_ELASTICSEARCH_URL` | 監査ログの外部保存先。未設定では外部保存を無効化 | （なし） |
+| `AUDIT_LOG_ELASTICSEARCH_INDEX` | 監査ログのElasticsearchインデックス名 | `audit_logs` |
 | `API_RATE_LIMIT_PER_MINUTE` | 公開APIのレート制限（APIキーごとに1分あたり） | 300 |
 | `SLIP_EXPORT_DIR` | 伝票PDFの保存先フォルダ | `storage/slip_exports` |
 | `GEMINI_API_KEY` | AIアシスタント照会チャット用の Gemini API キー。未設定の環境では無効表示で送信不可 | （なし） |
@@ -65,6 +82,9 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 | `SOLANA_DEVNET_RPC_URL` | Solana devnet の接続先 | `https://api.devnet.solana.com` |
 | `GCS_PROJECT` / `GCS_BUCKET` / `GOOGLE_APPLICATION_CREDENTIALS` | 本番の商品特性画像保存先 GCS（プロジェクト／バケット／サービスアカウント鍵ファイルのパス） | （なし） |
 | `ACTIVE_STORAGE_SERVICE` | 本番の画像保存先の上書き（検証用に `local` へ戻す場合） | `google` |
+| `AUDIT_LOG_DYNAMODB_TABLE` | 監査ログの外部保存先 DynamoDB のテーブル名。未設定（またはリージョン未設定）の環境では外部保存は無効 | （なし） |
+| `AUDIT_LOG_DYNAMODB_REGION` | 外部保存先 DynamoDB のリージョン。未設定では外部保存は無効 | （なし） |
+| `AUDIT_LOG_DYNAMODB_ENDPOINT` | 外部保存先 DynamoDB の接続先（ローカルは DynamoDB Local の `http://localhost:8000`）。AWS では未設定 | （なし） |
 | `WEBHOOK_ALLOW_PRIVATE_URLS` | Webhook 送信先に内部アドレス（localhost 等）を許可する。開発用 | （なし） |
 
 ## テスト・CI
@@ -87,6 +107,8 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
   e2e（Playwright）の5ジョブを実行する。本番 Dockerfile のビルド確認は
   別ワークフロー（`.github/workflows/docker.yml`）で、関係ファイルの変更時と
   週次に実行する
+
+監査ログは従来どおり PostgreSQL に保存した後、GoodJob から Elasticsearch にも非同期で保存します。Docker Compose では Elasticsearch が起動し、最初の書き込み時に既定の `audit_logs` インデックスが作成されます。Docker を使わずに起動する場合は、`AUDIT_LOG_ELASTICSEARCH_URL=http://localhost:9200` を設定してください。Elasticsearch が未設定の場合は外部保存を行いません。
 
 ## ドキュメント
 

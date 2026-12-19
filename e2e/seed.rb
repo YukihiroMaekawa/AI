@@ -16,9 +16,11 @@ require "json"
 # 削除・作成操作で配送ジョブが積まれ、ワーカー起動時にexample.comへの
 # 実HTTP送信（最大10秒タイムアウト）でバッチ完了が遅延する。
 # 実行回数を重ねるほど蓄積して悪化するため、毎回ここで掃除する。
+AiAnomalyExplanation.delete_all
 AiOperationProposal.delete_all
 AiMessage.delete_all
 AiConversation.delete_all
+AiWeeklyReport.delete_all
 User.delete_all
 RolePermission.delete_all
 Role.delete_all
@@ -189,6 +191,14 @@ inspection_order = build_order("E2E-ORD-007", [ [ p2, 2 ] ])
 Orders::OrderAllocator::Allocate.new(inspection_order, warehouse: main).call
 Shipping::BoxPacker.new(inspection_order.reload).call
 
+# AI異常検知画面テスト用の決済失敗（直近7日に3件で急増として検知される）
+3.times do
+  pending_order.card_payment_histories.create!(
+    kind: "charge", status: "failed", amount: 1000,
+    message: "カードが拒否されました"
+  )
+end
+
 # ポイントレポート画面テスト用の残高・ロット・台帳（顧客残高100ptと一致させる）
 point_transaction = PointTransaction.create!(
   customer: customer, kind: "earned", points: 100, balance_after: 100,
@@ -234,6 +244,22 @@ e2e_purchase_order.purchase_order_lines.build(
   product_variant: p1, quantity: 2, unit_price: 1000, tax_rate: 10
 )
 e2e_purchase_order.save!
+
+# AI定期レポート画面テスト用の生成済みレポート（前週分）。
+# E2E環境では GEMINI_API_KEY を設定しないため、閲覧と生成不可を確認する
+weekly_period_start = Date.current.beginning_of_week - 7.days
+AiWeeklyReport.create!(
+  period_start: weekly_period_start,
+  period_end: weekly_period_start + 6.days,
+  summary: "概要\n- E2E用の週次要約です\n売上\n- 売上は1,100円でした",
+  metrics: {
+    "sales" => { "amount_including_tax" => 1100, "amount_change_percent" => 0.0 },
+    "inventory" => { "total_quantity" => 122, "low_stock_count" => 0 },
+    "inquiries" => { "received_count" => 1, "completed_count" => 1 }
+  },
+  model: "gemini-e2e",
+  generated_at: Time.current
+)
 
 def box_payloads(order)
   order.shipment_boxes.ordered.map do |box|

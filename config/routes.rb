@@ -95,6 +95,11 @@ Rails.application.routes.draw do
   # 売上管理（期間別・商品別・顧客別の集計表示とCSV書き出し）
   get "sales_report", to: "sales_reports#index", as: :sales_report
   get "sales_report/export", to: "sales_reports#export", as: :export_sales_report
+  # 需要予測（SKU別の需要予測とCSV書き出し）
+  get "demand_forecast_report", to: "demand_forecast_reports#index",
+      as: :demand_forecast_report
+  get "demand_forecast_report/export", to: "demand_forecast_reports#export",
+      as: :export_demand_forecast_report
   # 請求管理（仕入先への支払い通知の発行・一覧・詳細・取消）
   resources :supplier_payment_notices, only: %i[index show create] do
     member do
@@ -129,6 +134,11 @@ Rails.application.routes.draw do
        as: :execute_ai_operation_proposal
   post "ai_assistant/operation_proposals/:id/reject", to: "ai_assistant#reject_operation",
        as: :reject_ai_operation_proposal
+  # AI定期レポート（週次自動生成の一覧・本文表示と前週分の手動生成）
+  resources :ai_weekly_reports, only: %i[index create]
+  # AI異常検知の原因候補の説明生成（検知はサーバー側、説明はGemini）
+  post "ai_assistant/anomalies/:kind/explain", to: "ai_assistant#explain_anomaly",
+       as: :explain_ai_anomaly
   resources :webhooks, only: %i[index show new create edit update destroy] do
     member do
       post :regenerate_secret
