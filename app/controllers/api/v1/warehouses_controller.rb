@@ -17,11 +17,9 @@ module Api
       # POST /api/v1/warehouses
       def create
         warehouse = Warehouse.new(warehouse_params)
-        if warehouse.save
-          render json: WarehouseSerializer.new(warehouse).as_json, status: :created
-        else
-          render_unprocessable(model_errors(warehouse))
-        end
+        return render_unprocessable(model_errors(warehouse)) unless warehouse.save
+
+        render json: WarehouseSerializer.new(warehouse).as_json, status: :created
       end
 
       # GET /api/v1/warehouses/:code
@@ -32,22 +30,18 @@ module Api
       # PATCH /api/v1/warehouses/:code
       # 送られた項目だけを更新する。倉庫コードは変更不可（ボディの値は無視する）。
       def update
-        if @warehouse.update(warehouse_params.except(:code))
-          render json: WarehouseSerializer.new(@warehouse).as_json
-        else
-          render_unprocessable(model_errors(@warehouse))
-        end
+        return render_unprocessable(model_errors(@warehouse)) unless @warehouse.update(warehouse_params.except(:code))
+
+        render json: WarehouseSerializer.new(@warehouse).as_json
       end
 
       # DELETE /api/v1/warehouses/:code
       # 物理削除。ロケーションが存在する倉庫はモデル側のガードで失敗し、
       # 理由を 409 で返す。
       def destroy
-        if @warehouse.destroy
-          render json: WarehouseSerializer.new(@warehouse).as_json
-        else
-          render_conflict_errors(model_errors(@warehouse))
-        end
+        return render_conflict_errors(model_errors(@warehouse)) unless @warehouse.destroy
+
+        render json: WarehouseSerializer.new(@warehouse).as_json
       end
 
       private

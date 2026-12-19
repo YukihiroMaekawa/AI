@@ -21,20 +21,17 @@ module MasterCrud
 
   def create
     record = master_model.new(master_params)
-    if record.save
-      redirect_to master_index_path
-    else
-      redirect_with_errors(master_new_path, record)
-    end
+    return redirect_with_errors(master_new_path, record) unless record.save
+
+    redirect_to master_index_path
   end
 
   def update
     record = master_model.find(params[:id])
-    if record.update(master_params.except(*self.class.master_immutable_attributes))
-      redirect_to master_index_path
-    else
-      redirect_with_errors(master_edit_path(record), record)
-    end
+    return redirect_with_errors(master_edit_path(record), record) unless
+      record.update(master_params.except(*self.class.master_immutable_attributes))
+
+    redirect_to master_index_path
   end
 
   def destroy
