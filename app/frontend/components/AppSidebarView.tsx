@@ -73,6 +73,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   stagnant_stock_reports: Hourglass,
   abc_reports: BarChart3,
   sales_reports: JapaneseYen,
+  shipment_reports: Truck,
   supplier_payment_notices: ReceiptText,
   point_reports: Coins,
   inquiry_reports: BarChart3,
