@@ -27,8 +27,8 @@ class Orders::OrderAllocator
         ensure_sufficient!(line_plans)
         create_allocations!(line_plans)
         @order.update!(status: "allocated", warehouse: @allocator.warehouse)
+        Webhooks::Dispatcher.dispatch_event("allocation.created", @order)
       end
-      Webhooks::Dispatcher.dispatch_event("allocation.created", @order)
       @order
     end
 

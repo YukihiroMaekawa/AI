@@ -92,6 +92,10 @@ test.describe('Webhook管理（編集・削除・履歴）', () => {
     await expect(delivery).toContainText('product.created')
     await expect(delivery).toContainText(/送信待ち|成功|失敗/)
     await expect(delivery).toContainText(/\d+回/)
+    await expect(page.getByText(/^送信待ち: \d+件$/)).toBeVisible()
+
+    await page.addStyleTag({ content: 'code { filter: blur(4px); }' })
+    await page.screenshot({ path: 'docs/manual/images/30-webhook-detail.png', fullPage: true })
   })
 
   test('入庫予定・仕入先のイベントも購読対象に選べる', async ({ page }) => {

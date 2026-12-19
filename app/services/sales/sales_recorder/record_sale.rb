@@ -4,8 +4,7 @@
 # その分のマイナス計上も同じ売上日で行う。
 # 新たに計上した明細がある場合だけ sale.recorded を発火する
 # （再実行で計上済み明細しか無い場合は発火しない）。
-# 呼び出し元（注文ステータス遷移）のトランザクション内で発火するため、
-# 配送レコードの作成も同じトランザクションに含まれる
+# 売上行と Webhook 配送予定を同じトランザクションで作成する
 class Sales::SalesRecorder
   class RecordSale
     def self.call(order, sale_date: Time.zone.today)
@@ -18,12 +17,14 @@ class Sales::SalesRecorder
     end
 
     def call
-      lines = @order.order_lines.includes(product_variant: :product).select(&:priced?)
-      tax_by_line_id = allocate_tax(lines)
-      recorded = lines.filter_map { |line| record_line(line, tax_by_line_id) }
-      record_pending_returns!
-      dispatch_sale_recorded(recorded)
-      recorded
+      @order.transaction do
+        lines = @order.order_lines.includes(product_variant: :product).select(&:priced?)
+        tax_by_line_id = allocate_tax(lines)
+        recorded = lines.filter_map { |line| record_line(line, tax_by_line_id) }
+        record_pending_returns!
+        dispatch_sale_recorded(recorded)
+        recorded
+      end
     end
 
     private

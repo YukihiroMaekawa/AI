@@ -213,6 +213,48 @@ inspection_order = build_order("E2E-ORD-007", [ [ p2, 2 ] ])
 Orders::OrderAllocator::Allocate.new(inspection_order, warehouse: main).call
 Shipping::BoxPacker.new(inspection_order.reload).call
 
+# 配車E2E用: 出庫済みの箱1件と、同じ倉庫に所属する稼働中トラック
+dispatch_order = build_order("E2E-ORD-DISPATCH", [ [ p1, 2 ] ])
+dispatch_order.update!(delivery_date: Date.current + 14)
+Orders::OrderAllocator::Allocate.new(dispatch_order, warehouse: main).call
+Shipping::BoxPacker.new(dispatch_order.reload).call
+dispatch_order.allocations.update_all(inspected_at: Time.current)
+dispatch_box = dispatch_order.shipment_boxes.first
+Shipping::BoxShipper.new(dispatch_box).call
+existing_dispatch_order = build_order("E2E-ORD-DISPATCH-EXISTING", [ [ p1, 2 ] ])
+existing_dispatch_order.update!(delivery_date: dispatch_order.delivery_date)
+Orders::OrderAllocator::Allocate.new(existing_dispatch_order, warehouse: main).call
+Shipping::BoxPacker.new(existing_dispatch_order.reload).call
+existing_dispatch_order.allocations.update_all(inspected_at: Time.current)
+existing_dispatch_box = existing_dispatch_order.shipment_boxes.first
+Shipping::BoxShipper.new(existing_dispatch_box).call
+existing_dispatch_truck = Truck.create!(
+  vehicle_number: "E2E-TRUCK-EXISTING",
+  registration_number: "品川 500 あ 9877",
+  vehicle_type: "2t",
+  capacity: 200,
+  warehouse: main,
+  status: "active",
+  inspection_due_on: Date.current + 1.year
+)
+Shipping::TruckDispatch::Confirm.call(
+  delivery_date: dispatch_order.delivery_date,
+  assignments: [ { box_id: existing_dispatch_box.id, truck_id: existing_dispatch_truck.id, visit_order: 4 } ]
+)
+Truck.create!(
+  vehicle_number: "E2E-TRUCK-DISPATCH",
+  registration_number: "品川 500 あ 9876",
+  vehicle_type: "2t",
+  capacity: 200,
+  warehouse: main,
+  status: "active",
+  inspection_due_on: Date.current + 1.year
+)
+Area.create!(
+  name: "E2E東京都千代田区",
+  area_components_attributes: [ { prefecture: "東京都", municipality: "千代田区" } ]
+)
+
 # AI異常検知画面テスト用の決済失敗（直近7日に3件で急増として検知される）
 3.times do
   pending_order.card_payment_histories.create!(
@@ -345,6 +387,10 @@ def box_payloads(order)
 end
 
 seed = {
+  dispatch: {
+    delivery_date: dispatch_order.delivery_date.iso8601,
+    slip_number: dispatch_box.slip_number
+  },
   orders: {
     pending: pending_order.order_number,
     pending_bulk: bulk_order.order_number,

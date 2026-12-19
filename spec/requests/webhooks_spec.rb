@@ -85,6 +85,7 @@ RSpec.describe "Webhooks" do
     expect(response).to have_http_status(:success)
     expect(response.body).to include("商品 SKU-002")
     expect(response.body).to include('"last_attempted_at":null')
+    expect(response.body).to include('"pending_deliveries_count":1')
   end
 
   it "destroy removes the webhook" do
@@ -189,7 +190,7 @@ RSpec.describe "Webhooks" do
 
   # ---- 手動再送 ----
 
-  it "resend creates a new delivery with the same payload and enqueues the job" do
+  it "resend creates a new outbox delivery with the same payload" do
     webhook = create_webhook(%w[product.created])
     payload = { "event" => "product.created",
                 "occurred_at" => "2026-12-13T00:00:00.000Z",
@@ -203,10 +204,11 @@ RSpec.describe "Webhooks" do
     original_adapter = ActiveJob::Base.queue_adapter
     ActiveJob::Base.queue_adapter = :test
     begin
+      clear_enqueued_jobs
       expect {
         post resend_webhook_delivery_path(webhook, delivery)
       }.to change { WebhookDelivery.count }.by(1)
-        .and have_enqueued_job(WebhookDeliveryJob)
+      expect(enqueued_jobs.map { |job| job["job_class"] }).not_to include("WebhookDeliveryJob")
     ensure
       ActiveJob::Base.queue_adapter = original_adapter
     end

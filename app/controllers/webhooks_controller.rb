@@ -20,6 +20,7 @@ class WebhooksController < ApplicationController
                   .order(created_at: :desc).limit(50)
     render inertia: "webhooks/show", props: {
       webhook: WebhookSerializer.new(@webhook).detail,
+      pending_deliveries_count: @webhook.webhook_deliveries.pending.count,
       deliveries: deliveries.map { |delivery| WebhookSerializer.delivery(delivery) }
     }
   end

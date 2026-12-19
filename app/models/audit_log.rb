@@ -115,6 +115,7 @@ class AuditLog < ApplicationRecord
     "check" => "検品",
     "ship" => "出庫",
     "bulk_ship" => "一括出庫",
+    "confirm" => "配車確定",
     "restock" => "在庫戻し",
     "place_order" => "発注",
     "complete" => "完了",

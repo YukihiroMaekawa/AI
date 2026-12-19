@@ -3,9 +3,9 @@
 require "rails_helper"
 
 RSpec.describe "Shipments" do
-  def packed_order(inspect: true)
+  def packed_order(inspect: true, quantity: 25)
     create_packed_order(
-      order_number: "ORD-SHIP-001", product: products(:one), quantity: 25, inspect: inspect,
+      order_number: "ORD-SHIP-001", product: products(:one), quantity: quantity, inspect: inspect,
       recipient_name: "出庫太郎", recipient_address: "東京都",
       delivery_date: Date.new(2026, 12, 20), status: "pending"
     )
@@ -133,5 +133,42 @@ RSpec.describe "Shipments" do
     expect(row.fetch("tracking_url")).to eq(
       "https://k2k.sagawa-exp.co.jp/p/web/okurijosearch.do?okurijoNo=#{box.slip_number}"
     )
+  end
+
+  it "proposes and confirms a capacity-safe truck assignment" do
+    order = packed_order(quantity: 1)
+    box = order.shipment_boxes.first
+    Shipping::BoxShipper.new(box).call
+    truck = Truck.create!(
+      vehicle_number: "TR-DISPATCH-001",
+      registration_number: "品川 500 あ 1234",
+      vehicle_type: "2t",
+      capacity: 100,
+      warehouse: order.warehouse,
+      status: "active",
+      inspection_due_on: Date.current + 1.year
+    )
+
+    get truck_dispatches_path
+    expect(response).to have_http_status(:success)
+    expect(inertia_component).to eq("truck_dispatches/index")
+    proposal = inertia_props.fetch("stops").find { |stop| stop["boxes"].any? { |entry| entry["id"] == box.id } }
+    expect(proposal).to include("truck_id" => truck.id, "visit_order" => 1)
+
+    post confirm_truck_dispatches_path,
+         params: { delivery_date: order.delivery_date,
+                   assignments: [ { box_id: box.id, truck_id: truck.id, visit_order: 1 } ] }
+
+    expect(response).to redirect_to(truck_dispatches_path(delivery_date: order.delivery_date))
+    expect(box.reload).to have_attributes(truck_id: truck.id, visit_order: 1)
+    expect(AuditLog.where(feature: "shipments", subject_type: "ShipmentBox", subject_id: box.id))
+      .to be_present
+  end
+
+  it "maps truck dispatch requests to shipment permissions and audit features" do
+    expect(ScreenCatalog.screen_key_for_controller("truck_dispatches")).to eq("shipments")
+    expect(ScreenCatalog.operation_for("truck_dispatches", "index")).to eq("read")
+    expect(ScreenCatalog.operation_for("truck_dispatches", "confirm")).to eq("update")
+    expect(AuditLogging.feature_for_controller("truck_dispatches")).to eq("shipments")
   end
 end

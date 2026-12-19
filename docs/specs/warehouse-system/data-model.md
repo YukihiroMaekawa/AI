@@ -34,6 +34,10 @@
 積載量を最大まで使う箱数を返す。大きい区分を優先し、最大積載箱数は
 `Truck#maximum_box_count` で取得できる。
 
+`shipment_boxes.truck_id` と `visit_order` は、配車確定後のトラックと訪問順を記録する。
+両方未設定、またはトラック設定済みで訪問順が正の整数の場合だけ有効。梱包サイズ区分は
+箱の中の商品戸籍から導出し、別の箱情報として重複保存しない。
+
 ## 配送エリアと倉庫の配送可能エリア
 
 - `areas`: 一意な名称を持つ配送エリア
@@ -388,7 +392,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
 | packing_runs | id（= 箱割り番号）, exported_at | 箱割りの実行単位。伝票出力済みなら exported_at が入る |
-| shipment_boxes | order_id, packing_run_id, sequence, delivery_type（normal / mail / cool）, slip_number（UNIQUE）, status（packed / shipped / returned）, shipped_at | 箱割りで作られる箱。伝票番号は箱ごとに採番する。order_id は代表注文（まとめ出荷では同梱注文のうち最も小さい注文ID）で、同梱注文は箱明細→引当→注文明細で辿る |
+| shipment_boxes | order_id, packing_run_id, sequence, delivery_type（normal / mail / cool）, slip_number（UNIQUE）, status（packed / shipped / returned）, shipped_at, truck_id（任意）, visit_order（任意） | 箱割りで作られる箱。伝票番号は箱ごとに採番する。order_id は代表注文（まとめ出荷では同梱注文のうち最も小さい注文ID）で、同梱注文は箱明細→引当→注文明細で辿る。配車確定時はトラックと正の訪問順を記録し、梱包サイズ区分は箱明細から導出する |
 | shipment_box_items | shipment_box_id, allocation_id, quantity | 箱に入る引当明細と数量。1つの引当が複数箱に分かれることもある |
 
 詳細は stories/box-packing.md、stories/slip-export.md を参照。
@@ -461,7 +465,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
 | webhooks | name, url, secret, enabled, events（jsonb） | 通知先と購読イベント |
-| webhook_deliveries | webhook_id, event, payload（jsonb）, status, attempts_count, last_response_code, last_error, delivered_at | 配送レコード |
+| webhook_deliveries | webhook_id, event, payload（jsonb）, status, attempts_count, next_attempt_at, dispatch_claimed_at, last_response_code, last_error, delivered_at | 送信予定（アウトボックス）と配送状態 |
 | webhook_delivery_attempts | webhook_delivery_id, attempt_number, response_code, error_message, succeeded | 試行ごとの記録 |
 
 詳細は webhooks.md を参照。

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_210502) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_155200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -66,16 +66,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210502) do
     t.bigint "decided_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["action_type", "source_type", "source_id", "detected_on"],
-      name: "index_ai_agent_requests_on_source_and_detection", unique: true
+    t.index ["action_type", "source_type", "source_id", "detected_on"], name: "index_ai_agent_requests_on_source_and_detection", unique: true
     t.index ["decided_by_id"], name: "index_ai_agent_requests_on_decided_by_id"
     t.index ["status", "created_at"], name: "index_ai_agent_requests_on_status_and_created_at"
-    t.check_constraint "action_type IN ('purchase_order_draft', 'delivery_notice_draft', 'inquiry_reply_draft')",
-      name: "ai_agent_requests_action_type_check"
-    t.check_constraint "(action_type = 'purchase_order_draft' AND source_type = 'ProductVariant') OR (action_type = 'delivery_notice_draft' AND source_type = 'Order') OR (action_type = 'inquiry_reply_draft' AND source_type = 'Inquiry')",
-      name: "ai_agent_requests_source_matches_action_check"
-    t.check_constraint "status IN ('pending', 'approved', 'rejected', 'executed', 'failed')",
-      name: "ai_agent_requests_status_check"
+    t.check_constraint "action_type::text = 'purchase_order_draft'::text AND source_type::text = 'ProductVariant'::text OR action_type::text = 'delivery_notice_draft'::text AND source_type::text = 'Order'::text OR action_type::text = 'inquiry_reply_draft'::text AND source_type::text = 'Inquiry'::text", name: "ai_agent_requests_source_matches_action_check"
+    t.check_constraint "action_type::text = ANY (ARRAY['purchase_order_draft'::character varying, 'delivery_notice_draft'::character varying, 'inquiry_reply_draft'::character varying]::text[])", name: "ai_agent_requests_action_type_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'executed'::character varying, 'failed'::character varying]::text[])", name: "ai_agent_requests_status_check"
   end
 
   create_table "ai_anomaly_explanations", force: :cascade do |t|
@@ -945,11 +941,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210502) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "packing_run_id", null: false
+    t.bigint "truck_id"
+    t.integer "visit_order"
     t.index ["order_id", "sequence"], name: "index_shipment_boxes_on_order_id_and_sequence", unique: true
     t.index ["packing_run_id"], name: "index_shipment_boxes_on_packing_run_id"
     t.index ["slip_number"], name: "index_shipment_boxes_on_slip_number", unique: true
     t.index ["status", "shipped_at"], name: "index_shipment_boxes_on_status_and_shipped_at"
+    t.index ["truck_id", "visit_order"], name: "index_shipment_boxes_on_truck_id_and_visit_order"
+    t.index ["truck_id"], name: "index_shipment_boxes_on_truck_id"
     t.check_constraint "sequence > 0", name: "shipment_boxes_sequence_positive"
+    t.check_constraint "truck_id IS NULL AND visit_order IS NULL OR truck_id IS NOT NULL AND visit_order > 0", name: "shipment_boxes_truck_visit_order_valid"
   end
 
   create_table "shipment_returns", force: :cascade do |t|
@@ -1160,20 +1161,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210502) do
     t.check_constraint "closing_day >= 1 AND closing_day <= 31", name: "suppliers_closing_day_valid"
   end
 
-  create_table "truck_messages", force: :cascade do |t|
-    t.bigint "vehicle_terminal_id", null: false
-    t.bigint "driver_session_id"
-    t.string "sender_type", null: false
-    t.string "sender_name", null: false
-    t.string "message_kind", null: false
-    t.text "content", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["driver_session_id"], name: "index_truck_messages_on_driver_session_id"
-    t.index ["vehicle_terminal_id", "created_at"], name: "index_truck_messages_on_vehicle_terminal_id_and_created_at"
-    t.index ["vehicle_terminal_id"], name: "index_truck_messages_on_vehicle_terminal_id"
-  end
-
   create_table "truck_calls", force: :cascade do |t|
     t.bigint "user_id"
     t.bigint "vehicle_terminal_id"
@@ -1187,6 +1174,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210502) do
     t.index ["twilio_call_sid"], name: "index_truck_calls_on_twilio_call_sid", unique: true
     t.index ["user_id"], name: "index_truck_calls_on_user_id"
     t.index ["vehicle_terminal_id"], name: "index_truck_calls_on_vehicle_terminal_id"
+  end
+
+  create_table "truck_messages", force: :cascade do |t|
+    t.bigint "vehicle_terminal_id", null: false
+    t.bigint "driver_session_id"
+    t.string "sender_type", null: false
+    t.string "sender_name", null: false
+    t.string "message_kind", null: false
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["driver_session_id"], name: "index_truck_messages_on_driver_session_id"
+    t.index ["vehicle_terminal_id", "created_at"], name: "index_truck_messages_on_vehicle_terminal_id_and_created_at"
+    t.index ["vehicle_terminal_id"], name: "index_truck_messages_on_vehicle_terminal_id"
   end
 
   create_table "trucks", force: :cascade do |t|
@@ -1267,10 +1268,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210502) do
     t.integer "last_response_code"
     t.text "last_error"
     t.datetime "last_attempted_at"
+    t.datetime "next_attempt_at"
     t.datetime "delivered_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "dispatch_claimed_at"
     t.index ["created_at"], name: "index_webhook_deliveries_on_created_at"
+    t.index ["status", "next_attempt_at"], name: "index_webhook_deliveries_on_status_and_next_attempt_at"
     t.index ["status"], name: "index_webhook_deliveries_on_status"
     t.index ["webhook_id"], name: "index_webhook_deliveries_on_webhook_id"
   end
@@ -1298,9 +1302,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210502) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "ai_agent_requests", "users", column: "decided_by_id"
   add_foreign_key "ai_conversations", "users"
   add_foreign_key "ai_messages", "ai_conversations"
-  add_foreign_key "ai_agent_requests", "users", column: "decided_by_id"
   add_foreign_key "ai_operation_proposals", "ai_messages"
   add_foreign_key "allocations", "order_lines"
   add_foreign_key "allocations", "stocks"
@@ -1365,6 +1369,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210502) do
   add_foreign_key "shipment_box_items", "shipment_boxes"
   add_foreign_key "shipment_boxes", "orders"
   add_foreign_key "shipment_boxes", "packing_runs"
+  add_foreign_key "shipment_boxes", "trucks", on_delete: :restrict
   add_foreign_key "shipment_returns", "return_reasons"
   add_foreign_key "shipment_returns", "shipment_boxes"
   add_foreign_key "shortage_simulation_results", "orders", on_delete: :nullify
@@ -1386,10 +1391,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210502) do
   add_foreign_key "supplier_payment_notice_lines", "purchase_orders", on_delete: :nullify
   add_foreign_key "supplier_payment_notice_lines", "supplier_payment_notices", on_delete: :cascade
   add_foreign_key "supplier_payment_notices", "suppliers", on_delete: :nullify
-  add_foreign_key "truck_messages", "driver_sessions", on_delete: :nullify
-  add_foreign_key "truck_messages", "vehicle_terminals"
   add_foreign_key "truck_calls", "users", on_delete: :nullify
   add_foreign_key "truck_calls", "vehicle_terminals", on_delete: :nullify
+  add_foreign_key "truck_messages", "driver_sessions", on_delete: :nullify
+  add_foreign_key "truck_messages", "vehicle_terminals"
   add_foreign_key "trucks", "warehouses", on_delete: :restrict
   add_foreign_key "users", "roles"
   add_foreign_key "vehicle_terminals", "trucks"

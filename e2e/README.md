@@ -41,6 +41,7 @@ npm run test:e2e
 | delivery-slips.spec.ts | 配送伝票の表示とPDFダウンロード |
 | inspections.spec.ts | QR検品（別注文QR・別棚QRのNG判定、検品完了） |
 | shipments.spec.ts | 出庫登録（全箱出庫で注文が出荷済に） |
+| truck-dispatches.spec.ts | 配車最適化（出庫済み箱のトラック割り当て確定） |
 | slip-exports.spec.ts | 伝票出力（一覧表示、出力バッチの開始） |
 | full-flow.spec.ts | 業務フロー通し（注文作成→引当→箱割り→伝票出力→検品→出庫を画面操作で） |
 | batches.spec.ts | バッチ管理（一覧と詳細） |

@@ -185,6 +185,7 @@
 | 伝票出力 | /slip_exports | stories/slip-export.md |
 | ピッキングリスト | /slip_exports/:id/picking_list | stories/slip-export.md |
 | 出庫登録 | /shipments、/shipment_boxes/:shipment_box_id/shipment | stories/shipments.md |
+| 配車最適化 | /truck_dispatches | stories/shipments.md（出庫画面の編集権限を使用） |
 | 入庫予定 | /inbound_schedules | inbound-schedules.md |
 | 発注 | /purchase_orders | purchase-orders.md |
 | 在庫移動 | /stock_transfers/new | stock-transfers.md |
