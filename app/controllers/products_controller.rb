@@ -3,11 +3,12 @@
 class ProductsController < ApplicationController
   include MasterCrud
 
-  REGISTRY_FIELDS = %i[id category weight_grams packing_type mail_delivery
-                       cool_delivery hazardous fragile volume_rate
-                       low_stock_threshold default_supplier_id coupon].freeze
+  # 特性・戸籍の項目リストの正は Products::ProductFields
+  # （商品CSV・商品APIと共用）。画面固有の id・画像・既定仕入先IDを足す
+  REGISTRY_FIELDS = [ :id, *Products::ProductFields::REGISTRY_FIELDS,
+                      :default_supplier_id ].freeze
   VARIANT_FIELDS = [
-    :id, :_destroy, :sales_code, :sku, :color, :size, :price, :tax_rate,
+    :id, :_destroy, *Products::ProductFields::VARIANT_FIELDS,
     :image, :remove_image,
     { product_registry_attributes: REGISTRY_FIELDS }
   ].freeze

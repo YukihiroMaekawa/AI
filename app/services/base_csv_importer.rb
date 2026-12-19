@@ -38,6 +38,12 @@ class BaseCsvImporter
   MAX_FILE_BYTES = 5 * 1024 * 1024
   MAX_DATA_ROWS = 10_000
 
+  # 列の表示文言（取り込み画面用）。列名は HEADERS が正で、
+  # 画面側に列名を手書きしない
+  def self.columns_text
+    "CSVの列: #{self::HEADERS.join(', ')}"
+  end
+
   # 上限の表示文言（画面・エラーで共用する）
   def self.limits_text
     "ファイルサイズは#{MAX_FILE_BYTES / (1024 * 1024)}MBまで、" \

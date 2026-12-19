@@ -14,19 +14,33 @@ class Products::ProductCsvExporter < BaseCsvExporter
   def rows_for(product)
     # 出力順を安定させるため、特性は販売用商品CD順に並べる
     product.product_variants.sort_by(&:sales_code).map do |variant|
-      registry = variant.product_registry
-      plan = product.product_plan
-      [
-        product.code, product.name, plan&.code, plan&.name,
-        plan&.sales_start_on.to_s, plan&.sales_end_on.to_s,
-        variant.sales_code, variant.sku, variant.color, variant.size,
-        variant.price, variant.tax_rate,
-        registry.category, registry.weight_grams, registry.packing_type,
-        registry.mail_delivery, registry.cool_delivery,
-        registry.hazardous, registry.fragile,
-        registry.volume_rate, registry.low_stock_threshold,
-        registry.default_supplier&.code, registry.coupon
-      ]
+      values = column_values(product, variant)
+      # 列の並びは HEADERS が正。値の無い列があれば fetch で落として
+      # 列定義と値のずれを静かな破壊にしない
+      HEADERS.map { |header| values.fetch(header) }
     end
+  end
+
+  # 列名 => 値。特性・戸籍の項目は Products::ProductFields の
+  # 項目リストから引く（項目を足したら自動で出力される）
+  def column_values(product, variant)
+    registry = variant.product_registry
+    plan = product.product_plan
+    values = {
+      "product_code" => product.code,
+      "product_name" => product.name,
+      "product_plan_code" => plan&.code,
+      "product_plan_name" => plan&.name,
+      "sales_start_on" => plan&.sales_start_on.to_s,
+      "sales_end_on" => plan&.sales_end_on.to_s,
+      Products::ProductFields::DEFAULT_SUPPLIER_CODE_FIELD.to_s => registry.default_supplier&.code
+    }
+    Products::ProductFields::VARIANT_FIELDS.each do |field|
+      values[field.to_s] = variant.public_send(field)
+    end
+    Products::ProductFields::REGISTRY_FIELDS.each do |field|
+      values[field.to_s] = registry.public_send(field)
+    end
+    values
   end
 end

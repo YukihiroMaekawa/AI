@@ -16,7 +16,8 @@ module CsvImport
 
   def import_form
     render inertia: self.class.csv_import_page,
-           props: { limits_text: self.class.csv_importer_class.limits_text }
+           props: { columns_text: self.class.csv_importer_class.columns_text,
+                    limits_text: self.class.csv_importer_class.limits_text }
   end
 
   def import_csv
