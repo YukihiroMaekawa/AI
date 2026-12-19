@@ -17,7 +17,7 @@ RSpec.describe Products::ProductCsvRowParser do
     {
       "sales_code" => "0001-1", "sku" => "1111", "color" => "白", "size" => "100",
       "price" => "1500", "tax_rate" => "10", "category" => "衣類",
-      "weight_grams" => "300", "packing_type" => "small",
+      "weight_grams" => "300", "packing_type" => "small", "packaging_size" => "100",
       "mail_delivery" => "false", "cool_delivery" => "false",
       "hazardous" => "1", "fragile" => "0", "volume_rate" => "20",
       "low_stock_threshold" => "5", "default_supplier_code" => "", "coupon" => "true"
@@ -51,7 +51,7 @@ RSpec.describe Products::ProductCsvRowParser do
     expect(parsed[:registry]).to include(
       category: "衣類", weight_grams: 300, packing_type: "small",
       mail_delivery: false, hazardous: true, fragile: false, coupon: true,
-      volume_rate: 20, low_stock_threshold: 5, default_supplier: nil
+      packaging_size: 100, volume_rate: 20, low_stock_threshold: 5, default_supplier: nil
     )
   end
 
@@ -61,6 +61,11 @@ RSpec.describe Products::ProductCsvRowParser do
 
     _parsed, error = build_parser.variant_row(variant_row("coupon" => "yes"), "0001")
     expect(error).to eq("クーポン対象が不正です: yes")
+  end
+
+  it "梱包サイズ区分は80・100・200のいずれかに限る" do
+    _parsed, error = build_parser.variant_row(variant_row("packaging_size" => "150"), "0001")
+    expect(error).to eq("梱包サイズが不正です: 150")
   end
 
   it "ファイル内の販売用商品CD・SKU重複を弾く" do

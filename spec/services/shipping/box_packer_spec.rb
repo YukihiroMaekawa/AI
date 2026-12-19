@@ -63,6 +63,28 @@ RSpec.describe Shipping::BoxPacker do
     expect(boxes[1].items.first.allocation).to eq(boxes[0].items.first.allocation)
   end
 
+  it "keeps products in the same packaging size together and separates other sizes" do
+    large_a = create_product(code: "BP-SZ200-A", packaging_size: 200)
+    large_b = create_product(code: "BP-SZ200-B", packaging_size: 200)
+    medium = create_product(code: "BP-SZ100", packaging_size: 100)
+    order = build_order(
+      [ [ large_a, 2 ], [ medium, 1 ], [ large_b, 3 ] ],
+      number: "ORD-BP-303"
+    )
+
+    Shipping::BoxPacker.new(order).call
+
+    boxes = order.shipment_boxes.ordered
+    expect(boxes.size).to eq(2)
+    expect(boxes.map do |box|
+      box.items.map do |item|
+        item.allocation.stock.product_variant.product_registry.packaging_size
+      end.uniq
+    end).to eq([ [ 200 ], [ 100 ] ])
+    expect(boxes.first.items.map { |item| item.allocation.stock.product_variant })
+      .to contain_exactly(large_a, large_b)
+  end
+
   it "packs the largest item that fits the remaining capacity (80, 50, 30, 20)" do
     p80 = create_product(code: "BP-80", volume_rate: 80)
     p50 = create_product(code: "BP-50", volume_rate: 50)

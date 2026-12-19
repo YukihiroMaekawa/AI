@@ -35,6 +35,23 @@ RSpec.describe ProductRegistry, "配送属性" do
     expect(build_variant(volume_rate: 101).product.valid?).to be_falsey
   end
 
+  it "packaging size must be one of the supported categories" do
+    variant = build_variant
+    expect(variant.product.valid?).to be_truthy
+
+    variant.product_registry.packaging_size = 150
+    expect(variant.product.valid?).to be_falsey
+  end
+
+  it "database check constraint rejects unsupported packaging sizes" do
+    variant = build_variant
+    variant.product.save!
+
+    expect {
+      variant.product_registry.update_columns(packaging_size: 150)
+    }.to raise_error(ActiveRecord::StatementInvalid)
+  end
+
   it "flags default to false and can be saved" do
     variant = build_variant(mail: true)
     expect(variant.product.save).to be_truthy

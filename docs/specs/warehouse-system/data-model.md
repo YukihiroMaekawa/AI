@@ -22,7 +22,7 @@
 | vehicle_number | string | NOT NULL, UNIQUE | 車両番号。登録後の変更不可 |
 | registration_number | string | NOT NULL | ナンバー |
 | vehicle_type | string | NOT NULL | 車種 |
-| capacity | decimal(10,2) | NOT NULL, > 0 | 積載量 |
+| capacity | decimal(10,2) | NOT NULL, > 0 | 積載量。梱包サイズ区分と同じ単位で入力 |
 | warehouse_id | bigint | NOT NULL, FK → warehouses (RESTRICT) | 所属倉庫 |
 | status | string | NOT NULL | `active`（稼働中）・`maintenance`（整備中）・`idle`（休車） |
 | inspection_due_on | date | NOT NULL | 車検期限 |
@@ -30,6 +30,9 @@
 
 写真はActive Storageで管理し、商品画像と同じ形式・サイズ制限を適用する。
 トラックは倉庫に所属し、状態と所属倉庫で一覧を絞り込める。
+`Truck#maximum_boxes_by_packaging_size` は梱包サイズ区分（200・100・80）の組み合わせで
+積載量を最大まで使う箱数を返す。大きい区分を優先し、最大積載箱数は
+`Truck#maximum_box_count` で取得できる。
 
 ## 配送エリアと倉庫の配送可能エリア
 
@@ -92,7 +95,7 @@
 - `product_plans`（商品企画）: code（UNIQUE）・name・sales_start_on / sales_end_on（販売期間、片方だけ・両方未設定も可）。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）。企画未設定の商品は常時販売可
 - `products`（商品）: 商品コード・商品名と任意の商品企画だけを持つ。カテゴリ・価格・容積率・取扱フラグなどの属性は持たない
 - `product_variants`（商品特性）: product_id・sales_code（販売用商品CD、UNIQUE）・sku（UNIQUE）・color（色）・size（サイズ）・price（販売金額、税抜）・tax_rate（消費税率）。色×サイズごとに1行で、同じ商品内で色・サイズの組み合わせは重複できない。商品には特性が1件以上必須。注文は販売用商品CD単位、在庫・入庫・発注はSKU単位でこの行を参照する。商品画像も特性ごとに1枚持つ
-- `product_registries`（商品戸籍）: product_variant_id（UNIQUE）ごとに、category・weight_grams・packing_type・mail_delivery・cool_delivery・volume_rate（容積率）・low_stock_threshold・default_supplier_id・coupon・hazardous（危険物）・fragile（割れ物）・subscription_delivery（定期配送可否）を持つSKU単位の属性。メール便とクール便は同時ON不可
+- `product_registries`（商品戸籍）: product_variant_id（UNIQUE）ごとに、category・weight_grams・packing_type・packaging_size（梱包サイズ区分: 80・100・200）・mail_delivery・cool_delivery・volume_rate（容積率）・low_stock_threshold・default_supplier_id・coupon・hazardous（危険物）・fragile（割れ物）・subscription_delivery（定期配送可否）を持つSKU単位の属性。メール便とクール便は同時ON不可
 
 例: 商品 `0001` 洋服 → 特性 `0001-1`（白100、SKU `1111`）／`0001-2`（白110、SKU `2222`）。
 
@@ -130,6 +133,7 @@
 | category | string | NOT NULL | カテゴリ |
 | weight_grams | integer | NOT NULL, > 0 | 重量（g） |
 | packing_type | string | NOT NULL | 梱包区分（small / medium / large / fragile） |
+| packaging_size | integer | NOT NULL, 80 / 100 / 200 | 梱包サイズ区分。箱割りとトラック積載計算で使う |
 | mail_delivery / cool_delivery | boolean | NOT NULL, 既定 false | メール便／クール便フラグ。同時ON不可 |
 | volume_rate | integer | 任意, 1〜100 | 容積率。箱の容量100に対する1個の割合 |
 | low_stock_threshold | integer | 任意, >= 0 | 在庫下限数（SKU単位）。全倉庫合計の未引当数が下回るとアラート |

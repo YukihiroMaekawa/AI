@@ -173,6 +173,7 @@ class AuditLog < ApplicationRecord
     "category" => "カテゴリ",
     "weight_grams" => "重量（g）",
     "packing_type" => "梱包区分",
+    "packaging_size" => "梱包サイズ区分",
     "volume_rate" => "容積率",
     "mail_delivery" => "メール便",
     "cool_delivery" => "クール便",

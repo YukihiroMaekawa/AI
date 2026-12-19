@@ -54,6 +54,13 @@ RSpec.describe "Trucks CRUD" do
     expect(inertia_props.fetch("trucks").map { |truck| truck["vehicle_number"] }).to eq(["TR-001"])
   end
 
+  it "calculates the maximum number of boxes by packaging size" do
+    truck = Truck.new(capacity: 380)
+
+    expect(truck.maximum_boxes_by_packaging_size).to eq(200 => 1, 100 => 1, 80 => 1)
+    expect(truck.maximum_box_count).to eq(3)
+  end
+
   it "creates a truck with an uploaded photo" do
     photo = Rack::Test::UploadedFile.new(
       Rails.root.join("spec/fixtures/files/product.png"), "image/png"

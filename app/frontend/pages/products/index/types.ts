@@ -11,6 +11,7 @@ export type ProductVariant = {
   category: string
   weight_grams: number
   packing_label: string
+  packaging_size: number
   mail_delivery: boolean
   cool_delivery: boolean
   handling_badges: HandlingBadge[]

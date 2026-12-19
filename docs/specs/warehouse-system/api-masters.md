@@ -119,6 +119,7 @@
 | variants[].packing_type | ○ | 梱包区分（small / medium / large / fragile。商品戸籍） |
 | variants[].mail_delivery / cool_delivery | | メール便／クール便フラグ（商品戸籍。同時ONは422） |
 | variants[].fragile / hazardous | | 割れ物／危険物フラグ（商品戸籍） |
+| variants[].packaging_size | ○ | 梱包サイズ区分（80・100・200。商品戸籍） |
 | variants[].volume_rate | | 容積率（1〜100。商品戸籍） |
 | variants[].low_stock_threshold | | 在庫下限数（SKU単位。商品戸籍） |
 | variants[].default_supplier_code | | 既定仕入先コード（商品戸籍。存在しないコードは422） |
@@ -189,7 +190,8 @@
     {
       "sales_code": "0001-1", "sku": "1111", "color": "白", "size": "100",
       "price": 1000, "tax_rate": 10, "category": "衣料", "weight_grams": 300,
-      "packing_type": "small", "mail_delivery": false, "cool_delivery": false,
+      "packing_type": "small", "packaging_size": 100,
+      "mail_delivery": false, "cool_delivery": false,
       "fragile": false, "hazardous": false, "volume_rate": 20,
       "low_stock_threshold": 10, "default_supplier_code": "SUP-001",
       "coupon": false, "subscription_delivery": false, "units_per_box": 5, "image_url": null, "orderable": true
@@ -256,5 +258,5 @@ bin/dev  # または bin/rails server
 curl -X POST http://localhost:3000/api/v1/products \
   -H "Authorization: Bearer dev-key-1" \
   -H "Content-Type: application/json" \
-  -d '{"code":"0001","name":"洋服","variants":[{"sales_code":"0001-1","sku":"1111","color":"白","size":"100","price":1000,"category":"衣料","weight_grams":300,"packing_type":"small","volume_rate":20}]}'
+  -d '{"code":"0001","name":"洋服","variants":[{"sales_code":"0001-1","sku":"1111","color":"白","size":"100","price":1000,"category":"衣料","weight_grams":300,"packing_type":"small","packaging_size":100,"volume_rate":20}]}'
 ```

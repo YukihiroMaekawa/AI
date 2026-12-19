@@ -2,7 +2,7 @@
 
 # 商品。商品コード・商品名と任意の商品企画だけを持つ。
 # 販売用商品CD・SKU・色・サイズ・販売金額は商品特性（ProductVariant）、
-# カテゴリ・容積率・取扱属性などは商品戸籍（ProductRegistry）が持つ。
+# カテゴリ・梱包サイズ・容積率・取扱属性などは商品戸籍（ProductRegistry）が持つ。
 class Product < ApplicationRecord
   include LabeledOptions
   include WebhookNotifiable

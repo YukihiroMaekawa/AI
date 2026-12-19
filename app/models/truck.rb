@@ -48,6 +48,16 @@ class Truck < ApplicationRecord
     self.class.status_label_for(status)
   end
 
+  def maximum_boxes_by_packaging_size
+    Shipping::TruckLoadCalculator.call(
+      capacity: capacity, packaging_sizes: ProductRegistry::PACKAGING_SIZES
+    )
+  end
+
+  def maximum_box_count
+    maximum_boxes_by_packaging_size.values.sum
+  end
+
   def photo_path
     return unless photo.attached?
 

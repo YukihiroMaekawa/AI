@@ -2,7 +2,7 @@
 
 # 商品マスター画面用の表示整形。商品はコード・名称・企画だけを持ち、
 # 販売用商品CD・SKU・色・サイズ・販売金額は商品特性、
-# カテゴリ・容積率・取扱いなどは商品戸籍の値として特性ごとに渡す。
+# カテゴリ・梱包サイズ・容積率・取扱いなどは商品戸籍の値として特性ごとに渡す。
 class ProductSerializer
   def initialize(product)
     @product = product
@@ -22,7 +22,7 @@ class ProductSerializer
       tax_rate: TaxCalculator::RATES.first,
       image_url: nil, image: nil, remove_image: false,
       product_registry_attributes: {
-        id: nil, category: "", weight_grams: "", packing_type: "small",
+        id: nil, category: "", weight_grams: "", packing_type: "small", packaging_size: 100,
         mail_delivery: false, cool_delivery: false,
         hazardous: false, fragile: false,
         volume_rate: "", low_stock_threshold: "",
@@ -72,6 +72,7 @@ class ProductSerializer
       weight_grams: registry.weight_grams,
       packing_type: registry.packing_type,
       packing_label: registry.packing_label,
+      packaging_size: registry.packaging_size,
       mail_delivery: registry.mail_delivery,
       cool_delivery: registry.cool_delivery,
       fragile: registry.fragile,
@@ -103,6 +104,7 @@ class ProductSerializer
         category: registry.category,
         weight_grams: registry.weight_grams,
         packing_type: registry.packing_type,
+        packaging_size: registry.packaging_size,
         mail_delivery: registry.mail_delivery,
         cool_delivery: registry.cool_delivery,
         hazardous: registry.hazardous,

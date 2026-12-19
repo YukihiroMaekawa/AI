@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_210400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_210500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -722,10 +722,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210400) do
     t.bigint "default_supplier_id"
     t.boolean "coupon", default: false, null: false
     t.boolean "subscription_delivery", default: false, null: false
+    t.integer "packaging_size", default: 100, null: false
     t.index ["default_supplier_id"], name: "index_product_registries_on_default_supplier_id"
     t.index ["product_variant_id"], name: "index_product_registries_on_product_variant_id", unique: true
     t.check_constraint "NOT (mail_delivery AND cool_delivery)", name: "product_registries_delivery_flags_exclusive"
     t.check_constraint "low_stock_threshold >= 0", name: "product_registries_low_stock_threshold_non_negative"
+    t.check_constraint "packaging_size = ANY (ARRAY[80, 100, 200])", name: "product_registries_packaging_size_valid"
     t.check_constraint "volume_rate >= 1 AND volume_rate <= 100", name: "product_registries_volume_rate_range"
     t.check_constraint "weight_grams > 0", name: "product_registries_weight_grams_positive"
   end

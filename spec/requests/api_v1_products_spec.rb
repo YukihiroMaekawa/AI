@@ -12,7 +12,7 @@ RSpec.describe "Api::V1 products" do
   def variant_payload(overrides = {})
     {
       sales_code: "SKU-100", sku: "SKU-100", category: "食品",
-      weight_grams: 300, packing_type: "small",
+      weight_grams: 300, packing_type: "small", packaging_size: 100,
       mail_delivery: true, cool_delivery: false, volume_rate: 20
     }.merge(overrides)
   end
@@ -39,6 +39,7 @@ RSpec.describe "Api::V1 products" do
       expect(first_variant["sku"]).to eq("SKU-100")
       expect(first_variant["mail_delivery"]).to eq(true)
       expect(first_variant["volume_rate"]).to eq(20)
+      expect(first_variant["packaging_size"]).to eq(100)
       expect(first_variant["units_per_box"]).to eq(5)
     }
   end

@@ -14,7 +14,7 @@ module Products::ProductFields
 
   # 商品戸籍の項目（商品CSVの列順。既定仕入先コードは coupon の前）。
   # 戸籍の属性リストはここから既定仕入先コードを除いて導く
-  REGISTRY_CSV_FIELDS = %i[category weight_grams packing_type mail_delivery
+  REGISTRY_CSV_FIELDS = %i[category weight_grams packing_type packaging_size mail_delivery
                            cool_delivery hazardous fragile volume_rate
                            low_stock_threshold default_supplier_code coupon
                            subscription_delivery].freeze

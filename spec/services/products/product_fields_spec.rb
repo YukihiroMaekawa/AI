@@ -6,11 +6,11 @@ require "rails_helper"
 # 商品CSV・商品API・画面フォームで共有されていることの固定。
 # 列順が変わると往復CSVが静かに壊れるため、CSVの列順そのものも固定する
 RSpec.describe Products::ProductFields do
-  it "商品CSVの列順が既存フォーマットと一致する" do
+  it "商品CSVの列順が共有項目リストと一致する" do
     expect(described_class::CSV_HEADERS).to eq(%w[
       product_code product_name product_plan_code product_plan_name
       sales_start_on sales_end_on sales_code sku color size price tax_rate
-      category weight_grams packing_type mail_delivery cool_delivery
+      category weight_grams packing_type packaging_size mail_delivery cool_delivery
       hazardous fragile volume_rate low_stock_threshold default_supplier_code
       coupon subscription_delivery
     ])

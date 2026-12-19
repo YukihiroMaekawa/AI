@@ -3,6 +3,7 @@ export type ProductRegistryForm = {
   category: string
   weight_grams: number | string
   packing_type: string
+  packaging_size: number | string
   mail_delivery: boolean
   cool_delivery: boolean
   fragile: boolean

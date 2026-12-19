@@ -7,6 +7,7 @@ export default function ProductEdit({
   product,
   blank_variant,
   packing_types,
+  packaging_sizes,
   tax_rates,
   suppliers,
   product_plans,
@@ -16,6 +17,7 @@ export default function ProductEdit({
   product: ProductFormData & { id: number }
   blank_variant: ProductVariantForm
   packing_types: ValueOption[]
+  packaging_sizes: ValueOption[]
   tax_rates: ValueOption<number>[]
   suppliers: LabeledOption[]
   product_plans: LabeledOption[]
@@ -30,6 +32,7 @@ export default function ProductEdit({
         initial={product}
         blankVariant={blank_variant}
         packingTypes={packing_types}
+        packagingSizes={packaging_sizes}
         taxRates={tax_rates}
         suppliers={suppliers}
         productPlans={product_plans}

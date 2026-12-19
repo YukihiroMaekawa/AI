@@ -52,7 +52,8 @@ class ProductsController < ApplicationController
       suppliers: Supplier.labeled_options,
       product_plans: ProductPlan.labeled_options,
       image_accept: ProductVariant::IMAGE_CONTENT_TYPES.join(","),
-      box_capacity: Shipping::BoxCapacity::CAPACITY
+      box_capacity: Shipping::BoxCapacity::CAPACITY,
+      packaging_sizes: ProductRegistry.packaging_size_options
     }
   end
 end
