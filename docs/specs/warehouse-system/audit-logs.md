@@ -61,3 +61,36 @@
 - 絞り込み: 日付範囲（から・まで、いずれもその日全体を含む）、機能、経路。
 - 各行に日時・経路・機能・操作・対象・操作ユーザー・IP・結果・変更内容（項目: 変更前 → 変更後）を表示する。バッチ由来の行からはバッチ詳細へリンクする。
 - 判定・整形（ラベル解決、変更前後の整形）はバックエンド（AuditLog / AuditLogSerializer）が担い、フロントは表示のみ。
+
+## 外部保存（DynamoDB）
+
+長期保存と高速検索のため、監査ログを記録するたびに同じ内容を DynamoDB へも保存する（PostgreSQL への記録と閲覧画面は従来どおりで、画面の検索は PostgreSQL のまま）。将来 DynamoDB へ一本化するかは、画面の検索条件が DynamoDB でまかなえるか確認してから判断する。今回は両方に書く段階まで。ローカルは DynamoDB Local で確認し、本番の考慮はしない。
+
+- 記録は `AuditLog` の after_create_commit で `AuditLogDynamodbJob`（GoodJob）を投入して非同期に行う。応答は遅くならない。
+- 外部呼び出しは `AuditLogs::DynamodbClient` に閉じる。項目の組み立ては `AuditLogs::DynamodbItem` が担う。
+- 保存に失敗しても本体の処理は止めない。ジョブは最大3回試し、尽きたらエラーログに残す。投入の失敗も握ってログに残す。
+- テーブル名・リージョンのどちらかが未設定なら外部保存は無効（fail-closed）。ジョブは投入せず、クライアントは成功扱いにせず例外にする。
+- 属性は監査ログの全項目。個人情報・本文など既存の監査ログで除外している項目は、記録の時点で変更前後の値から除かれているため含まれない。
+
+### キー設計
+
+アクセスパターンは「機能別・期間別に新しい順で検索」「操作ユーザー別に新しい順で検索」の2つ。
+
+| 対象 | 属性 | 内容 |
+|---|---|---|
+| パーティションキー | `feature` | 機能キー |
+| ソートキー | `created_at` | `<UTC ISO8601（マイクロ秒）>#<監査ログID（20桁0埋め）>`。辞書順が時刻順になり、同一時刻の衝突を避ける |
+| GSI `user_id-created_at-index` パーティションキー | `user_id`（数値） | 操作ユーザー。ユーザーが無い行（API・バッチ・Webhook）は属性を持たず GSI の対象外 |
+| GSI ソートキー | `created_at` | 上と同じ |
+
+新しい順の検索は `ScanIndexForward=false` で行う。値が無い属性（null）は保存しない。
+
+### 環境変数
+
+| 変数 | 用途 |
+|---|---|
+| `AUDIT_LOG_DYNAMODB_TABLE` | テーブル名。未設定なら外部保存は無効 |
+| `AUDIT_LOG_DYNAMODB_REGION` | リージョン。未設定なら外部保存は無効 |
+| `AUDIT_LOG_DYNAMODB_ENDPOINT` | 接続先。ローカルは `http://localhost:8000`（Docker Compose 内は `http://dynamodb:8000`）。AWS では未設定 |
+
+認証情報は AWS SDK の標準（`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`）。DynamoDB Local は任意のダミー値でよい。テーブルは `bin/rails audit_logs:create_dynamodb_table` で作成する。
