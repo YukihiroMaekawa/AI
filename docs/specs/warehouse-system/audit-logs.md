@@ -40,6 +40,15 @@
 2. **モデル層（AuditLoggable concern）**: 対象モデルの作成・更新・削除を after_commit で捕捉し、変更前後の値とともに対象ごとの変更行を書く。文脈（AuditContext）がある場合だけ記録する（コンソールやサービス単体の呼び出しでは記録しない）。
 3. **ジョブ**: バッチは BatchJob の外枠で文脈（経路=バッチ、付帯情報にバッチID）を張る。Webhook 送信は WebhookDeliveryJob が試行ごとに明示的に記録する。期限切れ再計算は ExpiredStockJob が実行サマリーを1件記録する。
 
+## Elasticsearch 外部保存
+
+- `AuditLog` の作成コミット後、GoodJob の `AuditLogExportJob` が同じ監査ログの属性を Elasticsearch に非同期保存する。画面の検索先は引き続き PostgreSQL で、監査ログの記録処理は外部保存の完了を待たない
+- 接続先は `AUDIT_LOG_ELASTICSEARCH_URL` で指定する。未設定の場合はジョブを投入せず、外部保存は無効（成功扱いにはしない）。インデックス名は `AUDIT_LOG_ELASTICSEARCH_INDEX`、既定値は `audit_logs`
+- インデックスは最初の保存時に自動作成される。ドキュメントIDは監査ログID。`created_at` / `updated_at` は `date`、`channel` / `feature` / `action` / `result` / `user_label` は `keyword`。変更前後と付帯情報の文字列は `text` と `keyword` の両方で検索できる
+- 対象は `audit_logs` の保存済み属性のみ。変更前後の値などは既存の監査ログと同じ除外ルールが適用され、個人情報・本文などを元レコードから追加取得しない
+- 外部保存に失敗したジョブはエラーとして記録し、GoodJob 側で失敗を確認できる。PostgreSQL への監査ログ保存や本体処理には影響しない
+- ローカル確認用に Docker Compose がセキュリティ無効の単一ノード Elasticsearch をポート9200で起動する
+
 ### バッチ・Webhook の二重管理を避ける考え方
 
 監査ログは「いつ・何が・結果」の索引に徹し、詳細は既存の履歴を正とする。

@@ -26,6 +26,20 @@ services:
       timeout: 5s
       retries: 10
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.3
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
   web:
     build:
       context: .
@@ -35,6 +49,7 @@ services:
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       REDIS_URL: redis://redis:6379/0
+      AUDIT_LOG_ELASTICSEARCH_URL: http://elasticsearch:9200
     ports:
       - "3000:3000"
       - "3036:3036"
@@ -47,6 +62,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
 
   worker:
     build:
@@ -58,6 +75,7 @@ services:
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
       REDIS_URL: redis://redis:6379/0
+      AUDIT_LOG_ELASTICSEARCH_URL: http://elasticsearch:9200
     volumes:
       - .:/rails
       - bundle_cache:/usr/local/bundle
@@ -66,6 +84,8 @@ services:
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      elasticsearch:
         condition: service_healthy
 
 volumes:
