@@ -103,6 +103,8 @@ class ScreenCatalog
     "inbound_receivings" => { "create" => "update", "destroy" => "update" },
     "inquiries" => { "start" => "update", "complete" => "update",
                      "mark_unhandled" => "update", "reopen" => "update" },
+    # AI返信下書きの生成は発言追加と同じ「追加」扱い
+    "inquiry_reply_drafts" => { "create_draft" => "create" },
     "inspections" => { "check" => "update" },
     "packing_list" => { "pack" => "update", "unpack" => "update", "bulk_pack" => "update" },
     "purchase_orders" => { "place_order" => "update", "complete" => "update",
@@ -171,6 +173,7 @@ class ScreenCatalog
     "shipment_returns" => "shipment_returns",
     "inquiries" => "inquiries",
     "inquiry_messages" => "inquiries",
+    "inquiry_reply_drafts" => "inquiries",
     "customer_mails" => "customer_mails",
     "stock_days_reports" => "stock_days_reports",
     "stagnant_stock_reports" => "stagnant_stock_reports",

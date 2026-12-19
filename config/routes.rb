@@ -124,6 +124,8 @@ Rails.application.routes.draw do
       post :reopen
     end
     resources :messages, only: %i[create], controller: "inquiry_messages"
+    # AI返信下書きの生成（提案のみ。送信は発言追加で人が行う）
+    post "reply_draft", to: "inquiry_reply_drafts#create_draft", as: :reply_draft
   end
   # AIアシスタント照会チャット（専用画面・会話履歴保存・読み取り専用）
   get "ai_assistant", to: "ai_assistant#index", as: :ai_assistant
