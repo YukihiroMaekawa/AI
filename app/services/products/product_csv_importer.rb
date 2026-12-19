@@ -20,13 +20,8 @@
 # スキップし、商品・企画などヘッダー項目の不正はグループごとスキップして
 # 理由を記録する。取り込み上限・テンプレートは BaseCsvImporter が正。
 class Products::ProductCsvImporter < BaseCsvImporter
-  HEADERS = %w[
-    product_code product_name product_plan_code product_plan_name
-    sales_start_on sales_end_on sales_code sku color size price tax_rate
-    category weight_grams packing_type mail_delivery cool_delivery
-    hazardous fragile volume_rate low_stock_threshold default_supplier_code
-    coupon
-  ].freeze
+  # 列定義の正は Products::ProductFields（商品API・画面フォームと共用）
+  HEADERS = Products::ProductFields::CSV_HEADERS
 
   # グループ化のキーになる商品コード列
   GROUP_KEY = "product_code"

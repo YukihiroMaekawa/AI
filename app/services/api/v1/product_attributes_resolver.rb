@@ -10,16 +10,15 @@ module Api
     # 既存特性は _destroy にする）、省略すると特性は変更しない。
     # 戻り値は [解決済み属性, エラー文字列の配列]。
     class ProductAttributesResolver
-      # 商品特性自身の項目
-      VARIANT_FIELDS = %i[sales_code sku color size price tax_rate].freeze
-      # 商品戸籍の項目（variants の中ではフラットに受け取る）
-      REGISTRY_FIELDS = %i[category weight_grams packing_type mail_delivery
-                           cool_delivery fragile hazardous volume_rate
-                           low_stock_threshold coupon].freeze
+      # 商品特性・商品戸籍の項目リストの正は Products::ProductFields
+      # （商品CSV・画面フォームと共用）。戸籍の項目は variants の中では
+      # フラットに受け取る
+      VARIANT_FIELDS = Products::ProductFields::VARIANT_FIELDS
+      REGISTRY_FIELDS = Products::ProductFields::REGISTRY_FIELDS
       # variants 1件で受け取る項目の全て。既定仕入先はコードで受け取り、
       # 解決して戸籍の default_supplier へ入れる。
       PERMITTED_VARIANT_FIELDS = (VARIANT_FIELDS + REGISTRY_FIELDS +
-                                  %i[default_supplier_code]).freeze
+                                  [ Products::ProductFields::DEFAULT_SUPPLIER_CODE_FIELD ]).freeze
 
       def self.call(product_params, product: nil)
         new(product_params, product: product).call
