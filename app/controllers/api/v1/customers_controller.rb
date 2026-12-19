@@ -49,10 +49,7 @@ module Api
       private
 
       def set_customer
-        @customer = Customer.find_by(code: params[:code])
-        return if @customer
-
-        render_not_found("顧客コード #{params[:code]} の顧客が見つかりません")
+        @customer = find_by_code_or_render(Customer, "顧客")
       end
 
       def customer_params

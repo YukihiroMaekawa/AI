@@ -47,10 +47,7 @@ module Api
       private
 
       def set_supplier
-        @supplier = Supplier.find_by(code: params[:code])
-        return if @supplier
-
-        render_not_found("仕入先コード #{params[:code]} の仕入先が見つかりません")
+        @supplier = find_by_code_or_render(Supplier, "仕入先")
       end
 
       def supplier_params
