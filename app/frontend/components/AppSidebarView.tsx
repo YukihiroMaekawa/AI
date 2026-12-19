@@ -75,6 +75,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   sales_reports: JapaneseYen,
   supplier_payment_notices: ReceiptText,
   point_reports: Coins,
+  inquiry_reports: BarChart3,
   shortage_simulations: TriangleAlert,
   batch_runs: History,
   ai_assistant: Sparkles,

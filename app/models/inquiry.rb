@@ -76,20 +76,22 @@ class Inquiry < ApplicationRecord
     transition_to!("in_progress", startable?, "未対応の問い合わせだけ対応中へ進められます")
   end
 
-  # 対応中→完了
+  # 対応中→完了。対応時間の集計に使う完了日時をここで記録する
   def complete!
-    transition_to!("completed", completable?, "対応中の問い合わせだけ完了にできます")
+    transition_to!("completed", completable?, "対応中の問い合わせだけ完了にできます",
+                   completed_at: Time.current)
   end
 
   # 対応中→未対応
   def mark_unhandled!
     transition_to!("unhandled", returnable_to_unhandled?,
-                   "対応中の問い合わせだけ未対応へ戻せます")
+                   "対応中の問い合わせだけ未対応へ戻せます", completed_at: nil)
   end
 
-  # 完了→対応中（再開）
+  # 完了→対応中（再開）。完了日時は消し、再度完了したときに記録し直す
   def reopen!
-    transition_to!("in_progress", reopenable?, "完了した問い合わせだけ再開できます")
+    transition_to!("in_progress", reopenable?, "完了した問い合わせだけ再開できます",
+                   completed_at: nil)
   end
 
   # 一覧の並び順（未対応→対応中→完了の順に、同じステータスでは
@@ -121,12 +123,12 @@ class Inquiry < ApplicationRecord
 
   private
 
-  def transition_to!(new_status, allowed, message)
+  def transition_to!(new_status, allowed, message, attributes = {})
     unless allowed
       errors.add(:base, message)
       raise ActiveRecord::RecordInvalid, self
     end
-    update!(status: new_status)
+    update!(attributes.merge(status: new_status))
   end
 
   # 関連注文番号から注文を引く。空欄は紐付け解除として扱う
