@@ -1,6 +1,6 @@
 # 監査ログ仕様
 
-システムの全操作を記録し、「いつ・どの経路で・どの機能で・何を・結果はどうだったか」を後から検索できるようにする機能。サイドバーの「システム > 監査ログ」から閲覧する。
+システムの全操作を記録し、「いつ・どの経路で・どの機能で・何を・結果はどうだったか」を後から検索できるようにする機能。サイドバーの「システム」から保存先ごとの画面を開く。
 
 ## 対象範囲
 
@@ -42,7 +42,7 @@
 
 ## Elasticsearch 外部保存
 
-- `AuditLog` の作成コミット後、GoodJob の `AuditLogExportJob` が同じ監査ログの属性を Elasticsearch に非同期保存する。画面の検索先は引き続き PostgreSQL で、監査ログの記録処理は外部保存の完了を待たない
+- `AuditLog` の作成コミット後、GoodJob の `AuditLogExportJob` が同じ監査ログの属性を Elasticsearch に非同期保存する。Elasticsearch監査ログ画面はElasticsearchを検索し、PostgreSQL監査ログ画面はPostgreSQLを検索する。監査ログの記録処理は外部保存の完了を待たない
 - 接続先は `AUDIT_LOG_ELASTICSEARCH_URL` で指定する。未設定の場合はジョブを投入せず、外部保存は無効（成功扱いにはしない）。インデックス名は `AUDIT_LOG_ELASTICSEARCH_INDEX`、既定値は `audit_logs`
 - インデックスは最初の保存時に自動作成される。ドキュメントIDは監査ログID。`created_at` / `updated_at` は `date`、`channel` / `feature` / `action` / `result` / `user_label` は `keyword`。変更前後と付帯情報の文字列は `text` と `keyword` の両方で検索できる
 - 対象は `audit_logs` の保存済み属性のみ。変更前後の値などは既存の監査ログと同じ除外ルールが適用され、個人情報・本文などを元レコードから追加取得しない
@@ -66,14 +66,24 @@
 
 ## 閲覧画面
 
-- 一覧は新しい順、20件ごとのページネーション。
+| 画面 | パス | 検索先・条件 |
+|---|---|---|
+| PostgreSQL監査ログ | `/audit_logs` | PostgreSQL。日付範囲・機能・経路 |
+| DynamoDB監査ログ | `/audit_logs/dynamodb` | DynamoDB。機能または操作ユーザーIDのパーティションから、新しい順。日付範囲も指定可能 |
+| Elasticsearch監査ログ | `/audit_logs/elasticsearch` | Elasticsearch。全文検索に日付範囲・機能・経路を組み合わせる |
+
+- PostgreSQL・Elasticsearchの一覧は新しい順、20件ごとのページネーション。DynamoDBはキー設計に沿った20件単位のカーソル検索で、次の20件へ進める。
 - 絞り込み: 日付範囲（から・まで、いずれもその日全体を含む）、機能、経路。
 - 各行に日時・経路・機能・操作・対象・操作ユーザー・IP・結果・変更内容（項目: 変更前 → 変更後）を表示する。バッチ由来の行からはバッチ詳細へリンクする。
 - 判定・整形（ラベル解決、変更前後の整形）はバックエンド（AuditLog / AuditLogSerializer）が担い、フロントは表示のみ。
+- DynamoDBはテーブルのパーティションキー（`feature`）またはGSI（`user_id-created_at-index`）を用いるため、機能または操作ユーザーIDのいずれかを必須とする。両方同時には検索できない。
+- Elasticsearchは監査ログに含まれる対象・ユーザー・経路・操作・変更・付帯情報を全文検索し、機能・経路・日付条件を加えられる。
+- 外部保存先が未設定または検索に失敗した場合、各画面に未設定・接続不可の案内を表示する。空の検索結果とは区別する。
+- 権限キーは `audit_logs`（PostgreSQL）、`audit_logs_dynamodb`、`audit_logs_elasticsearch` とし、それぞれ独立した画面権限で制御する。
 
 ## 外部保存（DynamoDB）
 
-長期保存と高速検索のため、監査ログを記録するたびに同じ内容を DynamoDB へも保存する（PostgreSQL への記録と閲覧画面は従来どおりで、画面の検索は PostgreSQL のまま）。将来 DynamoDB へ一本化するかは、画面の検索条件が DynamoDB でまかなえるか確認してから判断する。今回は両方に書く段階まで。ローカルは DynamoDB Local で確認し、本番の考慮はしない。
+長期保存と高速検索のため、監査ログを記録するたびに同じ内容を DynamoDB へも保存する。PostgreSQL監査ログ画面はPostgreSQL、DynamoDB監査ログ画面はDynamoDBをそれぞれ検索する。将来 DynamoDB へ一本化するかは、画面の検索条件が DynamoDB でまかなえるか確認してから判断する。ローカルは DynamoDB Local で確認し、本番の考慮はしない。
 
 - 記録は `AuditLog` の after_create_commit で `AuditLogDynamodbJob`（GoodJob）を投入して非同期に行う。応答は遅くならない。
 - 外部呼び出しは `AuditLogs::DynamodbClient` に閉じる。項目の組み立ては `AuditLogs::DynamodbItem` が担う。

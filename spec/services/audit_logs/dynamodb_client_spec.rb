@@ -28,6 +28,28 @@ RSpec.describe AuditLogs::DynamodbClient do
     client.put({ "feature" => "products" })
   end
 
+  it "queries the feature partition in descending order with a page limit" do
+    expect(sdk).to receive(:query) do |params|
+      expect(params[:key_condition_expression]).to eq("#partition = :partition")
+      expect(params[:expression_attribute_values]).to eq(":partition" => "products")
+      expect(params[:scan_index_forward]).to be(false)
+      expect(params[:limit]).to eq(20)
+    end
+
+    client.query(feature: "products")
+  end
+
+  it "uses the user index and date range for user searches" do
+    expect(sdk).to receive(:query) do |params|
+      expect(params[:index_name]).to eq(described_class::USER_INDEX_NAME)
+      expect(params[:key_condition_expression]).to include("#partition = :partition")
+      expect(params[:key_condition_expression]).to include("#created_at BETWEEN")
+      expect(params[:expression_attribute_values][":partition"]).to eq(42)
+    end
+
+    client.query(user_id: "42", date_from: "2026-12-01", date_to: "2026-12-02")
+  end
+
   it "wraps AWS errors" do
     allow(sdk).to receive(:put_item)
       .and_raise(Aws::DynamoDB::Errors::ServiceError.new(nil, "boom"))

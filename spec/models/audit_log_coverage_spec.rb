@@ -9,7 +9,7 @@ require "rails_helper"
 RSpec.describe "audit log coverage" do
   # 監査ログ画面自身は自己参照回避のため記録対象外（AuditLogging 参照）
   def excluded_controllers
-    %w[audit_logs]
+    %w[audit_logs audit_logs/dynamodb audit_logs/elasticsearch]
   end
 
   # フレームワーク・gem 由来のルート

@@ -54,7 +54,12 @@ class ScreenCatalog
     { key: "ai_weekly_reports", label: "AI定期レポート", group: "システム",
       path: "/ai_weekly_reports" },
     { key: "webhooks", label: "Webhook", group: "システム", path: "/webhooks", title: "Webhook管理" },
-    { key: "audit_logs", label: "監査ログ", group: "システム", path: "/audit_logs" },
+    { key: "audit_logs", label: "PostgreSQL監査ログ", group: "システム", path: "/audit_logs",
+      nav_label: "監査ログ（PostgreSQL）" },
+    { key: "audit_logs_dynamodb", label: "DynamoDB監査ログ", group: "システム",
+      path: "/audit_logs/dynamodb" },
+    { key: "audit_logs_elasticsearch", label: "Elasticsearch監査ログ", group: "システム",
+      path: "/audit_logs/elasticsearch" },
     { key: "users", label: "ユーザー管理", group: "システム", path: "/users" },
     { key: "roles", label: "ロール権限", group: "システム", path: "/roles" }
   ].freeze
@@ -194,6 +199,8 @@ class ScreenCatalog
     "webhooks" => "webhooks",
     "webhook_deliveries" => "webhooks",
     "audit_logs" => "audit_logs",
+    "audit_logs/dynamodb" => "audit_logs_dynamodb",
+    "audit_logs/elasticsearch" => "audit_logs_elasticsearch",
     "users" => "users",
     "roles" => "roles"
   }.freeze

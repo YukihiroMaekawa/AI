@@ -21,7 +21,7 @@ export default function AuditLogsIndex({
 
   return (
     <>
-      <Head title="監査ログ" />
+      <Head title="PostgreSQL監査ログ" />
       <AuditLogsIndexView
         logs={logs}
         pagination={pagination}

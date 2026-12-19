@@ -2,7 +2,7 @@
 
 共通: ログイン必須（ログイン画面は /login）。画面ごとのアクセス権限はロールで判定し、
 権限の無い画面はサイドバーで非表示、サーバー側でも403を返す（authentication.md）。
-対象画面の正は `ScreenCatalog`（全47画面）で、サイドバー構成と対応する。
+対象画面の正は `ScreenCatalog`（全49画面）で、サイドバー構成と対応する。
 全画面日本語。一覧は20件ごとのページネーションを基本とする。
 
 ## 1. 商品マスターメンテナンス画面
@@ -159,7 +159,9 @@
 | Webhook管理 | /webhooks | webhooks.md |
 | AIアシスタント | /ai_assistant | ai-assistant.md |
 | AI定期レポート | /ai_weekly_reports | ai-assistant.md |
-| 監査ログ | /audit_logs | audit-logs.md |
+| PostgreSQL監査ログ | /audit_logs | audit-logs.md |
+| DynamoDB監査ログ | /audit_logs/dynamodb | audit-logs.md |
+| Elasticsearch監査ログ | /audit_logs/elasticsearch | audit-logs.md |
 | ユーザー管理 | /users | authentication.md |
 | ロール権限 | /roles | authentication.md |
 
