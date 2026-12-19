@@ -76,7 +76,7 @@ module AuditLogging
 
   # 監査ログ画面自身は記録対象外
   def audit_excluded?
-    controller_path == "audit_logs"
+    controller_path == "audit_logs" || controller_path.start_with?("audit_logs/")
   end
 
   def audit_feature

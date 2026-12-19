@@ -1,7 +1,6 @@
-import { Link } from '@inertiajs/react'
-import { ScrollableTable } from '../../components/ui'
+import AuditLogsTable from '../../components/AuditLogsTable'
 import PageTitle from '../../components/PageTitle'
-import { Badge, NativeSelect, Paper, Table, Text, TextInput } from '@mantine/core'
+import { NativeSelect, TextInput } from '@mantine/core'
 import Pager from '../../components/Pager'
 import SearchPanel from '../../components/SearchPanel'
 import type { Pagination, ValueOption } from '../../types'
@@ -40,13 +39,6 @@ export type AuditLogFilters = {
   channel: string
 }
 
-function formatValue(value: unknown): string {
-  if (value === null || value === undefined) return '-'
-  if (typeof value === 'boolean') return value ? 'はい' : 'いいえ'
-  if (Array.isArray(value)) return value.join(', ')
-  return String(value)
-}
-
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function AuditLogsIndexView({
   logs,
@@ -69,7 +61,7 @@ export default function AuditLogsIndexView({
 }) {
   return (
     <div>
-      <PageTitle mb="lg">監査ログ</PageTitle>
+      <PageTitle mb="lg">PostgreSQL監査ログ</PageTitle>
 
       <SearchPanel onSearch={onSearch}>
         <TextInput
@@ -98,73 +90,7 @@ export default function AuditLogsIndexView({
         />
       </SearchPanel>
 
-      {logs.length === 0 ? (
-        <Text c="dimmed">該当する監査ログがありません</Text>
-      ) : (
-        <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          <ScrollableTable striped highlightOnHover verticalSpacing="sm">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>日時</Table.Th>
-                <Table.Th>経路</Table.Th>
-                <Table.Th>機能</Table.Th>
-                <Table.Th>操作</Table.Th>
-                <Table.Th>対象</Table.Th>
-                <Table.Th>操作ユーザー</Table.Th>
-                <Table.Th>IPアドレス</Table.Th>
-                <Table.Th>結果</Table.Th>
-                <Table.Th>変更内容</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {logs.map((log) => (
-                <Table.Tr key={log.id}>
-                  <Table.Td style={{ whiteSpace: 'nowrap' }}>{log.occurred_at}</Table.Td>
-                  <Table.Td>{log.channel_label}</Table.Td>
-                  <Table.Td>{log.feature_label}</Table.Td>
-                  <Table.Td>{log.action_label}</Table.Td>
-                  <Table.Td>
-                    {log.subject_label ?? '-'}
-                    {log.batch_run_id != null && (
-                      <Text size="xs">
-                        <Link href={`/batch_runs/${log.batch_run_id}`}>
-                          バッチ #{log.batch_run_id}
-                        </Link>
-                      </Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td>{log.user_label ?? '-'}</Table.Td>
-                  <Table.Td>{log.ip_address ?? '-'}</Table.Td>
-                  <Table.Td>
-                    <Badge color={log.result_color} variant="light" radius="xl">
-                      {log.result_label}
-                    </Badge>
-                    {log.error && (
-                      <Text size="xs" c="red">
-                        {log.error}
-                      </Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    {log.changes.length === 0 ? (
-                      '-'
-                    ) : (
-                      <div>
-                        {log.changes.map((change) => (
-                          <Text key={change.field} size="xs">
-                            {change.field_label}: {formatValue(change.before)} →{' '}
-                            {formatValue(change.after)}
-                          </Text>
-                        ))}
-                      </div>
-                    )}
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </ScrollableTable>
-        </Paper>
-      )}
+      <AuditLogsTable logs={logs} />
 
       <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>

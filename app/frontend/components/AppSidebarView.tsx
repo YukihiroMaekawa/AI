@@ -7,6 +7,7 @@ import {
   CalendarClock,
   ClipboardList,
   Coins,
+  Database,
   ChartNoAxesCombined,
   Factory,
   History,
@@ -26,6 +27,7 @@ import {
   Printer,
   ReceiptText,
   RotateCcw,
+  Search,
   ScrollText,
   ShoppingCart,
   Sparkles,
@@ -87,12 +89,15 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   ai_weekly_reports: Newspaper,
   webhooks: Webhook,
   audit_logs: ScrollText,
+  audit_logs_dynamodb: Database,
+  audit_logs_elasticsearch: Search,
   users: UserCog,
   roles: KeyRound,
 }
 
 export function isActivePath(pathname: string, href: string) {
   if (href === '/') return pathname === '/'
+  if (href === '/audit_logs') return pathname === href
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 

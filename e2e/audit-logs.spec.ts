@@ -10,7 +10,7 @@ test.describe('監査ログ', () => {
     await createProduct(page, code, 'E2E監査テスト商品')
 
     await page.goto('/audit_logs')
-    await expect(page.getByRole('heading', { name: '監査ログ' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'PostgreSQL監査ログ' })).toBeVisible()
 
     // 機能=商品 で絞り込むと、登録した商品の作成記録が対象として表示される
     await page.getByLabel('機能').selectOption('products')

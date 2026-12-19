@@ -21,6 +21,17 @@ RSpec.describe ScreenCatalog do
     expect(grouped.flat_map { |g| g[:screens].map { |sc| sc[:key] } }).to eq(described_class.keys)
   end
 
+  it "gives each audit-log storage its own screen permission" do
+    expect(described_class.screen_key_for_controller("audit_logs")).to eq("audit_logs")
+    expect(described_class.screen_key_for_controller("audit_logs/dynamodb"))
+      .to eq("audit_logs_dynamodb")
+    expect(described_class.screen_key_for_controller("audit_logs/elasticsearch"))
+      .to eq("audit_logs_elasticsearch")
+    expect(described_class.menu_for(%w[audit_logs_dynamodb]).flat_map { |group|
+      group[:items].map { |item| item[:href] }
+    }).to eq([ "/audit_logs/dynamodb" ])
+  end
+
   it "builds the sidebar menu from accessible screens only" do
     menu = described_class.menu_for(%w[dashboard orders users])
     expect(menu.map { |g| g[:group] }).to eq(%w[概要 業務 システム])

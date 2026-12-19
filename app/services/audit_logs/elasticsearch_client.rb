@@ -33,12 +33,76 @@ module AuditLogs
 
       ensure_index
       response = request(Net::HTTP::Put, "#{index_path}/_doc/#{audit_log.id}",
-                         JSON.generate(audit_log.attributes))
+                         JSON.generate(document_attributes(audit_log)))
       ensure_success!(response, [ 200, 201 ])
       true
     end
 
+    def search(query: nil, feature: nil, channel: nil, date_from: nil, date_to: nil, page: 1)
+      raise Error, "監査ログの Elasticsearch 保存は無効です（環境変数が未設定）" unless enabled?
+
+      page = [ [ (page || 1).to_i, 1 ].max, 500 ].min
+      response = request(Net::HTTP::Post, "#{index_path}/_search", JSON.generate(search_body(
+        query: query, feature: feature, channel: channel,
+        date_from: date_from, date_to: date_to, page: page
+      )))
+      ensure_success!(response, [ 200 ])
+      body = JSON.parse(response.body)
+      total = body.dig("hits", "total")
+      total_count = total.is_a?(Hash) ? total.fetch("value", 0) : total.to_i
+      {
+        logs: body.dig("hits", "hits").map { |hit| AuditLog.new(hit.fetch("_source")) },
+        pagination: {
+          page: page,
+          total_pages: [ [ (total_count / 20.0).ceil, 1 ].max, 500 ].min,
+          total_count: total_count
+        }
+      }
+    rescue Error
+      raise
+    rescue StandardError => e
+      raise Error, "#{e.class}: #{e.message}"
+    end
+
     private
+
+    def document_attributes(audit_log)
+      audit_log.attributes.merge(
+        "created_at" => audit_log.created_at&.utc&.iso8601(6),
+        "updated_at" => audit_log.updated_at&.utc&.iso8601(6)
+      )
+    end
+
+    def search_body(query:, feature:, channel:, date_from:, date_to:, page:)
+      filters = []
+      filters << { term: { feature: feature } } if AuditLog::FEATURES.key?(feature)
+      filters << { term: { channel: channel } } if AuditLog::CHANNELS.key?(channel)
+      from = AuditLog.parse_date(date_from)
+      to = AuditLog.parse_date(date_to)
+      range = {}
+      range[:gte] = from.beginning_of_day.iso8601 if from
+      range[:lte] = to.end_of_day.iso8601 if to
+      filters << { range: { created_at: range } } if range.any?
+
+      bool = { filter: filters }
+      if query.present?
+        bool[:must] = [ {
+          simple_query_string: {
+            query: query.to_s.truncate(2_000),
+            fields: [ "feature", "channel", "action", "result", "subject_label",
+                      "user_label.text", "path", "field_changes.*", "details.*" ],
+            default_operator: "and"
+          }
+        } ]
+      end
+
+      {
+        from: (page - 1) * 20,
+        size: 20,
+        query: { bool: bool },
+        sort: [ { created_at: { order: "desc" } }, { id: { order: "desc" } } ]
+      }
+    end
 
     def ensure_index
       response = request(Net::HTTP::Head, index_path)

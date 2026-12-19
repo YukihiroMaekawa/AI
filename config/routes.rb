@@ -123,6 +123,9 @@ Rails.application.routes.draw do
   get "inquiry_report", to: "inquiry_reports#index", as: :inquiry_report
   get "inquiry_report/export", to: "inquiry_reports#export", as: :export_inquiry_report
   resources :audit_logs, only: %i[index]
+  get "audit_logs/dynamodb", to: "audit_logs/dynamodb#index", as: :dynamodb_audit_logs
+  get "audit_logs/elasticsearch", to: "audit_logs/elasticsearch#index",
+      as: :elasticsearch_audit_logs
   # 問い合わせ管理（画面登録のみ。やり取りはチャット形式のスレッド）
   resources :inquiries, only: %i[index show new create edit update] do
     member do

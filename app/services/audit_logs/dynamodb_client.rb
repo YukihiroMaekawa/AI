@@ -13,6 +13,7 @@ class AuditLogs::DynamodbClient
   class Error < StandardError; end
 
   USER_INDEX_NAME = "user_id-created_at-index"
+  PAGE_SIZE = 20
 
   def self.enabled?
     new.enabled?
@@ -48,6 +49,47 @@ class AuditLogs::DynamodbClient
     sdk_client.create_table(table_definition)
   rescue Aws::DynamoDB::Errors::ResourceInUseException
     nil
+  end
+
+  def query(feature: nil, user_id: nil, date_from: nil, date_to: nil, cursor: nil)
+    raise Error, "監査ログの DynamoDB 保存は無効です（環境変数が未設定）" unless enabled?
+
+    partition_key = feature.present? ? "feature" : "user_id"
+    partition_value = feature.present? ? feature : user_id.to_i
+    names = { "#partition" => partition_key }
+    values = { ":partition" => partition_value }
+    expression = "#partition = :partition"
+    from = AuditLog.parse_date(date_from)
+    to = AuditLog.parse_date(date_to)
+
+    if from || to
+      names["#created_at"] = "created_at"
+      if from && to
+        expression += " AND #created_at BETWEEN :date_from AND :date_to"
+        values[":date_from"] = from.beginning_of_day.utc.iso8601(6)
+        values[":date_to"] = "#{to.end_of_day.utc.iso8601(6)}#\uFFFF"
+      elsif from
+        expression += " AND #created_at >= :date_from"
+        values[":date_from"] = from.beginning_of_day.utc.iso8601(6)
+      else
+        expression += " AND #created_at <= :date_to"
+        values[":date_to"] = "#{to.end_of_day.utc.iso8601(6)}#\uFFFF"
+      end
+    end
+
+    params = {
+      table_name: @table,
+      key_condition_expression: expression,
+      expression_attribute_names: names,
+      expression_attribute_values: values,
+      scan_index_forward: false,
+      limit: PAGE_SIZE
+    }
+    params[:index_name] = USER_INDEX_NAME if partition_key == "user_id"
+    params[:exclusive_start_key] = cursor if cursor.present?
+    sdk_client.query(params)
+  rescue Aws::Errors::ServiceError, Seahorse::Client::NetworkingError => e
+    raise Error, "#{e.class}: #{e.message}"
   end
 
   private
