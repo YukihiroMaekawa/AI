@@ -32,6 +32,7 @@ class AuditLog < ApplicationRecord
   FEATURES = {
     "home" => "ダッシュボード",
     "warehouses" => "倉庫",
+    "trucks" => "トラック",
     "suppliers" => "仕入先",
     "customers" => "顧客",
     "products" => "商品",
@@ -413,6 +414,7 @@ class AuditLog < ApplicationRecord
     when RolePermission then "ロール権限 #{record.role&.name} / #{record.screen_label}"
     when SupplierPaymentDestination
       "支払い先 #{record.supplier.code} #{record.currency}"
+    when Truck then "トラック #{record.vehicle_number}"
     when Coupon then "クーポン #{record.code}"
     when CouponCustomer then "クーポン対象顧客 #{record.coupon.code} #{record.customer.code}"
     when ProductVariantCoupon then "クーポン紐付け #{record.product_variant.sales_code} #{record.coupon.code}"

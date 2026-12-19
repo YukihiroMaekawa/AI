@@ -82,6 +82,7 @@ RSpec.describe "audit log coverage" do
   # ラベル生成分岐内の typo 等もそのまま失敗になる。
   def subject_label_cases
     warehouse = Warehouse.new(code: "WH-1")
+    truck = Truck.new(vehicle_number: "TR-1")
     location = Location.new(code: "LOC-1", warehouse: warehouse)
     shelf = Shelf.new(code: "SH-1", location: location)
     product = Product.new(code: "SKU-1", name: "商品")
@@ -124,6 +125,7 @@ RSpec.describe "audit log coverage" do
         "入庫予定明細 INB-1 SKU-1"
       ],
       "Location" => [ location, "ロケーション WH-1/LOC-1" ],
+      "Truck" => [ truck, "トラック TR-1" ],
       "Order" => [ order, "注文 ORD-1" ],
       "OrderPayment" => [
         OrderPayment.new(order: order, amount: 1100), "入金 ORD-1 1100円"

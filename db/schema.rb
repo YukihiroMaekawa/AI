@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_210100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1050,6 +1050,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.check_constraint "closing_day >= 1 AND closing_day <= 31", name: "suppliers_closing_day_valid"
   end
 
+  create_table "trucks", force: :cascade do |t|
+    t.string "vehicle_number", null: false
+    t.string "registration_number", null: false
+    t.string "vehicle_type", null: false
+    t.decimal "capacity", precision: 10, scale: 2, null: false
+    t.bigint "warehouse_id", null: false
+    t.string "status", null: false
+    t.date "inspection_due_on", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["inspection_due_on"], name: "index_trucks_on_inspection_due_on"
+    t.index ["status"], name: "index_trucks_on_status"
+    t.index ["vehicle_number"], name: "index_trucks_on_vehicle_number", unique: true
+    t.index ["warehouse_id"], name: "index_trucks_on_warehouse_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email", null: false
     t.string "name", null: false
@@ -1204,6 +1220,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
   add_foreign_key "supplier_payment_notice_lines", "purchase_orders", on_delete: :nullify
   add_foreign_key "supplier_payment_notice_lines", "supplier_payment_notices", on_delete: :cascade
   add_foreign_key "supplier_payment_notices", "suppliers", on_delete: :nullify
+  add_foreign_key "trucks", "warehouses", on_delete: :restrict
   add_foreign_key "users", "roles"
   add_foreign_key "webhook_deliveries", "webhooks"
   add_foreign_key "webhook_delivery_attempts", "webhook_deliveries"

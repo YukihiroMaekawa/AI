@@ -30,6 +30,7 @@ npm run test:e2e
 | dashboard.spec.ts | ダッシュボードの統計カード・ステータス内訳の表示と直近の注文 |
 | products.spec.ts | 商品マスター（商品特性・商品戸籍、容積率・配送バッジ表示、色×サイズ複数登録、CSV取り込みバッチ、検索） |
 | warehouses.spec.ts | 倉庫・ロケーション・棚マスターの登録、棚QRラベル |
+| trucks.spec.ts | トラックマスター（写真付き登録・編集・状態と倉庫の絞り込み・削除） |
 | stocks.spec.ts | 在庫一覧（倉庫・SKUグループ表示）、登録 |
 | orders.spec.ts | 注文登録（顧客選択・複数明細）、検索、CSV取り込みバッチ |
 | customers.spec.ts | 顧客マスター（登録・詳細・編集）と注文への顧客紐付け |

@@ -15,6 +15,22 @@
 階層は「倉庫 > ロケーション > 棚 > 在庫」。既定の倉庫はコード順の先頭
 （`Warehouse.default`）。
 
+## trucks（トラックマスター）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| vehicle_number | string | NOT NULL, UNIQUE | 車両番号。登録後の変更不可 |
+| registration_number | string | NOT NULL | ナンバー |
+| vehicle_type | string | NOT NULL | 車種 |
+| capacity | decimal(10,2) | NOT NULL, > 0 | 積載量 |
+| warehouse_id | bigint | NOT NULL, FK → warehouses (RESTRICT) | 所属倉庫 |
+| status | string | NOT NULL | `active`（稼働中）・`maintenance`（整備中）・`idle`（休車） |
+| inspection_due_on | date | NOT NULL | 車検期限 |
+| photo | Active Storage | 任意 | PNG / JPEG / GIF / WebP、5MB以下 |
+
+写真はActive Storageで管理し、商品画像と同じ形式・サイズ制限を適用する。
+トラックは倉庫に所属し、状態と所属倉庫で一覧を絞り込める。
+
 ## 商品マスターの階層（商品企画 → 商品 → 商品特性 → 商品戸籍）
 
 - `product_plans`（商品企画）: code（UNIQUE）・name・sales_start_on / sales_end_on（販売期間、片方だけ・両方未設定も可）。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）。企画未設定の商品は常時販売可
@@ -411,7 +427,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面・全操作可・編集不可 |
 | role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)）, can_read, can_create, can_update, can_destroy | カスタムロールの画面ごとの操作別権限（参照・追加・編集・削除）。参照が前提で、参照なしの後続権限は check 制約で禁止。行が無い画面は全操作不可。管理者ロールは権限行を持たず判定で常に許可する |
 
-- 対象画面（screen_key）の正は `ScreenCatalog`（全45画面）
+- 対象画面（screen_key）の正は `ScreenCatalog`（全46画面）
 - 詳細は authentication.md を参照
 
 ## 売上まわり
