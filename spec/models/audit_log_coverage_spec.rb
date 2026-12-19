@@ -98,6 +98,12 @@ RSpec.describe "audit log coverage" do
     allocation.association(:order).target = order
 
     {
+      "Area" => [ Area.new(name: "東京東部"), "エリア 東京東部" ],
+      "AreaComponent" => [
+        AreaComponent.new(area: Area.new(name: "東京東部"), prefecture: "東京都",
+                          municipality: "足立区"),
+        "配送先 東京都足立区"
+      ],
       "AiConversation" => [ AiConversation.new(id: 1), "AI会話 #1" ],
       "AiAnomalyExplanation" => [
         AiAnomalyExplanation.new(kind: "payment_failures",
@@ -209,6 +215,13 @@ RSpec.describe "audit log coverage" do
         PointLotConsumption.new(id: 1), "ポイントロット消費 #1"
       ],
       "Warehouse" => [ warehouse, "倉庫 WH-1" ],
+      "WarehouseArea" => [
+        WarehouseArea.new(
+          warehouse: Warehouse.new(code: "WH-1", name: "メイン倉庫"),
+          area: Area.new(name: "東京東部")
+        ),
+        "倉庫 WH-1 メイン倉庫 / エリア 東京東部"
+      ],
       "Webhook" => [ Webhook.new(name: "通知先"), "Webhook 通知先" ],
       "CustomerMailCampaign" => [
         CustomerMailCampaign.new(id: 1), "メール通知 #1"

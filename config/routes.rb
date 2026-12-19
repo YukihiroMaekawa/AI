@@ -27,6 +27,7 @@ Rails.application.routes.draw do
   end
   resources :roles, only: %i[index new create edit update destroy]
   resources :warehouses, only: %i[index new create edit update destroy]
+  resources :areas, only: %i[index new create edit update destroy]
   resources :trucks, only: %i[index new create edit update destroy]
   resources :vehicle_terminals, only: %i[index new create edit update destroy]
   resources :drivers, only: %i[index new create edit update destroy]

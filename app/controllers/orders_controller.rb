@@ -15,9 +15,16 @@ class OrdersController < ApplicationController
     page_orders, pagination = paginate(
       filtered_orders.includes(:order_payment).order(:delivery_date, :order_number)
     )
+    areas = Area.includes(:area_components).to_a
 
     render inertia: "orders/index", props: {
-      orders: page_orders.map { |order| serialize(order) },
+      orders: page_orders.map { |order|
+        serialize(order).merge(
+          delivery_area_labels: Areas::AddressMatcher.call(
+            address: order.recipient_address, areas: areas
+          ).map(&:name)
+        )
+      },
       pagination: pagination,
       product_variants: ProductVariant.sales_options,
       customers: Customer.labeled_options,

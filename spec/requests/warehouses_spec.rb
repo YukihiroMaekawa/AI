@@ -34,6 +34,49 @@ RSpec.describe "Warehouses" do
     expect(warehouse.reload.name).to eq("サブ倉庫")
   end
 
+  it "assigns and updates delivery areas" do
+    area = Area.create!(
+      name: "東京東部",
+      area_components_attributes: [ { prefecture: "東京都", municipality: "足立区" } ]
+    )
+    warehouse = warehouses(:sub)
+
+    patch warehouse_path(warehouse), as: :json, params: {
+      id: warehouse.id, code: warehouse.code, name: warehouse.name, area_ids: [ area.id.to_s ]
+    }
+
+    expect(response).to redirect_to(warehouses_path)
+    expect(warehouse.reload.areas).to contain_exactly(area)
+  end
+
+  it "creates a warehouse with selected delivery areas" do
+    area = Area.create!(
+      name: "埼玉県",
+      area_components_attributes: [ { prefecture: "埼玉県" } ]
+    )
+
+    expect {
+      post warehouses_path, as: :json, params: {
+        code: "WEST", name: "西日本倉庫", area_ids: [ area.id.to_s ]
+      }
+    }.to change(Warehouse, :count).by(1)
+
+    expect(Warehouse.find_by!(code: "WEST").areas).to contain_exactly(area)
+  end
+
+  it "provides delivery areas to warehouse forms" do
+    area = Area.create!(
+      name: "埼玉県",
+      area_components_attributes: [ { prefecture: "埼玉県" } ]
+    )
+
+    get new_warehouse_path
+
+    expect(inertia_props.fetch("areas")).to include(
+      a_hash_including("id" => area.id, "label" => "埼玉県")
+    )
+  end
+
   it "cannot delete a warehouse that has locations" do
     expect {
       delete warehouse_path(warehouses(:main))

@@ -12,9 +12,11 @@ RSpec.describe ScreenCatalog do
 
   it "answers key existence, labels and grouped screens" do
     expect(described_class.key?("orders")).to be(true)
+    expect(described_class.key?("areas")).to be(true)
     expect(described_class.key?("unknown")).to be(false)
     expect(described_class.label_for("unknown")).to be_nil
     expect(described_class.screen_key_for_controller("orders")).to eq("orders")
+    expect(described_class.screen_key_for_controller("areas")).to eq("areas")
     expect(described_class.screen_key_for_controller("unknown")).to be_nil
     grouped = described_class.grouped
     expect(grouped.map { |g| g[:group] }).to eq(%w[概要 マスター 業務 システム])
