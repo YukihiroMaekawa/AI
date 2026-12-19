@@ -2,6 +2,8 @@
 
 require "spec_helper"
 ENV["RAILS_ENV"] ||= "test"
+# Docker Compose の web は DynamoDB Local 用の環境変数を持つ。テストは外部保存を既定で無効にする
+%w[AUDIT_LOG_DYNAMODB_TABLE AUDIT_LOG_DYNAMODB_REGION AUDIT_LOG_DYNAMODB_ENDPOINT].each { |name| ENV.delete(name) }
 require_relative "../config/environment"
 # Prevent database truncation if the environment is production
 abort("The Rails environment is running in production mode!") if Rails.env.production?

@@ -134,6 +134,8 @@ Rails.application.routes.draw do
        as: :execute_ai_operation_proposal
   post "ai_assistant/operation_proposals/:id/reject", to: "ai_assistant#reject_operation",
        as: :reject_ai_operation_proposal
+  # AI定期レポート（週次自動生成の一覧・本文表示と前週分の手動生成）
+  resources :ai_weekly_reports, only: %i[index create]
   resources :webhooks, only: %i[index show new create edit update destroy] do
     member do
       post :regenerate_secret

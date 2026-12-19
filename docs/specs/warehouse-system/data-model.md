@@ -393,7 +393,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面・全操作可・編集不可 |
 | role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)）, can_read, can_create, can_update, can_destroy | カスタムロールの画面ごとの操作別権限（参照・追加・編集・削除）。参照が前提で、参照なしの後続権限は check 制約で禁止。行が無い画面は全操作不可。管理者ロールは権限行を持たず判定で常に許可する |
 
-- 対象画面（screen_key）の正は `ScreenCatalog`（全40画面）
+- 対象画面（screen_key）の正は `ScreenCatalog`（全42画面）
 - 詳細は authentication.md を参照
 
 ## 売上まわり
@@ -415,6 +415,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | ai_conversations | title | AIアシスタントの会話 |
 | ai_messages | ai_conversation_id, role（user / assistant）, body, error_message（任意）, tool_names（jsonb）, attachments（jsonb） | 質問・回答。使った照会ツール名とグラフ・表の添付を持つ |
 | ai_operation_proposals | ai_message_id, kind, order_number, warehouse_code（任意）, summary, status（pending / executed / rejected / failed）, result_message（任意）, executed_at（任意） | AIの操作提案。ユーザーの承認後にだけ実行し、状態遷移で二重実行を防ぐ |
+| ai_weekly_reports | period_start, period_end（UNIQUE (period_start, period_end)）, summary, metrics（jsonb）, model, generated_at | AI定期レポート。前週の売上・在庫・問い合わせ集計スナップショットとAI要約を保存し、同じ対象期間は1件だけ作る |
 
 詳細は inquiries.md、stories/shortage-simulation.md、ai-assistant.md を参照。
 

@@ -71,3 +71,6 @@ gem "redis", ">= 5.0"
 
 # 商品画像（Active Storage）の本番保存先 GCS 用
 gem "google-cloud-storage", ">= 1.63"
+
+# 監査ログの DynamoDB 外部保存用 AWS SDK
+gem "aws-sdk-dynamodb", ">= 1.190"

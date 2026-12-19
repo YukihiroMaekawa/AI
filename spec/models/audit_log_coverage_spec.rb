@@ -105,6 +105,11 @@ RSpec.describe "audit log coverage" do
         AiOperationProposal.new(id: 1, kind: "allocate_order", order_number: "ORD-1"),
         "AI操作提案 #1（注文を引当 ORD-1）"
       ],
+      "AiWeeklyReport" => [
+        AiWeeklyReport.new(period_start: Date.new(2026, 12, 7),
+                           period_end: Date.new(2026, 12, 13)),
+        "AI定期レポート 2026/12/07〜2026/12/13"
+      ],
       "Allocation" => [ allocation, "注文 ORD-1" ],
       "BatchRun" => [ BatchRun.new(id: 1, kind: "bulk_allocation"), "バッチ #1（一括引当）" ],
       "DisposalReason" => [ DisposalReason.new(name: "破損"), "廃棄理由 破損" ],
