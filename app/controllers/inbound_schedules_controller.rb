@@ -37,11 +37,9 @@ class InboundSchedulesController < ApplicationController
   def create
     schedule = InboundSchedule.new(header_params)
     schedule.build_lines(line_params)
-    if schedule.save
-      redirect_to inbound_schedules_path
-    else
-      redirect_with_errors(new_inbound_schedule_path, schedule)
-    end
+    return redirect_with_errors(new_inbound_schedule_path, schedule) unless schedule.save
+
+    redirect_to inbound_schedules_path
   end
 
   def edit

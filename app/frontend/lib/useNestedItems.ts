@@ -24,8 +24,11 @@ export function useNestedItems<T extends NestedItem>(
   }
 
   const onRemoveItem = (index: number) => {
-    if (items[index].id) onItemChange(index, { _destroy: true } as Partial<T>)
-    else setItems(items.filter((_, i) => i !== index))
+    if (items[index].id) {
+      onItemChange(index, { _destroy: true } as Partial<T>)
+      return
+    }
+    setItems(items.filter((_, i) => i !== index))
   }
 
   return { onItemChange, onAddItem, onRemoveItem }

@@ -25,19 +25,17 @@ class UsersController < ApplicationController
 
   def create
     user = User.new(user_params.except(:password, :password_confirmation))
-    if user.save
-      result = Users::ConfirmationLinkIssuer.call(user)
-      if result.delivered?
-        redirect_to users_path, notice: "認証リンクを #{user.email} へ送信しました"
-      else
-        # ユーザーは登録済み。再登録ではなく再発行で送り直せる
-        redirect_to users_path,
-                    alert: "ユーザーは登録しましたが、認証リンクの送信に失敗しました。" \
-                           "一覧の「認証リンク再発行」から送り直してください"
-      end
-    else
-      redirect_with_errors(new_user_path, user)
+    return redirect_with_errors(new_user_path, user) unless user.save
+
+    result = Users::ConfirmationLinkIssuer.call(user)
+    # ユーザーは登録済み。再登録ではなく再発行で送り直せる
+    unless result.delivered?
+      return redirect_to users_path,
+                         alert: "ユーザーは登録しましたが、認証リンクの送信に失敗しました。" \
+                                "一覧の「認証リンク再発行」から送り直してください"
     end
+
+    redirect_to users_path, notice: "認証リンクを #{user.email} へ送信しました"
   end
 
   def edit
@@ -50,44 +48,39 @@ class UsersController < ApplicationController
     attrs = user_params
     # 未認証ユーザーのパスワードは本人が認証時に設定する（管理者は設定しない）
     attrs = attrs.except(:password, :password_confirmation) unless user.confirmed?
-    if user.update(attrs)
-      # 自分自身のパスワード変更では自分のセッションを失効させない
-      refresh_session_password_stamp(user) if user.saved_change_to_password_digest?
-      return if resend_confirmation_link_after_email_change(user)
+    return redirect_with_errors(edit_user_path(user), user) unless user.update(attrs)
 
-      redirect_to users_path
-    else
-      redirect_with_errors(edit_user_path(user), user)
-    end
+    # 自分自身のパスワード変更では自分のセッションを失効させない
+    refresh_session_password_stamp(user) if user.saved_change_to_password_digest?
+    return if resend_confirmation_link_after_email_change(user)
+
+    redirect_to users_path
   end
 
   # 認証リンクの再発行（未認証ユーザーのみ。古いリンクは無効になる）
   def reissue_confirmation
     user = User.find(params[:id])
     if user.confirmed?
-      redirect_to users_path, inertia: { errors: { base: "認証済みのユーザーには再発行できません" } }
-    else
-      result = Users::ConfirmationLinkIssuer.call(user, reissue: true)
-      if result.delivered?
-        redirect_to users_path, notice: "認証リンクを #{user.email} へ再送しました"
-      elsif result.already_confirmed?
-        # 確認と発行の間に認証が完了していた場合
-        redirect_to users_path, inertia: { errors: { base: "認証済みのユーザーには再発行できません" } }
-      else
-        redirect_to users_path,
-                    alert: "認証リンクの送信に失敗しました。古いリンクはそのまま使えます。" \
-                           "時間をおいて再発行してください"
-      end
+      return redirect_to users_path, inertia: { errors: { base: "認証済みのユーザーには再発行できません" } }
     end
+
+    result = Users::ConfirmationLinkIssuer.call(user, reissue: true)
+    return redirect_to users_path, notice: "認証リンクを #{user.email} へ再送しました" if result.delivered?
+    # 確認と発行の間に認証が完了していた場合
+    if result.already_confirmed?
+      return redirect_to users_path, inertia: { errors: { base: "認証済みのユーザーには再発行できません" } }
+    end
+
+    redirect_to users_path,
+                alert: "認証リンクの送信に失敗しました。古いリンクはそのまま使えます。" \
+                       "時間をおいて再発行してください"
   end
 
   def destroy
     user = User.find(params[:id])
-    if user == current_user
-      redirect_to users_path, inertia: { errors: { base: "自分自身は削除できません" } }
-    else
-      destroy_and_redirect(user, users_path)
-    end
+    return redirect_to users_path, inertia: { errors: { base: "自分自身は削除できません" } } if user == current_user
+
+    destroy_and_redirect(user, users_path)
   end
 
   private

@@ -59,13 +59,13 @@ class UserConfirmationsController < ApplicationController
       token: params[:token], code: params[:confirmation_code],
       password: params[:password], password_confirmation: params[:password_confirmation]
     )
-    if result.success?
-      sign_out_if_self(result.user)
-      redirect_to login_path, notice: labels_for(result.purpose)[:success_notice]
-    else
+    unless result.success?
       AuditContext.result_override = "failure"
-      render_form(result.user, error: result.error)
+      return render_form(result.user, error: result.error)
     end
+
+    sign_out_if_self(result.user)
+    redirect_to login_path, notice: labels_for(result.purpose)[:success_notice]
   end
 
   private

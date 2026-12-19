@@ -43,12 +43,10 @@ class OrdersController < ApplicationController
   def create
     order = Order.new(header_params)
     order.build_lines(line_params)
-    if order.save
-      # クレジットカードの注文は登録直後にカード登録（1円与信）へ進む
-      redirect_after_save(order)
-    else
-      redirect_with_errors(new_order_path, order)
-    end
+    return redirect_with_errors(new_order_path, order) unless order.save
+
+    # クレジットカードの注文は登録直後にカード登録（1円与信）へ進む
+    redirect_after_save(order)
   end
 
   def edit
@@ -117,11 +115,12 @@ class OrdersController < ApplicationController
       ),
       cancel_url: orders_url
     )
-    if result.success?
-      inertia_location(result.checkout_url)
-    else
-      redirect_to orders_path, alert: "注文を保存しましたが、カード登録を開始できませんでした（#{result.message}）"
+    unless result.success?
+      return redirect_to orders_path,
+                         alert: "注文を保存しましたが、カード登録を開始できませんでした（#{result.message}）"
     end
+
+    inertia_location(result.checkout_url)
   end
 
   # 登録・編集フォーム共通の選択肢props（正は各マスター・Order の定数）

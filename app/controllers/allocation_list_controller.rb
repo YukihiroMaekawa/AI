@@ -73,12 +73,12 @@ class AllocationListController < ApplicationController
   def order_row(order, summary)
     base = OrderSerializer.new(order).base
     if order.pending?
-      base.merge(total_available: summary[:total_available], sufficient: summary[:sufficient],
-                 allocatable: summary[:sufficient], lines: [])
-    else
-      base.merge(total_available: nil, sufficient: false, allocatable: false,
-                 lines: allocation_lines(order))
+      return base.merge(total_available: summary[:total_available], sufficient: summary[:sufficient],
+                        allocatable: summary[:sufficient], lines: [])
     end
+
+    base.merge(total_available: nil, sufficient: false, allocatable: false,
+               lines: allocation_lines(order))
   end
 
   def allocation_lines(order)

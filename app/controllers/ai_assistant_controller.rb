@@ -84,11 +84,9 @@ class AiAssistantController < ApplicationController
   # 提案は上書きせず、その旨を伝える。
   def reject_operation
     proposal = own_proposal
-    if proposal.reject!
-      redirect_back_to_conversation(proposal, notice: "提案を却下しました")
-    else
-      redirect_back_to_conversation(proposal, alert: "この提案は既に処理されています")
-    end
+    return redirect_back_to_conversation(proposal, alert: "この提案は既に処理されています") unless proposal.reject!
+
+    redirect_back_to_conversation(proposal, notice: "提案を却下しました")
   end
 
   private

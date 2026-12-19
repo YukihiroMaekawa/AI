@@ -64,10 +64,8 @@ class PackingListController < ApplicationController
     base = OrderSerializer.new(order).base
     # 箱割り取消の可否はサーバー側で判定する（判定の正は Order#unpackable?）
     base = base.merge(unpackable: order.unpackable?)
-    if order.boxed?
-      base.merge(boxes: order.shipment_boxes.map { |box| ShipmentBoxSerializer.new(box).packing_row })
-    else
-      base.merge(boxes: [])
-    end
+    return base.merge(boxes: []) unless order.boxed?
+
+    base.merge(boxes: order.shipment_boxes.map { |box| ShipmentBoxSerializer.new(box).packing_row })
   end
 end

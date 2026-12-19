@@ -12,8 +12,11 @@ export function useMasterForm<T extends FormDataType<T>>(
   const { data, setData, post, patch, processing, errors } = useForm<T>(initial)
 
   const submit = () => {
-    if (method === 'post') post(url)
-    else patch(url)
+    if (method === 'post') {
+      post(url)
+      return
+    }
+    patch(url)
   }
 
   const onFieldChange = (

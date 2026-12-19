@@ -23,11 +23,9 @@ class RolesController < ApplicationController
 
   def create
     role = Role.new(name: role_params[:name])
-    if save_with_permissions(role)
-      redirect_to roles_path
-    else
-      redirect_with_errors(new_role_path, role)
-    end
+    return redirect_with_errors(new_role_path, role) unless save_with_permissions(role)
+
+    redirect_to roles_path
   end
 
   def edit
@@ -44,11 +42,9 @@ class RolesController < ApplicationController
     return redirect_admin_not_editable unless role.editable?
 
     role.name = role_params[:name]
-    if save_with_permissions(role)
-      redirect_to roles_path
-    else
-      redirect_with_errors(edit_role_path(role), role)
-    end
+    return redirect_with_errors(edit_role_path(role), role) unless save_with_permissions(role)
+
+    redirect_to roles_path
   end
 
   def destroy

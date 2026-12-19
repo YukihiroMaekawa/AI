@@ -15,11 +15,9 @@ class OrderCardPaymentsController < ApplicationController
       ),
       cancel_url: orders_url
     )
-    if result.success?
-      inertia_location(result.checkout_url)
-    else
-      redirect_to orders_path, alert: result.message
-    end
+    return redirect_to orders_path, alert: result.message unless result.success?
+
+    inertia_location(result.checkout_url)
   end
 
   # Checkout からの戻り。セッションを確認して登録完了を反映する
@@ -28,10 +26,8 @@ class OrderCardPaymentsController < ApplicationController
     result = Payments::CardRegistrationCompleter.call(
       order: order, session_id: params[:session_id]
     )
-    if result.success? && result.message.blank?
-      redirect_to orders_path, notice: "カードを登録し、1円与信を取り消しました"
-    else
-      redirect_to orders_path, alert: result.message
-    end
+    return redirect_to orders_path, alert: result.message unless result.success? && result.message.blank?
+
+    redirect_to orders_path, notice: "カードを登録し、1円与信を取り消しました"
   end
 end

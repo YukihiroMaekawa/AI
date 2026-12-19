@@ -7,12 +7,10 @@ class AllocationsController < ApplicationController
 
   def show
     warehouse = selected_warehouse(order: @order)
-    if @order.allocated?
-      render inertia: "orders/allocation", props: allocated_props
-    else
-      allocator = Orders::OrderAllocator.new(@order, warehouse: warehouse)
-      render inertia: "orders/allocation", props: preview_props(allocator, warehouse)
-    end
+    return render inertia: "orders/allocation", props: allocated_props if @order.allocated?
+
+    allocator = Orders::OrderAllocator.new(@order, warehouse: warehouse)
+    render inertia: "orders/allocation", props: preview_props(allocator, warehouse)
   end
 
   def create

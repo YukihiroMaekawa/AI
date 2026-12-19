@@ -32,14 +32,12 @@ class SessionsController < ApplicationController
     end
 
     user = User.authenticate(email, params[:password])
-    if user
-      clear_login_failures(email)
-      return_to = safe_return_to(session[:return_to])
-      sign_in(user)
-      redirect_to return_to || root_path
-    else
-      render_login_error("メールアドレスまたはパスワードが正しくありません")
-    end
+    return render_login_error("メールアドレスまたはパスワードが正しくありません") unless user
+
+    clear_login_failures(email)
+    return_to = safe_return_to(session[:return_to])
+    sign_in(user)
+    redirect_to return_to || root_path
   end
 
   def destroy

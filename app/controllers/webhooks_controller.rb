@@ -33,11 +33,9 @@ class WebhooksController < ApplicationController
 
   def create
     webhook = Webhook.new(webhook_params)
-    if webhook.save
-      redirect_to webhook_path(webhook)
-    else
-      redirect_with_errors(new_webhook_path, webhook)
-    end
+    return redirect_with_errors(new_webhook_path, webhook) unless webhook.save
+
+    redirect_to webhook_path(webhook)
   end
 
   def edit
@@ -48,11 +46,9 @@ class WebhooksController < ApplicationController
   end
 
   def update
-    if @webhook.update(webhook_params)
-      redirect_to webhook_path(@webhook)
-    else
-      redirect_with_errors(edit_webhook_path(@webhook), @webhook)
-    end
+    return redirect_with_errors(edit_webhook_path(@webhook), @webhook) unless @webhook.update(webhook_params)
+
+    redirect_to webhook_path(@webhook)
   end
 
   def destroy
