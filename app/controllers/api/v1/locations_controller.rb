@@ -21,11 +21,9 @@ module Api
       # POST /api/v1/warehouses/:warehouse_code/locations
       def create
         location = @warehouse.locations.new(location_params)
-        if location.save
-          render json: LocationSerializer.new(location).as_json, status: :created
-        else
-          render_unprocessable(model_errors(location))
-        end
+        return render_unprocessable(model_errors(location)) unless location.save
+
+        render json: LocationSerializer.new(location).as_json, status: :created
       end
 
       # GET /api/v1/warehouses/:warehouse_code/locations/:code
@@ -36,22 +34,18 @@ module Api
       # PATCH /api/v1/warehouses/:warehouse_code/locations/:code
       # 送られた項目だけを更新する。ロケーションコードは変更不可。
       def update
-        if @location.update(location_params.except(:code))
-          render json: LocationSerializer.new(@location).as_json
-        else
-          render_unprocessable(model_errors(@location))
-        end
+        return render_unprocessable(model_errors(@location)) unless @location.update(location_params.except(:code))
+
+        render json: LocationSerializer.new(@location).as_json
       end
 
       # DELETE /api/v1/warehouses/:warehouse_code/locations/:code
       # 物理削除。棚が存在するロケーションはモデル側のガードで失敗し、
       # 理由を 409 で返す。
       def destroy
-        if @location.destroy
-          render json: LocationSerializer.new(@location).as_json
-        else
-          render_conflict_errors(model_errors(@location))
-        end
+        return render_conflict_errors(model_errors(@location)) unless @location.destroy
+
+        render json: LocationSerializer.new(@location).as_json
       end
 
       private

@@ -21,11 +21,9 @@ module Api
       # POST /api/v1/customers
       def create
         customer = Customer.new(customer_params)
-        if customer.save
-          render json: CustomerSerializer.new(customer).as_json, status: :created
-        else
-          render_unprocessable(model_errors(customer))
-        end
+        return render_unprocessable(model_errors(customer)) unless customer.save
+
+        render json: CustomerSerializer.new(customer).as_json, status: :created
       end
 
       # GET /api/v1/customers/:code
@@ -35,21 +33,17 @@ module Api
 
       # PATCH /api/v1/customers/:code
       def update
-        if @customer.update(customer_params.except(:code))
-          render json: CustomerSerializer.new(@customer).as_json
-        else
-          render_unprocessable(model_errors(@customer))
-        end
+        return render_unprocessable(model_errors(@customer)) unless @customer.update(customer_params.except(:code))
+
+        render json: CustomerSerializer.new(@customer).as_json
       end
 
       # DELETE /api/v1/customers/:code
       # 注文・ポイント履歴がある顧客はモデル側のガードで失敗し、理由を409で返す。
       def destroy
-        if @customer.destroy
-          render json: CustomerSerializer.new(@customer).as_json
-        else
-          render_conflict_errors(model_errors(@customer))
-        end
+        return render_conflict_errors(model_errors(@customer)) unless @customer.destroy
+
+        render json: CustomerSerializer.new(@customer).as_json
       end
 
       private

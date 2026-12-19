@@ -17,11 +17,9 @@ module Api
       # POST /api/v1/suppliers
       def create
         supplier = Supplier.new(supplier_params)
-        if supplier.save
-          render json: SupplierSerializer.new(supplier).as_json, status: :created
-        else
-          render_unprocessable(model_errors(supplier))
-        end
+        return render_unprocessable(model_errors(supplier)) unless supplier.save
+
+        render json: SupplierSerializer.new(supplier).as_json, status: :created
       end
 
       # GET /api/v1/suppliers/:code
@@ -32,22 +30,18 @@ module Api
       # PATCH /api/v1/suppliers/:code
       # 送られた項目だけを更新する。仕入先コードは変更不可（ボディの値は無視する）。
       def update
-        if @supplier.update(supplier_params.except(:code))
-          render json: SupplierSerializer.new(@supplier).as_json
-        else
-          render_unprocessable(model_errors(@supplier))
-        end
+        return render_unprocessable(model_errors(@supplier)) unless @supplier.update(supplier_params.except(:code))
+
+        render json: SupplierSerializer.new(@supplier).as_json
       end
 
       # DELETE /api/v1/suppliers/:code
       # 物理削除。入庫予定で使用中の仕入先はモデル側のガードで失敗し、
       # 理由を 409 で返す。
       def destroy
-        if @supplier.destroy
-          render json: SupplierSerializer.new(@supplier).as_json
-        else
-          render_conflict_errors(model_errors(@supplier))
-        end
+        return render_conflict_errors(model_errors(@supplier)) unless @supplier.destroy
+
+        render json: SupplierSerializer.new(@supplier).as_json
       end
 
       private

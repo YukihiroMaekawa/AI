@@ -22,11 +22,9 @@ module Api
         return render_unprocessable(errors) if errors.any?
 
         product = Product.new(attributes)
-        if product.save
-          render json: ProductSerializer.new(product).as_json, status: :created
-        else
-          render_unprocessable(model_errors(product))
-        end
+        return render_unprocessable(model_errors(product)) unless product.save
+
+        render json: ProductSerializer.new(product).as_json, status: :created
       end
 
       # GET /api/v1/products/:code
@@ -39,20 +37,16 @@ module Api
         attributes, errors = ProductAttributesResolver.call(product_params, product: @product)
         return render_unprocessable(errors) if errors.any?
 
-        if @product.update(attributes.except(:code))
-          render json: ProductSerializer.new(@product.reload).as_json
-        else
-          render_unprocessable(model_errors(@product))
-        end
+        return render_unprocessable(model_errors(@product)) unless @product.update(attributes.except(:code))
+
+        render json: ProductSerializer.new(@product.reload).as_json
       end
 
       # DELETE /api/v1/products/:code
       def destroy
-        if @product.destroy
-          render json: ProductSerializer.new(@product).as_json
-        else
-          render_conflict_errors(model_errors(@product))
-        end
+        return render_conflict_errors(model_errors(@product)) unless @product.destroy
+
+        render json: ProductSerializer.new(@product).as_json
       end
 
       private

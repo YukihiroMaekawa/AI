@@ -22,11 +22,9 @@ module Api
       # POST /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves
       def create
         shelf = @location.shelves.new(shelf_params)
-        if shelf.save
-          render json: ShelfSerializer.new(shelf).as_json, status: :created
-        else
-          render_unprocessable(model_errors(shelf))
-        end
+        return render_unprocessable(model_errors(shelf)) unless shelf.save
+
+        render json: ShelfSerializer.new(shelf).as_json, status: :created
       end
 
       # GET /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves/:code
@@ -37,21 +35,17 @@ module Api
       # PATCH /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves/:code
       # 送られた項目だけを更新する。棚コードは変更不可。
       def update
-        if @shelf.update(shelf_params.except(:code))
-          render json: ShelfSerializer.new(@shelf).as_json
-        else
-          render_unprocessable(model_errors(@shelf))
-        end
+        return render_unprocessable(model_errors(@shelf)) unless @shelf.update(shelf_params.except(:code))
+
+        render json: ShelfSerializer.new(@shelf).as_json
       end
 
       # DELETE /api/v1/warehouses/:warehouse_code/locations/:location_code/shelves/:code
       # 物理削除。在庫が存在する棚はモデル側のガードで失敗し、理由を 409 で返す。
       def destroy
-        if @shelf.destroy
-          render json: ShelfSerializer.new(@shelf).as_json
-        else
-          render_conflict_errors(model_errors(@shelf))
-        end
+        return render_conflict_errors(model_errors(@shelf)) unless @shelf.destroy
+
+        render json: ShelfSerializer.new(@shelf).as_json
       end
 
       private
