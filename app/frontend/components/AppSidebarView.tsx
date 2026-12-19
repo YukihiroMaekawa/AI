@@ -51,6 +51,7 @@ import type { MenuGroup } from '../types'
 const SCREEN_ICONS: Record<string, LucideIcon> = {
   dashboard: Home,
   warehouses: Warehouse,
+  trucks: Truck,
   suppliers: Factory,
   customers: Users,
   product_plans: Package,

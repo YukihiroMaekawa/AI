@@ -15,6 +15,22 @@
 階層は「倉庫 > ロケーション > 棚 > 在庫」。既定の倉庫はコード順の先頭
 （`Warehouse.default`）。
 
+## trucks（トラックマスター）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| vehicle_number | string | NOT NULL, UNIQUE | 車両番号。登録後の変更不可 |
+| registration_number | string | NOT NULL | ナンバー |
+| vehicle_type | string | NOT NULL | 車種 |
+| capacity | decimal(10,2) | NOT NULL, > 0 | 積載量 |
+| warehouse_id | bigint | NOT NULL, FK → warehouses (RESTRICT) | 所属倉庫 |
+| status | string | NOT NULL | `active`（稼働中）・`maintenance`（整備中）・`idle`（休車） |
+| inspection_due_on | date | NOT NULL | 車検期限 |
+| photo | Active Storage | 任意 | PNG / JPEG / GIF / WebP、5MB以下 |
+
+写真はActive Storageで管理し、商品画像と同じ形式・サイズ制限を適用する。
+トラックは倉庫に所属し、状態と所属倉庫で一覧を絞り込める。
+
 ## 商品マスターの階層（商品企画 → 商品 → 商品特性 → 商品戸籍）
 
 - `product_plans`（商品企画）: code（UNIQUE）・name・sales_start_on / sales_end_on（販売期間、片方だけ・両方未設定も可）。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）。企画未設定の商品は常時販売可

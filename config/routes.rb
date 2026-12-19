@@ -27,6 +27,7 @@ Rails.application.routes.draw do
   end
   resources :roles, only: %i[index new create edit update destroy]
   resources :warehouses, only: %i[index new create edit update destroy]
+  resources :trucks, only: %i[index new create edit update destroy]
   resources :suppliers, only: %i[index new create edit update destroy] do
     # 支払い先への支払いテスト（テスト用ネットワークへ少額送金）
     resources :payment_destinations, only: [],

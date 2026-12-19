@@ -13,6 +13,7 @@ class ScreenCatalog
   SCREENS = [
     { key: "dashboard", label: "ダッシュボード", group: "概要", path: "/", nav_label: "トップ" },
     { key: "warehouses", label: "倉庫マスター", group: "マスター", path: "/warehouses" },
+    { key: "trucks", label: "トラックマスター", group: "マスター", path: "/trucks" },
     { key: "suppliers", label: "仕入先マスター", group: "マスター", path: "/suppliers" },
     { key: "customers", label: "顧客マスター", group: "マスター", path: "/customers" },
     { key: "product_plans", label: "商品企画", group: "マスター", path: "/product_plans" },
@@ -140,6 +141,7 @@ class ScreenCatalog
   CONTROLLER_SCREENS = {
     "home" => "dashboard",
     "warehouses" => "warehouses",
+    "trucks" => "trucks",
     "suppliers" => "suppliers",
     "supplier_payment_destinations" => "suppliers",
     "customers" => "customers",

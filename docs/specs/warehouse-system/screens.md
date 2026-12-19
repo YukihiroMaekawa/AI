@@ -22,6 +22,14 @@
 - バリデーションエラーは項目ごとに表示する
 - 商品コード重複時は「商品コードはすでに使用されています」と表示する
 
+## トラックマスター画面（/trucks）
+
+- 一覧表示項目: 写真サムネイル、車両番号、ナンバー、車種、積載量、所属倉庫、状態、車検期限
+- 状態（稼働中・整備中・休車）と所属倉庫で絞り込める。状態の表示ラベルと選択肢はサーバーから受け取る
+- 登録・編集項目: 車両番号、ナンバー、車種、積載量、所属倉庫、状態、車検期限、トラック写真
+- 車両番号は一意で、登録後の更新を受け付けない。写真はActive Storageで1枚、PNG / JPEG / GIF / WebP形式かつ5MB以下
+- 操作: 登録・編集・削除。車両が所属する倉庫は削除できない
+
 ## 2. ロケーションマスター画面（/locations）
 
 - 一覧表示項目: ロケーションコード、名称、棚の数
@@ -137,6 +145,7 @@
 | 商品企画 | /product_plans | data-model.md |
 | クーポン | /coupons | coupons.md |
 | 倉庫マスター | /warehouses | stories/warehouses.md |
+| トラックマスター | /trucks | data-model.md |
 | 仕入先マスター | /suppliers | inbound-schedules.md（締め日は billing.md） |
 | 廃棄理由マスター | /disposal_reasons | lots.md |
 | 返品理由マスター | /return_reasons | returns.md |

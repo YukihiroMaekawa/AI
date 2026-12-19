@@ -13,6 +13,7 @@ module AuditLoggable
   # バッチ・Webhook の文脈では対象モデルから引いたこの表を使う。
   FEATURE_BY_MODEL = {
     "Warehouse" => "warehouses",
+    "Truck" => "trucks",
     "Location" => "locations",
     "Shelf" => "shelves",
     "Product" => "products",
