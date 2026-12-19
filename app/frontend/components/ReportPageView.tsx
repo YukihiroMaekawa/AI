@@ -5,6 +5,8 @@ import PageTitle from './PageTitle'
 import Pager from './Pager'
 import type { Pagination } from '../types'
 
+type SelectorOption = { value: number; label: string }
+
 // レポート画面共通の枠: 見出し・CSVダウンロード・説明・期間などの
 // 切り替え・結果カード。表の中身と説明文は各レポートが渡し、
 // 判定や集計はサーバー側が済ませた値を表示するだけにする
@@ -21,6 +23,7 @@ export default function ReportPageView({
   isEmpty,
   pagination,
   onPageChange,
+  filterControl,
   children,
 }: {
   title: string
@@ -28,13 +31,14 @@ export default function ReportPageView({
   exportHref: string
   selectorLabel: string
   selectorValue: number
-  selectorOptions: number[]
-  selectorOptionSuffix: string
+  selectorOptions: (number | SelectorOption)[]
+  selectorOptionSuffix?: string
   onChangeSelector: (value: string) => void
   emptyMessage: string
   isEmpty: boolean
   pagination: Pagination
   onPageChange: (page: number) => void
+  filterControl?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -59,12 +63,15 @@ export default function ReportPageView({
         <SegmentedControl
           value={String(selectorValue)}
           onChange={onChangeSelector}
-          data={selectorOptions.map((days) => ({
-            value: String(days),
-            label: `${days}${selectorOptionSuffix}`,
-          }))}
+          data={selectorOptions.map((option) =>
+            typeof option === 'number'
+              ? { value: String(option), label: `${option}${selectorOptionSuffix}` }
+              : { value: String(option.value), label: option.label },
+          )}
         />
       </Group>
+
+      {filterControl}
 
       <Card withBorder radius="lg" padding="lg">
         {isEmpty ? (
