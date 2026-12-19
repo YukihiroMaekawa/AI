@@ -18,6 +18,8 @@ module Api
         render json: {
           driver: { code: session.driver.driver_code, name: session.driver.name },
           truck: { vehicle_number: session.vehicle_terminal.truck.vehicle_number },
+          vehicle_terminal_id: session.vehicle_terminal_id,
+          stopped: session.stopped?,
           expires_at: session.expires_at.iso8601
         }
       end
@@ -32,6 +34,8 @@ module Api
           token: token,
           driver: { code: driver.driver_code, name: driver.name },
           truck: { vehicle_number: terminal.truck.vehicle_number },
+          vehicle_terminal_id: terminal.id,
+          stopped: session.stopped?,
           expires_at: session.expires_at.iso8601
         }, status: :created
       end

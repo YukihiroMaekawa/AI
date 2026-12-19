@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
-# 使い方の質問に答えるためのマニュアル検索。docs/manual/README.md の
+# 使い方の質問に答えるためのマニュアル検索。docs/manual/ 配下に
+# ユースケースごとに分割されたマニュアル（目次のREADME.mdを除く）の
 # 章を知識源とし、キーワードに合う章の抜粋を返す。回答文の生成は
 # LLM が抜粋をもとに行い、マニュアルに無い手順を推測させない。
 class AiAssistant::Tools::ManualSearch < AiAssistant::Tools::Base
-  MANUAL_PATH = Rails.root.join("docs/manual/README.md")
+  MANUAL_DIR = Rails.root.join("docs/manual")
   MAX_SECTIONS = 3
   EXCERPT_LIMIT = 1_500
 
@@ -38,7 +39,7 @@ class AiAssistant::Tools::ManualSearch < AiAssistant::Tools::Base
   def call
     query = args["query"].to_s.strip
     return { error: "検索キーワードを指定してください" } if query.empty?
-    return { error: "マニュアルが見つかりません" } unless File.exist?(MANUAL_PATH)
+    return { error: "マニュアルが見つかりません" } if manual_paths.empty?
 
     sections = ranked_sections(query).first(MAX_SECTIONS)
     return { query: query, sections: [], note: "マニュアルに該当する章がありませんでした" } if sections.empty?
@@ -64,11 +65,17 @@ class AiAssistant::Tools::ManualSearch < AiAssistant::Tools::Base
     (terms + expanded).uniq
   end
 
+  def manual_paths
+    Dir.glob(MANUAL_DIR.join("*.md")).reject { |path| File.basename(path) == "README.md" }.sort
+  end
+
   # 「## 章タイトル」ごとに分割する（章番号つきタイトルをそのまま返す）
   def manual_sections
-    File.read(MANUAL_PATH).split(/^## /).drop(1).filter_map do |chunk|
-      title, _sep, body = chunk.partition("\n")
-      [ title.strip, body ] unless title.strip.empty?
+    manual_paths.flat_map do |path|
+      File.read(path).split(/^## /).drop(1).filter_map do |chunk|
+        title, _sep, body = chunk.partition("\n")
+        [ title.strip, body ] unless title.strip.empty?
+      end
     end
   end
 end

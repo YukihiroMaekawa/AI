@@ -1,5 +1,6 @@
 import { createConsumer, type Consumer } from '@rails/actioncable'
 import type { BatchRun } from '../pages/batches/indexView'
+import type { TruckMessage } from '../pages/truck_messages/index'
 
 let consumer: Consumer | null = null
 
@@ -25,6 +26,23 @@ export function subscribeBatchRuns(
       },
       received(data: { batch: BatchRun }) {
         onBatch(data.batch)
+      },
+    },
+  )
+  return () => subscription.unsubscribe()
+}
+
+export function subscribeTruckMessages(
+  vehicleTerminalId: number,
+  onMessage: (message: TruckMessage) => void,
+  onStopped?: (stopped: boolean) => void,
+): () => void {
+  const subscription = getConsumer().subscriptions.create(
+    { channel: 'TruckMessagesChannel', vehicle_terminal_id: vehicleTerminalId },
+    {
+      received(data: { message?: TruckMessage; stopped?: boolean }) {
+        if (data.message) onMessage(data.message)
+        if (typeof data.stopped === 'boolean') onStopped?.(data.stopped)
       },
     },
   )

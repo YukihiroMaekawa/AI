@@ -2,7 +2,7 @@
 
 共通: ログイン必須（ログイン画面は /login）。画面ごとのアクセス権限はロールで判定し、
 権限の無い画面はサイドバーで非表示、サーバー側でも403を返す（authentication.md）。
-対象画面の正は `ScreenCatalog`（全50画面）で、サイドバー構成と対応する。
+対象画面の正は `ScreenCatalog`（全53画面）で、サイドバー構成と対応する。
 全画面日本語。一覧は20件ごとのページネーションを基本とする。
 
 ## 1. 商品マスターメンテナンス画面
@@ -43,6 +43,8 @@
 - `/drivers`: 任意の一意なドライバーID、氏名、電話番号を登録・更新・削除する
 - 両画面ともScreenCatalogの画面単位CRUD権限で制御し、画面操作を監査ログへ記録する
 - Expoアプリは端末IDを起動環境で指定し、ドライバーIDと端末パスワードで `POST /api/v1/driver_sessions` にログインする。成功後に返すBearerトークンは24時間有効。起動時は `GET /api/v1/driver_session` でセッションを確認する（詳細は driver-sessions.md）
+- `/admin_message_templates` と `/driver_message_templates`: 管理者送信・ドライバー返信の定型文を別画面でCRUD管理する
+- `/truck_messages`: 端末を選び、管理者向け定型文またはフリーテキストを送信し、端末との履歴をリアルタイムで確認する。画面単位のCRUD権限を適用する
 
 ## 2. ロケーションマスター画面（/locations）
 
@@ -163,6 +165,9 @@
 | トラックマスター | /trucks | data-model.md |
 | 車両端末マスター | /vehicle_terminals | data-model.md |
 | ドライバーマスター | /drivers | data-model.md |
+| 管理者向け定型文 | /admin_message_templates | driver-sessions.md |
+| ドライバー向け定型文 | /driver_message_templates | driver-sessions.md |
+| トラック端末メッセージ | /truck_messages | driver-sessions.md |
 | 仕入先マスター | /suppliers | inbound-schedules.md（締め日は billing.md） |
 | 廃棄理由マスター | /disposal_reasons | lots.md |
 | 返品理由マスター | /return_reasons | returns.md |

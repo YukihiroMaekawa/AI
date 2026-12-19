@@ -42,6 +42,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210300) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "admin_message_templates", force: :cascade do |t|
+    t.text "content", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "ai_anomaly_explanations", force: :cascade do |t|
     t.string "kind", null: false
     t.date "detected_on", null: false
@@ -264,6 +271,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210300) do
     t.index ["code"], name: "index_disposal_reasons_on_code", unique: true
   end
 
+  create_table "driver_message_templates", force: :cascade do |t|
+    t.text "content", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "driver_sessions", force: :cascade do |t|
     t.bigint "vehicle_terminal_id", null: false
     t.bigint "driver_id", null: false
@@ -271,6 +285,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210300) do
     t.datetime "expires_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "stopped", default: false, null: false
     t.index ["driver_id"], name: "index_driver_sessions_on_driver_id"
     t.index ["expires_at"], name: "index_driver_sessions_on_expires_at"
     t.index ["token_digest"], name: "index_driver_sessions_on_token_digest", unique: true
@@ -1093,6 +1108,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210300) do
     t.check_constraint "closing_day >= 1 AND closing_day <= 31", name: "suppliers_closing_day_valid"
   end
 
+  create_table "truck_messages", force: :cascade do |t|
+    t.bigint "vehicle_terminal_id", null: false
+    t.bigint "driver_session_id"
+    t.string "sender_type", null: false
+    t.string "sender_name", null: false
+    t.string "message_kind", null: false
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["driver_session_id"], name: "index_truck_messages_on_driver_session_id"
+    t.index ["vehicle_terminal_id", "created_at"], name: "index_truck_messages_on_vehicle_terminal_id_and_created_at"
+    t.index ["vehicle_terminal_id"], name: "index_truck_messages_on_vehicle_terminal_id"
+  end
+
   create_table "trucks", force: :cascade do |t|
     t.string "vehicle_number", null: false
     t.string "registration_number", null: false
@@ -1286,6 +1315,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210300) do
   add_foreign_key "supplier_payment_notice_lines", "purchase_orders", on_delete: :nullify
   add_foreign_key "supplier_payment_notice_lines", "supplier_payment_notices", on_delete: :cascade
   add_foreign_key "supplier_payment_notices", "suppliers", on_delete: :nullify
+  add_foreign_key "truck_messages", "driver_sessions", on_delete: :nullify
+  add_foreign_key "truck_messages", "vehicle_terminals"
   add_foreign_key "trucks", "warehouses", on_delete: :restrict
   add_foreign_key "users", "roles"
   add_foreign_key "vehicle_terminals", "trucks"

@@ -11,11 +11,12 @@ module ApplicationCable
   # ログイン時刻の記録が無いクッキー（導入前にログインしたもの）は
   # 確認できないため受け付けない（fail-closed）。
   class Connection < ActionCable::Connection::Base
-    identified_by :current_user
+    identified_by :current_user, :driver_session
 
     def connect
       self.current_user = find_verified_user
-      reject_unauthorized_connection unless current_user
+      self.driver_session = find_verified_driver_session
+      reject_unauthorized_connection unless current_user || driver_session
     end
 
     private
@@ -32,6 +33,14 @@ module ApplicationCable
       return nil if user.password_stamp > stamp.to_i
 
       user
+    end
+
+    def find_verified_driver_session
+      token = request.headers["HTTP_SEC_WEBSOCKET_PROTOCOL"].to_s
+                    .split(",").map(&:strip)
+                    .find { |protocol| protocol.start_with?("driver-session.") }
+                    &.delete_prefix("driver-session.")
+      DriverSession.active_for_token(token)
     end
 
     # 画面セッションの期限判定（Authentication#session_expired?）と同じ境界。

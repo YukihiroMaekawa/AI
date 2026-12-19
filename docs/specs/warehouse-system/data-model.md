@@ -64,9 +64,28 @@
 | driver_id | bigint | NOT NULL, FK → drivers | ログインしたドライバー |
 | token_digest | string | NOT NULL, UNIQUE | BearerセッションのSHA-256ダイジェスト |
 | expires_at | datetime | NOT NULL | 発行から24時間後 |
+| stopped | boolean | NOT NULL, default false | 端末が申告する停止状態。停止中のみフリーテキスト返信可 |
 | created_at / updated_at | datetime | NOT NULL | |
 
 生トークンはログイン成功時に一度だけ返し、DBには保存しない。端末削除・ドライバー削除時は関連セッションも削除する。
+
+## admin_message_templates / driver_message_templates（定型文）
+
+`admin_message_templates` と `driver_message_templates` は、それぞれ管理者から送る定型文とドライバーの返信定型文を保持する。どちらも本文（500文字以内）と有効状態を持ち、管理画面の個別CRUD権限で管理する。
+
+## truck_messages（トラック端末メッセージ）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| vehicle_terminal_id | bigint | NOT NULL, FK → vehicle_terminals | 送受信する端末 |
+| driver_session_id | bigint | 任意, FK → driver_sessions | ドライバー送信時のセッション。セッション削除時はNULL |
+| sender_type | string | NOT NULL | `admin` / `driver` |
+| sender_name | string | NOT NULL | 送信時点の表示名 |
+| message_kind | string | NOT NULL | `template` / `free_text` |
+| content | text | NOT NULL | メッセージ本文（1,000文字以内） |
+| created_at / updated_at | datetime | NOT NULL | |
+
+送信時の本文を履歴へ保存するため、元の定型文を変更・削除しても過去の履歴は変わらない。停止状態は `driver_sessions.stopped` に保存し、停止中のみドライバーからフリーテキストを送れる。これは位置情報連携前の端末申告値である。
 
 ## 商品マスターの階層（商品企画 → 商品 → 商品特性 → 商品戸籍）
 

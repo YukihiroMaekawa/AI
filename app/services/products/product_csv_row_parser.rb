@@ -28,6 +28,17 @@ class Products::ProductCsvRowParser
     @seen_skus = {}
   end
 
+  # 商品グループの先頭行から商品コード・商品名を組み立てる
+  def product_header(row)
+    code = row["product_code"].to_s.strip
+    return [ nil, "商品コードが未入力です" ] if code.empty?
+
+    name = row["product_name"].to_s.strip
+    return [ nil, "商品名が未入力です" ] if name.empty?
+
+    [ { code: code, name: name }, nil ]
+  end
+
   # 商品企画の属性を先頭行から組み立てる。戻り値は [属性ハッシュ, エラー理由]。
   # 企画コード空欄は企画なし（属性 nil）。企画名は既存企画では空欄なら現行値を
   # 保ち、新規企画では必須。販売期間は空欄を未設定としてそのまま反映する。
