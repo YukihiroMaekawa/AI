@@ -3,7 +3,7 @@
 AIに関する実験やメモを置くためのリポジトリです。
 現在は注文管理システムを開発中です（仕様: `docs/specs/warehouse-system/`、操作マニュアル: `docs/manual/README.md`）。
 
-注文管理システムは、マスター管理（倉庫・ロケーション・棚・商品企画・商品・商品特性・商品戸籍・仕入先・顧客・
+注文管理システムは、マスター管理（倉庫・トラック・車両端末・ドライバー・ロケーション・棚・商品企画・商品・商品特性・商品戸籍・仕入先・顧客・
 廃棄理由・返品理由）と顧客ポイント、注文・引当（FEFO）・箱割り・伝票出力・検品・出庫
 （一括出庫を含む）・返品記録、入庫予定・入庫確定までを扱う
 Webアプリケーションです。公開API・Webhook・監査ログ・バッチ処理も備えます。
@@ -45,6 +45,10 @@ docker compose run --rm web bin/rails audit_logs:create_dynamodb_table
 Docker なしの場合は `docker compose up dynamodb` で DynamoDB Local だけ起動し、
 `AUDIT_LOG_DYNAMODB_TABLE=audit_logs AUDIT_LOG_DYNAMODB_REGION=ap-northeast-1 AUDIT_LOG_DYNAMODB_ENDPOINT=http://localhost:8000 AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local`
 を設定して同じ rake タスクを実行します。キー設計は `docs/specs/warehouse-system/audit-logs.md` を参照。
+
+### 配送ドライバーアプリ（Android / iOS）
+
+Webアプリを起動した状態で、`mobile/README.md` の手順に従ってExpoアプリを起動してください。車両端末マスターの端末IDを環境変数に設定し、アプリでドライバーIDと6桁パスワードを入力します。
 
 停止は `docker compose down`、データごと消す場合は `docker compose down -v` です。
 
@@ -115,6 +119,7 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 
 - [仕様書](docs/specs/warehouse-system/README.md) — 要件・データモデル・画面・API・Webhook などの仕様一式
 - [操作マニュアル](docs/manual/README.md) — 倉庫担当者向けの画面操作手順
+- [配送ドライバーアプリ](mobile/README.md) — Expoアプリの起動手順
 - [開発ルール](docs/development-rules.md) — 設計・テスト・業務ルール・運用の約束事
 
 入金CSVはGCSの `bank_transfer/`、`cash_on_delivery/`、`convenience_store/` に

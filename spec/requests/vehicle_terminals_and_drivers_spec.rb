@@ -18,6 +18,8 @@ RSpec.describe "Vehicle terminals and drivers", type: :request do
     terminal = VehicleTerminal.find_by!(terminal_code: "TERM-CRUD")
     expect(terminal.password_digest).to start_with("$2a$")
     expect(terminal.password_digest).not_to include("654321")
+    expect(AuditLog.where(subject_type: "VehicleTerminal").last.field_changes.keys)
+      .not_to include("password_digest")
 
     get vehicle_terminals_path
     expect(inertia_component).to eq("vehicle_terminals/index")
@@ -34,6 +36,14 @@ RSpec.describe "Vehicle terminals and drivers", type: :request do
     expect(terminal.reload.terminal_code).to eq("TERM-CRUD")
     expect(terminal.authenticate("654321")).to be_truthy
     expect { delete vehicle_terminal_path(terminal) }.to change(VehicleTerminal, :count).by(-1)
+  end
+
+  it "accepts a password from the flat JSON form payload" do
+    params = { terminal_code: "TERM-FLAT", truck_id: truck.id, password: "123456" }
+
+    expect { post vehicle_terminals_path, params: params, as: :json }
+      .to change(VehicleTerminal, :count).by(1)
+    expect(VehicleTerminal.find_by!(terminal_code: "TERM-FLAT").authenticate("123456")).to be_truthy
   end
 
   it "creates and manages drivers with unique arbitrary IDs" do

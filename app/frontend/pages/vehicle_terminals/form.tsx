@@ -3,6 +3,7 @@ import { NativeSelect, PasswordInput, Stack, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
 import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
+import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption } from '../../types'
 
 export type VehicleTerminalFormData = { terminal_code: string; truck_id: string; password: string }
@@ -34,7 +35,7 @@ export default function VehicleTerminalForm({
         <NativeSelect
           label="紐付けるトラック"
           value={data.truck_id}
-          data={[{ value: '', label: '選択してください' }, ...trucks]}
+          data={selectOptions(trucks, '選択してください')}
           onChange={(e) => onFieldChange('truck_id', e.target.value)}
           error={errText(errors.truck_id)}
         />

@@ -7,6 +7,8 @@ class VehicleTerminal < ApplicationRecord
   belongs_to :truck
   has_many :driver_sessions, dependent: :destroy
 
+  FILTER_KEYS = [].freeze
+
   validates :terminal_code, presence: true, uniqueness: true
   validates :password, presence: true, on: :create
   validates :password, format: { with: /\A\d{6}\z/ }, allow_blank: true

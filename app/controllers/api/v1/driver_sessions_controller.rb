@@ -8,7 +8,7 @@ module Api
       LOGIN_LIMIT = 5
       LOGIN_RATE_LIMIT_PREFIX = "driver_login"
 
-      before_action :enforce_login_rate_limit!
+      before_action :enforce_login_rate_limit!, only: :create
 
       def show
         session = DriverSession.active_for_token(bearer_token)
@@ -53,7 +53,7 @@ module Api
       def enforce_login_rate_limit!
         identifier = request.remote_ip
         result = ApiRateLimiter.check(identifier, limit: LOGIN_LIMIT,
-                                      key_prefix: LOGIN_RATE_LIMIT_PREFIX)
+                                      key_prefix: LOGIN_RATE_LIMIT_PREFIX, fail_open: false)
         return if result.allowed?
 
         headers["Retry-After"] = result.retry_after.to_s if result.retry_after

@@ -1,0 +1,44 @@
+name: Mobile
+
+on:
+  pull_request:
+    paths:
+      - mobile/**
+  push:
+    branches: [main]
+    paths:
+      - mobile/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android_bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      EXPO_PUBLIC_API_URL: http://localhost:3000
+      EXPO_PUBLIC_TERMINAL_CODE: CI-TERMINAL
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install mobile packages
+        working-directory: mobile
+        run: npm ci
+
+      - name: Check Expo package compatibility
+        working-directory: mobile
+        run: npx expo install --check
+
+      - name: Build Android bundle
+        working-directory: mobile
+        run: npx expo export --platform android

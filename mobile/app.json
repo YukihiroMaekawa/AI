@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "配送ドライバー",
+    "slug": "delivery-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false
+    },
+    "android": {}
+  }
+}

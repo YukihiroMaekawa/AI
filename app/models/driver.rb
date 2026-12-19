@@ -5,6 +5,8 @@ class Driver < ApplicationRecord
 
   has_many :driver_sessions, dependent: :destroy
 
+  FILTER_KEYS = [].freeze
+
   validates :driver_code, presence: true, uniqueness: true
   validates :name, presence: true
 

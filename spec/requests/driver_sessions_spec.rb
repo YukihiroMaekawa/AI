@@ -57,13 +57,24 @@ RSpec.describe "Driver sessions", type: :request do
     expect(response.headers["Retry-After"]).to eq("60")
   end
 
+  it "rejects login attempts when the rate-limit store is unavailable" do
+    broken_redis = instance_double(Redis)
+    allow(broken_redis).to receive(:eval)
+      .and_raise(Redis::CannotConnectError, "Redis unavailable")
+    allow(ApiRateLimiter).to receive(:redis).and_return(broken_redis)
+
+    post "/api/v1/driver_sessions", params: credentials, as: :json
+
+    expect(response).to have_http_status(:too_many_requests)
+  end
+
   it "keeps sessions valid for 24 hours and rejects expired tokens" do
     travel_to Time.zone.local(2026, 12, 19, 12)
     post "/api/v1/driver_sessions", params: credentials, as: :json
     token = response_json.fetch("token")
     expect(DriverSession.last.expires_at).to eq(24.hours.from_now)
 
-    headers = { "Authorization" => ["Bearer", token].join(" ") }
+    headers = { "Authorization" => [ "Bearer", token ].join(" ") }
     get "/api/v1/driver_session", headers: headers
     expect(response).to have_http_status(:success)
 

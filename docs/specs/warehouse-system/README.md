@@ -9,6 +9,7 @@
 |---|---|
 | [requirements.md](./requirements.md) | 要件定義（目的・スコープ・機能要件・非機能要件） |
 | [data-model.md](./data-model.md) | データモデル（商品・注文の項目、制約、列挙値） |
+| [driver-sessions.md](./driver-sessions.md) | 車両端末・ドライバーマスターとモバイルログインAPI |
 | [screens.md](./screens.md) | 画面仕様（ログイン、マスター、顧客、クーポン、在庫・在庫移動台帳・棚卸し、注文・支払い方法、引当、伝票、検品、出庫、売上、請求管理、AI、ユーザー・ロールなど） |
 | [csv-import.md](./csv-import.md) | CSV一括取り込み仕様 |
 | [payment-imports.md](./payment-imports.md) | 入金CSVの定期取り込み、注文照合、再実行 |

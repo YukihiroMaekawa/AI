@@ -70,8 +70,8 @@ class ApiRateLimiter
   end
 
   class << self
-    def check(identifier, limit: limit_per_minute, key_prefix: KEY_PREFIX)
-      new.check(identifier, limit: limit, key_prefix: key_prefix)
+    def check(identifier, limit: limit_per_minute, key_prefix: KEY_PREFIX, fail_open: true)
+      new.check(identifier, limit: limit, key_prefix: key_prefix, fail_open: fail_open)
     end
 
     # 複数識別子の予約（entries は { identifier:, limit: } の配列）。
@@ -117,7 +117,8 @@ class ApiRateLimiter
   # 識別子（公開APIはAPIキーの生値、AIアシスタントはユーザーID）を受け取り、
   # カウントを進めたうえで判定を返す。limit 省略時は公開APIの上限を使う。
   # 固定ウィンドウ: 初回カウント時に 60 秒の期限を付け、期限切れでリセットされる
-  def check(identifier, limit: self.class.limit_per_minute, key_prefix: KEY_PREFIX)
+  def check(identifier, limit: self.class.limit_per_minute, key_prefix: KEY_PREFIX,
+            fail_open: true)
     count, ttl = redis.eval(INCREMENT_SCRIPT,
                             keys: [ key_for(identifier, key_prefix) ],
                             argv: [ WINDOW_SECONDS ])
@@ -126,7 +127,7 @@ class ApiRateLimiter
     Result.new(allowed: false, retry_after: retry_after(ttl))
   rescue => e
     log_skip(e)
-    Result.new(allowed: true)
+    Result.new(allowed: fail_open, retry_after: fail_open ? nil : WINDOW_SECONDS)
   end
 
   # 認証のような「判定と加算の間に時間のかかる処理が入る」用途の予約。

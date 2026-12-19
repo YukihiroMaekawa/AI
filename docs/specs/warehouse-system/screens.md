@@ -2,7 +2,7 @@
 
 共通: ログイン必須（ログイン画面は /login）。画面ごとのアクセス権限はロールで判定し、
 権限の無い画面はサイドバーで非表示、サーバー側でも403を返す（authentication.md）。
-対象画面の正は `ScreenCatalog`（全46画面）で、サイドバー構成と対応する。
+対象画面の正は `ScreenCatalog`（全48画面）で、サイドバー構成と対応する。
 全画面日本語。一覧は20件ごとのページネーションを基本とする。
 
 ## 1. 商品マスターメンテナンス画面
@@ -29,6 +29,13 @@
 - 登録・編集項目: 車両番号、ナンバー、車種、積載量、所属倉庫、状態、車検期限、トラック写真
 - 車両番号は一意で、登録後の更新を受け付けない。写真はActive Storageで1枚、PNG / JPEG / GIF / WebP形式かつ5MB以下
 - 操作: 登録・編集・削除。車両が所属する倉庫は削除できない
+
+## 車両端末・ドライバー画面
+
+- `/vehicle_terminals`: 端末ID、紐付けるトラック、6桁パスワードを登録・更新・削除する。パスワードは作成時必須、編集時は入力がある場合のみ更新し、一覧・フォーム props・監査ログに平文やハッシュを表示しない
+- `/drivers`: 任意の一意なドライバーID、氏名、電話番号を登録・更新・削除する
+- 両画面ともScreenCatalogの画面単位CRUD権限で制御し、画面操作を監査ログへ記録する
+- Expoアプリは端末IDを起動環境で指定し、ドライバーIDと端末パスワードで `POST /api/v1/driver_sessions` にログインする。成功後に返すBearerトークンは24時間有効。起動時は `GET /api/v1/driver_session` でセッションを確認する（詳細は driver-sessions.md）
 
 ## 2. ロケーションマスター画面（/locations）
 
@@ -146,6 +153,8 @@
 | クーポン | /coupons | coupons.md |
 | 倉庫マスター | /warehouses | stories/warehouses.md |
 | トラックマスター | /trucks | data-model.md |
+| 車両端末マスター | /vehicle_terminals | data-model.md |
+| ドライバーマスター | /drivers | data-model.md |
 | 仕入先マスター | /suppliers | inbound-schedules.md（締め日は billing.md） |
 | 廃棄理由マスター | /disposal_reasons | lots.md |
 | 返品理由マスター | /return_reasons | returns.md |

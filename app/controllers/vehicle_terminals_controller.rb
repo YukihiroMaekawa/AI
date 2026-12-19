@@ -5,6 +5,8 @@ class VehicleTerminalsController < ApplicationController
 
   FORM_FIELDS = %i[terminal_code truck_id password].freeze
 
+  wrap_parameters include: FORM_FIELDS
+
   master_crud VehicleTerminal, permitted: FORM_FIELDS, immutable: %i[terminal_code]
 
   def index
@@ -37,14 +39,14 @@ class VehicleTerminalsController < ApplicationController
 
   def form_props(terminal)
     { vehicle_terminal: terminal,
-      trucks: Truck.ordered.map { |truck| { value: truck.id.to_s, label: truck.label } } }
+      trucks: Truck.ordered.map { |truck| { id: truck.id, label: truck.label } } }
   end
 
   def serialize(terminal)
     {
       id: terminal.id,
       terminal_code: terminal.terminal_code,
-      truck_id: terminal.truck_id,
+      truck_id: terminal.truck_id.to_s,
       truck_label: terminal.truck.label
     }
   end
