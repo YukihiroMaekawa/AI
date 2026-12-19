@@ -142,6 +142,7 @@ cool_p = create_product_variant(code: "E2E-COOL", name: "E2Eクール商品", ca
 # クーポンE2E用: 価格あり商品・クーポン商品・全顧客対象の定額クーポン
 priced_p = create_product_variant(code: "E2E-PRICED", name: "E2E価格あり商品", category: "食品",
                            weight_grams: 500, packing_type: "small", price: 1000, tax_rate: 10)
+Stock.create!(product_variant: priced_p, shelf: shelf1, quantity: 10)
 coupon_p = create_product_variant(code: "E2E-COUPON", name: "E2Eクーポン商品", category: "クーポン",
                            weight_grams: 1, packing_type: "small", price: 0, tax_rate: 10,
                            coupon: true)
