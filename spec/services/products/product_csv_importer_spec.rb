@@ -7,6 +7,7 @@ require "rails_helper"
 RSpec.describe Products::ProductCsvImporter do
   it "行解析を行パーサーへ委譲して保存する" do
     parser = instance_double(Products::ProductCsvRowParser)
+    allow(parser).to receive(:product_header).and_return([ { code: "0001", name: "洋服" }, nil ])
     allow(parser).to receive(:plan_attributes).and_return([ nil, nil ])
     allow(parser).to receive(:variant_row).and_return(
       [ { existing: nil,
@@ -25,6 +26,7 @@ RSpec.describe Products::ProductCsvImporter do
     result = nil
     expect { result = described_class.call(content) }.to change { Product.count }.by(1)
 
+    expect(parser).to have_received(:product_header)
     expect(parser).to have_received(:plan_attributes)
     expect(parser).to have_received(:variant_row).with(anything, "0001")
     expect(result.imported).to eq(1)
