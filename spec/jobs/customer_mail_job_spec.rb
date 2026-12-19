@@ -11,7 +11,6 @@ RSpec.describe CustomerMailJob do
     campaign.save!
     batch = BatchStarter.call(
       kind: "customer_mail", job: described_class,
-      total_count: customers.size,
       input: { customer_mail_campaign_id: campaign.id }
     )
     # campaign.batch_run の紐付け前にワーカーが拾った状態を再現する。
@@ -37,6 +36,7 @@ RSpec.describe CustomerMailJob do
     expect(campaign.customer_mail_deliveries.map(&:sent_at)).to all(be_present)
     batch.reload
     expect(batch.status).to eq("completed")
+    expect(batch.total_count).to eq(2)
     expect(batch.success_count).to eq(2)
     expect(batch.failure_count).to eq(0)
   end

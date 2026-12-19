@@ -101,6 +101,22 @@ RSpec.describe BatchRun do
       .to include("queued", "completed", "failed")
   end
 
+  it "total_count is nil until recorded at runtime, and the label hides it" do
+    run = BatchRun.create!(kind: "bulk_allocation")
+    expect(run.total_count).to be_nil
+    expect(run.total_count_label).to eq("-")
+
+    run.record_total_count!(3)
+
+    expect(run.reload.total_count).to eq(3)
+    expect(run.total_count_label).to eq("3")
+  end
+
+  it "total_count must be a non-negative integer when present" do
+    expect(BatchRun.new(kind: "bulk_allocation", total_count: -1).valid?).to be_falsey
+    expect(BatchRun.new(kind: "bulk_allocation", total_count: 0).valid?).to be_truthy
+  end
+
   it "duration_seconds is nil until the run has both timestamps" do
     run = BatchRun.create!(kind: "slip_export")
     expect(run.duration_seconds).to be_nil

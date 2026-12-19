@@ -18,6 +18,7 @@ RSpec.describe BulkAllocationJob do
 
     batch.reload
     expect(batch.status).to eq("completed")
+    expect(batch.total_count).to eq(2)
     expect(batch.success_count).to eq(1)
     expect(batch.failure_count).to eq(1)
     expect(batch.started_at).to be_present

@@ -74,7 +74,7 @@ RSpec.describe CardPaymentScheduleJob do
 
     expect(BatchStarter).to have_received(:call).with(
       kind: "card_payment_charge", job: CardPaymentBatchJob,
-      total_count: 1, input: { trigger: "auto" }
+      input: { trigger: "auto" }
     )
   end
 

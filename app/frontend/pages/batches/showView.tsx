@@ -37,7 +37,8 @@ export default function BatchShowView({
             )}
           </Group>
           <Text>
-            件数: 対象 {batch.total_count} / 成功 {batch.success_count} / 失敗 {batch.failure_count}
+            件数: 対象 {batch.total_count_label} / 成功 {batch.success_count} / 失敗{' '}
+            {batch.failure_count}
           </Text>
           <Text>受付: {formatDateTime(batch.created_at)}</Text>
           <Text>開始: {formatDateTime(batch.started_at)}</Text>

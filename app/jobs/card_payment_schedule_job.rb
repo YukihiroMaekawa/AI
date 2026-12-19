@@ -11,14 +11,13 @@ class CardPaymentScheduleJob < ApplicationJob
   def perform
     return unless Payments::StripeClient.enabled?
 
-    total_count = Order.card_charge_targets.count
-    return if total_count.zero?
+    target_count = Order.card_charge_targets.count
+    return if target_count.zero?
 
     AuditContext.set(channel: "batch", feature: "orders", action: "execute") do
       BatchStarter.call(
         kind: "card_payment_charge",
         job: CardPaymentBatchJob,
-        total_count: total_count,
         input: { trigger: "auto" }
       )
     end

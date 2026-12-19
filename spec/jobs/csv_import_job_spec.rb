@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe CsvImportJob do
   it "imports orders from the payload and records counts on the batch" do
     csv = File.read(Rails.root.join("spec/fixtures/files/orders.csv"))
-    batch = BatchRun.create!(kind: "csv_import", total_count: 5, payload: csv)
+    batch = BatchRun.create!(kind: "csv_import", payload: csv)
 
     expect {
       CsvImportJob.perform_now(batch.id)
@@ -13,6 +13,7 @@ RSpec.describe CsvImportJob do
 
     batch.reload
     expect(batch.status).to eq("completed")
+    expect(batch.total_count).to eq(5)
     expect(batch.success_count).to eq(2)
     expect(batch.failure_count).to eq(3)
     expect(batch.details.any? { |d| d["reason"].to_s.include?("販売用商品CDが存在しません") }).to be_truthy
@@ -26,6 +27,7 @@ RSpec.describe CsvImportJob do
       imported: 1, skipped: 1, errors: [ { line: 3, reason: "販売用商品CDが存在しません" } ]
     )
     importer_class = class_double(Orders::OrderCsvImporter)
+    allow(importer_class).to receive(:data_row_count).with("csv-body").and_return(2)
     allow(importer_class).to receive(:call).and_return(result)
     allow(CsvImportJob).to receive(:importer_class).and_return(importer_class)
 
@@ -33,6 +35,7 @@ RSpec.describe CsvImportJob do
 
     expect(importer_class).to have_received(:call).with("csv-body")
     batch.reload
+    expect(batch.total_count).to eq(2)
     expect(batch.success_count).to eq(1)
     expect(batch.failure_count).to eq(1)
     expect(batch.details).to eq(

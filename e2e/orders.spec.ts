@@ -70,7 +70,7 @@ test.describe('注文', () => {
     await page.getByRole('button', { name: '取り込む' }).click()
     // バッチ詳細画面に遷移し、種別が表示される
     await expect(page.getByText('注文CSV取り込み')).toBeVisible()
-    await expect(page.getByText(/対象 2 \//)).toBeVisible()
+    await expect(page.getByText(/対象 - \//)).toBeVisible()
   })
   test('価格のある商品の注文は一覧に税込金額が表示される', async ({ page }) => {
     const suffix = uniqueSuffix()

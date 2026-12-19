@@ -287,7 +287,8 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | id | bigint | PK | |
 | kind | string | NOT NULL | 種別: bulk_allocation / csv_import / inbound_csv_import / product_csv_import / box_packing / slip_export / bulk_shipping / shortage_simulation / customer_mail / card_payment_charge |
 | status | string | NOT NULL, default: queued | queued / processing / completed / failed |
-| total_count / success_count / failure_count | integer | NOT NULL, 既定 0 | 件数 |
+| total_count | integer | 任意 | 対象件数。作成時には書かず、実行時に対象を取った時点で各ジョブが書く。待機中は NULL（画面では「-」） |
+| success_count / failure_count | integer | NOT NULL, 既定 0 | 成功・失敗件数 |
 | details | jsonb | | 対象ごとの結果と理由 |
 | input / payload | jsonb / text | | 実行パラメータ、CSV本文など |
 | error_message | text | 任意 | 失敗時のエラー内容 |

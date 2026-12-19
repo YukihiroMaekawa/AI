@@ -72,7 +72,7 @@ test.describe('業務フロー通し（ブラウザ経由）', () => {
     await expect(page.getByRole('heading', { name: /バッチ詳細/ })).toBeVisible()
     await expect(page.locator('main').getByText('伝票出力', { exact: true })).toBeVisible()
     await expect(page.getByText(/待機中|処理中|完了/).first()).toBeVisible()
-    await expect(page.getByText(/対象 1 \//)).toBeVisible()
+    await expect(page.getByText(/対象 - \//)).toBeVisible()
 
     // 5. 検品（伝票 QR＋棚 QR の手入力フォールバックで照合する）
     await gotoSlip(page, slipNumber)

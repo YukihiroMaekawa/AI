@@ -104,7 +104,7 @@ test.describe('商品マスター', () => {
     await page.getByRole('button', { name: '取り込む' }).click()
     // バッチ詳細画面に遷移し、種別が表示される
     await expect(page.getByText('商品CSV取り込み')).toBeVisible()
-    await expect(page.getByText(/対象 2 \//)).toBeVisible()
+    await expect(page.getByText(/対象 - \//)).toBeVisible()
   })
 
   test('商品コード・販売用商品CD・SKUで検索できる', async ({ page }) => {

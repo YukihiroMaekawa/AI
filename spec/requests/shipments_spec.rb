@@ -81,7 +81,7 @@ RSpec.describe "Shipments" do
     }.to change { BatchRun.count }.by(1)
     expect(response).to redirect_to(batch_run_path(batch))
     expect(batch.kind).to eq("bulk_shipping")
-    expect(batch.total_count).to eq(1)
+    expect(batch.total_count).to be_nil
     expect(batch.input["box_ids"]).to eq([ box.id ])
     # ワーカー未実行の間はまだ出庫されない
     expect(box.reload.status).to eq("packed")

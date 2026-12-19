@@ -113,7 +113,7 @@ RSpec.describe "Controller delegation" do
     campaign = CustomerMailCampaign.last
     expect(BatchStarter).to have_received(:call).with(
       kind: "customer_mail", job: CustomerMailJob,
-      total_count: 1, input: { customer_mail_campaign_id: campaign.id }
+      input: { customer_mail_campaign_id: campaign.id }
     )
     expect(response).to redirect_to(customer_mail_path(campaign))
   end

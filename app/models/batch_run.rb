@@ -37,6 +37,9 @@ class BatchRun < ApplicationRecord
 
   validates :kind, presence: true, inclusion: { in: KINDS.keys }
   validates :status, presence: true, inclusion: { in: STATUSES.keys }
+  # 対象件数は実行時に対象を取った時点で書くため、待機中は未確定（nil）
+  validates :total_count, numericality: { only_integer: true, greater_than_or_equal_to: 0 },
+                          allow_nil: true
 
   scope :recent, -> { order(created_at: :desc) }
 
@@ -51,6 +54,18 @@ class BatchRun < ApplicationRecord
 
   def start!
     update!(status: "processing", started_at: Time.current)
+  end
+
+  # 実行時に対象を取った時点で、正確な対象件数を書く
+  def record_total_count!(count)
+    update!(total_count: count)
+  end
+
+  # 対象件数の表示文言。未確定（待機中）は件数を出さない
+  def total_count_label
+    return "-" if total_count.nil?
+
+    total_count.to_s
   end
 
   # details: [{ "label" => ..., "ok" => true/false, "reason" => ... }, ...]

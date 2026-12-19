@@ -117,7 +117,7 @@ RSpec.describe "Packing list" do
       }.to change { BatchRun.count }.by(1)
       expect(response).to redirect_to(batch_run_path(batch))
       expect(batch.kind).to eq("box_packing")
-      expect(batch.total_count).to eq(2)
+      expect(batch.total_count).to be_nil
       expect(batch.input["order_ids"]).to eq(orders.map(&:id))
       expect(enqueued_jobs.map { |job| job["job_class"] }).to eq([ "BoxPackingJob" ])
       expect(enqueued_jobs.last["arguments"]).to eq([ batch.id ])
@@ -135,8 +135,8 @@ RSpec.describe "Packing list" do
       expect(response).to redirect_to(batch_run_path(batch))
       expect(batch.kind).to eq("box_packing")
       # 空配列はフォーム送信で [""] になり to_i で 0 になるため、現行挙動では
-      # total_count 1・order_ids [0] のバッチが作られる（ジョブ側では対象外になる）
-      expect(batch.total_count).to eq(1)
+      # order_ids [0] のバッチが作られる（ジョブ側では対象外になる。対象件数は実行時に書く）
+      expect(batch.total_count).to be_nil
       expect(batch.input["order_ids"]).to eq([ 0 ])
       expect(enqueued_jobs.map { |job| job["job_class"] }).to eq([ "BoxPackingJob" ])
       expect(enqueued_jobs.last["arguments"]).to eq([ batch.id ])
@@ -151,7 +151,7 @@ RSpec.describe "Packing list" do
       }.to change { BatchRun.count }.by(1)
       expect(response).to redirect_to(batch_run_path(batch))
       expect(batch.kind).to eq("box_packing")
-      expect(batch.total_count).to eq(0)
+      expect(batch.total_count).to be_nil
       expect(batch.input["order_ids"]).to eq([])
       expect(enqueued_jobs.map { |job| job["job_class"] }).to eq([ "BoxPackingJob" ])
       expect(enqueued_jobs.last["arguments"]).to eq([ batch.id ])

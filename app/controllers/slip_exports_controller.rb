@@ -23,7 +23,6 @@ class SlipExportsController < ApplicationController
 
     batch = BatchStarter.call(
       kind: "slip_export", job: SlipExportJob,
-      total_count: 1,
       input: { packing_run_ids: [ run.id ] }
     )
     redirect_to batch_run_path(batch), notice: "伝票出力をバッチで開始しました"
@@ -40,7 +39,6 @@ class SlipExportsController < ApplicationController
 
     batch = BatchStarter.call(
       kind: "slip_export", job: SlipExportJob,
-      total_count: runs.size,
       input: { packing_run_ids: runs.ids }
     )
     redirect_to batch_run_path(batch), notice: "伝票の一括出力をバッチで開始しました"

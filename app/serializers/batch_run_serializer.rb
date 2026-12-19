@@ -12,6 +12,7 @@ class BatchRunSerializer
       status_label: batch.status_label,
       running: batch.running?,
       total_count: batch.total_count,
+      total_count_label: batch.total_count_label,
       success_count: batch.success_count,
       failure_count: batch.failure_count,
       error_message: batch.error_message,

@@ -74,7 +74,7 @@ RSpec.describe "Slip exports" do
     batch = BatchRun.where(kind: "slip_export").last
     expect(response).to redirect_to(batch_run_path(batch))
     expect(batch.input["packing_run_ids"]).to eq([ run.id ])
-    expect(batch.total_count).to eq(1)
+    expect(batch.total_count).to be_nil
   end
 
   it "exporting an already exported run does not start a batch" do
@@ -99,6 +99,6 @@ RSpec.describe "Slip exports" do
     batch = BatchRun.where(kind: "slip_export").last
     expect(response).to redirect_to(batch_run_path(batch))
     expect(batch.input["packing_run_ids"]).to eq([ run_a.id, run_b.id ])
-    expect(batch.total_count).to eq(2)
+    expect(batch.total_count).to be_nil
   end
 end

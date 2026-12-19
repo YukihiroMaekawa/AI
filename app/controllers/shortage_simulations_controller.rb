@@ -29,7 +29,6 @@ class ShortageSimulationsController < ApplicationController
     BatchStarter.call(
       kind: "shortage_simulation",
       job: ShortageSimulationJob,
-      total_count: Order.pending.count,
       input: { trigger: "manual" }
     )
     redirect_to shortage_simulations_path, notice: "欠品シミュレーションを開始しました"
