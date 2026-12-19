@@ -21,6 +21,7 @@ class CreatePaymentImports < ActiveRecord::Migration[8.1]
     create_table :payment_import_files do |t|
       t.string :object_key, null: false
       t.string :payment_method, null: false
+      t.references :batch_run, foreign_key: true
 
       t.timestamps
     end

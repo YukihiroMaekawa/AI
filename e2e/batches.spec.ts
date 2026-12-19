@@ -34,4 +34,14 @@ test.describe('バッチ管理', () => {
     // 対象件数は実行時に記録されるため、待機中は「-」表示
     await expect(page.getByText(/対象 - \//)).toBeVisible()
   })
+
+  test('入金CSVの取り込み結果を詳細で確認できる', async ({ page }) => {
+    await page.goto('/batch_runs')
+    const batchRow = page.locator('tr', { hasText: '入金CSV取り込み' })
+    await expect(batchRow).toBeVisible()
+    await clickLink(batchRow.getByRole('link').first(), /\/batch_runs\/\d+/)
+
+    await expect(page.getByText('bank_transfer/e2e.csv（2行目）')).toBeVisible()
+    await expect(page.getByText('成功', { exact: true })).toBeVisible()
+  })
 })

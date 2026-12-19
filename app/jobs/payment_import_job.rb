@@ -9,11 +9,12 @@ class PaymentImportJob < ApplicationJob
   private
 
   def run_batch(batch)
-    rows = if batch.input["row_ids"].present?
-             PaymentImportRow.where(id: batch.input["row_ids"], status: "failed")
-           else
-             import_file(batch)
-           end
+    rows =
+      if batch.input["row_ids"].present?
+        PaymentImportRow.where(id: batch.input["row_ids"], status: "failed")
+      else
+        import_file(batch)
+      end
     rows = rows.to_a
     record_total_count(batch, rows.length)
 

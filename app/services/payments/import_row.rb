@@ -23,6 +23,7 @@ class Payments::ImportRow
 
       receipt = PaymentReceipt.create!(attrs)
       @row.update!(status: "imported", payment_receipt: receipt, error_message: nil)
+      nil
     end
   rescue InvalidRow, ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => error
     message = error.is_a?(ActiveRecord::RecordInvalid) ?
@@ -54,7 +55,13 @@ class Payments::ImportRow
   end
 
   def parse_amount(value)
-    Integer(value, 10)
+    amount = Integer(value, 10)
+    unless amount.between?(1, PaymentReceipt::MAX_AMOUNT)
+      raise InvalidRow,
+            "金額は1〜#{PaymentReceipt::MAX_AMOUNT}円の範囲で指定してください"
+    end
+
+    amount
   rescue ArgumentError, TypeError
     raise InvalidRow, "金額は整数で指定してください"
   end

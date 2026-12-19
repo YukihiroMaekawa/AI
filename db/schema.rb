@@ -443,8 +443,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_200000) do
   create_table "payment_import_files", force: :cascade do |t|
     t.string "object_key", null: false
     t.string "payment_method", null: false
+    t.bigint "batch_run_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["batch_run_id"], name: "index_payment_import_files_on_batch_run_id"
     t.index ["object_key"], name: "index_payment_import_files_on_object_key", unique: true
     t.check_constraint "payment_method::text = ANY (ARRAY['bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "payment_import_files_payment_method_valid"
   end
@@ -1120,6 +1122,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_200000) do
   add_foreign_key "order_payments", "orders"
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"
+  add_foreign_key "payment_import_files", "batch_runs"
   add_foreign_key "payment_import_rows", "batch_runs"
   add_foreign_key "payment_import_rows", "payment_import_files"
   add_foreign_key "payment_import_rows", "payment_receipts"

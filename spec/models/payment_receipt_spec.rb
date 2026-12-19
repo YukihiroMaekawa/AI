@@ -19,7 +19,7 @@ RSpec.describe PaymentReceipt do
   end
 
   it "requires a positive integer amount and an external-payment method" do
-    [ 0, -1, 1.5 ].each do |amount|
+    [ 0, -1, 1.5, described_class::MAX_AMOUNT + 1 ].each do |amount|
       receipt.amount = amount
       expect(receipt).not_to be_valid
     end

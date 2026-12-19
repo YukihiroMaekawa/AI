@@ -14,20 +14,26 @@ class Payments::ScheduleImports
   end
 
   def self.schedule_file(entry)
-    PaymentImportFile.transaction do
-      file = PaymentImportFile.find_or_create_by!(object_key: entry.object_key) do |record|
-        record.payment_method = entry.payment_method
-      end
-      next unless file.previously_new_record?
+    file = find_or_create_file(entry)
+    file.with_lock do
+      next if file.batch_run.present? && file.batch_run.status != "failed"
 
-      BatchStarter.call(
+      batch = BatchStarter.call(
         kind: "payment_csv_import",
         job: PaymentImportJob,
         input: { file_id: file.id, trigger: "auto" }
       )
+      file.update!(batch_run: batch)
+    end
+  end
+
+  def self.find_or_create_file(entry)
+    PaymentImportFile.find_or_create_by!(object_key: entry.object_key) do |record|
+      record.payment_method = entry.payment_method
     end
   rescue ActiveRecord::RecordNotUnique
-    nil
+    PaymentImportFile.find_by!(object_key: entry.object_key)
   end
+  private_class_method :find_or_create_file
   private_class_method :schedule_file
 end

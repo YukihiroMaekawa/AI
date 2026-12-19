@@ -17,17 +17,24 @@ class Payments::ImportCsv
     missing_headers = HEADERS - headers
     raise ArgumentError, "CSVの必須項目がありません: #{missing_headers.join(', ')}" if missing_headers.any?
 
-    rows.each_with_index.filter_map do |row, index|
-      raw_data = row.to_h.transform_keys(&:to_s)
-      next if raw_data.values.all?(&:blank?)
+    PaymentImportRow.transaction do
+      rows.each_with_index.filter_map do |row, index|
+        raw_data = row.to_h.transform_keys(&:to_s)
+        next if raw_data.values.all?(&:blank?)
 
-      payment_import_file.payment_import_rows.create!(
-        batch_run: batch_run,
-        line_number: index + 2,
-        payment_method: payment_import_file.payment_method,
-        raw_data: raw_data,
-        status: "pending"
-      )
+        import_row = payment_import_file.payment_import_rows.find_or_create_by!(
+          line_number: index + 2
+        ) do |record|
+          record.batch_run = batch_run
+          record.payment_method = payment_import_file.payment_method
+          record.raw_data = raw_data
+          record.status = "pending"
+        end
+        next unless import_row.status == "pending"
+
+        import_row.update!(batch_run: batch_run) unless import_row.batch_run_id == batch_run.id
+        import_row
+      end
     end
   end
 end

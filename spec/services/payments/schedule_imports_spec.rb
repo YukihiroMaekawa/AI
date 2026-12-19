@@ -18,5 +18,12 @@ RSpec.describe Payments::ScheduleImports do
 
     expect(PaymentImportFile.count).to eq(1)
     expect(BatchRun.last.input).to include("file_id" => PaymentImportFile.last.id)
+
+    failed_batch = PaymentImportFile.last.batch_run
+    failed_batch.update!(status: "failed")
+    expect {
+      described_class.call(client: client)
+    }.to change(BatchRun, :count).by(1)
+    expect(PaymentImportFile.last.batch_run_id).to eq(BatchRun.last.id)
   end
 end

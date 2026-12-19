@@ -8,7 +8,8 @@ RSpec.describe PaymentImportJob do
     <<~CSV
       unique_key,order_number,amount,received_at
       receipt-1,ORDER-MISSING,1200,2026-12-01T10:00:00+09:00
-      receipt-2,ORDER-2,invalid,2026-12-02
+      receipt-2,ORDER-2,2147483648,2026-12-02
+      receipt-3,ORDER-3,800,2026-12-03
     CSV
   end
 
@@ -23,16 +24,17 @@ RSpec.describe PaymentImportJob do
     )
     batch = BatchRun.create!(kind: "payment_csv_import", input: { file_id: file.id })
 
-    expect { described_class.perform_now(batch.id) }.to change(PaymentReceipt, :count).by(1)
+    expect { described_class.perform_now(batch.id) }.to change(PaymentReceipt, :count).by(2)
 
     batch.reload
     expect(batch.status).to eq("completed")
-    expect(batch.total_count).to eq(2)
-    expect(batch.success_count).to eq(1)
+    expect(batch.total_count).to eq(3)
+    expect(batch.success_count).to eq(2)
     expect(batch.failure_count).to eq(1)
-    expect(batch.details.last["row_id"]).to be_present
-    expect(batch.details.last["reason"]).to include("金額")
-    expect(PaymentReceipt.last.attributes).to include(
+    failed_detail = batch.details.find { |detail| !detail["ok"] }
+    expect(failed_detail["row_id"]).to be_present
+    expect(failed_detail["reason"]).to include("金額")
+    expect(PaymentReceipt.find_by!(unique_key: "receipt-1").attributes).to include(
       "unique_key" => "receipt-1",
       "order_number" => "ORDER-MISSING",
       "payment_method" => "bank_transfer",
@@ -60,10 +62,10 @@ RSpec.describe PaymentImportJob do
     expect(batch.failure_count).to eq(2)
 
     failed_row = PaymentImportRow.find(
-      batch.details.find { |detail| detail["reason"].include?("一意キー") }.fetch("row_id")
+      batch.details.find { |detail| detail["reason"].to_s.include?("一意キー") }.fetch("row_id")
     )
     untouched_failed_row = PaymentImportRow.find(
-      batch.details.find { |detail| detail["reason"].include?("金額") }.fetch("row_id")
+      batch.details.find { |detail| detail["reason"].to_s.include?("金額") }.fetch("row_id")
     )
     failed_row.update!(raw_data: failed_row.raw_data.merge("unique_key" => "other-key"))
     retry_batch = BatchRun.create!(

@@ -51,6 +51,12 @@ RSpec.describe "Batch runs" do
       status: "failed",
       error_message: "invalid amount"
     )
+    batch.finish!(
+      success_count: 0,
+      failure_count: 1,
+      details: [ { "label" => row.label, "ok" => false, "reason" => row.error_message,
+                   "row_id" => row.id } ]
+    )
 
     get batch_run_path(batch)
     expect(response.body).to include('"retryable":true')

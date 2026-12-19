@@ -221,8 +221,9 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 
 ### payment_import_files / payment_import_rows
 
-`payment_import_files` はGCSオブジェクトキーを一意に記録し、同一ファイルの定期再投入を
-防ぐ。`payment_import_rows` はバッチ・ファイル・CSV行番号、支払い方法、行の原文、
+`payment_import_files` はGCSオブジェクトキーを一意に記録し、最後に投入したバッチを
+参照する。完了済みの同一ファイルは再投入せず、ファイル単位の失敗だけ次の定期実行で
+再スケジュールする。`payment_import_rows` はバッチ・ファイル・CSV行番号、支払い方法、行の原文、
 状態（pending / imported / failed）、失敗理由、登録済み入金データへの参照を保持する。
 失敗行を再実行する場合も同じ行を更新し、一意キーのDB制約により重複登録を防ぐ。
 

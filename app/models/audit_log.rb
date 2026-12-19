@@ -332,6 +332,7 @@ class AuditLog < ApplicationRecord
     when ReturnReason then "返品理由 #{record.name}"
     when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"
     when PaymentReceipt then "入金 #{record.unique_key} / #{record.order_number}"
+    when PaymentImportRow then "入金CSV行 #{record.label}"
     when StockDisposal then "在庫廃棄 ##{record.id}"
     when StockMovement then "在庫移動 #{record.sku} #{record.kind_label} #{record.quantity_delta_label}"
     when Stocktaking then "棚卸し ##{record.id}（#{record.warehouse.label}）"
