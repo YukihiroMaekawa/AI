@@ -59,6 +59,11 @@ module Ai
         cron: "0 * * * *",
         class: "PaymentImportScheduleJob",
         description: "GCSの入金CSVを取り込む"
+      },
+      ai_weekly_report: {
+        cron: "0 8 * * 1",
+        class: "AiWeeklyReportJob",
+        description: "前週の売上・在庫・問い合わせを集計し、AI定期レポートを生成する"
       }
     }
 

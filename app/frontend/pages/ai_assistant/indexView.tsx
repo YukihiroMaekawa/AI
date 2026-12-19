@@ -10,6 +10,7 @@ import {
   ProposalCard,
   TableAttachment,
 } from './messageAttachments'
+import AnomaliesView, { AiAnomalyEntry } from './anomaliesView'
 
 export type AiConversationEntry = {
   id: number
@@ -45,6 +46,8 @@ type ViewProps = {
   error: string | undefined
   sending: boolean
   alerts: AiAlertEntry[]
+  anomalies: AiAnomalyEntry[]
+  explainingKind: string | null
   suggestions: string[]
   onQuestionChange: (value: string) => void
   onSubmit: () => void
@@ -52,6 +55,7 @@ type ViewProps = {
   onSelectConversation: (id: number) => void
   onDeleteConversation: (id: number) => void
   onAskSuggestion: (text: string) => void
+  onExplainAnomaly: (kind: string) => void
   onExecuteProposal: (id: number, summary: string) => void
   onRejectProposal: (id: number) => void
 }
@@ -110,6 +114,12 @@ export default function AiAssistantIndexView(props: ViewProps) {
           ))}
         </Stack>
       )}
+
+      <AnomaliesView
+        anomalies={props.anomalies}
+        explainingKind={props.explainingKind}
+        onExplain={props.onExplainAnomaly}
+      />
 
       <Group align="flex-start" gap="lg" wrap="nowrap">
         <ConversationList {...props} />

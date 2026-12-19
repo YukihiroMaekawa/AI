@@ -87,6 +87,38 @@ RSpec.describe AuditLog do
                         result: "unknown")).not_to be_valid
   end
 
+  describe "Elasticsearch export" do
+    let(:audit_log) do
+      AuditLog.new(id: 123, channel: "screen", feature: "products",
+                   action: "index", result: "success")
+    end
+
+    it "registers the enqueue callback after a successful create commit" do
+      expect(AuditLog._commit_callbacks.map(&:filter)).to include(:enqueue_elasticsearch_export)
+    end
+
+    it "queues an export only when Elasticsearch is configured" do
+      allow(AuditLogs::ElasticsearchClient).to receive(:enabled?).and_return(true)
+      expect(AuditLogExportJob).to receive(:perform_later).with(123)
+
+      audit_log.send(:enqueue_elasticsearch_export)
+    end
+
+    it "does not queue an export when Elasticsearch is not configured" do
+      allow(AuditLogs::ElasticsearchClient).to receive(:enabled?).and_return(false)
+      expect(AuditLogExportJob).not_to receive(:perform_later)
+
+      audit_log.send(:enqueue_elasticsearch_export)
+    end
+
+    it "keeps the audit operation successful if queuing the export fails" do
+      allow(AuditLogs::ElasticsearchClient).to receive(:enabled?).and_return(true)
+      allow(AuditLogExportJob).to receive(:perform_later).and_raise(StandardError, "queue unavailable")
+
+      expect { audit_log.send(:enqueue_elasticsearch_export) }.not_to raise_error
+    end
+  end
+
   context "external save to DynamoDB" do
     include ActiveJob::TestHelper
 

@@ -52,7 +52,9 @@ RSpec.describe "Audit log capture for jobs" do
   describe "expired stock job" do
     it "records the daily refresh as a batch operation" do
       data = create_stocked_product(code: "SKU-AUDIT-EXP", quantity: 5)
-      data[:stock].update!(expiry_date: Date.current - 1)
+      data[:stock].update!(expiry_date: Date.current - 1, expired_quantity: 0)
+      stale_data = create_stocked_product(code: "SKU-AUDIT-EXP-STALE", quantity: 3)
+      stale_data[:stock].update!(expiry_date: Date.current + 1, expired_quantity: 3)
       AuditLog.delete_all
 
       ExpiredStockJob.perform_now
@@ -62,6 +64,12 @@ RSpec.describe "Audit log capture for jobs" do
       expect(log.feature).to eq("stocks")
       expect(log.result).to eq("success")
       expect(log.details["expired_stock_count"]).to eq(1)
+
+      stock_logs = AuditLog.where(channel: "batch", subject_type: "Stock")
+      expect(stock_logs.find_by(subject_id: data[:stock].id).field_changes["expired_quantity"])
+        .to eq([ 0, 5 ])
+      expect(stock_logs.find_by(subject_id: stale_data[:stock].id).field_changes["expired_quantity"])
+        .to eq([ 3, 0 ])
     end
   end
 

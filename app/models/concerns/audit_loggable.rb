@@ -55,6 +55,8 @@ module AuditLoggable
     "AiConversation" => "ai_assistant",
     "AiMessage" => "ai_assistant",
     "AiOperationProposal" => "ai_assistant",
+    "AiWeeklyReport" => "ai_weekly_reports",
+    "AiAnomalyExplanation" => "ai_assistant",
     "CustomerMailCampaign" => "customer_mails",
     "CustomerMailDelivery" => "customer_mails",
     "SalesRecord" => "sales",

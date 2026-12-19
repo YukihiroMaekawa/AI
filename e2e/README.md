@@ -52,6 +52,7 @@ npm run test:e2e
 | stock-days-report.spec.ts | 在庫日数レポート（表示、期間切替） |
 | stagnant-stock-report.spec.ts | 滞留在庫レポート（表示、しきい値切替） |
 | abc-report.spec.ts | ABC分析（表示、期間切替、ロケーション優先順位） |
+| demand-forecast-report.spec.ts | 需要予測（表示、予測期間、不足商品の絞り込み） |
 | stock-transfers.spec.ts | 在庫移動（棚間の移動） |
 | ai-assistant.spec.ts | AIアシスタント（APIキー未設定時の無効表示） |
 | inquiries.spec.ts | 問い合わせ管理（登録、チャット形式のやり取り、ステータス遷移） |

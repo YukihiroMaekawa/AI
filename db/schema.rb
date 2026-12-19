@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_200000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "ai_anomaly_explanations", force: :cascade do |t|
+    t.string "kind", null: false
+    t.date "detected_on", null: false
+    t.string "title", null: false
+    t.jsonb "metrics", default: {}, null: false
+    t.text "explanation", null: false
+    t.string "model", null: false
+    t.datetime "generated_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kind", "detected_on"], name: "index_ai_anomaly_explanations_on_kind_and_detected_on", unique: true
   end
 
   create_table "ai_conversations", force: :cascade do |t|
@@ -76,6 +89,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_200000) do
     t.datetime "updated_at", null: false
     t.index ["ai_message_id"], name: "index_ai_operation_proposals_on_ai_message_id"
     t.index ["status"], name: "index_ai_operation_proposals_on_status"
+  end
+
+  create_table "ai_weekly_reports", force: :cascade do |t|
+    t.date "period_start", null: false
+    t.date "period_end", null: false
+    t.text "summary", null: false
+    t.jsonb "metrics", default: {}, null: false
+    t.string "model", null: false
+    t.datetime "generated_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["period_start", "period_end"], name: "index_ai_weekly_reports_on_period_start_and_period_end", unique: true
+    t.check_constraint "period_end >= period_start", name: "ai_weekly_reports_period_order"
   end
 
   create_table "allocations", force: :cascade do |t|
@@ -440,6 +466,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_200000) do
     t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying::text, 'bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "order_payments_payment_method_valid"
   end
 
+  create_table "orders", force: :cascade do |t|
+    t.string "order_number"
+    t.string "recipient_name"
+    t.text "recipient_address"
+    t.string "recipient_phone"
+    t.date "delivery_date"
+    t.string "status", default: "pending", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "carrier"
+    t.bigint "warehouse_id"
+    t.bigint "customer_id", null: false
+    t.integer "used_points", default: 0, null: false
+    t.integer "earned_points", default: 0, null: false
+    t.datetime "points_earned_at"
+    t.datetime "points_refunded_at"
+    t.string "payment_method", null: false
+    t.string "payment_status", default: "unpaid", null: false
+    t.string "stripe_setup_session_id"
+    t.string "stripe_payment_intent_id"
+    t.integer "paid_amount"
+    t.datetime "paid_at"
+    t.string "stripe_customer_id"
+    t.string "stripe_payment_method_id"
+    t.datetime "card_authorized_at"
+    t.index ["customer_id"], name: "index_orders_on_customer_id"
+    t.index ["order_number"], name: "index_orders_on_order_number", unique: true
+    t.index ["status", "delivery_date"], name: "index_orders_on_status_and_delivery_date"
+    t.index ["stripe_setup_session_id"], name: "index_orders_on_stripe_setup_session_id", unique: true, where: "(stripe_setup_session_id IS NOT NULL)"
+    t.index ["warehouse_id"], name: "index_orders_on_warehouse_id"
+    t.check_constraint "earned_points >= 0", name: "orders_earned_points_non_negative"
+    t.check_constraint "paid_amount IS NULL OR paid_amount >= 0", name: "orders_paid_amount_non_negative"
+    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying::text, 'bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "orders_payment_method_valid"
+    t.check_constraint "payment_status::text = ANY (ARRAY['unpaid'::character varying::text, 'paid'::character varying::text, 'failed'::character varying::text])", name: "orders_payment_status_valid"
+    t.check_constraint "used_points >= 0", name: "orders_used_points_non_negative"
+  end
+
+  create_table "packing_runs", force: :cascade do |t|
+    t.datetime "exported_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "payment_import_files", force: :cascade do |t|
     t.string "object_key", null: false
     t.string "payment_method", null: false
@@ -482,49 +551,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_200000) do
     t.index ["unique_key"], name: "index_payment_receipts_on_unique_key", unique: true
     t.check_constraint "amount > 0", name: "payment_receipts_amount_positive"
     t.check_constraint "payment_method::text = ANY (ARRAY['bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "payment_receipts_payment_method_valid"
-  end
-
-  create_table "orders", force: :cascade do |t|
-    t.string "order_number"
-    t.string "recipient_name"
-    t.text "recipient_address"
-    t.string "recipient_phone"
-    t.date "delivery_date"
-    t.string "status", default: "pending", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.string "carrier"
-    t.bigint "warehouse_id"
-    t.bigint "customer_id", null: false
-    t.integer "used_points", default: 0, null: false
-    t.integer "earned_points", default: 0, null: false
-    t.datetime "points_earned_at"
-    t.datetime "points_refunded_at"
-    t.string "payment_method", null: false
-    t.string "payment_status", default: "unpaid", null: false
-    t.string "stripe_setup_session_id"
-    t.string "stripe_payment_intent_id"
-    t.integer "paid_amount"
-    t.datetime "paid_at"
-    t.string "stripe_customer_id"
-    t.string "stripe_payment_method_id"
-    t.datetime "card_authorized_at"
-    t.index ["customer_id"], name: "index_orders_on_customer_id"
-    t.index ["order_number"], name: "index_orders_on_order_number", unique: true
-    t.index ["status", "delivery_date"], name: "index_orders_on_status_and_delivery_date"
-    t.index ["stripe_setup_session_id"], name: "index_orders_on_stripe_setup_session_id", unique: true, where: "(stripe_setup_session_id IS NOT NULL)"
-    t.index ["warehouse_id"], name: "index_orders_on_warehouse_id"
-    t.check_constraint "earned_points >= 0", name: "orders_earned_points_non_negative"
-    t.check_constraint "paid_amount IS NULL OR paid_amount >= 0", name: "orders_paid_amount_non_negative"
-    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying::text, 'bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "orders_payment_method_valid"
-    t.check_constraint "payment_status::text = ANY (ARRAY['unpaid'::character varying::text, 'paid'::character varying::text, 'failed'::character varying::text])", name: "orders_payment_status_valid"
-    t.check_constraint "used_points >= 0", name: "orders_used_points_non_negative"
-  end
-
-  create_table "packing_runs", force: :cascade do |t|
-    t.datetime "exported_at"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
   end
 
   create_table "point_expiry_notices", force: :cascade do |t|

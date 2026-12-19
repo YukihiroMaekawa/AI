@@ -128,11 +128,18 @@ RSpec.describe "Customers::CustomerPoints combinations" do
       order.save!
       expect(customer.reload.point_balance).to eq(18)
 
-      order.cancel!
+      AuditContext.set(channel: "screen", feature: "orders", action: "cancel") do
+        order.cancel!
+      end
+
       expect(customer.reload.point_balance).to eq(30)
       expect(order.reload.points_refunded_at).to be_present
       expect(transactions_for(order).map(&:kind)).to eq(%w[redeemed refunded])
       expect(transactions_for(order).last.balance_after).to eq(30)
+      refund_log = AuditLog.where(subject_type: "Order", subject_id: order.id)
+                           .find { |log| log.field_changes.key?("points_refunded_at") }
+      expect(refund_log.field_changes["points_refunded_at"].first).to be_nil
+      expect(refund_log.field_changes["points_refunded_at"].last).to be_present
 
       # キャンセル済みからの再遷移はできず、二重返還も起きない
       expect(order.update(status: "pending")).to be_falsey
@@ -196,7 +203,9 @@ RSpec.describe "Customers::CustomerPoints combinations" do
       pack_order(order)
       expect(customer.reload.point_balance).to eq(7)
 
-      Shipping::BoxShipper.new(order.shipment_boxes.sole).call
+      AuditContext.set(channel: "screen", feature: "orders", action: "ship") do
+        Shipping::BoxShipper.new(order.shipment_boxes.sole).call
+      end
 
       expect(order.reload.status).to eq("shipped")
       # 付与基礎はポイント割引後の397円（400円 - 3pt）で1% = 3pt
@@ -205,6 +214,11 @@ RSpec.describe "Customers::CustomerPoints combinations" do
       expect(customer.reload.point_balance).to eq(10)
       expect(transactions_for(order).map(&:kind)).to eq(%w[redeemed earned])
       expect(transactions_for(order).last.balance_after).to eq(10)
+      earn_log = AuditLog.where(subject_type: "Order", subject_id: order.id)
+                         .find { |log| log.field_changes.key?("earned_points") }
+      expect(earn_log.field_changes["earned_points"]).to eq([ 0, 3 ])
+      expect(earn_log.field_changes["points_earned_at"].first).to be_nil
+      expect(earn_log.field_changes["points_earned_at"].last).to be_present
 
       # 状態再計算を繰り返しても二重付与しない
       order.refresh_status_from_boxes!

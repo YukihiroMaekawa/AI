@@ -13,6 +13,8 @@
 class AuditLog < ApplicationRecord
   include HasLabels
 
+  after_create_commit :enqueue_elasticsearch_export
+
   has_label :channel
   has_label :feature, fallback: true
   has_label :action, fallback: true
@@ -58,6 +60,7 @@ class AuditLog < ApplicationRecord
     "stagnant_stock_reports" => "滞留在庫レポート",
     "abc_reports" => "ABC分析",
     "sales" => "売上管理",
+    "demand_forecast_reports" => "需要予測",
     "supplier_payment_notices" => "請求管理",
     "point_reports" => "ポイントレポート",
     "inquiry_reports" => "問い合わせ分析",
@@ -67,6 +70,7 @@ class AuditLog < ApplicationRecord
     "inquiries" => "問い合わせ",
     "customer_mails" => "メール通知",
     "ai_assistant" => "AIアシスタント",
+    "ai_weekly_reports" => "AI定期レポート",
     "sessions" => "ログイン",
     "users" => "ユーザー管理",
     "roles" => "ロール権限"
@@ -108,6 +112,8 @@ class AuditLog < ApplicationRecord
     "template" => "テンプレートダウンロード",
     "regenerate_secret" => "シークレット再発行",
     "ask" => "質問送信",
+    "explain_anomaly" => "異常の原因候補生成",
+    "create_draft" => "AI返信下書き生成",
     "start" => "対応開始",
     "mark_unhandled" => "未対応に戻す",
     "reopen" => "再開",
@@ -157,6 +163,10 @@ class AuditLog < ApplicationRecord
     "hazardous" => "危険物",
     "coupon" => "クーポン対象",
     "subscription_delivery" => "定期配送可否",
+    "period_start" => "対象期間開始日",
+    "period_end" => "対象期間終了日",
+    "model" => "AIモデル",
+    "generated_at" => "生成日時",
     "image_filename" => "商品画像",
     "remove_image" => "商品画像の削除",
     "discount_type" => "割引種別",
@@ -319,6 +329,38 @@ class AuditLog < ApplicationRecord
     )
   end
 
+  # コールバックを通さない永続化の変更も、通常のモデル変更行と同じ文脈で記録する。
+  def self.record_change!(subject:, feature:, changes:)
+    return unless AuditContext.active?
+
+    context_action = AuditContext.action
+    action = context_action.present? && !%w[create update destroy].include?(context_action) ?
+      context_action : "updated"
+    record!(
+      channel: AuditContext.channel,
+      feature: %w[screen api].include?(AuditContext.channel) && AuditContext.feature.present? ?
+        AuditContext.feature : feature,
+      action: action,
+      subject: subject,
+      ip_address: AuditContext.ip_address,
+      http_method: AuditContext.http_method,
+      path: AuditContext.path,
+      changes: changes,
+      details: AuditContext.details || {}
+    )
+    AuditContext.count_change!
+  rescue => e
+    Rails.logger.error("監査ログの記録に失敗しました: #{e.class}: #{e.message}")
+  end
+
+  private def enqueue_elasticsearch_export
+    return unless AuditLogs::ElasticsearchClient.enabled?
+
+    AuditLogExportJob.perform_later(id)
+  rescue StandardError => e
+    Rails.logger.error("監査ログのElasticsearchジョブ登録に失敗しました: #{e.class}")
+  end
+
   # 対象レコードの表示名。Webhook の対象ラベル（Webhooks::Payload）を正とし、
   # Webhook の対象にならないモデルはここで補う。
   def self.subject_label_for(record)
@@ -357,6 +399,8 @@ class AuditLog < ApplicationRecord
     when AiConversation then "AI会話 ##{record.id}"
     when AiMessage then "AI発言 ##{record.id}"
     when AiOperationProposal then "AI操作提案 ##{record.id}（#{record.kind_label} #{record.order_number}）"
+    when AiWeeklyReport then "AI定期レポート #{record.period_label}"
+    when AiAnomalyExplanation then "AI異常検知 #{record.kind_label}（#{record.detected_on}）"
     when CustomerMailCampaign then "メール通知 ##{record.id}"
     when CustomerMailDelivery then "メール送信履歴 ##{record.id}"
     when SalesRecord then "#{record.kind_label} #{record.order_number} #{record.sales_code}"

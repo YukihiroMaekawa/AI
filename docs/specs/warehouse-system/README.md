@@ -32,9 +32,10 @@
 | [customer-mails.md](./customer-mails.md) | 顧客メール通知仕様（セグメント抽出、選択送信、送信履歴、letter_opener） |
 | [billing.md](./billing.md) | 請求管理仕様（仕入先への支払い。仕入先ごとの締め日で期間の仕入れを集計し支払い通知を発行） |
 | [sales.md](./sales.md) | 売上管理仕様（出荷完了時の明細単位計上、返品マイナス計上、期間別・販売用商品CD別・顧客別集計） |
+| [stories/demand-forecast.md](./stories/demand-forecast.md) | 需要予測仕様（SKU別予測、発注目安、売上実績、CSV） |
 | [authentication.md](./authentication.md) | ログイン・ユーザー・ロール権限仕様（画面ごとの操作別権限） |
 | [coupons.md](./coupons.md) | クーポン設定仕様（定額・定率、期間・対象顧客、クーポン対象紐付け、注文登録時の確定と割引） |
-| [ai-assistant.md](./ai-assistant.md) | AIアシスタント仕様（Gemini function calling による照会・使い方回答、グラフ・表表示、操作提案の確認後実行、能動通知、質問サジェスト、会話履歴保存） |
+| [ai-assistant.md](./ai-assistant.md) | AIアシスタント仕様（Gemini function calling による照会・使い方回答、グラフ・表表示、操作提案の確認後実行、能動通知、質問サジェスト、会話履歴保存、週次AI定期レポート） |
 | [user-stories.md](./user-stories.md) | ユーザーストーリーと受け入れ条件、PR分割 |
 | [stories/](./stories/) | 機能ごとの詳細ストーリー（商品・注文・引当・箱割り・伝票出力・検品・出庫・バッチなど） |
 

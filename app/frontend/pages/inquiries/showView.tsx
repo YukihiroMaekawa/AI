@@ -11,7 +11,7 @@ import {
   Text,
   Textarea,
 } from '@mantine/core'
-import { Send, TriangleAlert } from 'lucide-react'
+import { Send, Sparkles, TriangleAlert } from 'lucide-react'
 import { StatusBadge } from '../../components/ui'
 import InquiryChat, { InquiryMessageEntry } from '../../components/InquiryChat'
 import { formatDateTime } from '../../lib/format'
@@ -38,6 +38,12 @@ export default function InquiryShowView({
   onComplete,
   onMarkUnhandled,
   onReopen,
+  replyDraftEnabled,
+  draft,
+  generatingDraft,
+  draftError,
+  onGenerateDraft,
+  onUseDraft,
 }: {
   inquiry: InquiryDetail
   senderTypes: ValueOption[]
@@ -52,6 +58,12 @@ export default function InquiryShowView({
   onComplete: () => void
   onMarkUnhandled: () => void
   onReopen: () => void
+  replyDraftEnabled: boolean
+  draft: string
+  generatingDraft: boolean
+  draftError: string
+  onGenerateDraft: () => void
+  onUseDraft: () => void
 }) {
   return (
     <div>
@@ -120,6 +132,48 @@ export default function InquiryShowView({
 
       <Card withBorder radius="lg" padding="lg" mb="lg">
         <InquiryChat messages={inquiry.messages} />
+      </Card>
+
+      <Card withBorder radius="lg" padding="lg" mb="lg">
+        <Stack gap="md">
+          <Group justify="space-between">
+            <Text fw={600}>AI返信下書き</Text>
+            <Button
+              variant="light"
+              leftSection={<Sparkles size={16} />}
+              onClick={onGenerateDraft}
+              disabled={!replyDraftEnabled || generatingDraft}
+              loading={generatingDraft}
+            >
+              AIで返信下書きを作る
+            </Button>
+          </Group>
+          {!replyDraftEnabled && (
+            <Text size="sm" c="dimmed">
+              GEMINI_API_KEY が設定されていないため、AI返信下書きは無効です
+            </Text>
+          )}
+          {draftError && (
+            <Alert color="red" icon={<TriangleAlert size={16} />}>
+              {draftError}
+            </Alert>
+          )}
+          {draft && (
+            <>
+              <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+                {draft}
+              </Text>
+              <Text size="sm" c="dimmed">
+                下書きは提案です。内容を確認・編集してから送信してください（自動送信はしません）
+              </Text>
+              <Group justify="flex-end">
+                <Button variant="default" onClick={onUseDraft}>
+                  メッセージ欄に入れる
+                </Button>
+              </Group>
+            </>
+          )}
+        </Stack>
       </Card>
 
       <Card withBorder radius="lg" padding="lg">

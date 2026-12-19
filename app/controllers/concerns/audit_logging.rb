@@ -37,7 +37,8 @@ module AuditLogging
   end
 
   # 書き込みメソッドでも中身は参照だけの操作（変更行が無くても失敗にしない）
-  READ_LIKE_ACTIONS = %w[lookup login logout preview].freeze
+  # create_draft はAI返信下書きの生成（保存しない提案のため変更行が無い）
+  READ_LIKE_ACTIONS = %w[lookup login logout preview create_draft].freeze
 
   included do
     around_action :record_audit_log
