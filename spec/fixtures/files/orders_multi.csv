@@ -1,4 +1,4 @@
-order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method
-ORD-CSV-100,CUS-001,0,SKU-001,2,複数明細,東京都港区1-1-1,090-1111-2222,2026-12-15,cash_on_delivery
-ORD-CSV-100,CUS-001,0,SKU-002,3,複数明細,東京都港区1-1-1,090-1111-2222,2026-12-15,cash_on_delivery
-ORD-CSV-100,CUS-001,0,SKU-001,1,複数明細,東京都港区1-1-1,090-1111-2222,2026-12-15,cash_on_delivery
+order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method,delivery_time_slot,recipient_latitude,recipient_longitude
+ORD-CSV-100,CUS-001,0,SKU-001,2,複数明細,東京都港区1-1-1,090-1111-2222,2026-12-15,cash_on_delivery,14_16,,
+ORD-CSV-100,CUS-001,0,SKU-002,3,複数明細,東京都港区1-1-1,090-1111-2222,2026-12-15,cash_on_delivery,14_16,,
+ORD-CSV-100,CUS-001,0,SKU-001,1,複数明細,東京都港区1-1-1,090-1111-2222,2026-12-15,cash_on_delivery,14_16,,

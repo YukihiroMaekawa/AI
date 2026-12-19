@@ -14,6 +14,7 @@ export default function OrderEdit({
   customers,
   carriers,
   payment_methods: paymentMethods,
+  delivery_time_slots: deliveryTimeSlots,
   amounts,
   editable,
   point_preview,
@@ -27,6 +28,7 @@ export default function OrderEdit({
   customers: LabeledOption[]
   carriers: ValueOption[]
   payment_methods: ValueOption[]
+  delivery_time_slots: ValueOption[]
   editable: boolean
   card_payment_histories: CardPaymentHistory[]
   order_payment: OrderPayment | null
@@ -46,6 +48,7 @@ export default function OrderEdit({
         customers={customers}
         carriers={carriers}
         paymentMethods={paymentMethods}
+        deliveryTimeSlots={deliveryTimeSlots}
         url={`/orders/${order.id}`}
         method="patch"
         submitLabel="更新する"

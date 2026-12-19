@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_155200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_155300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -570,6 +570,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_155200) do
     t.string "stripe_customer_id"
     t.string "stripe_payment_method_id"
     t.datetime "card_authorized_at"
+    t.string "delivery_time_slot"
+    t.decimal "recipient_latitude", precision: 10, scale: 7
+    t.decimal "recipient_longitude", precision: 10, scale: 7
     t.index ["customer_id"], name: "index_orders_on_customer_id"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
     t.index ["status", "delivery_date"], name: "index_orders_on_status_and_delivery_date"
@@ -943,6 +946,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_155200) do
     t.bigint "packing_run_id", null: false
     t.bigint "truck_id"
     t.integer "visit_order"
+    t.datetime "delivered_at"
     t.index ["order_id", "sequence"], name: "index_shipment_boxes_on_order_id_and_sequence", unique: true
     t.index ["packing_run_id"], name: "index_shipment_boxes_on_packing_run_id"
     t.index ["slip_number"], name: "index_shipment_boxes_on_slip_number", unique: true

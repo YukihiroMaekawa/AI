@@ -13,8 +13,10 @@
 class Orders::OrderCsvImporter < BaseCsvImporter
   HEADERS = %w[
     order_number customer_code used_points sales_code quantity recipient_name
-    recipient_address recipient_phone delivery_date payment_method
+    recipient_address recipient_phone delivery_date payment_method delivery_time_slot
+    recipient_latitude recipient_longitude
   ].freeze
+  OPTIONAL_HEADERS = %w[delivery_time_slot recipient_latitude recipient_longitude].freeze
 
   # グループ化のキーになる番号列
   GROUP_KEY = "order_number"
@@ -26,8 +28,8 @@ class Orders::OrderCsvImporter < BaseCsvImporter
   FORBIDDEN_HEADERS = %w[status].freeze
 
   TEMPLATE_ROWS = [
-    [ "ORD-2026-001", "CUS-001", 0, "SKU-001", 3, "山田太郎", "東京都千代田区1-1-1", "090-0000-0000", "2026-12-01", "credit_card" ],
-    [ "ORD-2026-001", "CUS-001", 0, "SKU-002", 2, "山田太郎", "東京都千代田区1-1-1", "090-0000-0000", "2026-12-01", "credit_card" ]
+    [ "ORD-2026-001", "CUS-001", 0, "SKU-001", 3, "山田太郎", "東京都千代田区1-1-1", "090-0000-0000", "2026-12-01", "credit_card", "", "", "" ],
+    [ "ORD-2026-001", "CUS-001", 0, "SKU-002", 2, "山田太郎", "東京都千代田区1-1-1", "090-0000-0000", "2026-12-01", "credit_card", "", "", "" ]
   ].freeze
 
   private
@@ -104,6 +106,9 @@ class Orders::OrderCsvImporter < BaseCsvImporter
       recipient_address: first_row["recipient_address"].to_s.strip,
       recipient_phone: first_row["recipient_phone"].to_s.strip,
       delivery_date: first_row["delivery_date"].to_s.strip,
+      delivery_time_slot: first_row["delivery_time_slot"].to_s.strip,
+      recipient_latitude: first_row["recipient_latitude"].to_s.strip,
+      recipient_longitude: first_row["recipient_longitude"].to_s.strip,
       payment_method: payment_method
     )
     quantities.each do |variant, quantity|

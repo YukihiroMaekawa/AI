@@ -17,7 +17,8 @@ class Orders::OrderCsvExporter < BaseCsvExporter
         order.order_number, order.customer.code, order.used_points,
         line.product_variant.sales_code, line.quantity,
         order.recipient_name, order.recipient_address, order.recipient_phone,
-        order.delivery_date.to_s, order.payment_method
+        order.delivery_date.to_s, order.payment_method, order.delivery_time_slot,
+        order.recipient_latitude&.to_s("F"), order.recipient_longitude&.to_s("F")
       ]
     end
   end

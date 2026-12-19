@@ -42,7 +42,10 @@ export type OrderFormData = {
   recipient_name: string
   recipient_address: string
   recipient_phone: string
+  recipient_latitude: string | number
+  recipient_longitude: string | number
   delivery_date: string
+  delivery_time_slot: string
   status_label: string
   carrier: string
   payment_method: string

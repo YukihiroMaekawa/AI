@@ -9,12 +9,14 @@ export default function OrderNew({
   customers,
   carriers,
   payment_methods: paymentMethods,
+  delivery_time_slots: deliveryTimeSlots,
 }: {
   order: OrderFormData
   product_variants: LabeledOption[]
   customers: LabeledOption[]
   carriers: ValueOption[]
   payment_methods: ValueOption[]
+  delivery_time_slots: ValueOption[]
 }) {
   return (
     <div>
@@ -26,6 +28,7 @@ export default function OrderNew({
         customers={customers}
         carriers={carriers}
         paymentMethods={paymentMethods}
+        deliveryTimeSlots={deliveryTimeSlots}
         url="/orders"
         method="post"
         submitLabel="登録する"

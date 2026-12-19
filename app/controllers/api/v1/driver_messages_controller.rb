@@ -4,8 +4,7 @@ module Api
   module V1
     class DriverMessagesController < ActionController::API
       include AuditLogging
-
-      before_action :authenticate_driver_session!
+      include DriverSessionAuthentication
 
       def index
         terminal = @driver_session.vehicle_terminal
@@ -53,21 +52,6 @@ module Api
       end
 
       private
-
-      def authenticate_driver_session!
-        scheme, token = request.headers["Authorization"].to_s.split(" ", 2)
-        @driver_session = DriverSession.active_for_token(token&.strip) if scheme&.casecmp?("Bearer")
-        if @driver_session
-          AuditContext.details = {
-            driver_session_id: @driver_session.id,
-            vehicle_terminal_id: @driver_session.vehicle_terminal_id,
-            driver_code: @driver_session.driver.driver_code
-          }
-          return
-        end
-
-        render json: { errors: [ "セッションの有効期限が切れています" ] }, status: :unauthorized
-      end
 
       def audit_channel
         "api"

@@ -85,6 +85,7 @@ module Api
       def order_params
         params.permit(:order_number, :customer_code, :used_points, :recipient_name,
                       :recipient_address, :recipient_phone, :carrier, :payment_method, :delivery_date,
+                      :delivery_time_slot, :recipient_latitude, :recipient_longitude,
                       lines: [ :sales_code, :quantity ])
       end
 

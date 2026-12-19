@@ -43,6 +43,15 @@
 
 生トークンはアプリのOS SecureStoreに保存し、サーバーはSHA-256ダイジェストのみを保持します。アプリで位置情報を取得して地図表示しますが、位置情報はAPIやサーバーへ送信しません。
 
+### 配送先一覧と完了
+
+| 操作 | メソッドとパス | 内容 |
+|---|---|---|
+| 配送先一覧 | GET `/api/v1/driver_session/deliveries` | 端末に紐付くトラックの当日分を `visit_order` 順で返す |
+| 配送完了 | PATCH `/api/v1/driver_session/deliveries/:visit_order/complete` | 指定訪問順の全箱に完了時刻を記録する |
+
+一覧は確定済みの `shipment_boxes.truck_id` と `visit_order` を正とし、当日の出庫済み箱だけを配送先ごとにまとめます。配送先には氏名・住所・箱数・同梱注文すべての配送希望時間を含みます。完了操作は最初の未完了訪問先に限り、後続の訪問先を先に完了できません。無効なセッションは `401 Unauthorized`、自分のトラックに該当する訪問順が無いか順番が不正な完了操作は `404 Not Found` です。完了状態は `shipment_boxes.delivered_at` からサーバーが判定し、API操作は `driver_deliveries` の監査機能として記録します。
+
 ## 運行管理画面の位置情報
 
 管理画面の `/truck_tracking` は、Redisの現在位置（`truck_location:<truck_id>`）とDynamoDBの移動履歴（`truck_locations`、`truck_id`＋`recorded_at`）を読み取り、トラック一覧と軌跡を表示します。トラックごとの状態ラベルはサーバーが有効なドライバーセッションと `stopped` から判定します。有効セッションが無ければ「未ログイン」、`stopped` が真なら「停止中」、それ以外は「運行中」です。
@@ -51,7 +60,7 @@
 
 ## ドライバー端末の地図
 
-ドライバーセッションが有効になると、アプリは前景での位置情報許可を求めます。許可された場合は `expo-location` で現在位置を取得し、`react-native-maps` で端末標準の地図（iOSはApple Maps、AndroidはGoogle Maps）を表示します。位置情報の許可がない場合は「位置情報の使用が許可されていません。端末の設定で許可してください。」と表示します。位置情報は地図の表示にのみ使い、APIやサーバーへ送信しません。Androidでは Maps SDK for Android のAPIキーを `GOOGLE_MAPS_API_KEY` に設定してからネイティブアプリを生成します。
+ドライバーセッションが有効になると、アプリは前景での位置情報許可を求めます。許可された場合は `expo-location` で現在位置を取得し、`react-native-maps` で端末標準の地図（iOSはApple Maps、AndroidはGoogle Maps）を表示します。注文に登録された配送先緯度・経度がある場合は次の配送先マーカーを表示し、地図の範囲に現在位置と次の配送先を含めます。住所を外部のジオコーディングサービスへ送信しません。配送先は配車の `visit_order` 順に表示し、配送完了ボタンで更新すると薄く表示します。位置情報の許可がない場合は「位置情報の使用が許可されていません。端末の設定で許可してください。」と表示します。現在位置はAPIやサーバーへ送信しません。Androidでは Maps SDK for Android のAPIキーを `GOOGLE_MAPS_API_KEY` に設定してからネイティブアプリを生成します。
 
 ### 停止状態とメッセージ
 

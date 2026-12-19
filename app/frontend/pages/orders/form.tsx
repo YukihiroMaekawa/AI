@@ -31,6 +31,7 @@ export default function OrderForm({
   customers,
   carriers,
   paymentMethods,
+  deliveryTimeSlots,
   url,
   method,
   submitLabel,
@@ -46,6 +47,7 @@ export default function OrderForm({
   customers: LabeledOption[]
   carriers: ValueOption[]
   paymentMethods: ValueOption[]
+  deliveryTimeSlots: ValueOption[]
   url: string
   method: 'post' | 'patch'
   submitLabel: string
@@ -127,6 +129,7 @@ export default function OrderForm({
       customers={customers}
       carriers={carriers}
       paymentMethods={paymentMethods}
+      deliveryTimeSlots={deliveryTimeSlots}
       submitLabel={submitLabel}
       numberReadOnly={numberReadOnly}
       amounts={amounts}

@@ -35,6 +35,7 @@ class BaseCsvImporter
   # 廃止した列。CSVに含まれていたらフォーマットエラーとして取り込まない
   # （サブクラスが必要に応じて上書きする）
   FORBIDDEN_HEADERS = [].freeze
+  OPTIONAL_HEADERS = [].freeze
 
   # 取り込み上限。巨大ファイルでバッチ履歴（payload）やワーカーを
   # 圧迫しないための上限で、入口のコントローラと画面表示もこの定数を正とする
@@ -132,7 +133,7 @@ class BaseCsvImporter
   def validate_headers(table, result)
     headers = (table.headers || []).compact
 
-    missing = self.class::HEADERS - headers
+    missing = (self.class::HEADERS - self.class::OPTIONAL_HEADERS) - headers
     unless missing.empty?
       result.errors << { line: 1, reason: "ヘッダーが不足しています: #{missing.join(', ')}" }
       return false

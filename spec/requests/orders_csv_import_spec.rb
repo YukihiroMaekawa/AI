@@ -48,6 +48,29 @@ RSpec.describe "Orders CSV import" do
     expect(order.order_lines.first.product_variant).to eq(product_variants(:two))
     expect(order.status).to eq("pending")
     expect(order.delivery_date).to eq(Date.new(2026, 12, 16))
+    expect(order.delivery_time_slot).to be_nil
+    imported_order = Order.find_by!(order_number: "ORD-CSV-001")
+    expect(imported_order.delivery_time_slot).to eq("morning")
+    expect(imported_order.recipient_latitude).to eq(BigDecimal("35.681236"))
+    expect(imported_order.recipient_longitude).to eq(BigDecimal("139.767125"))
+  end
+
+  it "imports legacy CSV files without optional delivery details" do
+    content = <<~CSV
+      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method
+      ORD-CSV-LEGACY,CUS-001,0,SKU-001,1,旧形式太郎,東京都千代田区1-1-1,,2026-12-20,credit_card
+    CSV
+
+    result = nil
+    expect {
+      result = Orders::OrderCsvImporter.call(content)
+    }.to change { Order.count }.by(1)
+
+    expect(result.imported).to eq(1)
+    order = Order.find_by!(order_number: "ORD-CSV-LEGACY")
+    expect(order.delivery_time_slot).to be_nil
+    expect(order.recipient_latitude).to be_nil
+    expect(order.recipient_longitude).to be_nil
   end
 
   it "missing headers are reported on the batch and nothing is imported" do
@@ -69,7 +92,8 @@ RSpec.describe "Orders CSV import" do
   it "malformed csv is reported as an error and imports nothing" do
     # 閉じていない引用符は CSV::MalformedCSVError になる
     malformed = "order_number,customer_code,used_points,sales_code,quantity,recipient_name," \
-                "recipient_address,recipient_phone,delivery_date,payment_method\n" \
+                "recipient_address,recipient_phone,delivery_date,payment_method,delivery_time_slot," \
+                "recipient_latitude,recipient_longitude\n" \
                 "\"ORD-BAD,CUS-001,0,SKU-001,1,山田,東京,,2026-12-20,credit_card\n"
 
     result = nil
@@ -87,14 +111,14 @@ RSpec.describe "Orders CSV import" do
     expect(response).to have_http_status(:success)
     expect(response.body).to include("order_number,customer_code,used_points,sales_code,quantity")
     expect(response.body.lines.first.strip).to eq(
-        "order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method"
+        "order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method,delivery_time_slot,recipient_latitude,recipient_longitude"
       )
   end
 
   it "rejects a csv containing the abolished status column as a format error" do
     content = <<~CSV
-      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method,status
-      ORD-CSV-910,CUS-001,0,SKU-001,2,旧形式太郎,東京都千代田区1-1-1,,2026-12-20,credit_card,shipped
+      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method,delivery_time_slot,recipient_latitude,recipient_longitude,status
+      ORD-CSV-910,CUS-001,0,SKU-001,2,旧形式太郎,東京都千代田区1-1-1,,2026-12-20,credit_card,,shipped
     CSV
 
     result = nil
@@ -109,8 +133,8 @@ RSpec.describe "Orders CSV import" do
 
   it "rows that fail order validation are skipped with the validation reason" do
     content = <<~CSV
-      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method
-      ORD-CSV-900,CUS-001,0,SKU-001,2,,東京都千代田区1-1-1,,2026-12-20,credit_card
+      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method,delivery_time_slot,recipient_latitude,recipient_longitude
+      ORD-CSV-900,CUS-001,0,SKU-001,2,,東京都千代田区1-1-1,,2026-12-20,credit_card,
     CSV
 
     result = nil
@@ -126,8 +150,8 @@ RSpec.describe "Orders CSV import" do
 
   it "rejects a csv without the customer_code column as a format error" do
     content = <<~CSV
-      order_number,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method
-      ORD-CSV-920,SKU-001,2,旧形式太郎,東京都千代田区1-1-1,,2026-12-20,credit_card
+      order_number,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method,delivery_time_slot,recipient_latitude,recipient_longitude
+      ORD-CSV-920,SKU-001,2,旧形式太郎,東京都千代田区1-1-1,,2026-12-20,credit_card,
     CSV
     result = Orders::OrderCsvImporter.call(content)
     expect(result.imported).to eq(0)
@@ -136,8 +160,8 @@ RSpec.describe "Orders CSV import" do
 
   it "skips groups with an unknown customer code" do
     content = <<~CSV
-      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method
-      ORD-CSV-921,NO-SUCH,0,SKU-001,2,CSV太郎,東京都千代田区1-1-1,,2026-12-20,credit_card
+      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method,delivery_time_slot,recipient_latitude,recipient_longitude
+      ORD-CSV-921,NO-SUCH,0,SKU-001,2,CSV太郎,東京都千代田区1-1-1,,2026-12-20,credit_card,
     CSV
     result = nil
     expect {
@@ -150,8 +174,8 @@ RSpec.describe "Orders CSV import" do
     # ポイント利用は金額確定注文のみ（税抜1,000円×2個・税込2,200円）
     product_variants(:one).update!(price: 1000, tax_rate: 10)
     content = <<~CSV
-      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method
-      ORD-CSV-922,CUS-002,20,SKU-001,2,CSV太郎,東京都千代田区1-1-1,,2026-12-20,credit_card
+      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method,delivery_time_slot,recipient_latitude,recipient_longitude
+      ORD-CSV-922,CUS-002,20,SKU-001,2,CSV太郎,東京都千代田区1-1-1,,2026-12-20,credit_card,
     CSV
     result = Orders::OrderCsvImporter.call(content)
     expect(result.imported).to eq(1)
@@ -163,16 +187,16 @@ RSpec.describe "Orders CSV import" do
 
   it "skips groups whose used points exceed the balance or are malformed" do
     over = <<~CSV
-      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method
-      ORD-CSV-923,CUS-002,51,SKU-001,2,CSV太郎,東京都千代田区1-1-1,,2026-12-20,credit_card
+      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method,delivery_time_slot,recipient_latitude,recipient_longitude
+      ORD-CSV-923,CUS-002,51,SKU-001,2,CSV太郎,東京都千代田区1-1-1,,2026-12-20,credit_card,
     CSV
     result = Orders::OrderCsvImporter.call(over)
     expect(result.imported).to eq(0)
     expect(customers(:cus_two).reload.point_balance).to eq(50)
 
     malformed = <<~CSV
-      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method
-      ORD-CSV-924,CUS-002,abc,SKU-001,2,CSV太郎,東京都千代田区1-1-1,,2026-12-20,credit_card
+      order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method,delivery_time_slot,recipient_latitude,recipient_longitude
+      ORD-CSV-924,CUS-002,abc,SKU-001,2,CSV太郎,東京都千代田区1-1-1,,2026-12-20,credit_card,
     CSV
     result = Orders::OrderCsvImporter.call(malformed)
     expect(result.imported).to eq(0)
