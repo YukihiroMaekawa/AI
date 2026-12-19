@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_210500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_210600) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -916,11 +916,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210500) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "packing_run_id", null: false
+    t.bigint "truck_id"
+    t.integer "visit_order"
     t.index ["order_id", "sequence"], name: "index_shipment_boxes_on_order_id_and_sequence", unique: true
     t.index ["packing_run_id"], name: "index_shipment_boxes_on_packing_run_id"
     t.index ["slip_number"], name: "index_shipment_boxes_on_slip_number", unique: true
     t.index ["status", "shipped_at"], name: "index_shipment_boxes_on_status_and_shipped_at"
+    t.index ["truck_id", "visit_order"], name: "index_shipment_boxes_on_truck_id_and_visit_order"
+    t.index ["truck_id"], name: "index_shipment_boxes_on_truck_id"
     t.check_constraint "sequence > 0", name: "shipment_boxes_sequence_positive"
+    t.check_constraint "truck_id IS NULL AND visit_order IS NULL OR truck_id IS NOT NULL AND visit_order > 0", name: "shipment_boxes_truck_visit_order_valid"
   end
 
   create_table "shipment_returns", force: :cascade do |t|
@@ -1131,20 +1136,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210500) do
     t.check_constraint "closing_day >= 1 AND closing_day <= 31", name: "suppliers_closing_day_valid"
   end
 
-  create_table "truck_messages", force: :cascade do |t|
-    t.bigint "vehicle_terminal_id", null: false
-    t.bigint "driver_session_id"
-    t.string "sender_type", null: false
-    t.string "sender_name", null: false
-    t.string "message_kind", null: false
-    t.text "content", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["driver_session_id"], name: "index_truck_messages_on_driver_session_id"
-    t.index ["vehicle_terminal_id", "created_at"], name: "index_truck_messages_on_vehicle_terminal_id_and_created_at"
-    t.index ["vehicle_terminal_id"], name: "index_truck_messages_on_vehicle_terminal_id"
-  end
-
   create_table "truck_calls", force: :cascade do |t|
     t.bigint "user_id"
     t.bigint "vehicle_terminal_id"
@@ -1158,6 +1149,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210500) do
     t.index ["twilio_call_sid"], name: "index_truck_calls_on_twilio_call_sid", unique: true
     t.index ["user_id"], name: "index_truck_calls_on_user_id"
     t.index ["vehicle_terminal_id"], name: "index_truck_calls_on_vehicle_terminal_id"
+  end
+
+  create_table "truck_messages", force: :cascade do |t|
+    t.bigint "vehicle_terminal_id", null: false
+    t.bigint "driver_session_id"
+    t.string "sender_type", null: false
+    t.string "sender_name", null: false
+    t.string "message_kind", null: false
+    t.text "content", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["driver_session_id"], name: "index_truck_messages_on_driver_session_id"
+    t.index ["vehicle_terminal_id", "created_at"], name: "index_truck_messages_on_vehicle_terminal_id_and_created_at"
+    t.index ["vehicle_terminal_id"], name: "index_truck_messages_on_vehicle_terminal_id"
   end
 
   create_table "trucks", force: :cascade do |t|
@@ -1335,6 +1340,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210500) do
   add_foreign_key "shipment_box_items", "shipment_boxes"
   add_foreign_key "shipment_boxes", "orders"
   add_foreign_key "shipment_boxes", "packing_runs"
+  add_foreign_key "shipment_boxes", "trucks", on_delete: :restrict
   add_foreign_key "shipment_returns", "return_reasons"
   add_foreign_key "shipment_returns", "shipment_boxes"
   add_foreign_key "shortage_simulation_results", "orders", on_delete: :nullify
@@ -1356,10 +1362,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210500) do
   add_foreign_key "supplier_payment_notice_lines", "purchase_orders", on_delete: :nullify
   add_foreign_key "supplier_payment_notice_lines", "supplier_payment_notices", on_delete: :cascade
   add_foreign_key "supplier_payment_notices", "suppliers", on_delete: :nullify
-  add_foreign_key "truck_messages", "driver_sessions", on_delete: :nullify
-  add_foreign_key "truck_messages", "vehicle_terminals"
   add_foreign_key "truck_calls", "users", on_delete: :nullify
   add_foreign_key "truck_calls", "vehicle_terminals", on_delete: :nullify
+  add_foreign_key "truck_messages", "driver_sessions", on_delete: :nullify
+  add_foreign_key "truck_messages", "vehicle_terminals"
   add_foreign_key "trucks", "warehouses", on_delete: :restrict
   add_foreign_key "users", "roles"
   add_foreign_key "vehicle_terminals", "trucks"

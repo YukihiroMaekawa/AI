@@ -22,6 +22,8 @@ class ShipmentBox < ApplicationRecord
   has_many :orders, -> { distinct.reorder("orders.id") }, through: :order_lines
   # 返品の記録（1箱につき1件まで。登録・取消で箱と注文のステータスが連動する）
   has_one :shipment_return, dependent: :destroy
+  # 配車確定後のトラックと訪問順（箱の状態・配送先は既存の正を参照）
+  belongs_to :truck, optional: true
 
   DELIVERY_TYPES = {
     "normal" => "通常",
@@ -46,6 +48,9 @@ class ShipmentBox < ApplicationRecord
   validates :delivery_type, presence: true, inclusion: { in: DELIVERY_TYPES.keys }
   validates :slip_number, presence: true, uniqueness: true
   validates :status, presence: true
+  validates :visit_order, numericality: { only_integer: true, greater_than: 0 },
+                          if: -> { truck_id.present? }
+  validates :visit_order, absence: true, if: -> { truck_id.blank? }
 
   scope :shipped_or_returned, -> { where(status: SHIPPED_OR_RETURNED_STATUSES) }
 
@@ -100,6 +105,16 @@ class ShipmentBox < ApplicationRecord
   # 箱に入っている明細の合計個数
   def total_quantity
     items.sum(&:quantity)
+  end
+
+  # 箱割りでは梱包サイズ区分ごとに箱を分ける（サイズの正は箱内商品戸籍）
+  def packaging_size
+    sizes = items.map do |item|
+      item.allocation.stock.product_variant.product_registry.packaging_size
+    end.uniq
+    return unless sizes.one? && ProductRegistry::PACKAGING_SIZES.include?(sizes.first)
+
+    sizes.first
   end
 
   # 検品済みの引当の件数

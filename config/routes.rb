@@ -97,6 +97,9 @@ Rails.application.routes.draw do
   end
   resources :shipments, only: %i[index]
   post "shipments/bulk", to: "shipments#bulk_ship", as: :bulk_ship_shipments
+  resources :truck_dispatches, only: %i[index] do
+    post :confirm, on: :collection
+  end
   resources :batch_runs, only: %i[index show] do
     member do
       post :retry_payment_import_row

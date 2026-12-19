@@ -19,7 +19,7 @@ class ShipmentsController < ApplicationController
     waiting = page_waiting.map { |box| ShipmentBoxSerializer.new(box).summary }
     # 出庫済みに加えて返品済みの箱も同じ一覧に出す（返品バッジで区別する）
     shipped = ShipmentBox.shipped_or_returned
-              .includes(:shipment_return, :allocations,
+              .includes(:shipment_return, :truck, :allocations,
                         items: { allocation: [ { stock: { product_variant: :product } }, { order_line: :order } ] },
                         order: [ :warehouse, { order_lines: { product_variant: :product } } ])
               .order(shipped_at: :desc).limit(RECENT_SHIPPED_LIMIT).map { |box| ShipmentBoxSerializer.new(box).summary }

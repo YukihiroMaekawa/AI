@@ -28,6 +28,8 @@ class ShipmentBoxSerializer
       inspected_count: @box.inspected_allocations_count,
       total_count: @box.allocations.size,
       ready: @box.ready_to_ship?,
+      truck_label: @box.truck&.label,
+      visit_order: @box.visit_order,
       # 返品済みの箱はバッジを出し、登録導線を隠す
       returned: @box.returned?,
       # 追跡リンクは出庫済み・返品済みの箱だけに出す（伝票番号で業者の問い合わせページを検索する）

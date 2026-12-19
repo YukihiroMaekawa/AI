@@ -23,6 +23,8 @@ export type ShipmentSummary = {
   ready: boolean
   returned: boolean
   tracking_url: string | null
+  truck_label: string | null
+  visit_order: number | null
 }
 
 // 配送種別＋取扱いバッジのセル（出庫待ち・出荷済みの両テーブルで共用）
@@ -145,9 +147,11 @@ function WaitingShipments({
 
 // 出荷済み・返品済みのテーブル（追跡リンク・返品登録）
 function ShippedShipments({
+  permissions,
   shipped,
   recentShippedLimit,
 }: {
+  permissions: ScreenPermissions
   shipped: ShipmentSummary[]
   recentShippedLimit: number
 }) {
@@ -156,6 +160,13 @@ function ShippedShipments({
       <Title order={4} mb="sm">
         {`出荷済み・返品済み（最近${recentShippedLimit}件）`}
       </Title>
+      {permissions.update && (
+        <Group justify="flex-end" mb="sm">
+          <Button component={Link} href="/truck_dispatches" size="xs">
+            配車最適化
+          </Button>
+        </Group>
+      )}
       <Text size="sm" c="dimmed" mb="sm">
         「配送状況を確認」は、伝票番号で配送業者の問い合わせページを検索するリンクです。
       </Text>
@@ -172,6 +183,7 @@ function ShippedShipments({
                 <Table.Th>個数</Table.Th>
                 <Table.Th>出荷先</Table.Th>
                 <Table.Th>業者</Table.Th>
+                <Table.Th>配車</Table.Th>
                 <Table.Th>追跡</Table.Th>
                 <Table.Th>返品</Table.Th>
               </Table.Tr>
@@ -185,6 +197,9 @@ function ShippedShipments({
                   <Table.Td>{o.total_quantity}</Table.Td>
                   <Table.Td>{o.recipient_name}</Table.Td>
                   <Table.Td>{o.carrier_label}</Table.Td>
+                  <Table.Td>
+                    {o.truck_label ? `${o.truck_label} / 訪問 ${o.visit_order}` : '未配車'}
+                  </Table.Td>
                   <Table.Td>
                     {o.tracking_url && (
                       <Anchor href={o.tracking_url} target="_blank" rel="noreferrer" size="sm">
@@ -263,7 +278,11 @@ export default function ShipmentsIndexView({
 
       <Pager pagination={pagination} onPageChange={onPageChange} />
 
-      <ShippedShipments shipped={shipped} recentShippedLimit={recentShippedLimit} />
+      <ShippedShipments
+        permissions={permissions}
+        shipped={shipped}
+        recentShippedLimit={recentShippedLimit}
+      />
     </div>
   )
 }
