@@ -136,11 +136,37 @@
 | shelf_label | string | NOT NULL | 棚ラベルのスナップショット |
 | lot_number | string | 任意 | ロット番号のスナップショット |
 | expiry_date | date | 任意 | 賞味期限 |
-| kind | string | NOT NULL | 種別（inbound 入庫 / inbound_cancellation 入庫取消 / shipment 出庫 / return_restock 返品戻し / disposal 廃棄 / transfer_out 棚移動（出） / transfer_in 棚移動（入） / registration 在庫登録 / adjustment 在庫調整） |
+| kind | string | NOT NULL | 種別（inbound 入庫 / inbound_cancellation 入庫取消 / shipment 出庫 / return_restock 返品戻し / disposal 廃棄 / transfer_out 棚移動（出） / transfer_in 棚移動（入） / registration 在庫登録 / adjustment 在庫調整 / stocktaking 棚卸し） |
 | quantity_delta | integer | NOT NULL, <> 0 | 増減（正は増加、負は減少） |
 | quantity_after | integer | NOT NULL, >= 0 | 変更後の在庫数 |
 | reference_label | string | 任意 | 関連（入庫予定番号・伝票番号・廃棄理由など） |
 | created_at / updated_at | datetime | NOT NULL | 記録日時 |
+
+## stocktakings / stocktaking_lines（棚卸し）
+
+倉庫単位の棚卸し。開始時点の対象倉庫の在庫を明細へスナップショットし、
+実数を入力して差異（実数−帳簿数）を確認してから確定する。確定前は
+在庫に触らず、確定時に差異を現在の在庫数へ同一トランザクションで反映し、
+在庫移動台帳にも種別 `stocktaking` で記録する（棚卸し中の入出庫を
+消さないため、実数で上書きはしない）。反映後の在庫数が引当済み数を
+下回る場合・0未満になる場合は確定できない（在庫編集と同じルールで、
+廃棄だけが例外）。開始後に増えた在庫行は対象に含まれない。
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| stocktakings.id | bigint | PK | |
+| stocktakings.warehouse_id | bigint | NOT NULL, FK → warehouses | 対象倉庫 |
+| stocktakings.status | string | NOT NULL, 既定 counting | 状態（counting 棚卸し中 / completed 確定済み / cancelled 取消済み） |
+| stocktakings.completed_at / cancelled_at | datetime | 任意 | 確定・取消日時 |
+| stocktaking_lines.id | bigint | PK | |
+| stocktaking_lines.stocktaking_id | bigint | NOT NULL, FK → stocktakings（削除時 CASCADE） | 棚卸しヘッダー |
+| stocktaking_lines.stock_id | bigint | 任意, FK → stocks（削除時 NULL） | 対象在庫行 |
+| stocktaking_lines.product_variant_id / shelf_id | bigint | 任意, FK（削除時 NULL） | SKU（商品特性）・棚 |
+| stocktaking_lines.sku / product_label / shelf_label | string | NOT NULL | スナップショット |
+| stocktaking_lines.lot_number / expiry_date | string / date | 任意 | ロット・賞味期限のスナップショット |
+| stocktaking_lines.book_quantity | integer | NOT NULL, >= 0 | 開始時点の帳簿数 |
+| stocktaking_lines.allocated_quantity | integer | NOT NULL, >= 0 | 開始時点の引当済み数（表示用） |
+| stocktaking_lines.counted_quantity | integer | 任意, >= 0 | 実数（未入力は NULL） |
 
 ## orders（注文ヘッダー）
 
@@ -356,7 +382,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面・全操作可・編集不可 |
 | role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)）, can_read, can_create, can_update, can_destroy | カスタムロールの画面ごとの操作別権限（参照・追加・編集・削除）。参照が前提で、参照なしの後続権限は check 制約で禁止。行が無い画面は全操作不可。管理者ロールは権限行を持たず判定で常に許可する |
 
-- 対象画面（screen_key）の正は `ScreenCatalog`（全35画面）
+- 対象画面（screen_key）の正は `ScreenCatalog`（全36画面）
 - 詳細は authentication.md を参照
 
 ## 売上まわり

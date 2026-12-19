@@ -67,6 +67,8 @@ PurchaseOrderLine.delete_all
 PurchaseOrder.delete_all
 SupplierPaymentDestination.delete_all
 Supplier.delete_all
+StocktakingLine.delete_all
+Stocktaking.delete_all
 StockMovement.delete_all
 StockDisposal.delete_all
 DisposalReason.delete_all

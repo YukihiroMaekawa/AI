@@ -9,6 +9,8 @@ class Stock < ApplicationRecord
   belongs_to :shelf
   has_many :allocations, dependent: :restrict_with_error
   has_many :stock_disposals, dependent: :restrict_with_error
+  # 棚卸し明細はスナップショットを持つため、在庫行の削除では紐付けだけ外す
+  has_many :stocktaking_lines, dependent: :nullify
 
   # 廃棄（Inventory::StockDisposer）と返品の在庫戻し（Shipping::ReturnRestocker）だけが立てるフラグ。
   # 通常は在庫数が引当済み数を下回らないよう検証するが、引当済み分の廃棄では

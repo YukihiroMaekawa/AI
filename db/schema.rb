@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -837,7 +837,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
     t.index ["kind"], name: "index_stock_movements_on_kind"
     t.index ["product_variant_id"], name: "index_stock_movements_on_product_variant_id"
     t.index ["shelf_id"], name: "index_stock_movements_on_shelf_id"
-    t.check_constraint "kind::text = ANY (ARRAY['inbound'::character varying, 'inbound_cancellation'::character varying, 'shipment'::character varying, 'return_restock'::character varying, 'disposal'::character varying, 'transfer_out'::character varying, 'transfer_in'::character varying, 'registration'::character varying, 'adjustment'::character varying]::text[])", name: "stock_movements_kind_valid"
+    t.check_constraint "kind::text = ANY (ARRAY['inbound'::character varying, 'inbound_cancellation'::character varying, 'shipment'::character varying, 'return_restock'::character varying, 'disposal'::character varying, 'transfer_out'::character varying, 'transfer_in'::character varying, 'registration'::character varying, 'adjustment'::character varying, 'stocktaking'::character varying]::text[])", name: "stock_movements_kind_valid"
     t.check_constraint "quantity_after >= 0", name: "stock_movements_quantity_after_non_negative"
     t.check_constraint "quantity_delta <> 0", name: "stock_movements_quantity_delta_non_zero"
   end
@@ -860,6 +860,43 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
     t.check_constraint "allocated_quantity >= 0", name: "stocks_allocated_quantity_non_negative"
     t.check_constraint "expired_quantity >= 0", name: "stocks_expired_quantity_non_negative"
     t.check_constraint "quantity >= 0", name: "stocks_quantity_non_negative"
+  end
+
+  create_table "stocktaking_lines", force: :cascade do |t|
+    t.bigint "stocktaking_id", null: false
+    t.bigint "stock_id"
+    t.bigint "product_variant_id"
+    t.bigint "shelf_id"
+    t.string "sku", null: false
+    t.string "product_label", null: false
+    t.string "shelf_label", null: false
+    t.string "lot_number"
+    t.date "expiry_date"
+    t.integer "book_quantity", null: false
+    t.integer "allocated_quantity", default: 0, null: false
+    t.integer "counted_quantity"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["product_variant_id"], name: "index_stocktaking_lines_on_product_variant_id"
+    t.index ["shelf_id"], name: "index_stocktaking_lines_on_shelf_id"
+    t.index ["stock_id"], name: "index_stocktaking_lines_on_stock_id"
+    t.index ["stocktaking_id", "stock_id"], name: "index_stocktaking_lines_on_stocktaking_and_stock", unique: true, where: "(stock_id IS NOT NULL)"
+    t.index ["stocktaking_id"], name: "index_stocktaking_lines_on_stocktaking_id"
+    t.check_constraint "allocated_quantity >= 0", name: "stocktaking_lines_allocated_quantity_non_negative"
+    t.check_constraint "book_quantity >= 0", name: "stocktaking_lines_book_quantity_non_negative"
+    t.check_constraint "counted_quantity IS NULL OR counted_quantity >= 0", name: "stocktaking_lines_counted_quantity_non_negative"
+  end
+
+  create_table "stocktakings", force: :cascade do |t|
+    t.bigint "warehouse_id", null: false
+    t.string "status", default: "counting", null: false
+    t.datetime "completed_at"
+    t.datetime "cancelled_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status"], name: "index_stocktakings_on_status"
+    t.index ["warehouse_id"], name: "index_stocktakings_on_warehouse_id"
+    t.check_constraint "status::text = ANY (ARRAY['counting'::character varying, 'completed'::character varying, 'cancelled'::character varying]::text[])", name: "stocktakings_status_valid"
   end
 
   create_table "supplier_payment_destinations", force: :cascade do |t|
@@ -1022,6 +1059,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_120000) do
   add_foreign_key "stock_movements", "shelves", on_delete: :nullify
   add_foreign_key "stocks", "product_variants"
   add_foreign_key "stocks", "shelves"
+  add_foreign_key "stocktaking_lines", "product_variants", on_delete: :nullify
+  add_foreign_key "stocktaking_lines", "shelves", on_delete: :nullify
+  add_foreign_key "stocktaking_lines", "stocks", on_delete: :nullify
+  add_foreign_key "stocktaking_lines", "stocktakings", on_delete: :cascade
+  add_foreign_key "stocktakings", "warehouses"
   add_foreign_key "supplier_payment_destinations", "suppliers"
   add_foreign_key "users", "roles"
   add_foreign_key "webhook_deliveries", "webhooks"

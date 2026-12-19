@@ -57,6 +57,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   stocks: Boxes,
   stock_transfers: ArrowLeftRight,
   stock_movements: History,
+  stocktakings: ClipboardList,
   purchase_orders: ShoppingCart,
   inbound_schedules: PackagePlus,
   orders: ClipboardList,

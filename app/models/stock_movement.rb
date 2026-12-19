@@ -21,7 +21,8 @@ class StockMovement < ApplicationRecord
     "transfer_out" => "棚移動（出）",
     "transfer_in" => "棚移動（入）",
     "registration" => "在庫登録",
-    "adjustment" => "在庫調整"
+    "adjustment" => "在庫調整",
+    "stocktaking" => "棚卸し"
   }.freeze
 
   belongs_to :product_variant, optional: true

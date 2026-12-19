@@ -149,6 +149,14 @@ RSpec.describe "audit log coverage" do
         StockMovement.new(sku: "SKU-1", kind: "inbound", quantity_delta: 5),
         "在庫移動 SKU-1 入庫 +5"
       ],
+      "Stocktaking" => [
+        Stocktaking.new(id: 1, warehouse: Warehouse.new(code: "WH-1", name: "メイン倉庫")),
+        "棚卸し #1（WH-1 メイン倉庫）"
+      ],
+      "StocktakingLine" => [
+        StocktakingLine.new(sku: "SKU-1", shelf_label: "LOC-1 / 棚SH-1"),
+        "棚卸し明細 SKU-1 / LOC-1 / 棚SH-1"
+      ],
       "Supplier" => [ Supplier.new(code: "SUP-1"), "仕入先 SUP-1" ],
       "SupplierPaymentDestination" => [
         SupplierPaymentDestination.new(supplier: Supplier.new(code: "SUP-1"), currency: "USDT"),

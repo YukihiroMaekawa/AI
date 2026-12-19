@@ -8,6 +8,7 @@ class Warehouse < ApplicationRecord
   has_many :locations, dependent: :restrict_with_error
   has_many :product_variant_stocks, dependent: :restrict_with_error
   has_many :inbound_schedules, dependent: :restrict_with_error
+  has_many :stocktakings, dependent: :restrict_with_error
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
@@ -38,6 +39,7 @@ class Warehouse < ApplicationRecord
   def ensure_not_referenced
     errors.add(:base, "ロケーションが存在する倉庫は削除できません") if locations.exists?
     errors.add(:base, "入庫予定が存在する倉庫は削除できません") if inbound_schedules.exists?
+    errors.add(:base, "棚卸しが存在する倉庫は削除できません") if stocktakings.exists?
     throw(:abort) if errors[:base].any?
   end
 end
