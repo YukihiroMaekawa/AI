@@ -195,6 +195,12 @@ class BaseCsvImporter
     end
   end
 
+  def skip_group(result, skipped_count, first_line, reason)
+    result.skipped += skipped_count
+    result.errors << { line: first_line, reason: reason }
+    nil
+  end
+
   # 行ごとに商品特性と個数を検証し、[product_variant, quantity] の配列を返す。
   # 検証に失敗した行はスキップとして記録する。
   def validated_rows(rows, result)

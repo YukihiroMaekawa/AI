@@ -74,13 +74,13 @@ class Products::ProductCsvImporter < BaseCsvImporter
   def import_product(rows, result)
     first_row, first_line = rows.first
     code = first_row["product_code"].to_s.strip
-    return skip_group(rows, result, first_line, "商品コードが未入力です") if code.empty?
+    return skip_group(result, rows.size, first_line, "商品コードが未入力です") if code.empty?
 
     name = first_row["product_name"].to_s.strip
-    return skip_group(rows, result, first_line, "商品名が未入力です") if name.empty?
+    return skip_group(result, rows.size, first_line, "商品名が未入力です") if name.empty?
 
     plan_attributes, plan_error = @row_parser.plan_attributes(first_row)
-    return skip_group(rows, result, first_line, plan_error) if plan_error
+    return skip_group(result, rows.size, first_line, plan_error) if plan_error
 
     parsed_rows = rows.filter_map do |row, line|
       parsed, error = @row_parser.variant_row(row, code)
@@ -141,12 +141,6 @@ class Products::ProductCsvImporter < BaseCsvImporter
       @variants_by_sales_code[variant.sales_code] = variant
       @variants_by_sku[variant.sku] = variant
     end
-  end
-
-  def skip_group(rows, result, line, reason)
-    result.skipped += rows.size
-    result.errors << { line: line, reason: reason }
-    nil
   end
 
   def row_error(result, line, reason)

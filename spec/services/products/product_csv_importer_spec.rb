@@ -30,4 +30,24 @@ RSpec.describe Products::ProductCsvImporter do
     expect(result.imported).to eq(1)
     expect(result.skipped).to eq(0)
   end
+
+  it "商品ヘッダーが不正なグループの行数とエラーを記録する" do
+    rows = described_class::TEMPLATE_ROWS.map do |template_row|
+      template_row.dup.tap do |row|
+        row[0] = "SKIP-NAME"
+        row[1] = ""
+      end
+    end
+    content = CSV.generate do |csv|
+      csv << described_class::HEADERS
+      rows.each { |row| csv << row }
+    end
+
+    result = described_class.call(content)
+
+    expect(result.skipped).to eq(2)
+    expect(result.errors).to eq(
+      [ { line: 2, reason: "商品名が未入力です" } ]
+    )
+  end
 end
