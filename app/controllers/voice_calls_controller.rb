@@ -3,7 +3,6 @@
 class VoiceCallsController < ApplicationController
   skip_before_action :require_login
   skip_before_action :authorize_screen
-  protect_from_forgery with: :null_session
 
   def incoming
     return head :service_unavailable unless VoiceCalls::Configuration.enabled?
@@ -24,6 +23,16 @@ class VoiceCallsController < ApplicationController
   end
 
   private
+
+  def verified_request?
+    return true unless VoiceCalls::Configuration.enabled?
+
+    valid_twilio_request? || super
+  end
+
+  def handle_unverified_request
+    head :unauthorized
+  end
 
   def valid_twilio_request?
     VoiceCalls::WebhookValidator.call(
