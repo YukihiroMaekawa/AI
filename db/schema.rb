@@ -378,7 +378,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.bigint "order_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "completed_at"
     t.index ["order_id"], name: "index_inquiries_on_order_id"
+    t.index ["status", "completed_at"], name: "index_inquiries_on_status_and_completed_at"
     t.index ["status", "updated_at"], name: "index_inquiries_on_status_and_updated_at"
   end
 
