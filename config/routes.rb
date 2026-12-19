@@ -65,6 +65,13 @@ Rails.application.routes.draw do
   resources :stock_transfers, only: %i[new create]
   # 在庫移動台帳（参照専用の一覧）
   resources :stock_movements, only: %i[index]
+  # 棚卸し（倉庫単位。開始・実数入力・確定・取消）
+  resources :stocktakings, only: %i[index show create update] do
+    member do
+      post :complete
+      post :cancel
+    end
+  end
   resources :shipments, only: %i[index]
   post "shipments/bulk", to: "shipments#bulk_ship", as: :bulk_ship_shipments
   resources :batch_runs, only: %i[index show]

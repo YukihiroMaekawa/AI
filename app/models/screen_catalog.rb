@@ -25,6 +25,7 @@ class ScreenCatalog
     { key: "stocks", label: "在庫", group: "業務", path: "/stocks", title: "在庫管理" },
     { key: "stock_transfers", label: "在庫移動", group: "業務", path: "/stock_transfers/new" },
     { key: "stock_movements", label: "在庫移動台帳", group: "業務", path: "/stock_movements" },
+    { key: "stocktakings", label: "棚卸し", group: "業務", path: "/stocktakings" },
     { key: "purchase_orders", label: "発注", group: "業務", path: "/purchase_orders", title: "発注管理" },
     { key: "inbound_schedules", label: "入庫予定", group: "業務", path: "/inbound_schedules", title: "入庫予定管理" },
     { key: "orders", label: "注文", group: "業務", path: "/orders", title: "注文管理" },
@@ -99,6 +100,8 @@ class ScreenCatalog
     "packing_list" => { "pack" => "update", "unpack" => "update", "bulk_pack" => "update" },
     "purchase_orders" => { "place_order" => "update", "complete" => "update",
                            "cancel" => "update" },
+    # 棚卸しの確定・取消は既存レコードの状態変更（実数入力は update の既定どおり編集）
+    "stocktakings" => { "complete" => "update", "cancel" => "update" },
     "shipment_returns" => { "restock" => "update" },
     "shipments" => { "create" => "update", "bulk_ship" => "update" },
     # 伝票出力は出力済みへの状態変更を伴うため編集（CSV書き出しの参照とは別）
@@ -134,6 +137,7 @@ class ScreenCatalog
     "stock_disposals" => "stocks",
     "stock_transfers" => "stock_transfers",
     "stock_movements" => "stock_movements",
+    "stocktakings" => "stocktakings",
     "purchase_orders" => "purchase_orders",
     "inbound_schedules" => "inbound_schedules",
     "inbound_imports" => "inbound_schedules",

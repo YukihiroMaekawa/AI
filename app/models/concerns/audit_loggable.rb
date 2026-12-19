@@ -32,6 +32,8 @@ module AuditLoggable
     "Stock" => "stocks",
     "StockDisposal" => "stocks",
     "StockMovement" => "stock_movements",
+    "Stocktaking" => "stocktakings",
+    "StocktakingLine" => "stocktakings",
     "Order" => "orders",
     "OrderPayment" => "orders",
     "CardPaymentHistory" => "orders",
