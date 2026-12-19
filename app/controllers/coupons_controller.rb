@@ -31,11 +31,11 @@ class CouponsController < ApplicationController
 
   def create
     coupon = Coupon.new(coupon_attributes)
-    if coupon.save_with_links(customer_ids: customer_ids, product_variant_ids: product_variant_ids)
-      redirect_to coupons_path
-    else
-      redirect_with_errors(new_coupon_path, coupon)
+    unless coupon.save_with_links(customer_ids: customer_ids, product_variant_ids: product_variant_ids)
+      return redirect_with_errors(new_coupon_path, coupon)
     end
+
+    redirect_to coupons_path
   end
 
   def edit
@@ -46,11 +46,11 @@ class CouponsController < ApplicationController
   def update
     coupon = Coupon.find(params[:id])
     coupon.assign_attributes(coupon_attributes.except(:code))
-    if coupon.save_with_links(customer_ids: customer_ids, product_variant_ids: product_variant_ids)
-      redirect_to coupons_path
-    else
-      redirect_with_errors(edit_coupon_path(coupon), coupon)
+    unless coupon.save_with_links(customer_ids: customer_ids, product_variant_ids: product_variant_ids)
+      return redirect_with_errors(edit_coupon_path(coupon), coupon)
     end
+
+    redirect_to coupons_path
   end
 
   def destroy

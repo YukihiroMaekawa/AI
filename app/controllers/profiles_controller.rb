@@ -19,11 +19,11 @@ class ProfilesController < ApplicationController
 
   # 名前だけ変更できる（メールアドレス・ロール・有効／無効は管理者のみ）
   def update
-    if current_user.update(name: params[:name].to_s.strip)
-      redirect_to profile_path, notice: "名前を変更しました"
-    else
-      redirect_with_errors(profile_path, current_user)
+    unless current_user.update(name: params[:name].to_s.strip)
+      return redirect_with_errors(profile_path, current_user)
     end
+
+    redirect_to profile_path, notice: "名前を変更しました"
   end
 
   # パスワード再設定リンクの発行。現在のパスワードが合っているときだけ
@@ -38,17 +38,17 @@ class ProfilesController < ApplicationController
     ApiRateLimiter.reset(rate_limit_identifier, key_prefix: RATE_LIMIT_KEY_PREFIX)
 
     result = Users::ConfirmationLinkIssuer.call(current_user, purpose: "password_reset")
-    if result.delivered?
-      redirect_to profile_path,
-                  notice: "パスワード再設定リンクを #{current_user.email} へ送信しました。" \
-                          "リンクを開き、別メールで届く確認コードを入力して" \
-                          "新しいパスワードを設定してください"
-    else
+    unless result.delivered?
       AuditContext.result_override = "failure"
-      redirect_to profile_path,
-                  alert: "パスワード再設定リンクの送信に失敗しました。" \
-                         "時間をおいてもう一度お試しください"
+      return redirect_to profile_path,
+                         alert: "パスワード再設定リンクの送信に失敗しました。" \
+                                "時間をおいてもう一度お試しください"
     end
+
+    redirect_to profile_path,
+                notice: "パスワード再設定リンクを #{current_user.email} へ送信しました。" \
+                        "リンクを開き、別メールで届く確認コードを入力して" \
+                        "新しいパスワードを設定してください"
   end
 
   private

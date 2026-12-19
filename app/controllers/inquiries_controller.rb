@@ -51,11 +51,9 @@ class InquiriesController < ApplicationController
   def create
     inquiry = Inquiry.new(inquiry_params)
     inquiry.inquiry_messages.build(sender_type: "customer", body: params.dig(:inquiry, :body))
-    if inquiry.save
-      redirect_to inquiry_path(inquiry)
-    else
-      redirect_with_errors(new_inquiry_path, inquiry)
-    end
+    return redirect_with_errors(new_inquiry_path, inquiry) unless inquiry.save
+
+    redirect_to inquiry_path(inquiry)
   end
 
   def edit
@@ -66,11 +64,9 @@ class InquiriesController < ApplicationController
   end
 
   def update
-    if @inquiry.update(inquiry_params)
-      redirect_to inquiry_path(@inquiry)
-    else
-      redirect_with_errors(edit_inquiry_path(@inquiry), @inquiry)
-    end
+    return redirect_with_errors(edit_inquiry_path(@inquiry), @inquiry) unless @inquiry.update(inquiry_params)
+
+    redirect_to inquiry_path(@inquiry)
   end
 
   # 未対応→対応中

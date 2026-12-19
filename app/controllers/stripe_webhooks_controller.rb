@@ -12,10 +12,8 @@ class StripeWebhooksController < ApplicationController
       payload: request.raw_post,
       signature: request.headers["Stripe-Signature"]
     )
-    if result.success?
-      head :ok
-    else
-      render json: { error: result.message }, status: :bad_request
-    end
+    return render json: { error: result.message }, status: :bad_request unless result.success?
+
+    head :ok
   end
 end

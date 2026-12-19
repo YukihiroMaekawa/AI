@@ -57,13 +57,10 @@ class SupplierPaymentDestinationsController < ApplicationController
   end
 
   def flash_for(result)
-    if result.success?
-      { notice: "#{result.message}（取引ID: #{result.tx_id}）" }
-    elsif result.tx_id.present?
-      { alert: "支払いテストに失敗しました: #{result.message}（取引ID: #{result.tx_id}）" }
-    else
-      { alert: "支払いテストに失敗しました: #{result.message}" }
-    end
+    return { notice: "#{result.message}（取引ID: #{result.tx_id}）" } if result.success?
+    return { alert: "支払いテストに失敗しました: #{result.message}（取引ID: #{result.tx_id}）" } if result.tx_id.present?
+
+    { alert: "支払いテストに失敗しました: #{result.message}" }
   end
 
   # 試行開始／結果を監査ログへ残す（アドレス自体は複製しない）。

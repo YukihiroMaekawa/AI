@@ -65,11 +65,9 @@ class StocksController < ApplicationController
 
   def update
     stock = Stock.find(params[:id])
-    if stock.update(update_params)
-      redirect_to stocks_path
-    else
-      redirect_with_errors(edit_stock_path(stock), stock)
-    end
+    return redirect_with_errors(edit_stock_path(stock), stock) unless stock.update(update_params)
+
+    redirect_to stocks_path
   end
 
   def destroy

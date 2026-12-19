@@ -11,11 +11,9 @@ class InquiryMessagesController < ApplicationController
   def create
     inquiry = Inquiry.find(params[:inquiry_id])
     message = inquiry.inquiry_messages.build(message_params)
-    if message.save
-      redirect_to inquiry_path(inquiry)
-    else
-      redirect_with_errors(inquiry_path(inquiry), message)
-    end
+    return redirect_with_errors(inquiry_path(inquiry), message) unless message.save
+
+    redirect_to inquiry_path(inquiry)
   end
 
   private

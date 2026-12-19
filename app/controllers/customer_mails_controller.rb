@@ -58,12 +58,10 @@ class CustomerMailsController < ApplicationController
         started = true
       end
     end
-    if started
-      redirect_to customer_mail_path(campaign),
-                  notice: "メール通知をバッチで開始しました"
-    else
-      redirect_with_errors(customer_mails_path, campaign)
-    end
+    return redirect_with_errors(customer_mails_path, campaign) unless started
+
+    redirect_to customer_mail_path(campaign),
+                notice: "メール通知をバッチで開始しました"
   end
 
   private

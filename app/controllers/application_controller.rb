@@ -43,10 +43,10 @@ class ApplicationController < ActionController::Base
   # モデル側の削除ガードで失敗した場合は、理由（:base の最初のエラー）を
   # 一覧側に表示する。
   def destroy_and_redirect(record, path)
-    if record.destroy
-      redirect_to path
-    else
-      redirect_to path, inertia: { errors: { base: record.errors[:base].first } }
+    unless record.destroy
+      return redirect_to path, inertia: { errors: { base: record.errors[:base].first } }
     end
+
+    redirect_to path
   end
 end

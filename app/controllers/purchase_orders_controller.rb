@@ -49,11 +49,9 @@ class PurchaseOrdersController < ApplicationController
   def create
     purchase_order = PurchaseOrder.new(header_params)
     purchase_order.build_lines(line_params)
-    if purchase_order.save
-      redirect_to purchase_order_path(purchase_order)
-    else
-      redirect_with_errors(new_purchase_order_path, purchase_order)
-    end
+    return redirect_with_errors(new_purchase_order_path, purchase_order) unless purchase_order.save
+
+    redirect_to purchase_order_path(purchase_order)
   end
 
   def edit

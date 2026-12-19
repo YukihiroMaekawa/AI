@@ -7,14 +7,14 @@ class WebhookDeliveriesController < ApplicationController
   def resend
     webhook = Webhook.find(params[:webhook_id])
     delivery = webhook.webhook_deliveries.find(params[:id])
-    if delivery.resendable?
-      resent = delivery.resend!
-      record_resend_audit_log(webhook, delivery, resent)
-      redirect_to webhook_path(webhook)
-    else
-      redirect_to webhook_path(webhook),
-                  inertia: { errors: { base: "失敗した送信のみ再送できます" } }
+    unless delivery.resendable?
+      return redirect_to webhook_path(webhook),
+                         inertia: { errors: { base: "失敗した送信のみ再送できます" } }
     end
+
+    resent = delivery.resend!
+    record_resend_audit_log(webhook, delivery, resent)
+    redirect_to webhook_path(webhook)
   end
 
   private
