@@ -4,6 +4,7 @@ class Truck < ApplicationRecord
   include AuditLoggable
 
   belongs_to :warehouse
+  has_many :vehicle_terminals, dependent: :restrict_with_error
   has_one_attached :photo, dependent: :purge_later
 
   STATUS_LABELS = {

@@ -24,6 +24,7 @@ module AuditLogging
     "delivery_slips" => "delivery_slips",
     "inspections" => "inspections",
     "sessions" => "sessions",
+    "driver_sessions" => "vehicle_terminals",
     "user_confirmations" => "users",
     "profiles" => "users"
   }.freeze
