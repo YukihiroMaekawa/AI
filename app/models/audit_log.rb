@@ -35,6 +35,9 @@ class AuditLog < ApplicationRecord
     "trucks" => "トラック",
     "vehicle_terminals" => "車両端末",
     "drivers" => "ドライバー",
+    "admin_message_templates" => "管理者向け定型文",
+    "driver_message_templates" => "ドライバー向け定型文",
+    "truck_messages" => "トラック端末メッセージ",
     "suppliers" => "仕入先",
     "customers" => "顧客",
     "products" => "商品",
@@ -134,8 +137,10 @@ class AuditLog < ApplicationRecord
     "reject_operation" => "AI提案操作の却下",
     "login" => "ログイン",
     "logout" => "ログアウト",
+    "set_stopped" => "停止状態の更新",
     "issue_confirmation" => "認証リンク発行",
     "reissue_confirmation" => "認証リンク再発行",
+    "update_status" => "端末状態の更新",
     "issue_confirmation_code" => "確認コード発行",
     "confirm_account" => "アカウント認証",
     "issue_password_reset" => "パスワード再設定リンク発行",
@@ -420,6 +425,9 @@ class AuditLog < ApplicationRecord
     when Truck then "トラック #{record.vehicle_number}"
     when VehicleTerminal then record.label
     when Driver then record.label
+    when AdminMessageTemplate then "管理者向け定型文 ##{record.id}"
+    when DriverMessageTemplate then "ドライバー向け定型文 ##{record.id}"
+    when TruckMessage then "トラックメッセージ ##{record.id}（#{record.vehicle_terminal.terminal_code}）"
     when Coupon then "クーポン #{record.code}"
     when CouponCustomer then "クーポン対象顧客 #{record.coupon.code} #{record.customer.code}"
     when ProductVariantCoupon then "クーポン紐付け #{record.product_variant.sales_code} #{record.coupon.code}"
