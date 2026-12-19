@@ -95,6 +95,7 @@ class ScreenCatalog
   ACTION_OPERATIONS = {
     "index" => "read",
     "show" => "read",
+    "network" => "read",
     "export" => "read",
     "pdf" => "read",
     "template" => "read",

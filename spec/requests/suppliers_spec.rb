@@ -19,6 +19,38 @@ RSpec.describe "Suppliers CRUD" do
     expect(inertia_prop_values("suppliers", "code")).to eq(%w[SUP-001])
   end
 
+  it "index displays the server-detected payment destination network" do
+    supplier = suppliers(:sup_one)
+    supplier.payment_destinations.create!(
+      currency: "USDT", address: "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
+    )
+
+    get suppliers_path
+
+    destinations = inertia_props.fetch("suppliers")
+                              .find { |row| row["code"] == supplier.code }
+                              .fetch("payment_destinations")
+    expect(destinations.first.fetch("network")).to eq("TRON")
+  end
+
+  it "detects a payment destination network through the read-only audited endpoint" do
+    get network_suppliers_path, params: {
+      address: "FVen3X669xLzsi6N2V91DoiyzHzg1uAgqiT8jZ9nS96Z"
+    }
+
+    expect(response).to have_http_status(:success)
+    expect(response.parsed_body).to eq("network" => "SOLANA")
+    audit = AuditLog.where(feature: "suppliers", action: "network").last
+    expect(audit.result).to eq("success")
+    expect(audit.path).to eq("/suppliers/network")
+  end
+
+  it "does not detect an unsupported payment destination address" do
+    get network_suppliers_path, params: { address: "invalid" }
+
+    expect(response.parsed_body).to eq("network" => nil)
+  end
+
   it "create supplier with valid params" do
     expect {
       post suppliers_path, params: { supplier: {

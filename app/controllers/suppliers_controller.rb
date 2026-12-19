@@ -16,6 +16,10 @@ class SuppliersController < ApplicationController
     end
   end
 
+  def network
+    render json: { network: Payments::AddressFormat.network_for(params[:address])&.upcase }
+  end
+
   def new
     render inertia: "suppliers/new", props: {
       supplier: { code: "", name: "", address: "", closing_day: Supplier::DEFAULT_CLOSING_DAY.to_s,
@@ -52,7 +56,8 @@ class SuppliersController < ApplicationController
       closing_day_label: supplier.closing_day_label,
       payment_destinations: supplier.payment_destinations.ordered.map do |destination|
         { id: destination.id, currency: destination.currency,
-          address: destination.address, label: destination.label }
+          address: destination.address, network: destination.network.upcase,
+          label: destination.label }
       end
     }
   end
