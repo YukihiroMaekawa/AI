@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react'
 import { useScreenPermissions } from '../../lib/useScreenPermissions'
 import ProductsIndexView, { Product, ProductFilters } from './indexView'
 import { confirmAction } from '../../lib/confirm'
+import { csvExportHref } from '../../lib/csvExportHref'
 import { useListSearch } from '../../lib/useListSearch'
 import type { Pagination } from '../../types'
 
@@ -17,6 +18,7 @@ export default function ProductsIndex({
 }) {
   const permissions = useScreenPermissions('products')
   const { form, setForm, search, movePage } = useListSearch('/products', filters)
+  const exportHref = csvExportHref('/products', filters)
 
   const destroy = (product: Product) => {
     confirmAction(`商品「${product.name}」を削除しますか？`, () =>
@@ -29,6 +31,7 @@ export default function ProductsIndex({
       <Head title="商品マスター" />
       <ProductsIndexView
         permissions={permissions}
+        exportHref={exportHref}
         products={products}
         pagination={pagination}
         filters={filters}

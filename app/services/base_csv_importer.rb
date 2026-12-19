@@ -17,6 +17,9 @@ require "csv"
 #
 # サブクラスは差分だけを実装する:
 # - 定数 HEADERS / GROUP_KEY / TEMPLATE_ROWS / FORBIDDEN_HEADERS（任意）
+# - 既存レコードを更新する対象（商品CSV）は import_table を上書きし、
+#   グループごとの登録・更新を自前で行う（上限・ヘッダー検証・
+#   グループ化・テンプレートはここを共用する）
 # - duplicate_record? / duplicate_reason（重複の判定と文言）
 # - collect_lines（検証済み行のまとめ方。明細合算の経路は対象ごとに意味が
 #   異なるため共通化しない: 注文はインポーター内で合算し、入庫予定は
@@ -61,9 +64,7 @@ class BaseCsvImporter
     return result unless validate_headers(table, result)
     return result unless validate_row_count(table, result)
 
-    preload_product_variants(table)
-    preload_references(table)
-    group_rows(table).each_value { |rows| import_group(rows, result) }
+    import_table(table, result)
     result
   rescue CSV::MalformedCSVError, ArgumentError => e
     result ||= Result.new(imported: 0, skipped: 0, errors: [])
@@ -72,6 +73,14 @@ class BaseCsvImporter
   end
 
   private
+
+  # 検証済みテーブルを取り込む。既定は「番号でグループ化し、既存番号は
+  # 重複スキップ」する注文・入庫予定の骨格。既存更新のある対象は上書きする。
+  def import_table(table, result)
+    preload_product_variants(table)
+    preload_references(table)
+    group_rows(table).each_value { |rows| import_group(rows, result) }
+  end
 
   # ファイルサイズの上限を検証する（超過なら result に記録して false）
   def validate_size(content, result)

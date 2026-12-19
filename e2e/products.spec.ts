@@ -88,6 +88,25 @@ test.describe('商品マスター', () => {
     ).toBeVisible()
   })
 
+  test('CSV取り込みはバッチとして開始される', async ({ page }) => {
+    const code = `E2E-CSV-${Date.now()}`
+    const csv = [
+      'product_code,product_name,product_plan_code,product_plan_name,sales_start_on,sales_end_on,sales_code,sku,color,size,price,tax_rate,category,weight_grams,packing_type,mail_delivery,cool_delivery,hazardous,fragile,volume_rate,low_stock_threshold,default_supplier_code,coupon',
+      `${code},E2E CSV商品,,,,,${code}-1,${code}-SKU,白,100,1500,10,食品,300,small,false,false,false,false,20,5,,false`,
+      `${code},E2E CSV商品,,,,,${code}-2,${code}-SKU2,白,110,1600,10,食品,330,small,false,false,false,false,20,5,,false`,
+    ].join('\n')
+    await page.goto('/products/import')
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'products.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csv),
+    })
+    await page.getByRole('button', { name: '取り込む' }).click()
+    // バッチ詳細画面に遷移し、種別が表示される
+    await expect(page.getByText('商品CSV取り込み')).toBeVisible()
+    await expect(page.getByText(/対象 2 \//)).toBeVisible()
+  })
+
   test('商品コード・販売用商品CD・SKUで検索できる', async ({ page }) => {
     await page.goto('/products')
     await field(page, '商品コード・販売用商品CD・SKU').fill('E2E-MAIL')

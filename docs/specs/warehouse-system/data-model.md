@@ -285,7 +285,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
 | id | bigint | PK | |
-| kind | string | NOT NULL | 種別: bulk_allocation / csv_import / inbound_csv_import / box_packing / slip_export / bulk_shipping / shortage_simulation / customer_mail / card_payment_charge |
+| kind | string | NOT NULL | 種別: bulk_allocation / csv_import / inbound_csv_import / product_csv_import / box_packing / slip_export / bulk_shipping / shortage_simulation / customer_mail / card_payment_charge |
 | status | string | NOT NULL, default: queued | queued / processing / completed / failed |
 | total_count / success_count / failure_count | integer | NOT NULL, 既定 0 | 件数 |
 | details | jsonb | | 対象ごとの結果と理由 |

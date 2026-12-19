@@ -4,7 +4,7 @@ import { Anchor, Button, FileInput, Group, Text } from '@mantine/core'
 import { Upload } from 'lucide-react'
 import FormPaper from './FormPaper'
 
-// CSV取り込み画面の共通 View（注文・入庫予定で共用）。
+// CSV取り込み画面の共通 View（注文・入庫予定・商品で共用）。
 // 対象ごとの差分（タイトル・列説明・テンプレートURL・戻り先）は props で受け取る。
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、送信処理は持たない
 export default function CsvImportView({

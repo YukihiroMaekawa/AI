@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-# CSV取り込みのワーカ処理（注文・入庫予定で共用）。CSV本文はバッチ履歴の
+# CSV取り込みのワーカ処理（注文・入庫予定・商品で共用）。CSV本文はバッチ履歴の
 # payload に保持する。使うインポーターは importer_class で差し替える
-# （入庫予定用は InboundCsvImportJob が差し替えたサブクラス）。
+# （入庫予定用・商品用は各サブクラスが差し替える）。
 class CsvImportJob < ApplicationJob
   queue_as :default
 
