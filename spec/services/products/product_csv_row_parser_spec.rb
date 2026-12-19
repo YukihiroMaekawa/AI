@@ -24,6 +24,22 @@ RSpec.describe Products::ProductCsvRowParser do
     }.merge(overrides)
   end
 
+  it "商品コードと商品名を先頭行から組み立て、未入力を弾く" do
+    parser = build_parser
+    header, error = parser.product_header("product_code" => " 0001 ", "product_name" => " 洋服 ")
+
+    expect(header).to eq(code: "0001", name: "洋服")
+    expect(error).to be_nil
+
+    header, error = parser.product_header("product_code" => "", "product_name" => "洋服")
+    expect(header).to be_nil
+    expect(error).to eq("商品コードが未入力です")
+
+    header, error = parser.product_header("product_code" => "0001", "product_name" => "")
+    expect(header).to be_nil
+    expect(error).to eq("商品名が未入力です")
+  end
+
   it "特性・戸籍の属性ハッシュを組み立てる" do
     parsed, error = build_parser.variant_row(variant_row, "0001")
 

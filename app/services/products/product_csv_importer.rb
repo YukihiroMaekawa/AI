@@ -73,15 +73,13 @@ class Products::ProductCsvImporter < BaseCsvImporter
   # 1商品分（同じ商品コードの行）を取り込む
   def import_product(rows, result)
     first_row, first_line = rows.first
-    code = first_row["product_code"].to_s.strip
-    return skip_group(result, rows.size, first_line, "商品コードが未入力です") if code.empty?
-
-    name = first_row["product_name"].to_s.strip
-    return skip_group(result, rows.size, first_line, "商品名が未入力です") if name.empty?
+    header, header_error = @row_parser.product_header(first_row)
+    return skip_group(result, rows.size, first_line, header_error) if header_error
 
     plan_attributes, plan_error = @row_parser.plan_attributes(first_row)
     return skip_group(result, rows.size, first_line, plan_error) if plan_error
 
+    code = header[:code]
     parsed_rows = rows.filter_map do |row, line|
       parsed, error = @row_parser.variant_row(row, code)
       next row_error(result, line, error) if error
@@ -90,7 +88,7 @@ class Products::ProductCsvImporter < BaseCsvImporter
     end
     return if parsed_rows.empty?
 
-    save_product(code, name, plan_attributes, parsed_rows, result, first_line)
+    save_product(code, header[:name], plan_attributes, parsed_rows, result, first_line)
   end
 
   # 商品・企画・特性・戸籍を同一トランザクションで保存する。
