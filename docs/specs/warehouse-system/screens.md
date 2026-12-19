@@ -2,7 +2,7 @@
 
 共通: ログイン必須（ログイン画面は /login）。画面ごとのアクセス権限はロールで判定し、
 権限の無い画面はサイドバーで非表示、サーバー側でも403を返す（authentication.md）。
-対象画面の正は `ScreenCatalog`（全53画面）で、サイドバー構成と対応する。
+対象画面の正は `ScreenCatalog` で、サイドバー構成と対応する。
 全画面日本語。一覧は20件ごとのページネーションを基本とする。
 
 ## 1. 商品マスターメンテナンス画面
@@ -191,6 +191,7 @@
 | 出荷レポート | /shipment_report | sales.md |
 | 請求管理 | /supplier_payment_notices | billing.md |
 | ポイントレポート | /point_report | customers-points.md |
+| ポイント増減申請 | /point_adjustment_requests | customers-points.md |
 | 返品理由集計 | /return_reason_report | returns.md |
 | 問い合わせ管理 | /inquiries | inquiries.md |
 | 問い合わせ分析 | /inquiry_report | inquiries.md |

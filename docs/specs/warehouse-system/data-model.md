@@ -318,8 +318,9 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
-| customers | code（UNIQUE）, name, address, phone, email, point_balance（>= 0）, point_revocation_debt（>= 0） | 顧客マスター。ポイント残高は付与・利用・返還・手動増減・失効・付与取消でのみ増減する（直接編集しない）。point_revocation_debt は返品時の付与取消で残高が不足した未回収分で、将来の付与・返還・手動追加から相殺する |
+| customers | code（UNIQUE）, name, address, phone, email, point_balance（>= 0）, point_revocation_debt（>= 0） | 顧客マスター。ポイント残高は付与・利用・返還・承認済みの手動増減・失効・付与取消でのみ増減する（直接編集しない）。point_revocation_debt は返品時の付与取消で残高が不足した未回収分で、将来の付与・返還・手動追加から相殺する |
 | point_transactions | customer_id, order_id（任意）, order_number（任意）, kind（earned / redeemed / refunded / manual_increase / manual_decrease / expired / revoked / revocation_restored）, points（> 0）, balance_after, reason（任意） | ポイント台帳。注文削除後も注文番号を残す。手動増減・失効は注文に紐付かず、手動増減は理由を残す。付与・利用・返還は注文に1回だけ（部分一意インデックス）、付与取消・復元は返品箱ごとに複数行 |
+| point_adjustment_requests | customer_id, requester_id, approver_id, direction（increase / decrease）, points（> 0）, reason（任意）, status（pending / approved / rejected）, decision_reason（任意）, decided_at（任意） | ポイント増減の申請。申請者と承認者は異なるユーザー。承認時のみ既存のポイント調整処理を実行し、却下時は残高を変更しない |
 | point_lots | customer_id, point_transaction_id（任意）, source_kind, granted_points（> 0）, remaining_points（0〜granted_points）, expires_on | ポイントの付与単位ロット。有効期限は付与から6か月で、消費は期限の早い順（FEFO）。期限を過ぎた残りは失効する |
 | point_expiry_notices | point_lot_id, notice_days（> 0）, status（queued / sent / failed）, email, sent_at, error_message | ポイント失効前通知（30日前・7日前）の送信履歴。ロット×通知タイミングで一意で、重複送信を防ぐ |
 | point_lot_consumptions | point_transaction_id, point_lot_id, points（> 0） | ポイント利用時のロット消費内訳。返還時に元のロット（元の有効期限）へ戻すために記録する |
@@ -485,7 +486,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面・全操作可・編集不可 |
 | role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)）, can_read, can_create, can_update, can_destroy | カスタムロールの画面ごとの操作別権限（参照・追加・編集・削除）。参照が前提で、参照なしの後続権限は check 制約で禁止。行が無い画面は全操作不可。管理者ロールは権限行を持たず判定で常に許可する |
 
-- 対象画面（screen_key）の正は `ScreenCatalog`（全48画面）
+- 対象画面（screen_key）の正は `ScreenCatalog`（全58画面）
 - 詳細は authentication.md を参照
 
 ## 売上まわり

@@ -12,7 +12,7 @@ import {
 
 // 顧客マスターと注文への紐付けの E2E（登録〜詳細〜編集、注文登録で顧客を選択）
 test.describe('顧客管理', () => {
-  test('顧客を登録・編集し、注文に紐付けられる', async ({ page }) => {
+  test('ポイント増減申請を承認し、顧客を編集して注文に紐付けられる', async ({ page, browser }) => {
     const suffix = uniqueSuffix()
     const code = `E2ECUS-${suffix}`
     const name = `E2E顧客${suffix}`
@@ -41,11 +41,42 @@ test.describe('顧客管理', () => {
     await expect(page.getByText('ポイント履歴はまだありません')).toBeVisible()
     await expect(page.getByText('有効なポイントはありません')).toBeVisible()
 
-    // ポイントを手動で増やし、履歴に理由付きで残ることを確認する
-    acceptDialogs(page, /ポイントを\d+pt(増やし|減らし)ます/)
+    // ポイント増減を申請し、申請者・承認者を分けて承認する
     await field(page, 'ポイント数').fill('100')
     await field(page, '理由').fill('キャンペーン特典')
-    await page.getByRole('button', { name: '調整する' }).click()
+    await page.getByRole('button', { name: '申請内容へ進む' }).click()
+    await page.waitForURL('**/customers/*/point_adjustment/new**')
+    await page.getByRole('combobox', { name: '承認者' }).selectOption({
+      label: 'E2E承認者（point-approver@example.com）',
+    })
+    await page.screenshot({
+      path: 'docs/manual/images/109-point-adjustment-request.png',
+      fullPage: true,
+    })
+    await page.getByRole('button', { name: '申請する' }).click()
+    await page.waitForURL('**/point_adjustment_requests/*')
+    const requestUrl = page.url()
+    await expect(page.getByText('申請中', { exact: true })).toBeVisible()
+
+    await page.goto(`/customers?code=${code}`)
+    await clickLink(row(page, code).getByRole('link', { name: '詳細' }), /\/customers\/\d+$/)
+    await expect(page.getByText('申請中', { exact: true })).toBeVisible()
+
+    const approverContext = await browser.newContext()
+    const approverPage = await approverContext.newPage()
+    await approverPage.goto('/login')
+    await approverPage.getByLabel('メールアドレス').fill('point-approver@example.com')
+    await approverPage.getByLabel('パスワード', { exact: true }).fill('admin1234')
+    await approverPage.getByRole('button', { name: 'ログイン' }).click()
+    await approverPage.waitForURL('**/')
+    acceptDialogs(approverPage, /このポイント増減申請を承認しますか？/)
+    await approverPage.goto(requestUrl)
+    await approverPage.getByRole('button', { name: '承認してポイントを反映' }).click()
+    await expect(approverPage.getByText('承認済み', { exact: true })).toBeVisible()
+    await approverContext.close()
+
+    await page.goto(`/customers?code=${code}`)
+    await clickLink(row(page, code).getByRole('link', { name: '詳細' }), /\/customers\/\d+$/)
     await expect(page.getByText('ポイント残高: 100pt')).toBeVisible()
     // 有効期限ロットとポイント履歴の両方に「手動追加」行が出るため、
     // 履歴側（後ろの行）で確認する
@@ -54,11 +85,33 @@ test.describe('顧客管理', () => {
     await expect(page.getByText('ポイント有効期限')).toBeVisible()
     await expect(row(page, '手動追加').first()).toContainText('100pt')
 
-    // ポイントを手動で減らす
+    // 減算申請も別ユーザーが承認した後に反映される
     await page.getByText('減らす', { exact: true }).click()
     await field(page, 'ポイント数').fill('30')
     await field(page, '理由').fill('誤付与の取消')
-    await page.getByRole('button', { name: '調整する' }).click()
+    await page.getByRole('button', { name: '申請内容へ進む' }).click()
+    await page.waitForURL('**/customers/*/point_adjustment/new**')
+    await page.getByRole('combobox', { name: '承認者' }).selectOption({
+      label: 'E2E承認者（point-approver@example.com）',
+    })
+    await page.getByRole('button', { name: '申請する' }).click()
+    await page.waitForURL('**/point_adjustment_requests/*')
+    const decreaseRequestUrl = page.url()
+    const decreaseContext = await browser.newContext()
+    const decreaseApproverPage = await decreaseContext.newPage()
+    await decreaseApproverPage.goto('/login')
+    await decreaseApproverPage.getByLabel('メールアドレス').fill('point-approver@example.com')
+    await decreaseApproverPage.getByLabel('パスワード', { exact: true }).fill('admin1234')
+    await decreaseApproverPage.getByRole('button', { name: 'ログイン' }).click()
+    await decreaseApproverPage.waitForURL('**/')
+    acceptDialogs(decreaseApproverPage, /このポイント増減申請を承認しますか？/)
+    await decreaseApproverPage.goto(decreaseRequestUrl)
+    await decreaseApproverPage.getByRole('button', { name: '承認してポイントを反映' }).click()
+    await expect(decreaseApproverPage.getByText('承認済み', { exact: true })).toBeVisible()
+    await decreaseContext.close()
+
+    await page.goto(`/customers?code=${code}`)
+    await clickLink(row(page, code).getByRole('link', { name: '詳細' }), /\/customers\/\d+$/)
     await expect(page.getByText('ポイント残高: 70pt')).toBeVisible()
     await expect(row(page, '手動削減')).toContainText('-30pt')
     await expect(row(page, '手動削減')).toContainText('誤付与の取消')

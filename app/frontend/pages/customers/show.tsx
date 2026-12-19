@@ -1,16 +1,18 @@
 import { Head, router, useForm } from '@inertiajs/react'
 import CustomerShowView, { CustomerDetail, PointAdjustmentForm } from './showView'
-import { confirmAction } from '../../lib/confirm'
 import { baseErrText } from '../../lib/format'
 import type { Pagination } from '../../types'
+import type { PendingPointAdjustmentRequest } from './show/types'
 
 // コンテナコンポーネント: ポイント履歴のページ移動とポイント手動増減の
 // フォーム状態・送信を担当し、描画は View に委ねる
 export default function CustomerShow({
   customer,
+  pending_point_adjustment_requests,
   pagination,
 }: {
   customer: CustomerDetail
+  pending_point_adjustment_requests: PendingPointAdjustmentRequest[]
   pagination: Pagination
 }) {
   const movePage = (page: number) => {
@@ -25,12 +27,8 @@ export default function CustomerShow({
   form.transform((data) => ({ point_adjustment: data }))
 
   const submitAdjustment = () => {
-    const actionLabel = form.data.direction === 'increase' ? '増やし' : '減らし'
-    confirmAction(`ポイントを${form.data.points}pt${actionLabel}ます。よろしいですか？`, () => {
-      form.post(`/customers/${customer.id}/point_adjustment`, {
-        preserveScroll: true,
-        onSuccess: () => form.reset('points', 'reason'),
-      })
+    router.get(`/customers/${customer.id}/point_adjustment/new`, {
+      point_adjustment: form.data,
     })
   }
 
@@ -39,6 +37,7 @@ export default function CustomerShow({
       <Head title={`顧客 ${customer.code}`} />
       <CustomerShowView
         customer={customer}
+        pendingRequests={pending_point_adjustment_requests}
         pagination={pagination}
         onPageChange={movePage}
         adjustment={form.data}

@@ -2,61 +2,57 @@
 
 require "rails_helper"
 
-# 顧客ポイントの手動増減（顧客詳細画面のフォーム）。
-# 残高増減・台帳記録は Customers::CustomerPoints が担い、ここは画面経路の
-# 成否・リダイレクト・エラー表示と監査ログを確認する。
 RSpec.describe "Customer point adjustments" do
-  let(:customer) { customers(:cus_one) } # ポイント残高 91pt
+  let(:customer) { customers(:cus_one) }
+  let(:approver) { create_admin_user(email: "point-approver@example.com") }
 
   def post_adjustment(params)
-    post customer_point_adjustment_path(customer), params: { point_adjustment: params }
+    post customer_point_adjustment_path(customer), params: {
+      point_adjustment: params.merge(approver_id: approver.id)
+    }
   end
 
-  it "increases the balance and records the adjustment with its reason" do
+  it "submits an increase request without changing the balance or point ledger" do
+    transaction_count = PointTransaction.count
+
     expect {
       post_adjustment(direction: "increase", points: "100", reason: "キャンペーン特典")
-    }.to change { PointTransaction.count }.by(1)
+    }.to change(PointAdjustmentRequest, :count).by(1)
 
-    expect(response).to redirect_to(customer_path(customer))
-    expect(customer.reload.point_balance).to eq(191)
-    transaction = customer.point_transactions.first
-    expect(transaction.kind).to eq("manual_increase")
-    expect(transaction.kind_label).to eq("手動追加")
-    expect(transaction.points).to eq(100)
-    expect(transaction.balance_after).to eq(191)
-    expect(transaction.reason).to eq("キャンペーン特典")
-    expect(transaction.order_number).to be_nil
-  end
-
-  it "decreases the balance down to zero" do
-    post_adjustment(direction: "decrease", points: "91", reason: "誤付与の取消")
-
-    expect(response).to redirect_to(customer_path(customer))
-    expect(customer.reload.point_balance).to eq(0)
-    transaction = customer.point_transactions.first
-    expect(transaction.kind).to eq("manual_decrease")
-    expect(transaction.kind_label).to eq("手動削減")
-    expect(transaction.balance_after).to eq(0)
-  end
-
-  it "rejects a decrease exceeding the balance and shows the error" do
-    expect {
-      post_adjustment(direction: "decrease", points: "92")
-    }.not_to change { PointTransaction.count }
-
-    expect(response).to redirect_to(customer_path(customer))
+    request = PointAdjustmentRequest.order(:id).last
+    expect(response).to redirect_to(point_adjustment_request_path(request))
+    expect(request).to have_attributes(
+      customer: customer,
+      requester: User.find_by!(email: "admin@example.com"),
+      approver: approver,
+      direction: "increase",
+      points: 100,
+      reason: "キャンペーン特典",
+      status: "pending"
+    )
     expect(customer.reload.point_balance).to eq(91)
-    follow_redirect!
-    errors = inertia_props.fetch("errors")
-    expect(errors["base"]).to include("ポイント残高（91pt）を超える減算はできません")
+    expect(PointTransaction.count).to eq(transaction_count)
   end
 
-  it "rejects zero, negative and non-numeric points" do
-    %w[0 -1 abc].each do |points|
+  it "submits decrease requests for approval without applying them" do
+    expect {
+      post_adjustment(direction: "decrease", points: "91", reason: "誤付与の取消")
+    }.to change(PointAdjustmentRequest, :count).by(1)
+
+    expect(PointAdjustmentRequest.order(:id).last).to have_attributes(
+      direction: "decrease",
+      points: 91,
+      status: "pending"
+    )
+    expect(customer.reload.point_balance).to eq(91)
+  end
+
+  it "rejects zero, negative, decimal and non-numeric points" do
+    %w[0 -1 1.5 abc].each do |points|
       expect {
         post_adjustment(direction: "increase", points: points)
-      }.not_to change { PointTransaction.count }
-      expect(response).to redirect_to(customer_path(customer))
+      }.not_to change(PointAdjustmentRequest, :count)
+      expect(response).to have_http_status(:redirect)
     end
     expect(customer.reload.point_balance).to eq(91)
   end
@@ -64,35 +60,35 @@ RSpec.describe "Customer point adjustments" do
   it "rejects an unknown direction" do
     expect {
       post_adjustment(direction: "up", points: "10")
-    }.not_to change { PointTransaction.count }
-    expect(response).to redirect_to(customer_path(customer))
+    }.not_to change(PointAdjustmentRequest, :count)
+    expect(response).to have_http_status(:redirect)
     expect(customer.reload.point_balance).to eq(91)
   end
 
-  it "shows the manual adjustment in the customer detail history" do
+  it "shows pending requests in customer details" do
     post_adjustment(direction: "increase", points: "100", reason: "キャンペーン特典")
+    request = PointAdjustmentRequest.order(:id).last
 
     get customer_path(customer)
-    transactions = inertia_props.fetch("customer").fetch("point_transactions")
-    latest = transactions.first
-    expect(latest["kind_label"]).to eq("手動追加")
-    expect(latest["signed_points"]).to eq(100)
-    expect(latest["balance_after"]).to eq(191)
-    expect(latest["order_number"]).to be_nil
-    expect(latest["reason"]).to eq("キャンペーン特典")
-    # 既存の付与・利用も符号付きで渡る
-    expect(transactions.map { |tx| tx["signed_points"] }).to eq([ 100, 1, -10 ])
+
+    pending = inertia_props.fetch("pending_point_adjustment_requests").first
+    expect(pending).to include(
+      "id" => request.id,
+      "direction_label" => "増やす",
+      "points" => 100,
+      "requester_name" => "管理者",
+      "approver_name" => "管理者"
+    )
   end
 
-  it "records the adjustment in the audit log under the customers feature" do
+  it "records the request in the audit log under the customers feature" do
     post_adjustment(direction: "increase", points: "100", reason: "キャンペーン特典")
 
-    logs = AuditLog.where(feature: "customers")
-    expect(logs.where(subject_type: "PointTransaction", action: "created")).to be_present
-    balance_log = logs.where(subject_type: "Customer", subject_id: customer.id,
-                             action: "updated").last
-    expect(balance_log).to be_present
-    expect(balance_log.field_changes["point_balance"]).to eq([ 91, 191 ])
+    request = PointAdjustmentRequest.order(:id).last
+    log = AuditLog.find_by(subject_type: "PointAdjustmentRequest", subject_id: request.id,
+                           action: "created")
+    expect(log).to be_present
+    expect(log.feature).to eq("customers")
   end
 
   it "returns 404 for an unknown customer" do

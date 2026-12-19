@@ -71,6 +71,7 @@ class AuditLog < ApplicationRecord
     "demand_forecast_reports" => "需要予測",
     "supplier_payment_notices" => "請求管理",
     "point_reports" => "ポイントレポート",
+    "point_adjustment_requests" => "ポイント増減申請",
     "inquiry_reports" => "問い合わせ分析",
     "return_reason_reports" => "返品理由集計",
     "shipment_reports" => "出荷レポート",
@@ -116,6 +117,8 @@ class AuditLog < ApplicationRecord
     "place_order" => "発注",
     "complete" => "完了",
     "cancel" => "キャンセル",
+    "approve" => "承認",
+    "reject" => "却下",
     "import_form" => "CSV取り込み画面表示",
     "import_csv" => "CSV取り込み",
     "template" => "テンプレートダウンロード",
@@ -404,6 +407,8 @@ class AuditLog < ApplicationRecord
     when PurchaseOrder then "発注 #{record.order_number}"
     when PointTransaction
       record.order_number.present? ? "ポイント履歴 #{record.order_number}" : "ポイント履歴（#{record.kind_label}）"
+    when PointAdjustmentRequest
+      "ポイント増減申請 ##{record.id}（#{record.customer.code}）"
     when PointLot then "ポイントロット ##{record.id}"
     when PointExpiryNotice then "ポイント失効前通知 ##{record.id}"
     when PointLotConsumption then "ポイントロット消費 ##{record.id}"

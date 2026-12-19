@@ -91,6 +91,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   shipment_reports: Truck,
   supplier_payment_notices: ReceiptText,
   point_reports: Coins,
+  point_adjustment_requests: Coins,
   inquiry_reports: BarChart3,
   return_reason_reports: RotateCcw,
   shortage_simulations: TriangleAlert,

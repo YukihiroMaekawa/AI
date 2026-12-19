@@ -45,6 +45,12 @@ class User < ApplicationRecord
 
   belongs_to :role
   has_many :ai_conversations, dependent: :destroy
+  has_many :requested_point_adjustment_requests, class_name: "PointAdjustmentRequest",
+                                                 foreign_key: :requester_id,
+                                                 dependent: :restrict_with_error
+  has_many :assigned_point_adjustment_requests, class_name: "PointAdjustmentRequest",
+                                                foreign_key: :approver_id,
+                                                dependent: :restrict_with_error
 
   before_validation :normalize_email
   # パスワード変更時刻を記録する（変更前にログインしたセッションの失効判定用）

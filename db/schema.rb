@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_210300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_210400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -609,6 +609,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210300) do
     t.check_constraint "match_reason IS NULL OR (match_reason::text = ANY (ARRAY['order_not_found'::character varying::text, 'already_paid'::character varying::text, 'amount_mismatch'::character varying::text, 'payment_method_mismatch'::character varying::text]))", name: "payment_receipts_match_reason_valid"
     t.check_constraint "match_status::text = ANY (ARRAY['matched'::character varying::text, 'unmatched'::character varying::text, 'mismatch'::character varying::text])", name: "payment_receipts_match_status_valid"
     t.check_constraint "payment_method::text = ANY (ARRAY['bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "payment_receipts_payment_method_valid"
+  end
+
+  create_table "point_adjustment_requests", force: :cascade do |t|
+    t.bigint "customer_id", null: false
+    t.bigint "requester_id", null: false
+    t.bigint "approver_id", null: false
+    t.string "direction", null: false
+    t.integer "points", null: false
+    t.string "reason"
+    t.string "status", default: "pending", null: false
+    t.string "decision_reason"
+    t.datetime "decided_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approver_id", "status", "created_at"], name: "index_point_adjustment_requests_for_approver"
+    t.index ["customer_id"], name: "index_point_adjustment_requests_on_customer_id"
+    t.index ["requester_id", "status", "created_at"], name: "index_point_adjustment_requests_for_requester"
+    t.check_constraint "direction::text = ANY (ARRAY['increase'::character varying::text, 'decrease'::character varying::text])", name: "point_adjustment_requests_direction_check"
+    t.check_constraint "points > 0", name: "point_adjustment_requests_points_check"
+    t.check_constraint "requester_id <> approver_id", name: "point_adjustment_requests_separation_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text])", name: "point_adjustment_requests_status_check"
   end
 
   create_table "point_expiry_notices", force: :cascade do |t|
@@ -1263,6 +1284,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210300) do
   add_foreign_key "payment_import_rows", "batch_runs"
   add_foreign_key "payment_import_rows", "payment_import_files"
   add_foreign_key "payment_import_rows", "payment_receipts"
+  add_foreign_key "point_adjustment_requests", "customers"
+  add_foreign_key "point_adjustment_requests", "users", column: "approver_id"
+  add_foreign_key "point_adjustment_requests", "users", column: "requester_id"
   add_foreign_key "point_expiry_notices", "point_lots"
   add_foreign_key "point_lot_consumptions", "point_lots"
   add_foreign_key "point_lot_consumptions", "point_transactions"

@@ -34,7 +34,7 @@ npm run test:e2e
 | stocks.spec.ts | 在庫一覧（倉庫・SKUグループ表示）、登録 |
 | orders.spec.ts | 注文登録（顧客選択・複数明細）、検索、CSV取り込みバッチ |
 | payment-receipts.spec.ts | 入金一覧の表示と絞り込み |
-| customers.spec.ts | 顧客マスター（登録・詳細・編集）と注文への顧客紐付け |
+| customers.spec.ts | 顧客マスター（登録・詳細・編集）、ポイント増減申請の承認、注文への顧客紐付け |
 | inbound-schedules.spec.ts | 仕入先マスターと入庫予定の登録・編集・削除 |
 | allocations.spec.ts | 在庫引当（個別・一括バッチ・プレビュー） |
 | packings.spec.ts | 箱割り（個別・一括バッチ） |
