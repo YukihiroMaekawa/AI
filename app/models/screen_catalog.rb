@@ -111,6 +111,7 @@ class ScreenCatalog
     "packing_list" => { "pack" => "update", "unpack" => "update", "bulk_pack" => "update" },
     "purchase_orders" => { "place_order" => "update", "complete" => "update",
                            "cancel" => "update" },
+    "batch_runs" => { "retry_payment_import_row" => "update" },
     # 棚卸しの確定・取消は既存レコードの状態変更（実数入力は update の既定どおり編集）
     "stocktakings" => { "complete" => "update", "cancel" => "update" },
     # 支払い通知の取消は既存レコードの状態変更（発行は create の既定どおり追加）

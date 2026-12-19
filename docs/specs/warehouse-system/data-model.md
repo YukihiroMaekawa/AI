@@ -207,7 +207,25 @@ authorization_cancellation / charge、status: succeeded / failed、金額・
 PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 （注文ごとに1件、支払い方法・金額・入金日時）に**入金済みのみ**作る。
 決済失敗では入金データを作らず、再決済もしない。他の支払い方法の
-入金は今後追加する。
+入金は payment_receipts へ取り込む（下記）。
+
+### payment_receipts（外部入金データ）
+
+| 項目 | 型 | 制約 | 説明 |
+|---|---|---|---|
+| unique_key | string | NOT NULL, UNIQUE | 入金元が付与する行単位の一意キー |
+| payment_method | string | NOT NULL | 銀行振込・代金引換・コンビニ決済。フォルダ名から決定 |
+| order_number | string | NOT NULL | 外部注文番号。取り込み時点では注文と照合せず、文字列のまま保持 |
+| amount | integer | NOT NULL, > 0 | 入金額（円） |
+| received_at | datetime | NOT NULL | 入金日時 |
+
+### payment_import_files / payment_import_rows
+
+`payment_import_files` はGCSオブジェクトキーを一意に記録し、最後に投入したバッチを
+参照する。完了済みの同一ファイルは再投入せず、ファイル単位の失敗だけ次の定期実行で
+再スケジュールする。`payment_import_rows` はバッチ・ファイル・CSV行番号、支払い方法、行の原文、
+状態（pending / imported / failed）、失敗理由、登録済み入金データへの参照を保持する。
+失敗行を再実行する場合も同じ行を更新し、一意キーのDB制約により重複登録を防ぐ。
 
 ### status（注文ステータス）
 

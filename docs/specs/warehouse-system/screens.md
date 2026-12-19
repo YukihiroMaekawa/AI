@@ -155,7 +155,7 @@
 | 問い合わせ管理 | /inquiries | inquiries.md |
 | 問い合わせ分析 | /inquiry_report | inquiries.md |
 | メール通知 | /customer_mails | customer-mails.md |
-| バッチ管理 | /batch_runs | stories/batch-runs.md |
+| バッチ管理 | /batch_runs | stories/batch-runs.md（入金CSVの失敗行再取り込みを含む） |
 | Webhook管理 | /webhooks | webhooks.md |
 | AIアシスタント | /ai_assistant | ai-assistant.md |
 | AI定期レポート | /ai_weekly_reports | ai-assistant.md |

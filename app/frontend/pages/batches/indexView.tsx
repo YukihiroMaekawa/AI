@@ -19,7 +19,13 @@ export type BatchRun = {
   started_at: string | null
   finished_at: string | null
   duration_seconds: number | null
-  details?: { label: string; ok: boolean; reason: string | null }[]
+  details?: {
+    label: string
+    ok: boolean
+    reason: string | null
+    row_id?: number
+    retryable?: boolean
+  }[]
 } & StatusInfo
 
 // プレゼンテーションコンポーネント: props だけで描画する

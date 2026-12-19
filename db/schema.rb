@@ -170,8 +170,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.datetime "updated_at", null: false
     t.index ["order_id"], name: "index_card_payment_histories_on_order_id"
     t.check_constraint "amount >= 0", name: "card_payment_histories_amount_non_negative"
-    t.check_constraint "kind::text = ANY (ARRAY['authorization'::character varying, 'authorization_cancellation'::character varying, 'charge'::character varying]::text[])", name: "card_payment_histories_kind_valid"
-    t.check_constraint "status::text = ANY (ARRAY['succeeded'::character varying, 'failed'::character varying]::text[])", name: "card_payment_histories_status_valid"
+    t.check_constraint "kind::text = ANY (ARRAY['authorization'::character varying::text, 'authorization_cancellation'::character varying::text, 'charge'::character varying::text])", name: "card_payment_histories_kind_valid"
+    t.check_constraint "status::text = ANY (ARRAY['succeeded'::character varying::text, 'failed'::character varying::text])", name: "card_payment_histories_status_valid"
   end
 
   create_table "coupon_customers", force: :cascade do |t|
@@ -463,7 +463,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.datetime "updated_at", null: false
     t.index ["order_id"], name: "index_order_payments_on_order_id", unique: true
     t.check_constraint "amount > 0", name: "order_payments_amount_positive"
-    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying, 'bank_transfer'::character varying, 'cash_on_delivery'::character varying, 'convenience_store'::character varying]::text[])", name: "order_payments_payment_method_valid"
+    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying::text, 'bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "order_payments_payment_method_valid"
   end
 
   create_table "orders", force: :cascade do |t|
@@ -498,8 +498,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.index ["warehouse_id"], name: "index_orders_on_warehouse_id"
     t.check_constraint "earned_points >= 0", name: "orders_earned_points_non_negative"
     t.check_constraint "paid_amount IS NULL OR paid_amount >= 0", name: "orders_paid_amount_non_negative"
-    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying, 'bank_transfer'::character varying, 'cash_on_delivery'::character varying, 'convenience_store'::character varying]::text[])", name: "orders_payment_method_valid"
-    t.check_constraint "payment_status::text = ANY (ARRAY['unpaid'::character varying, 'paid'::character varying, 'failed'::character varying]::text[])", name: "orders_payment_status_valid"
+    t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying::text, 'bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "orders_payment_method_valid"
+    t.check_constraint "payment_status::text = ANY (ARRAY['unpaid'::character varying::text, 'paid'::character varying::text, 'failed'::character varying::text])", name: "orders_payment_status_valid"
     t.check_constraint "used_points >= 0", name: "orders_used_points_non_negative"
   end
 
@@ -507,6 +507,50 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.datetime "exported_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "payment_import_files", force: :cascade do |t|
+    t.string "object_key", null: false
+    t.string "payment_method", null: false
+    t.bigint "batch_run_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["batch_run_id"], name: "index_payment_import_files_on_batch_run_id"
+    t.index ["object_key"], name: "index_payment_import_files_on_object_key", unique: true
+    t.check_constraint "payment_method::text = ANY (ARRAY['bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "payment_import_files_payment_method_valid"
+  end
+
+  create_table "payment_import_rows", force: :cascade do |t|
+    t.bigint "payment_import_file_id", null: false
+    t.bigint "batch_run_id", null: false
+    t.integer "line_number", null: false
+    t.string "payment_method", null: false
+    t.jsonb "raw_data", default: {}, null: false
+    t.string "status", default: "pending", null: false
+    t.text "error_message"
+    t.bigint "payment_receipt_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["batch_run_id"], name: "index_payment_import_rows_on_batch_run_id"
+    t.index ["payment_import_file_id", "line_number"], name: "index_payment_import_rows_on_file_and_line", unique: true
+    t.index ["payment_import_file_id"], name: "index_payment_import_rows_on_payment_import_file_id"
+    t.index ["payment_receipt_id"], name: "index_payment_import_rows_on_payment_receipt_id"
+    t.check_constraint "line_number > 1", name: "payment_import_rows_line_number_positive"
+    t.check_constraint "payment_method::text = ANY (ARRAY['bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "payment_import_rows_payment_method_valid"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'imported'::character varying::text, 'failed'::character varying::text])", name: "payment_import_rows_status_valid"
+  end
+
+  create_table "payment_receipts", force: :cascade do |t|
+    t.string "unique_key", null: false
+    t.string "payment_method", null: false
+    t.string "order_number", null: false
+    t.integer "amount", null: false
+    t.datetime "received_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["unique_key"], name: "index_payment_receipts_on_unique_key", unique: true
+    t.check_constraint "amount > 0", name: "payment_receipts_amount_positive"
+    t.check_constraint "payment_method::text = ANY (ARRAY['bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "payment_receipts_payment_method_valid"
   end
 
   create_table "point_expiry_notices", force: :cascade do |t|
@@ -521,7 +565,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.index ["point_lot_id", "notice_days"], name: "index_point_expiry_notices_unique_lot_timing", unique: true
     t.index ["point_lot_id"], name: "index_point_expiry_notices_on_point_lot_id"
     t.check_constraint "notice_days > 0", name: "point_expiry_notices_notice_days_positive"
-    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying, 'sent'::character varying, 'failed'::character varying]::text[])", name: "point_expiry_notices_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['queued'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text])", name: "point_expiry_notices_status_valid"
   end
 
   create_table "point_lot_consumptions", force: :cascade do |t|
@@ -753,7 +797,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.index ["shipment_return_id"], name: "index_sales_records_on_shipment_return_id"
     t.check_constraint "amount_including_tax = (amount_excluding_tax + tax_amount)", name: "sales_records_amount_consistency"
     t.check_constraint "kind::text = 'sale'::text AND quantity > 0 OR kind::text = 'return'::text AND quantity < 0", name: "sales_records_quantity_sign"
-    t.check_constraint "kind::text = ANY (ARRAY['sale'::character varying, 'return'::character varying]::text[])", name: "sales_records_kind_valid"
+    t.check_constraint "kind::text = ANY (ARRAY['sale'::character varying::text, 'return'::character varying::text])", name: "sales_records_kind_valid"
     t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "sales_records_tax_rate_valid"
     t.check_constraint "unit_price >= 0", name: "sales_records_unit_price_non_negative"
   end
@@ -866,7 +910,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.index ["kind"], name: "index_stock_movements_on_kind"
     t.index ["product_variant_id"], name: "index_stock_movements_on_product_variant_id"
     t.index ["shelf_id"], name: "index_stock_movements_on_shelf_id"
-    t.check_constraint "kind::text = ANY (ARRAY['inbound'::character varying, 'inbound_cancellation'::character varying, 'shipment'::character varying, 'return_restock'::character varying, 'disposal'::character varying, 'transfer_out'::character varying, 'transfer_in'::character varying, 'registration'::character varying, 'adjustment'::character varying, 'stocktaking'::character varying]::text[])", name: "stock_movements_kind_valid"
+    t.check_constraint "kind::text = ANY (ARRAY['inbound'::character varying::text, 'inbound_cancellation'::character varying::text, 'shipment'::character varying::text, 'return_restock'::character varying::text, 'disposal'::character varying::text, 'transfer_out'::character varying::text, 'transfer_in'::character varying::text, 'registration'::character varying::text, 'adjustment'::character varying::text, 'stocktaking'::character varying::text])", name: "stock_movements_kind_valid"
     t.check_constraint "quantity_after >= 0", name: "stock_movements_quantity_after_non_negative"
     t.check_constraint "quantity_delta <> 0", name: "stock_movements_quantity_delta_non_zero"
   end
@@ -925,7 +969,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.datetime "updated_at", null: false
     t.index ["status"], name: "index_stocktakings_on_status"
     t.index ["warehouse_id"], name: "index_stocktakings_on_warehouse_id"
-    t.check_constraint "status::text = ANY (ARRAY['counting'::character varying, 'completed'::character varying, 'cancelled'::character varying]::text[])", name: "stocktakings_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['counting'::character varying::text, 'completed'::character varying::text, 'cancelled'::character varying::text])", name: "stocktakings_status_valid"
   end
 
   create_table "supplier_payment_destinations", force: :cascade do |t|
@@ -992,7 +1036,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.check_constraint "amount_including_tax = (amount_excluding_tax + tax_amount)", name: "supplier_payment_notices_amounts_consistent"
     t.check_constraint "closing_day >= 1 AND closing_day <= 31", name: "supplier_payment_notices_closing_day_valid"
     t.check_constraint "period_from <= period_to", name: "supplier_payment_notices_period_valid"
-    t.check_constraint "status::text = ANY (ARRAY['issued'::character varying, 'cancelled'::character varying]::text[])", name: "supplier_payment_notices_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['issued'::character varying::text, 'cancelled'::character varying::text])", name: "supplier_payment_notices_status_valid"
   end
 
   create_table "suppliers", force: :cascade do |t|
@@ -1027,7 +1071,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.index ["confirmation_token_digest"], name: "index_users_on_confirmation_token_digest", unique: true
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["role_id"], name: "index_users_on_role_id"
-    t.check_constraint "confirmation_purpose IS NULL OR (confirmation_purpose::text = ANY (ARRAY['confirmation'::character varying, 'password_reset'::character varying]::text[]))", name: "users_confirmation_purpose_valid"
+    t.check_constraint "confirmation_purpose IS NULL OR (confirmation_purpose::text = ANY (ARRAY['confirmation'::character varying::text, 'password_reset'::character varying::text]))", name: "users_confirmation_purpose_valid"
   end
 
   create_table "warehouses", force: :cascade do |t|
@@ -1104,6 +1148,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
   add_foreign_key "order_payments", "orders"
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"
+  add_foreign_key "payment_import_files", "batch_runs"
+  add_foreign_key "payment_import_rows", "batch_runs"
+  add_foreign_key "payment_import_rows", "payment_import_files"
+  add_foreign_key "payment_import_rows", "payment_receipts"
   add_foreign_key "point_expiry_notices", "point_lots"
   add_foreign_key "point_lot_consumptions", "point_lots"
   add_foreign_key "point_lot_consumptions", "point_transactions"

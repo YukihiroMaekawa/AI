@@ -128,6 +128,17 @@ RSpec.describe "audit log coverage" do
       "OrderPayment" => [
         OrderPayment.new(order: order, amount: 1100), "入金 ORD-1 1100円"
       ],
+      "PaymentReceipt" => [
+        PaymentReceipt.new(unique_key: "receipt-1", order_number: "ORD-1"),
+        "入金 receipt-1 / ORD-1"
+      ],
+      "PaymentImportRow" => [
+        PaymentImportRow.new(
+          payment_import_file: PaymentImportFile.new(object_key: "bank_transfer/receipts.csv"),
+          line_number: 2
+        ),
+        "入金CSV行 bank_transfer/receipts.csv（2行目）"
+      ],
       "CardPaymentHistory" => [
         CardPaymentHistory.new(order: order, kind: "authorization", status: "succeeded"),
         "カード履歴 ORD-1 1円与信（成功）"

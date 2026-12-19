@@ -79,7 +79,11 @@ Rails.application.routes.draw do
   end
   resources :shipments, only: %i[index]
   post "shipments/bulk", to: "shipments#bulk_ship", as: :bulk_ship_shipments
-  resources :batch_runs, only: %i[index show]
+  resources :batch_runs, only: %i[index show] do
+    member do
+      post :retry_payment_import_row
+    end
+  end
   # 欠品シミュレーション（結果表示と手動実行。自動実行は GoodJob cron）
   resources :shortage_simulations, only: %i[index create]
   # 在庫日数レポート（表示とCSV書き出し）

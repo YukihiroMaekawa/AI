@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import { Alert, Button, Group, Paper, Stack, Table, Text } from '@mantine/core'
-import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react'
+import { AlertCircle, ArrowLeft, RefreshCw, RotateCcw } from 'lucide-react'
 import { BatchRun } from './indexView'
 import { StatusBadge, ScrollableTable } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
@@ -10,11 +10,16 @@ import { formatDateTime } from '../../lib/format'
 export default function BatchShowView({
   batch,
   onRefresh,
+  canRetry,
+  onRetry,
 }: {
   batch: BatchRun
   onRefresh: () => void
+  canRetry: boolean
+  onRetry: (rowId: number) => void
 }) {
   const details = batch.details ?? []
+  const hasPaymentImportRows = details.some((detail) => detail.row_id != null)
   return (
     <div>
       <PageTitle mb="lg">バッチ詳細 #{batch.id}</PageTitle>
@@ -63,6 +68,7 @@ export default function BatchShowView({
                 <Table.Th>対象</Table.Th>
                 <Table.Th>結果</Table.Th>
                 <Table.Th>理由</Table.Th>
+                {hasPaymentImportRows && <Table.Th>再取り込み</Table.Th>}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -71,6 +77,23 @@ export default function BatchShowView({
                   <Table.Td>{detail.label}</Table.Td>
                   <Table.Td>{detail.ok ? '成功' : '失敗'}</Table.Td>
                   <Table.Td>{detail.reason ?? ''}</Table.Td>
+                  {hasPaymentImportRows && (
+                    <Table.Td>
+                      {canRetry && detail.retryable && detail.row_id != null && (
+                        <Button
+                          size="xs"
+                          variant="light"
+                          leftSection={<RotateCcw size={14} />}
+                          onClick={() => {
+                            const rowId = detail.row_id
+                            if (rowId != null) onRetry(rowId)
+                          }}
+                        >
+                          再取り込み
+                        </Button>
+                      )}
+                    </Table.Td>
+                  )}
                 </Table.Tr>
               ))}
             </Table.Tbody>

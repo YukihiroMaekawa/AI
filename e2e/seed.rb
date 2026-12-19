@@ -49,6 +49,9 @@ PackingRun.delete_all
 Allocation.delete_all
 CustomerMailDelivery.delete_all
 CustomerMailCampaign.delete_all
+PaymentImportRow.delete_all
+PaymentImportFile.delete_all
+PaymentReceipt.delete_all
 BatchRun.delete_all
 SalesRecord.delete_all
 PointExpiryNotice.delete_all
@@ -245,6 +248,39 @@ e2e_purchase_order.purchase_order_lines.build(
   product_variant: p1, quantity: 2, unit_price: 1000, tax_rate: 10
 )
 e2e_purchase_order.save!
+
+payment_import_batch = BatchRun.create!(
+  kind: "payment_csv_import",
+  total_count: 1,
+  input: { trigger: "e2e" }
+)
+payment_import_file = PaymentImportFile.create!(
+  object_key: "bank_transfer/e2e.csv",
+  payment_method: "bank_transfer",
+  batch_run: payment_import_batch
+)
+payment_receipt = PaymentReceipt.create!(
+  unique_key: "e2e-payment-receipt",
+  payment_method: "bank_transfer",
+  order_number: "E2E-ORD-PAYMENT-001",
+  amount: 2200,
+  received_at: Time.zone.parse("2026-12-01 09:00:00")
+)
+payment_import_row = PaymentImportRow.create!(
+  payment_import_file: payment_import_file,
+  batch_run: payment_import_batch,
+  line_number: 2,
+  payment_method: "bank_transfer",
+  raw_data: {},
+  status: "imported",
+  payment_receipt: payment_receipt
+)
+payment_import_batch.finish!(
+  success_count: 1,
+  failure_count: 0,
+  details: [ { "label" => payment_import_row.label, "ok" => true, "reason" => nil,
+               "row_id" => payment_import_row.id } ]
+)
 
 # AI定期レポート画面テスト用の生成済みレポート（前週分）。
 # E2E環境では GEMINI_API_KEY を設定しないため、閲覧と生成不可を確認する
