@@ -15,11 +15,14 @@ import {
 // 返品は出荷済みの箱が前提のため、各テストで自前の注文を
 // 作成→引当→箱割り→検品→出庫まで進めてから返品を操作する
 // （シードの注文は他のテストと件数アサーションを共有するため触らない）。
-async function shipOwnBox(page: Page): Promise<{ orderNumber: string; slipNumber: string }> {
+async function shipOwnBox(
+  page: Page,
+  productLabel = 'E2E-002 E2Eサブ商品',
+): Promise<{ orderNumber: string; slipNumber: string }> {
   const orderNumber = `E2E-RET-${Date.now()}`
 
   await createOrder(page, orderNumber, {
-    productLabel: 'E2E-002 E2Eサブ商品',
+    productLabel,
     quantity: '2',
     recipientName: '返品太郎',
     recipientAddress: '東京都千代田区3-3-3',
@@ -119,5 +122,25 @@ test.describe('返品', () => {
     // 出庫一覧では再び返品登録の導線が出る
     await page.goto('/shipments')
     await expect(row(page, slipNumber).getByRole('link', { name: '返品登録' })).toBeVisible()
+  })
+
+  test('返品理由集計で理由別・商品別の件数と金額を確認しCSVを書き出せる', async ({ page }) => {
+    acceptDialogs(page)
+    const { slipNumber } = await shipOwnBox(page, 'E2E-PRICED E2E価格あり商品')
+
+    await registerReturn(page, slipNumber)
+    await page.goto('/return_reason_report')
+
+    await expect(page.getByRole('heading', { name: '返品理由集計' })).toBeVisible()
+    await expect(page.getByText('理由別', { exact: true })).toBeVisible()
+    await expect(page.getByText('商品別', { exact: true })).toBeVisible()
+    await expect(page.getByRole('columnheader', { name: '割合' })).toBeVisible()
+    await expect(page.getByRole('row').filter({ hasText: 'E2E-PRICED' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'CSVダウンロード' })).toBeVisible()
+    await page.screenshot({ path: 'docs/manual/images/108-return-reason-report.png', fullPage: true })
+
+    const download = page.waitForEvent('download')
+    await page.getByRole('link', { name: 'CSVダウンロード' }).click()
+    expect((await download).suggestedFilename()).toMatch(/^return_reasons_.*\.csv$/)
   })
 })

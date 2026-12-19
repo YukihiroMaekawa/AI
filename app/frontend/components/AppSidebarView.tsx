@@ -80,6 +80,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   supplier_payment_notices: ReceiptText,
   point_reports: Coins,
   inquiry_reports: BarChart3,
+  return_reason_reports: RotateCcw,
   shortage_simulations: TriangleAlert,
   batch_runs: History,
   ai_assistant: Sparkles,
