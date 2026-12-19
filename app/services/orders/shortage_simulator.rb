@@ -96,12 +96,10 @@ class Orders::ShortageSimulator
     return base.merge(status: "shortage", available_date: nil, in_time: nil, shortages: shortages) if shortages.any?
 
     available_date = consume(order, stock_pool, inbound_pool)
-    if available_date.nil?
-      base.merge(status: "allocatable", available_date: nil, in_time: nil, shortages: [])
-    else
-      base.merge(status: "inbound_covered", available_date: available_date,
-                 in_time: available_date <= order.delivery_date, shortages: [])
-    end
+    return base.merge(status: "allocatable", available_date: nil, in_time: nil, shortages: []) if available_date.nil?
+
+    base.merge(status: "inbound_covered", available_date: available_date,
+               in_time: available_date <= order.delivery_date, shortages: [])
   end
 
   # 全明細を在庫 → 入庫予定の順に消費する。入庫予定を使った場合は
@@ -131,9 +129,10 @@ class Orders::ShortageSimulator
       latest_date = scheduled_date
       if taken == available
         queue.shift
-      else
-        queue[0] = [ scheduled_date, available - taken ]
+        next
       end
+
+      queue[0] = [ scheduled_date, available - taken ]
     end
     latest_date
   end

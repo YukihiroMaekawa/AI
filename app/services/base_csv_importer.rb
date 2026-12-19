@@ -154,12 +154,13 @@ class BaseCsvImporter
     record = build_record(first_row, collected, result, first_line)
     return if record.nil?
 
-    if record.save
-      result.imported += 1
-    else
+    unless record.save
       result.skipped += collected.size
       result.errors << { line: first_line, reason: record.errors.full_messages.join("、") }
+      return
     end
+
+    result.imported += 1
   end
 
   # 既に存在する番号のグループは、全行を重複としてスキップ記録する

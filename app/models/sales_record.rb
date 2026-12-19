@@ -47,11 +47,10 @@ class SalesRecord < ApplicationRecord
   def quantity_sign_matches_kind
     return if quantity.nil?
 
-    if sale? && !quantity.positive?
-      errors.add(:quantity, "は売上の場合は正の数でなければなりません")
-    elsif return? && !quantity.negative?
-      errors.add(:quantity, "は返品の場合は負の数でなければなりません")
-    end
+    return errors.add(:quantity, "は売上の場合は正の数でなければなりません") if sale? && !quantity.positive?
+    return unless return? && !quantity.negative?
+
+    errors.add(:quantity, "は返品の場合は負の数でなければなりません")
   end
 
   # 税込 = 税抜 + 税額（お金の整合性。DBのチェック制約と同じ規則）

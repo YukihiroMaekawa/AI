@@ -95,10 +95,10 @@ class Customers::CustomerSegment
   def apply_last_order_condition(scope)
     threshold = last_order_before_days.days.ago
     if include_never_ordered?
-      scope.having("MAX(orders.created_at) IS NULL OR MAX(orders.created_at) <= ?", threshold)
-    else
-      scope.having("MAX(orders.created_at) <= ?", threshold)
+      return scope.having("MAX(orders.created_at) IS NULL OR MAX(orders.created_at) <= ?", threshold)
     end
+
+    scope.having("MAX(orders.created_at) <= ?", threshold)
   end
 
   # ランクは累計購入金額からの導出値のため、候補を確定してから

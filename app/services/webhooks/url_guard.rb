@@ -153,13 +153,10 @@ class Webhooks::UrlGuard
   end
 
   def parse_numeric_part(part)
-    if part.match?(/\A0[xX]/)
-      part.to_i(16)
-    elsif part.length > 1 && part.start_with?("0")
-      part.to_i(8)
-    else
-      part.to_i(10)
-    end
+    return part.to_i(16) if part.match?(/\A0[xX]/)
+    return part.to_i(8) if part.length > 1 && part.start_with?("0")
+
+    part.to_i(10)
   end
 
   # inet_aton の規則で各部の上限を確かめながら 4 バイトへ展開する。

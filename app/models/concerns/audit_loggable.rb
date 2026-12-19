@@ -126,11 +126,9 @@ module AuditLoggable
 
   # 機能キー。画面・API は入口の機能を優先し、それ以外はモデルから引く。
   def audit_feature
-    if %w[screen api].include?(AuditContext.channel) && AuditContext.feature.present?
-      AuditContext.feature
-    else
-      FEATURE_BY_MODEL[self.class.name] || AuditContext.feature
-    end
+    return AuditContext.feature if %w[screen api].include?(AuditContext.channel) && AuditContext.feature.present?
+
+    FEATURE_BY_MODEL[self.class.name] || AuditContext.feature
   end
 
   # 操作キー。入口の操作（引当・箱割り等）があればそれを使い、
