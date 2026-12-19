@@ -22,6 +22,8 @@ class CustomersController < ApplicationController
   def show
     customer = Customer.find(params[:id])
     transactions, pagination = paginate(customer.point_transactions)
+    pending_requests = customer.point_adjustment_requests.pending.includes(:requester, :approver)
+                               .order(created_at: :desc, id: :desc)
 
     render inertia: "customers/show", props: {
       customer: CustomerSerializer.new(customer).detail(
@@ -29,6 +31,16 @@ class CustomersController < ApplicationController
         orders: customer.recent_orders,
         inquiries: customer.recent_inquiries
       ),
+      pending_point_adjustment_requests: pending_requests.map { |request|
+        {
+          id: request.id,
+          direction_label: request.direction_label,
+          points: request.points,
+          requester_name: request.requester.name,
+          approver_name: request.approver.name,
+          created_at: request.created_at.iso8601
+        }
+      },
       pagination: pagination
     }
   end

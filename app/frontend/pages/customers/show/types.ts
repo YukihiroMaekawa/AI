@@ -34,6 +34,15 @@ export type PointAdjustmentForm = {
   reason: string
 }
 
+export type PendingPointAdjustmentRequest = {
+  id: number
+  direction_label: string
+  points: number
+  requester_name: string
+  approver_name: string
+  created_at: string
+}
+
 export type CustomerOrder = {
   id: number
   order_number: string
@@ -59,4 +68,5 @@ export type CustomerDetail = Customer & {
   orders_total_count: number
   inquiries: CustomerInquiry[]
   inquiries_total_count: number
+  pending_point_adjustment_requests: PendingPointAdjustmentRequest[]
 }

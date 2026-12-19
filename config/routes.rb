@@ -44,7 +44,14 @@ Rails.application.routes.draw do
   end
   resources :customers, only: %i[index show new create edit update destroy] do
     # ポイントの手動増減（入口は CustomerPointAdjustmentsController）
-    resource :point_adjustment, only: %i[create], controller: "customer_point_adjustments"
+    resource :point_adjustment, only: %i[new create], controller: "customer_point_adjustments"
+  end
+  resources :point_adjustment_requests, only: %i[index show],
+            controller: "customer_point_adjustment_requests" do
+    member do
+      post :approve
+      post :reject
+    end
   end
   # 顧客へのメール通知（セグメント抽出・選択送信・送信履歴。送信はバッチ）
   resources :customer_mails, only: %i[index show create]

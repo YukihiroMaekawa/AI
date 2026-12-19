@@ -203,6 +203,10 @@ RSpec.describe "audit log coverage" do
       "PointTransaction" => [
         PointTransaction.new(order_number: "ORD-1"), "ポイント履歴 ORD-1"
       ],
+      "PointAdjustmentRequest" => [
+        PointAdjustmentRequest.new(id: 1, customer: Customer.new(code: "CUS-1")),
+        "ポイント増減申請 #1（CUS-1）"
+      ],
       "PointLot" => [ PointLot.new(id: 1), "ポイントロット #1" ],
       "PointExpiryNotice" => [ PointExpiryNotice.new(id: 1), "ポイント失効前通知 #1" ],
       "PointLotConsumption" => [

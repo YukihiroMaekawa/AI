@@ -29,6 +29,7 @@ module AuditLoggable
     "SupplierPaymentDestination" => "suppliers",
     "Customer" => "customers",
     "PointTransaction" => "customers",
+    "PointAdjustmentRequest" => "point_adjustment_requests",
     "PointLot" => "customers",
     "PointExpiryNotice" => "customers",
     "PointLotConsumption" => "customers",

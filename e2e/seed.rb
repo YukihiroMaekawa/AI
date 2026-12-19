@@ -17,6 +17,7 @@ require "json"
 # 実HTTP送信（最大10秒タイムアウト）でバッチ完了が遅延する。
 # 実行回数を重ねるほど蓄積して悪化するため、毎回ここで掃除する。
 AiAnomalyExplanation.delete_all
+PointAdjustmentRequest.delete_all
 AiOperationProposal.delete_all
 AiMessage.delete_all
 AiConversation.delete_all
@@ -97,6 +98,11 @@ Warehouse.delete_all
 admin_role = Role.admin_role
 User.create!(email: "admin@example.com", name: "管理者", role: admin_role, confirmed_at: Time.current,
              password: "admin1234", password_confirmation: "admin1234")
+approver_role = Role.create!(name: "E2Eポイント承認者")
+approver_role.replace_permissions!("point_adjustment_requests" => %w[read update])
+User.create!(email: "point-approver@example.com", name: "E2E承認者", role: approver_role,
+             confirmed_at: Time.current, password: "admin1234",
+             password_confirmation: "admin1234")
 
 # 廃棄理由マスター（初期データ。廃棄画面のテストで使う）
 DisposalReason.find_or_create_by!(code: "expired") { |reason| reason.name = "期限切れ" }

@@ -2,7 +2,7 @@
 
 # 顧客マスター。注文は顧客コードで必須参照し、ポイント残高は
 # 注文登録時の利用・キャンセル時の返還・出荷完了時の付与・返品時の
-# 付与取消と、顧客詳細画面からの手動増減で増減する。付与取消で残高が
+# 付与取消と、承認済みの手動増減申請で増減する。付与取消で残高が
 # 不足した分は point_revocation_debt（未回収分）に残し、残高は
 # マイナスにせず将来の付与・返還・手動追加から相殺する。
 # 残高の増減は Customers::CustomerPoints が台帳（PointTransaction）とセットで行い、
@@ -23,6 +23,7 @@ class Customer < ApplicationRecord
   has_many :inquiries, through: :orders
   has_many :point_transactions, -> { order(created_at: :desc, id: :desc) },
            dependent: :restrict_with_error, inverse_of: :customer
+  has_many :point_adjustment_requests, dependent: :restrict_with_error, inverse_of: :customer
   # ポイントの付与単位（有効期限ロット）。残高はこの残り合計と一致する
   has_many :point_lots, dependent: :restrict_with_error, inverse_of: :customer
   has_many :customer_mail_deliveries, dependent: :restrict_with_error,

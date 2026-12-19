@@ -1,6 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react'
 import CustomerShowView, { CustomerDetail, PointAdjustmentForm } from './showView'
-import { confirmAction } from '../../lib/confirm'
 import { baseErrText } from '../../lib/format'
 import type { Pagination } from '../../types'
 
@@ -25,12 +24,8 @@ export default function CustomerShow({
   form.transform((data) => ({ point_adjustment: data }))
 
   const submitAdjustment = () => {
-    const actionLabel = form.data.direction === 'increase' ? '増やし' : '減らし'
-    confirmAction(`ポイントを${form.data.points}pt${actionLabel}ます。よろしいですか？`, () => {
-      form.post(`/customers/${customer.id}/point_adjustment`, {
-        preserveScroll: true,
-        onSuccess: () => form.reset('points', 'reason'),
-      })
+    router.get(`/customers/${customer.id}/point_adjustment/new`, {
+      point_adjustment: form.data,
     })
   }
 
@@ -39,6 +34,7 @@ export default function CustomerShow({
       <Head title={`顧客 ${customer.code}`} />
       <CustomerShowView
         customer={customer}
+        pendingRequests={customer.pending_point_adjustment_requests}
         pagination={pagination}
         onPageChange={movePage}
         adjustment={form.data}

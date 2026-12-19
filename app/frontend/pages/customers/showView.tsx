@@ -9,6 +9,7 @@ import PointAdjustmentView from './show/PointAdjustmentView'
 import PointHistoryView from './show/PointHistoryView'
 import PointLotsView from './show/PointLotsView'
 import type { CustomerDetail, PointAdjustmentForm } from './show/types'
+import type { PendingPointAdjustmentRequest } from './show/types'
 import type { Pagination } from '../../types'
 
 export type {
@@ -23,6 +24,7 @@ export type {
 // プレゼンテーションコンポーネント: セクションViewの組み立てだけを担当する
 export default function CustomerShowView({
   customer,
+  pendingRequests,
   pagination,
   onPageChange,
   adjustment,
@@ -32,6 +34,7 @@ export default function CustomerShowView({
   onAdjustmentSubmit,
 }: {
   customer: CustomerDetail
+  pendingRequests: PendingPointAdjustmentRequest[]
   pagination: Pagination
   onPageChange: (page: number) => void
   adjustment: PointAdjustmentForm
@@ -61,6 +64,7 @@ export default function CustomerShowView({
       <OrderHistoryView customer={customer} />
       <InquiryHistoryView customer={customer} />
       <PointAdjustmentView
+        pendingRequests={pendingRequests}
         adjustment={adjustment}
         error={adjustmentError}
         processing={adjustmentProcessing}
