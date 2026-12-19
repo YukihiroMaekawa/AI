@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -438,6 +438,48 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
     t.index ["order_id"], name: "index_order_payments_on_order_id", unique: true
     t.check_constraint "amount > 0", name: "order_payments_amount_positive"
     t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying::text, 'bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "order_payments_payment_method_valid"
+  end
+
+  create_table "payment_import_files", force: :cascade do |t|
+    t.string "object_key", null: false
+    t.string "payment_method", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["object_key"], name: "index_payment_import_files_on_object_key", unique: true
+    t.check_constraint "payment_method::text = ANY (ARRAY['bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "payment_import_files_payment_method_valid"
+  end
+
+  create_table "payment_import_rows", force: :cascade do |t|
+    t.bigint "payment_import_file_id", null: false
+    t.bigint "batch_run_id", null: false
+    t.integer "line_number", null: false
+    t.string "payment_method", null: false
+    t.jsonb "raw_data", default: {}, null: false
+    t.string "status", default: "pending", null: false
+    t.text "error_message"
+    t.bigint "payment_receipt_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["batch_run_id"], name: "index_payment_import_rows_on_batch_run_id"
+    t.index ["payment_import_file_id", "line_number"], name: "index_payment_import_rows_on_file_and_line", unique: true
+    t.index ["payment_import_file_id"], name: "index_payment_import_rows_on_payment_import_file_id"
+    t.index ["payment_receipt_id"], name: "index_payment_import_rows_on_payment_receipt_id"
+    t.check_constraint "line_number > 1", name: "payment_import_rows_line_number_positive"
+    t.check_constraint "payment_method::text = ANY (ARRAY['bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "payment_import_rows_payment_method_valid"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'imported'::character varying::text, 'failed'::character varying::text])", name: "payment_import_rows_status_valid"
+  end
+
+  create_table "payment_receipts", force: :cascade do |t|
+    t.string "unique_key", null: false
+    t.string "payment_method", null: false
+    t.string "order_number", null: false
+    t.integer "amount", null: false
+    t.datetime "received_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["unique_key"], name: "index_payment_receipts_on_unique_key", unique: true
+    t.check_constraint "amount > 0", name: "payment_receipts_amount_positive"
+    t.check_constraint "payment_method::text = ANY (ARRAY['bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "payment_receipts_payment_method_valid"
   end
 
   create_table "orders", force: :cascade do |t|
@@ -1078,6 +1120,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
   add_foreign_key "order_payments", "orders"
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"
+  add_foreign_key "payment_import_rows", "batch_runs"
+  add_foreign_key "payment_import_rows", "payment_import_files"
+  add_foreign_key "payment_import_rows", "payment_receipts"
   add_foreign_key "point_expiry_notices", "point_lots"
   add_foreign_key "point_lot_consumptions", "point_lots"
   add_foreign_key "point_lot_consumptions", "point_transactions"

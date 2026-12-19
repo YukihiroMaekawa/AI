@@ -77,7 +77,8 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 | `ETHEREUM_SEPOLIA_RPC_URL` | Ethereumテストネット（Sepolia）の接続先 | `https://ethereum-sepolia-rpc.publicnode.com` |
 | `SOLANA_DEVNET_PRIVATE_KEY` | 仕入先USDC支払いテストの送金元秘密鍵（devnet専用）。未設定では送金不可 | （なし） |
 | `SOLANA_DEVNET_RPC_URL` | Solana devnet の接続先 | `https://api.devnet.solana.com` |
-| `GCS_PROJECT` / `GCS_BUCKET` / `GOOGLE_APPLICATION_CREDENTIALS` | 本番の商品特性画像保存先 GCS（プロジェクト／バケット／サービスアカウント鍵ファイルのパス） | （なし） |
+| `GCS_PROJECT` / `GCS_BUCKET` / `GOOGLE_APPLICATION_CREDENTIALS` | GCS（商品画像と入金CSV。プロジェクト／バケット／サービスアカウント鍵ファイルのパス） | （なし） |
+| `PAYMENT_IMPORT_LOCAL_DIR` | 入金CSV取り込みのローカル確認用フォルダ。GCSの代わりにこのフォルダを利用（例: `tmp/payment_imports`） | （なし） |
 | `ACTIVE_STORAGE_SERVICE` | 本番の画像保存先の上書き（検証用に `local` へ戻す場合） | `google` |
 | `AUDIT_LOG_DYNAMODB_TABLE` | 監査ログの外部保存先 DynamoDB のテーブル名。未設定（またはリージョン未設定）の環境では外部保存は無効 | （なし） |
 | `AUDIT_LOG_DYNAMODB_REGION` | 外部保存先 DynamoDB のリージョン。未設定では外部保存は無効 | （なし） |
@@ -110,3 +111,9 @@ bin/dev   # vite / web（ポート 3000）/ jobs（GoodJob）をまとめて起�
 - [仕様書](docs/specs/warehouse-system/README.md) — 要件・データモデル・画面・API・Webhook などの仕様一式
 - [操作マニュアル](docs/manual/README.md) — 倉庫担当者向けの画面操作手順
 - [開発ルール](docs/development-rules.md) — 設計・テスト・業務ルール・運用の約束事
+
+入金CSVはGCSの `bank_transfer/`、`cash_on_delivery/`、`convenience_store/` に
+支払い方法別で配置します。ローカルでは `PAYMENT_IMPORT_LOCAL_DIR=tmp/payment_imports`
+を設定して同じフォルダ構成のCSVを置き、`bin/rails runner 'PaymentImportScheduleJob.perform_now'`
+で確認できます。CSV列やエラー行の再取り込みは
+[入金データ取り込み仕様](docs/specs/warehouse-system/payment-imports.md)を参照してください。

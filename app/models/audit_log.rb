@@ -112,6 +112,7 @@ class AuditLog < ApplicationRecord
     "mark_unhandled" => "未対応に戻す",
     "reopen" => "再開",
     "execute" => "バッチ実行",
+    "retry_payment_import_row" => "入金CSV行再取り込み",
     "refresh" => "期限切れ再計算",
     "expire_points" => "ポイント失効",
     "notify_point_expiry" => "ポイント失効前通知",
@@ -183,6 +184,9 @@ class AuditLog < ApplicationRecord
     "recipient_phone" => "配送先電話番号",
     "carrier" => "配送業者",
     "order_number" => "注文番号",
+    "unique_key" => "一意キー",
+    "payment_method" => "支払い方法",
+    "amount" => "金額",
     "schedule_number" => "入庫予定番号",
     "order_date" => "発注日",
     "desired_delivery_date" => "納品希望日",
@@ -250,6 +254,7 @@ class AuditLog < ApplicationRecord
     "period_from" => "請求期間開始日",
     "period_to" => "締め日",
     "issued_at" => "発行日時",
+    "received_at" => "入金日時",
     "cancelled_at" => "取消日時",
     "tax_breakdown" => "税率別内訳",
     "supplier_payment_notice_id" => "支払い通知",
@@ -326,6 +331,7 @@ class AuditLog < ApplicationRecord
     when DisposalReason then "廃棄理由 #{record.name}"
     when ReturnReason then "返品理由 #{record.name}"
     when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"
+    when PaymentReceipt then "入金 #{record.unique_key} / #{record.order_number}"
     when StockDisposal then "在庫廃棄 ##{record.id}"
     when StockMovement then "在庫移動 #{record.sku} #{record.kind_label} #{record.quantity_delta_label}"
     when Stocktaking then "棚卸し ##{record.id}（#{record.warehouse.label}）"

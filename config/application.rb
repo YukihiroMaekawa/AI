@@ -54,6 +54,11 @@ module Ai
         cron: "0 * * * *",
         class: "CardPaymentScheduleJob",
         description: "全て出庫されたクレジットカード注文を登録済みカードで決済する"
+      },
+      payment_import: {
+        cron: "0 * * * *",
+        class: "PaymentImportScheduleJob",
+        description: "GCSの入金CSVを取り込む"
       }
     }
 

@@ -25,7 +25,8 @@ class BatchRun < ApplicationRecord
     "bulk_shipping" => "一括出庫",
     "shortage_simulation" => "欠品シミュレーション",
     "customer_mail" => "顧客メール通知",
-    "card_payment_charge" => "クレジットカード決済"
+    "card_payment_charge" => "クレジットカード決済",
+    "payment_csv_import" => "入金CSV取り込み"
   }.freeze
 
   STATUSES = {
