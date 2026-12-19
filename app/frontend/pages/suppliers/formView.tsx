@@ -1,4 +1,14 @@
-import { Button, Group, Select, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import {
+  Button,
+  Group,
+  NativeSelect,
+  Select,
+  Stack,
+  Text,
+  Textarea,
+  TextInput,
+} from '@mantine/core'
+import type { ValueOption } from '../../types'
 import { Plus, Trash2 } from 'lucide-react'
 import FormActions from '../../components/FormActions'
 import FormPaper from '../../components/FormPaper'
@@ -15,6 +25,7 @@ export type SupplierFormData = {
   code: string
   name: string
   address: string
+  closing_day: string
   payment_destinations_attributes: PaymentDestinationForm[]
 }
 
@@ -22,6 +33,7 @@ export type SupplierFormData = {
 // 支払い先のネスト状態操作はコンテナ側（useNestedItems）が持つ。
 export default function SupplierFormView({
   data,
+  closingDayOptions,
   errors,
   processing,
   submitLabel,
@@ -33,6 +45,7 @@ export default function SupplierFormView({
   onSubmit,
 }: {
   data: SupplierFormData
+  closingDayOptions: ValueOption[]
   errors: Record<string, string | string[] | undefined>
   processing: boolean
   submitLabel: string
@@ -65,6 +78,14 @@ export default function SupplierFormView({
           value={data.address}
           onChange={(e) => onFieldChange('address', e.target.value)}
           error={errText(errors.address)}
+        />
+        <NativeSelect
+          label="締め日"
+          description="請求管理（支払い通知）の締めに使います"
+          value={data.closing_day}
+          onChange={(e) => onFieldChange('closing_day', e.target.value)}
+          data={closingDayOptions}
+          error={errText(errors.closing_day)}
         />
         <Stack gap="xs">
           <Text fw={500} size="sm">

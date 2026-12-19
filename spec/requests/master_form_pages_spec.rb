@@ -78,8 +78,9 @@ RSpec.describe "Master form pages" do
                     expected_code: "SUP-001",
                     expected_props: lambda { |_rec|
                       { "code" => "SUP-001", "name" => "仕入先A",
-                        "address" => "東京都千代田区1-1-1" }
-                    }
+                        "address" => "東京都千代田区1-1-1", "closing_day" => "31" }
+                    },
+                    form_props: %w[closing_day_options]
   end
 
   describe "customers" do

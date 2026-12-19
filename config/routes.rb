@@ -90,6 +90,12 @@ Rails.application.routes.draw do
   # 売上管理（期間別・商品別・顧客別の集計表示とCSV書き出し）
   get "sales_report", to: "sales_reports#index", as: :sales_report
   get "sales_report/export", to: "sales_reports#export", as: :export_sales_report
+  # 請求管理（仕入先への支払い通知の発行・一覧・詳細・取消）
+  resources :supplier_payment_notices, only: %i[index show create] do
+    member do
+      post :cancel
+    end
+  end
   # ポイント負債・利用状況レポート（表示とCSV書き出し）
   get "point_report", to: "point_reports#index", as: :point_report
   get "point_report/export", to: "point_reports#export", as: :export_point_report

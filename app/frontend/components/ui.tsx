@@ -35,6 +35,8 @@ const badgeColors: Record<string, string> = {
   // 発注ステータス（completed / cancelled は他と共通）
   draft: 'gray',
   ordered: 'blue',
+  // 支払い通知ステータス（cancelled は他と共通）
+  issued: 'teal',
 }
 
 // チャート用の注文ステータス色（ドーナツグラフ等で使う濃淡付きの色名）

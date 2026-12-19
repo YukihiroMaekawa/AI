@@ -4,7 +4,7 @@ class SuppliersController < ApplicationController
   include MasterCrud
 
   master_crud Supplier,
-              permitted: [ :code, :name, :address,
+              permitted: [ :code, :name, :address, :closing_day,
                            { payment_destinations_attributes: %i[id currency address _destroy] } ],
               immutable: %i[code]
 
@@ -18,19 +18,24 @@ class SuppliersController < ApplicationController
 
   def new
     render inertia: "suppliers/new", props: {
-      supplier: { code: "", name: "", address: "", payment_destinations_attributes: [] }
+      supplier: { code: "", name: "", address: "", closing_day: "31",
+                  payment_destinations_attributes: [] },
+      closing_day_options: Supplier.closing_day_options
     }
   end
 
   def edit
     supplier = Supplier.includes(:payment_destinations).find(params[:id])
-    render inertia: "suppliers/edit", props: { supplier: serialize_form(supplier) }
+    render inertia: "suppliers/edit", props: {
+      supplier: serialize_form(supplier),
+      closing_day_options: Supplier.closing_day_options
+    }
   end
 
   private
 
   def serialize_form(supplier)
-    serialize(supplier).except(:payment_destinations).merge(
+    serialize(supplier).except(:payment_destinations, :closing_day_label).merge(
       payment_destinations_attributes: supplier.payment_destinations.ordered.map do |destination|
         { id: destination.id, currency: destination.currency, address: destination.address }
       end
@@ -43,6 +48,8 @@ class SuppliersController < ApplicationController
       code: supplier.code,
       name: supplier.name,
       address: supplier.address || "",
+      closing_day: supplier.closing_day.to_s,
+      closing_day_label: supplier.closing_day_label,
       payment_destinations: supplier.payment_destinations.ordered.map do |destination|
         { id: destination.id, currency: destination.currency,
           address: destination.address, label: destination.label }

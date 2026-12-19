@@ -13,6 +13,7 @@ module Api
           code: @supplier.code,
           name: @supplier.name,
           address: @supplier.address,
+          closing_day: @supplier.closing_day,
           payment_destinations: @supplier.payment_destinations.ordered.map do |destination|
             { currency: destination.currency, address: destination.address }
           end

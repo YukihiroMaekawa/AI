@@ -56,6 +56,7 @@ class AuditLog < ApplicationRecord
     "stagnant_stock_reports" => "滞留在庫レポート",
     "abc_reports" => "ABC分析",
     "sales" => "売上管理",
+    "supplier_payment_notices" => "請求管理",
     "point_reports" => "ポイントレポート",
     "batch_runs" => "バッチ",
     "webhooks" => "Webhook",
@@ -237,6 +238,19 @@ class AuditLog < ApplicationRecord
     "amount_excluding_tax" => "税抜金額",
     "tax_amount" => "税額",
     "amount_including_tax" => "税込金額",
+    "closing_day" => "締め日",
+    "number" => "支払い通知番号",
+    "supplier_code" => "仕入先コード",
+    "supplier_name" => "仕入先名",
+    "period_from" => "請求期間開始日",
+    "period_to" => "締め日",
+    "issued_at" => "発行日時",
+    "cancelled_at" => "取消日時",
+    "tax_breakdown" => "税率別内訳",
+    "supplier_payment_notice_id" => "支払い通知",
+    "purchase_order_id" => "発注",
+    "purchase_order_line_id" => "発注明細",
+    "warehouse_label" => "納品先倉庫",
     "confirmed_at" => "認証日時",
     "role_id" => "ロール",
     "screen_key" => "画面",
@@ -332,6 +346,9 @@ class AuditLog < ApplicationRecord
     when CustomerMailCampaign then "メール通知 ##{record.id}"
     when CustomerMailDelivery then "メール送信履歴 ##{record.id}"
     when SalesRecord then "#{record.kind_label} #{record.order_number} #{record.sales_code}"
+    when SupplierPaymentNotice then "支払い通知 #{record.number}"
+    when SupplierPaymentNoticeLine
+      "支払い通知明細 #{record.supplier_payment_notice.number} #{record.sales_code}"
     when User then "ユーザー #{record.label}"
     when Role then "ロール #{record.name}"
     when RolePermission then "ロール権限 #{record.role&.name} / #{record.screen_label}"

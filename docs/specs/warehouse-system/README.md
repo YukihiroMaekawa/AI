@@ -29,6 +29,7 @@
 | [inquiries.md](./inquiries.md) | 問い合わせ管理仕様（画面登録のみ、チャット形式のやり取り、固定分類、注文紐付け） |
 | [customers-points.md](./customers-points.md) | 顧客管理・ポイント仕様（顧客マスター、注文必須紐付け、利用・付与・返還と台帳） |
 | [customer-mails.md](./customer-mails.md) | 顧客メール通知仕様（セグメント抽出、選択送信、送信履歴、letter_opener） |
+| [billing.md](./billing.md) | 請求管理仕様（仕入先への支払い。仕入先ごとの締め日で期間の仕入れを集計し支払い通知を発行） |
 | [sales.md](./sales.md) | 売上管理仕様（出荷完了時の明細単位計上、返品マイナス計上、期間別・販売用商品CD別・顧客別集計） |
 | [authentication.md](./authentication.md) | ログイン・ユーザー・ロール権限仕様（画面ごとの操作別権限） |
 | [coupons.md](./coupons.md) | クーポン設定仕様（定額・定率、期間・対象顧客、クーポン対象紐付け、注文登録時の確定と割引） |

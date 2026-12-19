@@ -28,6 +28,26 @@ RSpec.describe "Suppliers CRUD" do
     expect(response).to redirect_to(suppliers_path)
   end
 
+  it "create and update accept closing_day and index shows its label" do
+    post suppliers_path, params: { supplier: {
+      code: "SUP-102", name: "締め日仕入先", closing_day: "20"
+    } }
+    supplier = Supplier.find_by!(code: "SUP-102")
+    expect(supplier.closing_day).to eq(20)
+
+    get suppliers_path
+    expect(inertia_props.fetch("suppliers")
+             .find { |row| row["code"] == "SUP-102" }["closing_day_label"]).to eq("20日")
+    expect(inertia_props.fetch("suppliers")
+             .find { |row| row["code"] == "SUP-001" }["closing_day_label"]).to eq("末日")
+
+    patch supplier_path(supplier), params: { supplier: { closing_day: "31" } }
+    expect(supplier.reload.closing_day).to eq(31)
+
+    patch supplier_path(supplier), params: { supplier: { closing_day: "0" } }
+    expect(supplier.reload.closing_day).to eq(31)
+  end
+
   it "create with duplicate code is rejected" do
     expect {
       post suppliers_path, params: { supplier: { code: "SUP-001", name: "重複" } }

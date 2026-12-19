@@ -1,6 +1,7 @@
 import { useMasterForm } from '../../lib/useMasterForm'
 import { useNestedItems } from '../../lib/useNestedItems'
 import SupplierFormView, { PaymentDestinationForm, SupplierFormData } from './formView'
+import type { ValueOption } from '../../types'
 
 export type { SupplierFormData } from './formView'
 
@@ -8,12 +9,14 @@ export type { SupplierFormData } from './formView'
 // ネスト状態操作（useNestedItems）を担当し、描画は View に委ねる
 export default function SupplierForm({
   initial,
+  closingDayOptions,
   url,
   method,
   submitLabel,
   codeReadOnly,
 }: {
   initial: SupplierFormData
+  closingDayOptions: ValueOption[]
   url: string
   method: 'post' | 'patch'
   submitLabel: string
@@ -38,6 +41,7 @@ export default function SupplierForm({
   return (
     <SupplierFormView
       data={data}
+      closingDayOptions={closingDayOptions}
       errors={errors}
       processing={processing}
       submitLabel={submitLabel}

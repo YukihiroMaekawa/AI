@@ -65,6 +65,8 @@ InboundScheduleLine.delete_all
 InboundSchedule.delete_all
 PurchaseOrderLine.delete_all
 PurchaseOrder.delete_all
+SupplierPaymentNoticeLine.delete_all
+SupplierPaymentNotice.delete_all
 SupplierPaymentDestination.delete_all
 Supplier.delete_all
 StocktakingLine.delete_all
@@ -217,6 +219,21 @@ SalesRecord.create!(
   quantity: -1, unit_price: 1000, tax_rate: 10,
   amount_excluding_tax: -1000, tax_amount: -100, amount_including_tax: -1100
 )
+
+# 請求管理画面テスト用の仕入先（締め日20日）と完了した発注（前月分）。
+# 対象月を前月にして発行すると、請求期間（前々月21日〜前月20日）に
+# この発注が入り、支払金額は税込2,200円になる
+e2e_supplier = Supplier.create!(code: "E2E-SUP", name: "E2E仕入先", closing_day: 20)
+e2e_purchase_order = PurchaseOrder.new(
+  supplier: e2e_supplier, warehouse: main,
+  order_date: Date.current.prev_month.beginning_of_month + 10,
+  desired_delivery_date: Date.current.prev_month.beginning_of_month + 17,
+  status: "completed"
+)
+e2e_purchase_order.purchase_order_lines.build(
+  product_variant: p1, quantity: 2, unit_price: 1000, tax_rate: 10
+)
+e2e_purchase_order.save!
 
 def box_payloads(order)
   order.shipment_boxes.ordered.map do |box|

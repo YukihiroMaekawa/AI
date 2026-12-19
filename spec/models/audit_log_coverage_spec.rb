@@ -187,6 +187,17 @@ RSpec.describe "audit log coverage" do
         RolePermission.new(role: Role.new(name: "担当者"), screen_key: "orders"),
         "ロール権限 担当者 / 注文"
       ],
+      "SupplierPaymentNotice" => [
+        SupplierPaymentNotice.new(number: "PAY-202612-000001"),
+        "支払い通知 PAY-202612-000001"
+      ],
+      "SupplierPaymentNoticeLine" => [
+        SupplierPaymentNoticeLine.new(
+          supplier_payment_notice: SupplierPaymentNotice.new(number: "PAY-202612-000001"),
+          sales_code: "SKU-1"
+        ),
+        "支払い通知明細 PAY-202612-000001 SKU-1"
+      ],
       "SalesRecord" => [
         SalesRecord.new(kind: "sale", order_number: "ORD-1", product_code: "SKU-1", sales_code: "SKU-1", sku: "SKU-1"),
         "売上 ORD-1 SKU-1"

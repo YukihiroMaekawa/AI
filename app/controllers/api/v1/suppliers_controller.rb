@@ -54,7 +54,7 @@ module Api
       end
 
       def supplier_params
-        params.permit(:code, :name, :address,
+        params.permit(:code, :name, :address, :closing_day,
                       payment_destinations_attributes: %i[id currency address _destroy])
       end
     end
