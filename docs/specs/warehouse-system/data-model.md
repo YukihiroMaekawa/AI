@@ -91,6 +91,13 @@
 
 生トークンはログイン成功時に一度だけ返し、DBには保存しない。端末削除・ドライバー削除時は関連セッションも削除する。
 
+## トラック位置情報（Redis / DynamoDB）
+
+- Redis の現在位置キーは `truck_location:<truck_id>`。値は JSON で `latitude`（-90〜90）、`longitude`（-180〜180）、`recorded_at`（ISO 8601日時）を持つ。接続先は既存の `REDIS_URL`、キー接頭辞は `TRACK_LOCATION_REDIS_KEY_PREFIX` で変更できる
+- DynamoDB の `truck_locations` テーブルは `truck_id`（文字列、パーティションキー）と `recorded_at`（ISO 8601 UTC文字列、ソートキー）を使う。位置属性は `latitude` と `longitude`
+- DynamoDBのテーブル名・リージョン・任意のローカル接続先は `TRACK_LOCATION_DYNAMODB_TABLE`、`TRACK_LOCATION_DYNAMODB_REGION`、`TRACK_LOCATION_DYNAMODB_ENDPOINT` で設定する
+- 位置情報送信・蓄積の取り込み処理は未実装。アプリから位置を送信せず、ローカルではRedis/DynamoDB Localへの登録またはテストダブルで画面の取得を確認する
+
 ## admin_message_templates / driver_message_templates（定型文）
 
 `admin_message_templates` と `driver_message_templates` は、それぞれ管理者から送る定型文とドライバーの返信定型文を保持する。どちらも本文（500文字以内）と有効状態を持ち、管理画面の個別CRUD権限で管理する。

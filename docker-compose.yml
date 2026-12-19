@@ -60,6 +60,9 @@ services:
       AUDIT_LOG_DYNAMODB_TABLE: audit_logs
       AUDIT_LOG_DYNAMODB_REGION: ap-northeast-1
       AUDIT_LOG_DYNAMODB_ENDPOINT: http://dynamodb:8000
+      TRACK_LOCATION_DYNAMODB_TABLE: truck_locations
+      TRACK_LOCATION_DYNAMODB_REGION: ap-northeast-1
+      TRACK_LOCATION_DYNAMODB_ENDPOINT: http://dynamodb:8000
       AWS_ACCESS_KEY_ID: local
       AWS_SECRET_ACCESS_KEY: local
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
@@ -83,6 +86,8 @@ services:
         condition: service_healthy
       elasticsearch:
         condition: service_healthy
+      dynamodb:
+        condition: service_started
 
   worker:
     build:
