@@ -32,6 +32,7 @@ class AuditLog < ApplicationRecord
   FEATURES = {
     "home" => "ダッシュボード",
     "warehouses" => "倉庫",
+    "areas" => "エリア",
     "trucks" => "トラック",
     "vehicle_terminals" => "車両端末",
     "drivers" => "ドライバー",
@@ -158,6 +159,8 @@ class AuditLog < ApplicationRecord
   FIELD_LABELS = {
     "code" => "コード",
     "name" => "名称",
+    "prefecture" => "都道府県",
+    "municipality" => "市区町村",
     "category" => "カテゴリ",
     "weight_grams" => "重量（g）",
     "packing_type" => "梱包区分",
@@ -375,6 +378,9 @@ class AuditLog < ApplicationRecord
     case record
     when BatchRun then "バッチ ##{record.id}（#{record.kind_label}）"
     when Webhook then "Webhook #{record.name}"
+    when Area then "エリア #{record.name}"
+    when AreaComponent then "配送先 #{record.label}"
+    when WarehouseArea then "倉庫 #{record.warehouse.label} / エリア #{record.area.name}"
     when DisposalReason then "廃棄理由 #{record.name}"
     when ReturnReason then "返品理由 #{record.name}"
     when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"

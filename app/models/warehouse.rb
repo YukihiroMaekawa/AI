@@ -10,6 +10,8 @@ class Warehouse < ApplicationRecord
   has_many :inbound_schedules, dependent: :restrict_with_error
   has_many :stocktakings, dependent: :restrict_with_error
   has_many :trucks, dependent: :restrict_with_error
+  has_many :warehouse_areas, dependent: :destroy
+  has_many :areas, through: :warehouse_areas
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
