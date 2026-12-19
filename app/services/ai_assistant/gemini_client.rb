@@ -94,17 +94,18 @@ class AiAssistant::GeminiClient
     return body if response.code.to_i == 200
 
     message = body.dig("error", "message").presence || "HTTP #{response.code}"
-    case response.code.to_i
-    when 429
+    status = response.code.to_i
+    if status == 429
       raise Error.new(:rate_limited,
                       "Gemini API の利用上限（無料枠）に達しました。時間をおいて再度お試しください")
-    when 400, 401, 403, 404
+    end
+    if [ 400, 401, 403, 404 ].include?(status)
       raise Error.new(:invalid_request,
                       "Gemini API の設定に問題があります（#{message}）。" \
                       "APIキーとモデル名（GEMINI_MODEL）を確認してください")
-    else
-      raise Error.new(:api_error, "Gemini API でエラーが発生しました（#{message}）")
     end
+
+    raise Error.new(:api_error, "Gemini API でエラーが発生しました（#{message}）")
   rescue JSON::ParserError
     raise Error.new(:api_error, "Gemini API の応答を読み取れませんでした（HTTP #{response.code}）")
   end

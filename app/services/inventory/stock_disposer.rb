@@ -62,12 +62,12 @@ class Inventory::StockDisposer
 
   def exceeds_message(reason, limit)
     if reason.expired?
-      "期限切れの廃棄は期限切れ数（#{limit}個）までです" \
-        "（#{@stock.product_variant.sku_label} / #{@stock.shelf.full_label} / ロット #{@stock.lot_number}）"
-    else
-      "廃棄数量は在庫数（#{limit}個）までです" \
+      return "期限切れの廃棄は期限切れ数（#{limit}個）までです" \
         "（#{@stock.product_variant.sku_label} / #{@stock.shelf.full_label} / ロット #{@stock.lot_number}）"
     end
+
+    "廃棄数量は在庫数（#{limit}個）までです" \
+      "（#{@stock.product_variant.sku_label} / #{@stock.shelf.full_label} / ロット #{@stock.lot_number}）"
   end
 
   # 在庫数を減らし（引当済み分への食い込みをこの経路だけ許可する）、

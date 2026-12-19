@@ -79,12 +79,11 @@ class WebhookDeliveryJob < ApplicationJob
 
   # 成功したら完了にし、失敗したら再送を予約するか上限到達で失敗にする
   def handle_result(delivery, attempt_number, succeeded)
-    if succeeded
-      delivery.update!(status: "succeeded", delivered_at: Time.current)
-    elsif attempt_number < MAX_ATTEMPTS
-      self.class.set(wait: RETRY_DELAYS[attempt_number - 1]).perform_later(delivery.id)
-    else
-      delivery.update!(status: "failed")
+    return delivery.update!(status: "succeeded", delivered_at: Time.current) if succeeded
+    if attempt_number < MAX_ATTEMPTS
+      return self.class.set(wait: RETRY_DELAYS[attempt_number - 1]).perform_later(delivery.id)
     end
+
+    delivery.update!(status: "failed")
   end
 end

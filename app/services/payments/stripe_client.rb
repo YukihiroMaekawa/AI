@@ -138,20 +138,21 @@ class Payments::StripeClient
 
     error = body["error"] || {}
     message = error["message"].presence || "HTTP #{response.code}"
-    case response.code.to_i
-    when 402
-      # カード拒否。与信・決済の失敗として履歴に残す
+    status = response.code.to_i
+    # カード拒否。与信・決済の失敗として履歴に残す
+    if status == 402
       raise Error.new(:card_declined, message,
                       payment_intent_id: error.dig("payment_intent", "id"))
-    when 400, 401, 403, 404
+    end
+    if [ 400, 401, 403, 404 ].include?(status)
       raise Error.new(:invalid_request,
                       "Stripe API の設定に問題があります（#{message}）。" \
                       "STRIPE_SECRET_KEY を確認してください",
                       payment_intent_id: error.dig("payment_intent", "id"))
-    else
-      raise Error.new(:api_error, "Stripe API でエラーが発生しました（#{message}）",
-                      payment_intent_id: error.dig("payment_intent", "id"))
     end
+
+    raise Error.new(:api_error, "Stripe API でエラーが発生しました（#{message}）",
+                    payment_intent_id: error.dig("payment_intent", "id"))
   rescue JSON::ParserError
     raise Error.new(:api_error, "Stripe API の応答を読み取れませんでした（HTTP #{response.code}）")
   end

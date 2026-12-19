@@ -33,11 +33,9 @@ module OrderBoxStatus
   def unpackable?
     return false unless packed?
 
-    if shipment_boxes.loaded?
-      shipment_boxes.none?(&:shipped_or_returned?)
-    else
-      !any_box_shipped_or_returned?
-    end
+    return shipment_boxes.none?(&:shipped_or_returned?) if shipment_boxes.loaded?
+
+    !any_box_shipped_or_returned?
   end
 
   # 自分の商品が入っている箱のスコープ（まとめ出荷の共通箱を含む）。
@@ -84,17 +82,12 @@ module OrderBoxStatus
 
   # 箱ステータスの集合から注文ステータスを導出する
   def derived_status(box_statuses)
-    if box_statuses.include?("packed") && box_statuses.size > 1
-      "partially_shipped"
-    elsif box_statuses.include?("packed")
-      "packed"
-    elsif box_statuses.all? { |box_status| box_status == "returned" }
-      "fully_returned"
-    elsif box_statuses.include?("returned")
-      "partially_returned"
-    else
-      "shipped"
-    end
+    return "partially_shipped" if box_statuses.include?("packed") && box_statuses.size > 1
+    return "packed" if box_statuses.include?("packed")
+    return "fully_returned" if box_statuses.all? { |box_status| box_status == "returned" }
+    return "partially_returned" if box_statuses.include?("returned")
+
+    "shipped"
   end
 
   # 全箱の出荷が完了した遷移（箱割り済・一部出荷済み→出荷済/一部返品/全返品）で

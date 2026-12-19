@@ -123,16 +123,13 @@ class Payments::TronTransactionVerifier
   end
 
   def read_value(bytes, offset, wire)
-    case wire
-    when 0 then read_varint(bytes, offset)
-    when 2
-      length, offset = read_varint(bytes, offset)
-      raise Error, mismatch_message if offset + length > bytes.bytesize
+    return read_varint(bytes, offset) if wire.zero?
+    raise Error, mismatch_message unless wire == 2
 
-      [ bytes[offset, length], offset + length ]
-    else
-      raise Error, mismatch_message
-    end
+    length, offset = read_varint(bytes, offset)
+    raise Error, mismatch_message if offset + length > bytes.bytesize
+
+    [ bytes[offset, length], offset + length ]
   end
 
   def read_varint(bytes, offset)

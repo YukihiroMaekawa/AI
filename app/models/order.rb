@@ -270,10 +270,9 @@ class Order < ApplicationRecord
     # フラグは1回の保存に対するものなので、判定したらクリアする
     lines_replaced = @webhook_lines_replaced
     @webhook_lines_replaced = false
-    if saved_change_to_status? && cancelled?
-      "order.cancelled"
-    elsif lines_replaced || (saved_changes.keys - %w[status warehouse_id updated_at]).any?
-      "order.updated"
-    end
+    return "order.cancelled" if saved_change_to_status? && cancelled?
+    return "order.updated" if lines_replaced || (saved_changes.keys - %w[status warehouse_id updated_at]).any?
+
+    nil
   end
 end
