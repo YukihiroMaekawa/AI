@@ -23,8 +23,8 @@ class Orders::OrderAllocator
         end
         Allocation.where(order_line: @order.order_lines).destroy_all
         @order.update!(status: "pending", warehouse: nil)
+        Webhooks::Dispatcher.dispatch_event("allocation.released", @order)
       end
-      Webhooks::Dispatcher.dispatch_event("allocation.released", @order)
       @order
     end
   end

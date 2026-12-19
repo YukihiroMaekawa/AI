@@ -31,8 +31,8 @@ class Inbound::InboundReceiver
           line.update!(shelf: shelf, received_at: received_at, expiry_date: expiry_date)
         end
         @schedule.update!(status: "received")
+        Webhooks::Dispatcher.dispatch_event("inbound_schedule.received", @schedule)
       end
-      Webhooks::Dispatcher.dispatch_event("inbound_schedule.received", @schedule)
       @schedule
     end
 

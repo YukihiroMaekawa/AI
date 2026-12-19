@@ -75,9 +75,9 @@ class Shipping::BoxPacker
       run = packing_run || PackingRun.create!
       pack_boxes(run, packed_on: Time.zone.today)
       @orders.each { |order| order.update!(status: "packed") }
-    end
-    @orders.each do |order|
-      Webhooks::Dispatcher.dispatch_event("packing.completed", order, packing_run: run)
+      @orders.each do |order|
+        Webhooks::Dispatcher.dispatch_event("packing.completed", order, packing_run: run)
+      end
     end
     @orders
   end

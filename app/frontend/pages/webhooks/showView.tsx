@@ -116,9 +116,11 @@ function WebhookDetailCard({
 // 送信履歴のテーブル（試行ごとの結果を含む。失敗した送信は再送できる）
 function DeliveryHistory({
   deliveries,
+  pendingDeliveriesCount,
   onResend,
 }: {
   deliveries: WebhookDelivery[]
+  pendingDeliveriesCount: number
   onResend: (deliveryId: number) => void
 }) {
   return (
@@ -126,6 +128,9 @@ function DeliveryHistory({
       <Title order={3} mb="md">
         送信履歴
       </Title>
+      <Text size="sm" mb="sm">
+        送信待ち: {pendingDeliveriesCount}件
+      </Text>
       {deliveries.length === 0 ? (
         <Text c="dimmed">送信履歴はまだありません</Text>
       ) : (
@@ -199,12 +204,14 @@ function DeliveryHistory({
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function WebhookShowView({
   webhook,
+  pendingDeliveriesCount,
   deliveries,
   onRegenerateSecret,
   onDelete,
   onResend,
 }: {
   webhook: WebhookDetail
+  pendingDeliveriesCount: number
   deliveries: WebhookDelivery[]
   onRegenerateSecret: () => void
   onDelete: () => void
@@ -229,7 +236,11 @@ export default function WebhookShowView({
 
       <WebhookDetailCard webhook={webhook} onRegenerateSecret={onRegenerateSecret} />
 
-      <DeliveryHistory deliveries={deliveries} onResend={onResend} />
+      <DeliveryHistory
+        deliveries={deliveries}
+        pendingDeliveriesCount={pendingDeliveriesCount}
+        onResend={onResend}
+      />
     </div>
   )
 }

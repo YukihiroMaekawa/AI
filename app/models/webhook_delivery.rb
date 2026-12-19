@@ -21,6 +21,8 @@ class WebhookDelivery < ApplicationRecord
 
   validates :event, presence: true
 
+  before_validation :schedule_initial_attempt, on: :create
+
   def event_label
     Webhooks::EventCatalog.label_for(event)
   end
@@ -33,16 +35,20 @@ class WebhookDelivery < ApplicationRecord
   end
 
   # 手動再送。元の配送と試行履歴はそのまま残し、同じペイロードの
-  # 新しい配送を作成して送信ジョブを投入する（自動リトライも改めて行う）。
+  # 新しい配送を作成する（自動リトライも改めて行う）。
   # ペイロードの occurred_at は元のイベント発生時刻のままで、
   # 署名のタイムスタンプは送信時に新しく付く
   def resend!
     raise ArgumentError, "失敗した配送のみ再送できます" unless resendable?
 
-    delivery = webhook.webhook_deliveries.create!(
+    webhook.webhook_deliveries.create!(
       event: event, payload: payload, subject_label: subject_label
     )
-    WebhookDeliveryJob.perform_later(delivery.id)
-    delivery
+  end
+
+  private
+
+  def schedule_initial_attempt
+    self.next_attempt_at ||= Time.current
   end
 end

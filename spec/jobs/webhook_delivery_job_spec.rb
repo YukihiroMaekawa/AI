@@ -26,12 +26,6 @@ RSpec.describe WebhookDeliveryJob do
     )
   end
 
-  # enqueue されたジョブの実行予定時刻（scheduled_at）を epoch 秒で返す
-  def scheduled_at_of(job)
-    at = job["scheduled_at"]
-    at.is_a?(Numeric) ? at.to_f : Time.zone.parse(at.to_s).to_f
-  end
-
   context "when the delivery succeeds" do
     before { perform_with_stubbed_sender(result: [ 200, nil ]) }
 
@@ -84,32 +78,32 @@ RSpec.describe WebhookDeliveryJob do
     it "schedules a retry after 1 minute" do
       perform_with_stubbed_sender(result: [ 500, "HTTP 500" ])
 
-      job = enqueued_jobs.last
-      expect(job["job_class"]).to eq("WebhookDeliveryJob")
-      expect(scheduled_at_of(job)).to be_within(5).of(1.minute.from_now.to_f)
+      expect(@delivery.reload.next_attempt_at).to be_within(5.seconds).of(1.minute.from_now)
     end
 
     it "widens retry delays (1m, 5m, 30m) and fails after the last retry" do
       # 1回目失敗 → 1分後に再送
       perform_with_stubbed_sender(result: [ 503, "HTTP 503" ])
-      expect(scheduled_at_of(enqueued_jobs.last)).to be_within(5).of(1.minute.from_now.to_f)
+      expect(@delivery.reload.next_attempt_at).to be_within(5.seconds).of(1.minute.from_now)
 
       # 2回目失敗 → 5分後に再送
+      travel 1.minute
       perform_with_stubbed_sender(result: [ 503, "HTTP 503" ])
-      expect(scheduled_at_of(enqueued_jobs.last)).to be_within(5).of(5.minutes.from_now.to_f)
+      expect(@delivery.reload.next_attempt_at).to be_within(5.seconds).of(5.minutes.from_now)
 
       # 3回目失敗 → 30分後に再送
+      travel 5.minutes
       perform_with_stubbed_sender(result: [ 503, "HTTP 503" ])
-      expect(scheduled_at_of(enqueued_jobs.last)).to be_within(5).of(30.minutes.from_now.to_f)
+      expect(@delivery.reload.next_attempt_at).to be_within(5.seconds).of(30.minutes.from_now)
 
       # 4回目（再送3回目）失敗 → failed で確定し、それ以上 enqueue しない
-      expect {
-        perform_with_stubbed_sender(result: [ 503, "HTTP 503" ])
-      }.not_to have_enqueued_job(WebhookDeliveryJob)
+      travel 30.minutes
+      perform_with_stubbed_sender(result: [ 503, "HTTP 503" ])
       @delivery.reload
       expect(@delivery.status).to eq("failed")
       expect(@delivery.attempts_count).to eq(4)
       expect(@delivery.webhook_delivery_attempts.count).to eq(4)
+      expect(@delivery.next_attempt_at).to be_nil
     end
   end
 
@@ -138,6 +132,22 @@ RSpec.describe WebhookDeliveryJob do
     expect {
       perform_with_stubbed_sender(result: [ 200, nil ])
     }.not_to have_enqueued_job(WebhookDeliveryJob)
+    expect(@delivery.reload.attempts_count).to eq(0)
+  end
+
+  it "clears the dispatch claim before sending a due delivery" do
+    @delivery.update!(dispatch_claimed_at: Time.current)
+
+    perform_with_stubbed_sender(result: [ 200, nil ])
+
+    expect(@delivery.reload.dispatch_claimed_at).to be_nil
+  end
+
+  it "does not send a retry before its scheduled time" do
+    @delivery.update!(next_attempt_at: 1.minute.from_now)
+    sender = perform_with_stubbed_sender(result: [ 200, nil ])
+
+    expect(sender).not_to have_received(:call)
     expect(@delivery.reload.attempts_count).to eq(0)
   end
 

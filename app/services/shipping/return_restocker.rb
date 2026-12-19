@@ -43,8 +43,8 @@ class Shipping::ReturnRestocker
         add_to_stock!(key, quantity, stocks[key])
       end
       @shipment_return.update!(restocked_at: Time.current)
+      Webhooks::Dispatcher.dispatch_event("return.restocked", @shipment_return)
     end
-    Webhooks::Dispatcher.dispatch_event("return.restocked", @shipment_return)
     @shipment_return
   end
 

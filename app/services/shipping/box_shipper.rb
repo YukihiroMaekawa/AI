@@ -35,8 +35,8 @@ class Shipping::BoxShipper
       decrement_stocks!(items)
       @box.update!(status: "shipped", shipped_at: Time.current)
       member_orders.each(&:refresh_status_from_boxes!)
+      Webhooks::Dispatcher.dispatch_event("shipment.completed", @box)
     end
-    Webhooks::Dispatcher.dispatch_event("shipment.completed", @box)
     @box
   end
 

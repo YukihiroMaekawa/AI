@@ -5,9 +5,9 @@ require "rails_helper"
 # Webhook発火・監査記録の契約検証（ロンドン派、テスト点検7）。
 # 発火側（モデルコールバック・業務サービス）が、正しいイベント名・対象・
 # 内容で共通窓口（Webhooks::Dispatcher / AuditLog.record!）を呼ぶことを検証する。
-# 配送レコード作成・enqueue・ペイロード組み立て・監査行の保存そのものは
+# 配送レコード作成・ペイロード組み立て・監査行の保存そのものは
 # Webhooks::Dispatcher / Webhooks::Payload / AuditLog のspecが担保し、
-# after_commit の配線は webhook_dispatcher_spec の統合テスト数件で担保する。
+# トランザクションへの参加は webhook_dispatcher_spec の統合テストで担保する。
 RSpec.describe "Webhook and audit firing contracts" do
   describe "webhook firing" do
     before do

@@ -19,12 +19,17 @@ module Ai
     # バッチ処理のワーカー（GoodJob / PostgreSQL）。実行は bin/jobs プロセスが担う
     config.active_job.queue_adapter = :good_job
 
-    # 定期実行（GoodJob cron）。孤児blob掃除を午前1時、ポイント失効を午前2時、
+    # 定期実行（GoodJob cron）。Webhook のアウトボックス処理を毎分、孤児blob掃除を午前1時、ポイント失効を午前2時、
     # 期限切れ数の再計算を午前3時、欠品シミュレーションをその後（午前4時）に行う
     # （期限切れ数を最新化してから判定するため）。
     # ポイント失効前通知は顧客向けメールのため午前9時に行う
     config.good_job.enable_cron = true
     config.good_job.cron = {
+      webhook_delivery_poller: {
+        cron: "* * * * *",
+        class: "WebhookDeliveryPollerJob",
+        description: "送信期限を過ぎたWebhook配送を送信する"
+      },
       orphan_blob_cleanup: {
         cron: "0 1 * * *",
         class: "OrphanBlobCleanupJob",
