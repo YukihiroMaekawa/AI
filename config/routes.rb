@@ -105,6 +105,8 @@ Rails.application.routes.draw do
   get "point_report", to: "point_reports#index", as: :point_report
   get "point_report/export", to: "point_reports#export", as: :export_point_report
   # 問い合わせ分析（分類別・推移・対応時間・注文との関係・発言数・滞留とCSV書き出し）
+  get "shipment_report", to: "shipment_reports#index", as: :shipment_report
+  get "shipment_report/export", to: "shipment_reports#export", as: :export_shipment_report
   get "inquiry_report", to: "inquiry_reports#index", as: :inquiry_report
   get "inquiry_report/export", to: "inquiry_reports#export", as: :export_inquiry_report
   resources :audit_logs, only: %i[index]
