@@ -95,6 +95,11 @@ Rails.application.routes.draw do
   # 売上管理（期間別・商品別・顧客別の集計表示とCSV書き出し）
   get "sales_report", to: "sales_reports#index", as: :sales_report
   get "sales_report/export", to: "sales_reports#export", as: :export_sales_report
+  # 需要予測（SKU別の需要予測とCSV書き出し）
+  get "demand_forecast_report", to: "demand_forecast_reports#index",
+      as: :demand_forecast_report
+  get "demand_forecast_report/export", to: "demand_forecast_reports#export",
+      as: :export_demand_forecast_report
   # 請求管理（仕入先への支払い通知の発行・一覧・詳細・取消）
   resources :supplier_payment_notices, only: %i[index show create] do
     member do

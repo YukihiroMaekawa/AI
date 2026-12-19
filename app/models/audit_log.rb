@@ -58,6 +58,7 @@ class AuditLog < ApplicationRecord
     "stagnant_stock_reports" => "滞留在庫レポート",
     "abc_reports" => "ABC分析",
     "sales" => "売上管理",
+    "demand_forecast_reports" => "需要予測",
     "supplier_payment_notices" => "請求管理",
     "point_reports" => "ポイントレポート",
     "inquiry_reports" => "問い合わせ分析",
