@@ -215,9 +215,11 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 |---|---|---|---|
 | unique_key | string | NOT NULL, UNIQUE | 入金元が付与する行単位の一意キー |
 | payment_method | string | NOT NULL | 銀行振込・代金引換・コンビニ決済。フォルダ名から決定 |
-| order_number | string | NOT NULL | 外部注文番号。取り込み時点では注文と照合せず、文字列のまま保持 |
+| order_number | string | NOT NULL | 外部注文番号。注文番号をキーに照合する |
 | amount | integer | NOT NULL, > 0 | 入金額（円） |
 | received_at | datetime | NOT NULL | 入金日時 |
+| match_status | string | NOT NULL, default: unmatched | matched / unmatched / mismatch。照合結果 |
+| match_reason | string | nullable | order_not_found / already_paid / amount_mismatch / payment_method_mismatch。不一致・未照合の理由 |
 
 ### payment_import_files / payment_import_rows
 
@@ -411,7 +413,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | roles | name（UNIQUE）, admin（既定 false） | ロール。管理者ロールは1つだけ（admin の部分一意インデックス）で、全画面・全操作可・編集不可 |
 | role_permissions | role_id, screen_key（UNIQUE (role_id, screen_key)）, can_read, can_create, can_update, can_destroy | カスタムロールの画面ごとの操作別権限（参照・追加・編集・削除）。参照が前提で、参照なしの後続権限は check 制約で禁止。行が無い画面は全操作不可。管理者ロールは権限行を持たず判定で常に許可する |
 
-- 対象画面（screen_key）の正は `ScreenCatalog`（全45画面）
+- 対象画面（screen_key）の正は `ScreenCatalog`（全46画面）
 - 詳細は authentication.md を参照
 
 ## 売上まわり

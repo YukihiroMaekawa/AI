@@ -36,7 +36,7 @@ module AuditLoggable
     "StocktakingLine" => "stocktakings",
     "Order" => "orders",
     "OrderPayment" => "orders",
-    "PaymentReceipt" => "batch_runs",
+    "PaymentReceipt" => "payment_receipts",
     "PaymentImportRow" => "batch_runs",
     "CardPaymentHistory" => "orders",
     "OrderLine" => "orders",

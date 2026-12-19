@@ -47,6 +47,7 @@ class AuditLog < ApplicationRecord
     "inbound_schedules" => "入庫予定",
     "purchase_orders" => "発注",
     "orders" => "注文",
+    "payment_receipts" => "入金",
     "allocations" => "在庫引当",
     "packings" => "箱割り",
     "slip_exports" => "伝票出力",

@@ -266,6 +266,8 @@ payment_receipt = PaymentReceipt.create!(
   amount: 2200,
   received_at: Time.zone.parse("2026-12-01 09:00:00")
 )
+Payments::ReconcileReceipt.call(receipt: payment_receipt)
+payment_receipt.save!
 payment_import_row = PaymentImportRow.create!(
   payment_import_file: payment_import_file,
   batch_run: payment_import_batch,

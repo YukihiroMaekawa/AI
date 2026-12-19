@@ -11,7 +11,7 @@
 | [data-model.md](./data-model.md) | データモデル（商品・注文の項目、制約、列挙値） |
 | [screens.md](./screens.md) | 画面仕様（ログイン、マスター、顧客、クーポン、在庫・在庫移動台帳・棚卸し、注文・支払い方法、引当、伝票、検品、出庫、売上、請求管理、AI、ユーザー・ロールなど） |
 | [csv-import.md](./csv-import.md) | CSV一括取り込み仕様 |
-| [payment-imports.md](./payment-imports.md) | GCS・ローカルフォルダからの入金CSV定期取り込みと再実行 |
+| [payment-imports.md](./payment-imports.md) | 入金CSVの定期取り込み、注文照合、再実行 |
 | [csv-export.md](./csv-export.md) | CSVエクスポート仕様（注文・在庫・入庫予定・商品） |
 | [api-orders.md](./api-orders.md) | 注文API仕様（外部システム連携） |
 | [api-masters.md](./api-masters.md) | マスターAPI仕様（商品・倉庫・ロケーション・棚・仕入先・顧客、外部システム連携） |

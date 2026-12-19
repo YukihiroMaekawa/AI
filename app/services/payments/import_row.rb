@@ -21,7 +21,9 @@ class Payments::ImportRow
         raise InvalidRow, "一意キーが既に取り込まれています"
       end
 
-      receipt = PaymentReceipt.create!(attrs)
+      receipt = PaymentReceipt.new(attrs)
+      Payments::ReconcileReceipt.call(receipt: receipt)
+      receipt.save!
       @row.update!(status: "imported", payment_receipt: receipt, error_message: nil)
       nil
     end
