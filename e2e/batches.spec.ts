@@ -31,6 +31,7 @@ test.describe('バッチ管理', () => {
     await expect(batchRow).toContainText('一括引当')
     await clickLink(batchRow.getByRole('link').first(), /\/batch_runs\/\d+/)
     await expect(page.getByText('一括引当', { exact: true })).toBeVisible()
-    await expect(page.getByText(/対象 1 \//)).toBeVisible()
+    // 対象件数は実行時に記録されるため、待機中は「-」表示
+    await expect(page.getByText(/対象 - \//)).toBeVisible()
   })
 })

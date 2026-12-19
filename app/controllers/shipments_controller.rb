@@ -50,7 +50,6 @@ class ShipmentsController < ApplicationController
     ids = Array(params[:box_ids]).map(&:to_i)
     batch = BatchStarter.call(
       kind: "bulk_shipping", job: BulkShippingJob,
-      total_count: ids.size,
       input: { box_ids: ids }
     )
     redirect_to batch_run_path(batch), notice: "一括出庫をバッチで開始しました"

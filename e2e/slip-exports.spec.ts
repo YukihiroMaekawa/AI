@@ -75,6 +75,6 @@ test.describe('伝票出力', () => {
     await expect(page.getByRole('heading', { name: /バッチ詳細/ })).toBeVisible()
     await expect(page.locator('main').getByText('伝票出力', { exact: true })).toBeVisible()
     await expect(page.getByText(/待機中|処理中|完了/).first()).toBeVisible()
-    await expect(page.getByText(/対象 1 \//)).toBeVisible()
+    await expect(page.getByText(/対象 - \//)).toBeVisible()
   })
 })

@@ -51,7 +51,6 @@ class CustomerMailsController < ApplicationController
       if campaign.save
         batch = BatchStarter.call(
           kind: "customer_mail", job: CustomerMailJob,
-          total_count: campaign.recipients_count,
           input: { customer_mail_campaign_id: campaign.id }
         )
         campaign.update!(batch_run: batch)

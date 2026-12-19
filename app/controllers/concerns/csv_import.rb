@@ -32,7 +32,6 @@ module CsvImport
 
     batch = BatchStarter.call(
       kind: self.class.csv_import_kind, job: self.class.csv_import_job_class,
-      total_count: importer_class.data_row_count(content),
       payload: content
     )
     redirect_to batch_run_path(batch), notice: "CSV取り込みをバッチで開始しました"

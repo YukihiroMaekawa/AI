@@ -53,7 +53,7 @@ class BaseCsvImporter
       "データ行数は#{MAX_DATA_ROWS.to_fs(:delimited)}行までです"
   end
 
-  # データ行数（ヘッダー行を除く）。バッチの総件数表示用
+  # データ行数（ヘッダー行を除く）。上限検証と、実行時に書くバッチの対象件数用
   def self.data_row_count(content)
     [ content.lines.count - 1, 0 ].max
   end

@@ -47,7 +47,6 @@ class AllocationListController < ApplicationController
     ids = Array(params[:order_ids]).map(&:to_i)
     batch = BatchStarter.call(
       kind: "bulk_allocation", job: BulkAllocationJob,
-      total_count: ids.size,
       input: { order_ids: ids, warehouse_id: selected_warehouse&.id }
     )
     redirect_to batch_run_path(batch), notice: "一括引当をバッチで開始しました"

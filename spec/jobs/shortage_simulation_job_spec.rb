@@ -15,6 +15,7 @@ RSpec.describe ShortageSimulationJob do
     expect(batch.status).to eq("completed")
     expect(batch.details.first["reason"]).to include("対象")
     run = ShortageSimulationRun.find_by!(batch_run: batch)
+    expect(batch.total_count).to eq(run.orders_count)
     expect(batch.success_count).to eq(run.orders_count)
     expect(run.trigger).to eq("manual")
     expect(run.results.find_by(order_number: "ORD-SIM-JOB").status).to eq("allocatable")
@@ -66,7 +67,7 @@ RSpec.describe ShortageSimulationScheduleJob do
 
     batch = BatchRun.where(kind: "shortage_simulation").last
     expect(batch.input["trigger"]).to eq("auto")
-    expect(batch.total_count).to eq(Order.pending.count)
+    expect(batch.total_count).to be_nil
   end
 
   it "is registered in the GoodJob cron schedule as a daily job after the expired stock job" do

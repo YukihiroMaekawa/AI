@@ -12,6 +12,7 @@ class SlipExportJob < ApplicationJob
 
   def run_batch(batch)
     ids = Array(batch.input["packing_run_ids"]).map(&:to_i)
+    record_total_count(batch, ids.size)
     details, success, failure = collect_results(
       ids,
       rescue_classes: [ StandardError ],

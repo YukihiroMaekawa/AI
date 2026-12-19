@@ -48,7 +48,6 @@ class PackingListController < ApplicationController
     ids = Array(params[:order_ids]).map(&:to_i)
     batch = BatchStarter.call(
       kind: "box_packing", job: BoxPackingJob,
-      total_count: ids.size,
       input: { order_ids: ids }
     )
     redirect_to batch_run_path(batch), notice: "一括箱割りをバッチで開始しました"

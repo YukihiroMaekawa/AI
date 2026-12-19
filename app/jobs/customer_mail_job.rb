@@ -16,6 +16,7 @@ class CustomerMailJob < ApplicationJob
     campaign = CustomerMailCampaign.find(batch.input.fetch("customer_mail_campaign_id"))
     # 再実行時に送信済み・失敗の宛先へ再送しないよう、queued だけを対象にする
     deliveries = campaign.customer_mail_deliveries.queued.includes(:customer).order(:id)
+    record_total_count(batch, deliveries.count)
     details, success, failure = collect_results(
       deliveries,
       rescue_classes: [ StandardError ],

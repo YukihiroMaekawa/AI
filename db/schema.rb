@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -118,7 +118,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_140000) do
   create_table "batch_runs", force: :cascade do |t|
     t.string "kind", null: false
     t.string "status", default: "queued", null: false
-    t.integer "total_count", default: 0, null: false
+    t.integer "total_count"
     t.integer "success_count", default: 0, null: false
     t.integer "failure_count", default: 0, null: false
     t.jsonb "details", default: [], null: false

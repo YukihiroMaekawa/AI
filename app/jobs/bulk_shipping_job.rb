@@ -15,6 +15,8 @@ class BulkShippingJob < ApplicationJob
     ids = Array(batch.input["box_ids"]).map(&:to_i)
     targets = ShipmentBox.where(id: ids).packed
               .joins(:order).order("orders.delivery_date", :id)
+    # 対象外として失敗に記録する箱も含め、実在する箱数が対象件数
+    record_total_count(batch, ShipmentBox.where(id: ids).count)
     details, success, failure = collect_results(
       targets,
       rescue_classes: [ Shipping::BoxShipper::Error ],

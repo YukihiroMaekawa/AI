@@ -10,7 +10,8 @@ export type BatchRun = {
   kind: string
   kind_label: string
   running: boolean
-  total_count: number
+  total_count: number | null
+  total_count_label: string
   success_count: number
   failure_count: number
   error_message: string | null
@@ -53,7 +54,7 @@ export default function BatchesIndexView({ batches }: { batches: BatchRun[] }) {
                     <StatusBadge status={batch.status} label={batch.status_label} />
                   </Table.Td>
                   <Table.Td>
-                    {batch.total_count} / {batch.success_count} / {batch.failure_count}
+                    {batch.total_count_label} / {batch.success_count} / {batch.failure_count}
                   </Table.Td>
                   <Table.Td>{formatDateTime(batch.started_at)}</Table.Td>
                   <Table.Td>{formatDateTime(batch.finished_at)}</Table.Td>

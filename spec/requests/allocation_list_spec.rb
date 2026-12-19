@@ -102,7 +102,7 @@ RSpec.describe "Allocation list" do
     }.to change { BatchRun.count }.by(1)
     expect(response).to redirect_to(batch_run_path(batch))
     expect(batch.kind).to eq("bulk_allocation")
-    expect(batch.total_count).to eq(2)
+    expect(batch.total_count).to be_nil
     # ワーカー未実行の間はまだ引当されない
     expect(orders(:ord_001).reload.status).to eq("pending")
   end

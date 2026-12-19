@@ -11,7 +11,6 @@ class ShortageSimulationScheduleJob < ApplicationJob
       BatchStarter.call(
         kind: "shortage_simulation",
         job: ShortageSimulationJob,
-        total_count: Order.pending.count,
         input: { trigger: "auto" }
       )
     end

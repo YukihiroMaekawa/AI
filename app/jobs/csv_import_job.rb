@@ -11,6 +11,8 @@ class CsvImportJob < ApplicationJob
   private
 
   def run_batch(batch)
+    # 対象件数はCSVのデータ行数。実行時に数えて書く
+    record_total_count(batch, self.class.importer_class.data_row_count(batch.payload.to_s))
     result = self.class.importer_class.call(batch.payload.to_s)
     details = result.errors.map do |e|
       { "label" => "#{e[:line]}行目", "ok" => false, "reason" => e[:reason] }

@@ -15,6 +15,7 @@ class CardPaymentBatchJob < ApplicationJob
 
   def run_batch(batch)
     targets = Order.card_charge_targets
+    record_total_count(batch, targets.count)
     details, success, failure = collect_results(
       targets,
       rescue_classes: [ BatchJob::ItemFailure ],

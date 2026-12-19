@@ -77,6 +77,13 @@ module BatchJob
     raise NotImplementedError, "#{self.class} は run_batch を実装してください"
   end
 
+  # 対象を取った時点で正確な対象件数をバッチ履歴へ書き、画面へ配信する。
+  # 対象件数は投入時点では正確ではないため、作成時には書かない
+  def record_total_count(batch, count)
+    batch.record_total_count!(count)
+    batch_run_broadcaster.call(batch)
+  end
+
   # 対象を1件ずつ処理し、details（label/ok/reason）と成功・失敗件数を集計する。
   # ブロックは成功時の reason（nil可）を返す。失敗は rescue_classes に含まれる
   # 例外を raise すると reason=例外メッセージとして記録され、処理を続ける。

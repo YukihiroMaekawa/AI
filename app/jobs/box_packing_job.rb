@@ -19,6 +19,7 @@ class BoxPackingJob < ApplicationJob
     run = PackingRun.create!
     begin
       targets = Order.where(id: ids).allocated.in_delivery_order
+      record_total_count(batch, targets.count)
       details, success, failure = pack_groups(targets, run)
       batch.finish!(success_count: success, failure_count: failure, details: details)
     ensure

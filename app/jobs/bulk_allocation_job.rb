@@ -14,6 +14,8 @@ class BulkAllocationJob < ApplicationJob
     # 倉庫未指定の旧バッチは先頭の倉庫を既定とする
     warehouse = Warehouse.find_by(id: batch.input["warehouse_id"]) || Warehouse.default
     targets = Order.where(id: ids).pending.in_delivery_order
+    # 対象外として失敗に記録する注文も含め、実在する注文数が対象件数
+    record_total_count(batch, Order.where(id: ids).count)
     details, success, failure = collect_results(
       targets,
       rescue_classes: [ Orders::OrderAllocator::InsufficientStock, Orders::OrderAllocator::InvalidStatus,
