@@ -12,7 +12,7 @@ RSpec.describe Products::ProductFields do
       sales_start_on sales_end_on sales_code sku color size price tax_rate
       category weight_grams packing_type mail_delivery cool_delivery
       hazardous fragile volume_rate low_stock_threshold default_supplier_code
-      coupon
+      coupon subscription_delivery
     ])
   end
 

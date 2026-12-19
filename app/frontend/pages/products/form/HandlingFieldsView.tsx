@@ -25,6 +25,13 @@ export default function HandlingFieldsView({
         error={registryError('coupon')}
       />
       <Checkbox
+        label="定期配送可"
+        description="このSKUを定期配送の対象にできます"
+        checked={registry.subscription_delivery}
+        onChange={(e) => onRegistryChange({ subscription_delivery: e.currentTarget.checked })}
+        error={registryError('subscription_delivery')}
+      />
+      <Checkbox
         label="メール便対応"
         checked={registry.mail_delivery}
         onChange={(e) => onRegistryChange({ mail_delivery: e.currentTarget.checked })}

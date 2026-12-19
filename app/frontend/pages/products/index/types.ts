@@ -17,6 +17,7 @@ export type ProductVariant = {
   volume_rate: number | null
   units_per_box: number | null
   coupon: boolean
+  subscription_delivery: boolean
   default_supplier_label: string | null
   image_url: string | null
 }

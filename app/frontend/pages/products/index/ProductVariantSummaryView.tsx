@@ -62,6 +62,11 @@ export default function ProductVariantSummaryView({
               クーポン
             </Badge>
           )}
+          {variant.subscription_delivery && (
+            <Badge size="xs" color="teal">
+              定期配送可
+            </Badge>
+          )}
           {variant.mail_delivery && <Badge size="xs">メール便</Badge>}
           {variant.cool_delivery && (
             <Badge size="xs" color="cyan">

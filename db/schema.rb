@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -570,6 +570,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_150000) do
     t.integer "low_stock_threshold"
     t.bigint "default_supplier_id"
     t.boolean "coupon", default: false, null: false
+    t.boolean "subscription_delivery", default: false, null: false
     t.index ["default_supplier_id"], name: "index_product_registries_on_default_supplier_id"
     t.index ["product_variant_id"], name: "index_product_registries_on_product_variant_id", unique: true
     t.check_constraint "NOT (mail_delivery AND cool_delivery)", name: "product_registries_delivery_flags_exclusive"
@@ -963,7 +964,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_150000) do
     t.check_constraint "amount_including_tax = (amount_excluding_tax + tax_amount)", name: "supplier_payment_notices_amounts_consistent"
     t.check_constraint "closing_day >= 1 AND closing_day <= 31", name: "supplier_payment_notices_closing_day_valid"
     t.check_constraint "period_from <= period_to", name: "supplier_payment_notices_period_valid"
-    t.check_constraint "status::text = ANY (ARRAY['issued'::character varying, 'cancelled'::character varying]::text[])", name: "supplier_payment_notices_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['issued'::character varying::text, 'cancelled'::character varying::text])", name: "supplier_payment_notices_status_valid"
   end
 
   create_table "suppliers", force: :cascade do |t|

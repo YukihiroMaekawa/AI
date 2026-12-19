@@ -26,7 +26,7 @@ class ProductSerializer
         mail_delivery: false, cool_delivery: false,
         hazardous: false, fragile: false,
         volume_rate: "", low_stock_threshold: "",
-        default_supplier_id: "", coupon: false
+        default_supplier_id: "", coupon: false, subscription_delivery: false
       }
     }
   end
@@ -82,6 +82,7 @@ class ProductSerializer
       default_supplier_id: registry.default_supplier_id,
       default_supplier_label: registry.default_supplier&.label,
       coupon: registry.coupon,
+      subscription_delivery: registry.subscription_delivery,
       units_per_box: registry.units_per_box,
       image_url: variant.image_path,
       orderable: variant.orderable_on?
@@ -109,7 +110,8 @@ class ProductSerializer
         volume_rate: registry.volume_rate || "",
         low_stock_threshold: registry.low_stock_threshold || "",
         default_supplier_id: registry.default_supplier_id || "",
-        coupon: registry.coupon
+        coupon: registry.coupon,
+        subscription_delivery: registry.subscription_delivery
       }
     )
   end

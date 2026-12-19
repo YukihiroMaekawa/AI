@@ -9,7 +9,8 @@ RSpec.describe "Products" do
       product_registry_attributes: {
         category: "食品", weight_grams: 100, packing_type: "small",
         mail_delivery: false, cool_delivery: false, hazardous: false, fragile: false,
-        volume_rate: "", low_stock_threshold: "", default_supplier_id: "", coupon: false
+        volume_rate: "", low_stock_threshold: "", default_supplier_id: "", coupon: false,
+        subscription_delivery: false
       }.merge(registry)
     }.merge(variant)
   end
@@ -40,7 +41,8 @@ RSpec.describe "Products" do
         volume_rate: current.product_registry.volume_rate || "",
         low_stock_threshold: current.product_registry.low_stock_threshold || "",
         default_supplier_id: current.product_registry.default_supplier_id || "",
-        coupon: current.product_registry.coupon?
+        coupon: current.product_registry.coupon?,
+        subscription_delivery: current.product_registry.subscription_delivery?
       }.merge(registry)
     ).merge(variant)
   end
@@ -71,7 +73,8 @@ RSpec.describe "Products" do
         variant_params("0001-1", variant: { sku: "1111", color: "白", size: "100", price: 1000 },
                                  registry: { category: "衣料", volume_rate: 20 }),
         variant_params("0001-2", variant: { sku: "2222", color: "白", size: "110", price: 1100 },
-                                 registry: { category: "衣料", volume_rate: 25, fragile: true })
+                                 registry: { category: "衣料", volume_rate: 25, fragile: true,
+                                 subscription_delivery: true })
       ]) }
     }.to change { Product.count }.by(1)
       .and change { ProductVariant.count }.by(2)
@@ -82,6 +85,8 @@ RSpec.describe "Products" do
     expect(product.name).to eq("洋服")
     expect(product.product_variants.map { |v| [ v.sales_code, v.sku, v.price, v.product_registry.volume_rate ] })
       .to eq([ [ "0001-1", "1111", 1000, 20 ], [ "0001-2", "2222", 1100, 25 ] ])
+    expect(product.product_variants.map { |v| v.product_registry.subscription_delivery? })
+      .to eq([ false, true ])
   end
 
   it "create and update accept low_stock_threshold, negative is rejected" do

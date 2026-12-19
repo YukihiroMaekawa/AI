@@ -95,7 +95,8 @@ RSpec.describe "Api::V1 products" do
            variant_payload(sales_code: "0001-1", sku: "1111", color: "白", size: "100",
                            price: 1000, category: "衣料", volume_rate: 20),
            variant_payload(sales_code: "0001-2", sku: "2222", color: "白", size: "110",
-                           price: 1100, category: "衣料", volume_rate: 25, fragile: true)
+                           price: 1100, category: "衣料", volume_rate: 25, fragile: true,
+                           subscription_delivery: true)
          ] },
          headers: auth_headers, as: :json
 
@@ -103,6 +104,8 @@ RSpec.describe "Api::V1 products" do
     expect(response_json["variants"].map { |v| [ v["sales_code"], v["sku"], v["price"] ] })
       .to eq([ [ "0001-1", "1111", 1000 ], [ "0001-2", "2222", 1100 ] ])
     expect(response_json["variants"].last["fragile"]).to eq(true)
+    expect(response_json["variants"].map { |v| v["subscription_delivery"] })
+      .to eq([ false, true ])
   end
 
   it "create without variants is unprocessable" do

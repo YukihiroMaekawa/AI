@@ -16,7 +16,8 @@ module Products::ProductFields
   # 戸籍の属性リストはここから既定仕入先コードを除いて導く
   REGISTRY_CSV_FIELDS = %i[category weight_grams packing_type mail_delivery
                            cool_delivery hazardous fragile volume_rate
-                           low_stock_threshold default_supplier_code coupon].freeze
+                           low_stock_threshold default_supplier_code coupon
+                           subscription_delivery].freeze
   REGISTRY_FIELDS = (REGISTRY_CSV_FIELDS - [ DEFAULT_SUPPLIER_CODE_FIELD ]).freeze
 
   # 商品CSVの列定義（1行＝商品特性1件）。
