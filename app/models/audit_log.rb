@@ -113,6 +113,7 @@ class AuditLog < ApplicationRecord
     "regenerate_secret" => "シークレット再発行",
     "ask" => "質問送信",
     "explain_anomaly" => "異常の原因候補生成",
+    "create_draft" => "AI返信下書き生成",
     "start" => "対応開始",
     "mark_unhandled" => "未対応に戻す",
     "reopen" => "再開",

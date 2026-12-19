@@ -33,7 +33,9 @@ class InquiriesController < ApplicationController
   def show
     render inertia: "inquiries/show", props: {
       inquiry: serialize(@inquiry).with_messages,
-      sender_types: InquiryMessage.sender_type_options
+      sender_types: InquiryMessage.sender_type_options,
+      # AI返信下書きの可否（キー未設定時は画面で無効表示する）
+      reply_draft_enabled: AiAssistant::GeminiClient.enabled?
     }
   end
 

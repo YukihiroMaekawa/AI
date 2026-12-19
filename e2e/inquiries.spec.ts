@@ -22,6 +22,10 @@ test.describe('問い合わせ管理', () => {
     await expect(page.getByText('昨日届くはずの荷物が届いていません')).toBeVisible()
     await expect(page.getByText(seed.orders.pending)).toBeVisible()
 
+    // E2E環境では GEMINI_API_KEY 未設定のため、AI返信下書きは無効表示
+    await expect(page.getByRole('button', { name: 'AIで返信下書きを作る' })).toBeDisabled()
+    await expect(page.getByText(/GEMINI_API_KEY が設定されていない/)).toBeVisible()
+
     // 対応者として返信を記録する
     await selectField(page, '発言者').selectOption({ label: '対応者' })
     await field(page, 'メッセージ').fill('配送状況を確認します')
