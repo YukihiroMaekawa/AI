@@ -17,9 +17,11 @@ class Shipping::BoxUnpacker
     orders, boxes = consolidated_orders_and_boxes
     # 箱が無い注文（箱割り前）は閉包が空になるため、代表注文で状態判定する
     orders = [ @order ] if orders.empty?
-    destroy_boxes!(orders, boxes)
-    orders.each do |order|
-      Webhooks::Dispatcher.dispatch_event("packing.released", order)
+    Order.transaction do
+      destroy_boxes!(orders, boxes)
+      orders.each do |order|
+        Webhooks::Dispatcher.dispatch_event("packing.released", order)
+      end
     end
     orders
   end

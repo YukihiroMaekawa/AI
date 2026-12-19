@@ -22,6 +22,9 @@ class WebhookDeliveryJob < ApplicationJob
     # 二重送信と試行番号の一意制約違反を防げる
     delivery.with_lock do
       return if delivery.succeeded? || delivery.failed?
+      return if delivery.next_attempt_at && delivery.next_attempt_at > Time.current
+
+      delivery.update!(dispatch_claimed_at: nil)
 
       attempt_number = delivery.attempts_count + 1
       response_code, error_message = Webhooks::Sender.new.call(delivery)
@@ -79,11 +82,11 @@ class WebhookDeliveryJob < ApplicationJob
 
   # 成功したら完了にし、失敗したら再送を予約するか上限到達で失敗にする
   def handle_result(delivery, attempt_number, succeeded)
-    return delivery.update!(status: "succeeded", delivered_at: Time.current) if succeeded
+    return delivery.update!(status: "succeeded", delivered_at: Time.current, next_attempt_at: nil) if succeeded
     if attempt_number < MAX_ATTEMPTS
-      return self.class.set(wait: RETRY_DELAYS[attempt_number - 1]).perform_later(delivery.id)
+      return delivery.update!(next_attempt_at: RETRY_DELAYS[attempt_number - 1].from_now)
     end
 
-    delivery.update!(status: "failed")
+    delivery.update!(status: "failed", next_attempt_at: nil)
   end
 end

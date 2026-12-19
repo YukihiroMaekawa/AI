@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # Webhook 発火の共通窓口。イベントを購読している有効な Webhook ごとに
-# 配送（WebhookDelivery）を作成し、配送ジョブを enqueue する。
+# 配送（WebhookDelivery）を作成する。送信ジョブは GoodJob のポーラーが、
+# コミット済みの配送レコードから投入する。
 # 発火側（モデルコールバックと業務サービス）はここだけを呼ぶ。
 class Webhooks::Dispatcher
   def self.call(event:, data:, subject_label: nil)
@@ -33,14 +34,14 @@ class Webhooks::Dispatcher
       "occurred_at" => Time.current.utc.iso8601(3),
       "data" => @data.deep_stringify_keys
     }
-    # 全購読先分の配送作成とジョブ投入を1トランザクションにし、
-    # 途中で失敗して一部の購読先にだけ配送が作られる（部分発火）状態を防ぐ
+    # 全購読先分の配送を1トランザクションにし、途中で失敗して一部の購読先に
+    # だけ配送が作られる（部分発火）状態を防ぐ。外側に業務トランザクションが
+    # あればその中で作成し、業務更新と配送予定を同時にコミットする
     ApplicationRecord.transaction do
       targets.find_each do |webhook|
-        delivery = webhook.webhook_deliveries.create!(
+        webhook.webhook_deliveries.create!(
           event: @event, payload: payload, subject_label: @subject_label
         )
-        WebhookDeliveryJob.perform_later(delivery.id)
       end
     end
   end

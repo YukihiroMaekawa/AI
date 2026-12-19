@@ -48,7 +48,9 @@ RSpec.describe "WebhookDeliveryJob combinations" do
     expect(@delivery.reload.status).to eq("pending")
     expect(@delivery.attempts_count).to eq(1)
 
-    perform_with_stubbed_sender(result: [ 200, nil ])
+    travel_to(@delivery.reload.next_attempt_at + 1.second) do
+      perform_with_stubbed_sender(result: [ 200, nil ])
+    end
 
     @delivery.reload
     expect(@delivery.status).to eq("succeeded")
@@ -72,6 +74,6 @@ RSpec.describe "WebhookDeliveryJob combinations" do
     expect(@delivery.status).to eq("pending")
     expect(@delivery.last_response_code).to eq(300)
     expect(@delivery.last_error).to eq("HTTP 300")
-    expect(enqueued_jobs.map { |job| job["job_class"] }).to include("WebhookDeliveryJob")
+    expect(@delivery.next_attempt_at).to be > Time.current
   end
 end

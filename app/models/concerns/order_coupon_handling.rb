@@ -10,7 +10,7 @@ module OrderCouponHandling
   included do
     validate :apply_coupons
     before_save :lock_and_reapply_coupons
-    after_commit :dispatch_coupon_used, on: :create
+    before_commit :dispatch_coupon_used, on: :create
   end
 
   private

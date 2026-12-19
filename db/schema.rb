@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_210500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_155100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1238,10 +1238,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210500) do
     t.integer "last_response_code"
     t.text "last_error"
     t.datetime "last_attempted_at"
+    t.datetime "next_attempt_at"
     t.datetime "delivered_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "dispatch_claimed_at"
     t.index ["created_at"], name: "index_webhook_deliveries_on_created_at"
+    t.index ["status", "next_attempt_at"], name: "index_webhook_deliveries_on_status_and_next_attempt_at"
     t.index ["status"], name: "index_webhook_deliveries_on_status"
     t.index ["webhook_id"], name: "index_webhook_deliveries_on_webhook_id"
   end
