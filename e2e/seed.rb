@@ -16,6 +16,7 @@ require "json"
 # 削除・作成操作で配送ジョブが積まれ、ワーカー起動時にexample.comへの
 # 実HTTP送信（最大10秒タイムアウト）でバッチ完了が遅延する。
 # 実行回数を重ねるほど蓄積して悪化するため、毎回ここで掃除する。
+AiAnomalyExplanation.delete_all
 AiOperationProposal.delete_all
 AiMessage.delete_all
 AiConversation.delete_all
@@ -189,6 +190,14 @@ Shipping::BoxPacker.new(packed_order.reload).call
 inspection_order = build_order("E2E-ORD-007", [ [ p2, 2 ] ])
 Orders::OrderAllocator::Allocate.new(inspection_order, warehouse: main).call
 Shipping::BoxPacker.new(inspection_order.reload).call
+
+# AI異常検知画面テスト用の決済失敗（直近7日に3件で急増として検知される）
+3.times do
+  pending_order.card_payment_histories.create!(
+    kind: "charge", status: "failed", amount: 1000,
+    message: "カードが拒否されました"
+  )
+end
 
 # ポイントレポート画面テスト用の残高・ロット・台帳（顧客残高100ptと一致させる）
 point_transaction = PointTransaction.create!(

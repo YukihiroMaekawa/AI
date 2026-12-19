@@ -112,6 +112,7 @@ class AuditLog < ApplicationRecord
     "template" => "テンプレートダウンロード",
     "regenerate_secret" => "シークレット再発行",
     "ask" => "質問送信",
+    "explain_anomaly" => "異常の原因候補生成",
     "start" => "対応開始",
     "mark_unhandled" => "未対応に戻す",
     "reopen" => "再開",
@@ -367,6 +368,7 @@ class AuditLog < ApplicationRecord
     when AiMessage then "AI発言 ##{record.id}"
     when AiOperationProposal then "AI操作提案 ##{record.id}（#{record.kind_label} #{record.order_number}）"
     when AiWeeklyReport then "AI定期レポート #{record.period_label}"
+    when AiAnomalyExplanation then "AI異常検知 #{record.kind_label}（#{record.detected_on}）"
     when CustomerMailCampaign then "メール通知 ##{record.id}"
     when CustomerMailDelivery then "メール送信履歴 ##{record.id}"
     when SalesRecord then "#{record.kind_label} #{record.order_number} #{record.sales_code}"

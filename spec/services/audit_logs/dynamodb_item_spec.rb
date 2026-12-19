@@ -3,6 +3,8 @@
 require "rails_helper"
 
 RSpec.describe AuditLogs::DynamodbItem do
+  include AuthenticationHelpers
+
   let(:operator) { create_user_with_screens(%w[products]) }
   let(:log) do
     AuditLog.record!(

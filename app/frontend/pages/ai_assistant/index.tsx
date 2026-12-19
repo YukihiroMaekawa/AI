@@ -7,6 +7,7 @@ import AiAssistantIndexView, {
   AiMessageEntry,
 } from './indexView'
 import { confirmAction } from '../../lib/confirm'
+import { AiAnomalyEntry } from './anomaliesView'
 import { errText } from '../../lib/format'
 
 // コンテナコンポーネント: 質問の送信・会話の切り替え・削除を担当し、
@@ -18,6 +19,7 @@ export default function AiAssistantIndex({
   conversation,
   messages,
   alerts,
+  anomalies,
   suggestions,
 }: {
   enabled: boolean
@@ -26,6 +28,7 @@ export default function AiAssistantIndex({
   conversation: AiConversationEntry | null
   messages: AiMessageEntry[]
   alerts: AiAlertEntry[]
+  anomalies: AiAnomalyEntry[]
   suggestions: string[]
 }) {
   const errors = usePageErrors()
@@ -33,6 +36,7 @@ export default function AiAssistantIndex({
   const [sending, setSending] = useState(false)
   // 「新しい会話」を押したら、次回送信は新規会話として扱う
   const [forceNew, setForceNew] = useState(false)
+  const [explainingKind, setExplainingKind] = useState<string | null>(null)
 
   const submitQuestion = (text: string) => {
     if (text.trim() === '' || sending) return
@@ -72,6 +76,18 @@ export default function AiAssistantIndex({
     router.post(`/ai_assistant/operation_proposals/${id}/reject`)
   }
 
+  // 異常の原因候補をAIに説明させる（生成はサーバー側で同期実行）
+  const explainAnomaly = (kind: string) => {
+    router.post(
+      `/ai_assistant/anomalies/${kind}/explain`,
+      {},
+      {
+        onStart: () => setExplainingKind(kind),
+        onFinish: () => setExplainingKind(null),
+      },
+    )
+  }
+
   const selectConversation = (id: number) => {
     setForceNew(false)
     router.get('/ai_assistant', { conversation_id: id })
@@ -101,6 +117,9 @@ export default function AiAssistantIndex({
         onSelectConversation={selectConversation}
         onDeleteConversation={deleteConversation}
         alerts={alerts}
+        anomalies={anomalies}
+        explainingKind={explainingKind}
+        onExplainAnomaly={explainAnomaly}
         suggestions={suggestions}
         onAskSuggestion={askSuggestion}
         onExecuteProposal={executeProposal}

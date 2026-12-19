@@ -95,7 +95,7 @@ class ScreenCatalog
   CONTROLLER_ACTION_OPERATIONS = {
     # AIへの質問は会話への追加、操作提案の承認・却下は編集
     "ai_assistant" => { "ask" => "create", "execute_operation" => "update",
-                        "reject_operation" => "update" },
+                        "reject_operation" => "update", "explain_anomaly" => "create" },
     "allocation_list" => { "allocate" => "update", "bulk_allocate" => "update",
                            "release" => "update" },
     "allocations" => { "create" => "update", "destroy" => "update" },
