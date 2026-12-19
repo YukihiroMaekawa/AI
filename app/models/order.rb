@@ -29,9 +29,12 @@ class Order < ApplicationRecord
   has_label :status
   has_label :payment_method
   has_label :payment_status
+  has_label :delivery_time_slot
 
   # 配送先の個人情報は監査ログの変更前後の値に含めない
-  audit_excluded_attributes %i[recipient_name recipient_address recipient_phone]
+  audit_excluded_attributes %i[
+    recipient_name recipient_address recipient_phone recipient_latitude recipient_longitude
+  ]
 
   # HasLines の差分宣言（明細の関連名と、変更を禁止するステータス・文言）
   self.lines_association = :order_lines
@@ -99,6 +102,14 @@ class Order < ApplicationRecord
   # 配送業者の既定値（SSoT）。未指定（nil・空）の注文はこの業者として扱う。
   DEFAULT_CARRIER = "yamato"
 
+  DELIVERY_TIME_SLOTS = {
+    "morning" => "午前中",
+    "14_16" => "14時〜16時",
+    "16_18" => "16時〜18時",
+    "18_20" => "18時〜20時",
+    "19_21" => "19時〜21時"
+  }.freeze
+
   # 支払い方法（SSoT）。必須項目で、画面・CSV・APIの全経路で指定する。
   # クレジットカードは注文時にカード登録＋1円与信、出庫後にバッチ決済し、
   # 決済状態は OrderCardPayment が持つ。他の方法は記録のみで決済処理は持たない。
@@ -121,7 +132,10 @@ class Order < ApplicationRecord
 
   # フォーム・CSV・APIから空文字で来た支払い方法は未指定（nil）として扱い、
   # 必須検証で弾く
-  before_validation { self.payment_method = nil if payment_method.blank? }
+  before_validation do
+    self.payment_method = nil if payment_method.blank?
+    self.delivery_time_slot = nil if delivery_time_slot.blank?
+  end
 
   validates :order_number, presence: true, uniqueness: true
   validates :carrier, inclusion: { in: CARRIERS.keys }, allow_blank: true
@@ -129,6 +143,15 @@ class Order < ApplicationRecord
   validates :recipient_address, presence: true
   validates :delivery_date, presence: true
   validates :payment_method, presence: true
+  validates :delivery_time_slot, inclusion: { in: DELIVERY_TIME_SLOTS.keys }, allow_nil: true
+  validates :recipient_latitude,
+            numericality: { greater_than_or_equal_to: -90, less_than_or_equal_to: 90 },
+            allow_nil: true
+  validates :recipient_longitude,
+            numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180 },
+            allow_nil: true
+  validate :recipient_coordinates_must_be_complete
+  validate :recipient_coordinates_must_be_numeric
 
   # 引当できる状態か（未出荷）。画面の操作出し分けはこの判定を正とし、
   # フロントはステータス文字列で判定しない
@@ -245,6 +268,25 @@ class Order < ApplicationRecord
   end
 
   private
+
+  def recipient_coordinates_must_be_complete
+    latitude_present = recipient_latitude_before_type_cast.present?
+    longitude_present = recipient_longitude_before_type_cast.present?
+    return if latitude_present == longitude_present
+
+    errors.add(:recipient_latitude, "緯度と経度を両方入力してください")
+  end
+
+  def recipient_coordinates_must_be_numeric
+    {
+      recipient_latitude: recipient_latitude_before_type_cast,
+      recipient_longitude: recipient_longitude_before_type_cast
+    }.each do |attribute, value|
+      next if value.blank? || public_send(attribute).present?
+
+      errors.add(attribute, :not_a_number)
+    end
+  end
 
   # 明細差し替え後のフック（HasLines）。明細だけの変更でも Webhook の
   # order.updated を発火させるため、判定用フラグを立て、ヘッダーに変更が

@@ -6,7 +6,9 @@ class OrdersController < ApplicationController
   # 全項目を列挙する。lines は Order のカラムではないので、含めないと
   # params[:order] から明細が落ちてしまう
   HEADER_FIELDS = %i[order_number customer_id used_points recipient_name
-                     recipient_address recipient_phone delivery_date carrier payment_method].freeze
+                     recipient_address recipient_phone recipient_latitude recipient_longitude
+                     delivery_date delivery_time_slot
+                     carrier payment_method].freeze
   LINE_FIELDS = %i[product_variant_id quantity].freeze
 
   wrap_parameters :order, include: [ *HEADER_FIELDS, :lines ]
@@ -39,8 +41,9 @@ class OrdersController < ApplicationController
     render inertia: "orders/new", props: {
       order: {
         order_number: "", customer_id: "", used_points: 0, recipient_name: "",
-        recipient_address: "", recipient_phone: "", delivery_date: "", status_label: Order::STATUSES["pending"],
-        carrier: Order::DEFAULT_CARRIER, payment_method: "",
+        recipient_address: "", recipient_phone: "", recipient_latitude: "", recipient_longitude: "",
+        delivery_date: "", status_label: Order::STATUSES["pending"],
+        delivery_time_slot: "", carrier: Order::DEFAULT_CARRIER, payment_method: "",
         lines: [ { product_variant_id: "", quantity: 1 } ]
       },
       **form_props
@@ -136,7 +139,8 @@ class OrdersController < ApplicationController
       product_variants: ProductVariant.sales_options,
       customers: Customer.labeled_options,
       carriers: Order.carrier_options,
-      payment_methods: Order.payment_method_options
+      payment_methods: Order.payment_method_options,
+      delivery_time_slots: Order.delivery_time_slot_options
     }
   end
 

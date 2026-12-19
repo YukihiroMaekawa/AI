@@ -20,8 +20,11 @@ module Api
           recipient_name: @order.recipient_name,
           recipient_address: @order.recipient_address,
           recipient_phone: @order.recipient_phone,
+          recipient_latitude: @order.recipient_latitude,
+          recipient_longitude: @order.recipient_longitude,
           carrier: @order.effective_carrier,
           payment_method: @order.payment_method,
+          delivery_time_slot: @order.delivery_time_slot,
           # カード決済の状態（unpaid / paid / failed。カード以外は unpaid のまま）
           payment_status: @order.payment_status,
           paid_amount: @order.paid_amount,

@@ -260,6 +260,8 @@ Rails.application.routes.draw do
       post "driver_sessions", to: "driver_sessions#create"
       get "driver_session", to: "driver_sessions#show"
       get "driver_session/voice_token", to: "driver_sessions#voice_token"
+      get "driver_session/deliveries", to: "driver_deliveries#index"
+      patch "driver_session/deliveries/:visit_order/complete", to: "driver_deliveries#complete"
       patch "driver_session/status", to: "driver_messages#update_status"
       resources :driver_messages, only: %i[index create]
       resources :orders, only: %i[show create update destroy], param: :order_number do

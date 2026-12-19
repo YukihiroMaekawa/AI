@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Button,
@@ -14,7 +14,7 @@ import {
 } from 'react-native'
 import * as Location from 'expo-location'
 import * as SecureStore from 'expo-secure-store'
-import MapView from 'react-native-maps'
+import MapView, { Marker } from 'react-native-maps'
 import { Call, Voice } from '@twilio/voice-react-native-sdk'
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:3000'
@@ -314,7 +314,7 @@ function DriverMessages({ session }) {
       <View style={styles.card}>
         <Text style={styles.title}>車両端末メッセージ</Text>
         <Text style={styles.value}>{session.driver.name} / {session.truck.vehicle_number}</Text>
-        <DriverLocationMap />
+        <DriverDeliveryRoute session={session} />
         {incomingCall ? (
           <View style={styles.callPanel}>
             <Text style={styles.callTitle}>管理者から着信中</Text>
@@ -396,10 +396,103 @@ function DriverMessages({ session }) {
   )
 }
 
-function DriverLocationMap() {
+function DriverDeliveryRoute({ session }) {
+  const [deliveries, setDeliveries] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    const loadDeliveries = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/v1/driver_session/deliveries`, {
+          headers: { Authorization: ['Bearer', session.token].join(' ') },
+        })
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.errors?.[0] || '配送先を取得できませんでした')
+        if (active) setDeliveries(result.deliveries)
+      } catch (loadError) {
+        if (active) setError(loadError.message)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadDeliveries()
+    return () => {
+      active = false
+    }
+  }, [session.token])
+
+  const completeDelivery = async (visitOrder) => {
+    setError('')
+    setSaving(true)
+    try {
+      const response = await fetch(
+        `${API_URL}/api/v1/driver_session/deliveries/${visitOrder}/complete`,
+        {
+          method: 'PATCH',
+          headers: { Authorization: ['Bearer', session.token].join(' ') },
+        },
+      )
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.errors?.[0] || '配送完了を更新できませんでした')
+      setDeliveries(result.deliveries)
+    } catch (completeError) {
+      setError(completeError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const nextStop = deliveries.find((delivery) => !delivery.completed)
+
+  return (
+    <View style={styles.deliverySection}>
+      <Text style={styles.label}>今日の配送先</Text>
+      <DriverLocationMap nextStop={nextStop} />
+      {loading ? <ActivityIndicator /> : null}
+      {!loading && deliveries.length === 0 ? (
+        <Text style={styles.expiry}>今日の配送先はありません</Text>
+      ) : null}
+      {deliveries.map((delivery) => (
+        <View
+          key={delivery.visit_order}
+          style={[
+            styles.delivery,
+            delivery.visit_order === nextStop?.visit_order && styles.nextDelivery,
+            delivery.completed && styles.completedDelivery,
+          ]}
+        >
+          <Text style={styles.deliveryTitle}>
+            {delivery.completed ? '完了' : `訪問 ${delivery.visit_order}`}
+            {delivery.visit_order === nextStop?.visit_order ? ' · 次の配送先' : ''}
+          </Text>
+          <Text style={styles.label}>{delivery.recipient_name}</Text>
+          <Text style={styles.value}>{delivery.address}</Text>
+          <Text style={styles.label}>箱数: {delivery.box_count}箱</Text>
+          <Text style={styles.label}>配送希望時間: {delivery.delivery_time}</Text>
+          {!delivery.completed && delivery.visit_order === nextStop?.visit_order ? (
+            <Button
+              title="配送完了"
+              onPress={() => completeDelivery(delivery.visit_order)}
+              disabled={saving}
+            />
+          ) : null}
+        </View>
+      ))}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+    </View>
+  )
+}
+
+function DriverLocationMap({ nextStop }) {
   const [location, setLocation] = useState(null)
   const [permissionDenied, setPermissionDenied] = useState(false)
   const [error, setError] = useState('')
+  const mapRef = useRef(null)
+  const hasDestination = nextStop?.latitude != null && nextStop?.longitude != null
 
   useEffect(() => {
     let active = true
@@ -425,9 +518,23 @@ function DriverLocationMap() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!location || !hasDestination) return
+
+    mapRef.current?.fitToCoordinates(
+      [
+        { latitude: location.latitude, longitude: location.longitude },
+        { latitude: nextStop.latitude, longitude: nextStop.longitude },
+      ],
+      { edgePadding: { top: 48, right: 48, bottom: 48, left: 48 }, animated: true },
+    )
+  }, [location, hasDestination, nextStop?.latitude, nextStop?.longitude])
+
   return (
     <View style={styles.mapSection}>
-      <Text style={styles.label}>現在位置</Text>
+      <Text style={styles.label}>
+        {nextStop ? `次の配送先: ${nextStop.recipient_name}` : '現在位置'}
+      </Text>
       {permissionDenied ? (
         <Text style={styles.error}>
           位置情報の使用が許可されていません。端末の設定で許可してください。
@@ -440,8 +547,12 @@ function DriverLocationMap() {
           <Text style={styles.expiry}>現在位置を取得中...</Text>
         </View>
       ) : null}
+      {nextStop && !hasDestination ? (
+        <Text style={styles.expiry}>次の配送先の地図位置は未登録です</Text>
+      ) : null}
       {location ? (
         <MapView
+          ref={mapRef}
           style={styles.map}
           initialRegion={{
             latitude: location.latitude,
@@ -451,7 +562,15 @@ function DriverLocationMap() {
           }}
           showsUserLocation
           showsMyLocationButton
-        />
+        >
+          {hasDestination ? (
+            <Marker
+              coordinate={{ latitude: nextStop.latitude, longitude: nextStop.longitude }}
+              title={`次の配送先: ${nextStop?.recipient_name || ''}`}
+              description={nextStop?.address}
+            />
+          ) : null}
+        </MapView>
       ) : null}
     </View>
   )
@@ -487,4 +606,9 @@ const styles = StyleSheet.create({
   mapSection: { gap: 8 },
   map: { height: 280, borderRadius: 8 },
   locationLoading: { minHeight: 120, justifyContent: 'center', alignItems: 'center' },
+  deliverySection: { gap: 8 },
+  delivery: { gap: 6, padding: 12, borderRadius: 8, backgroundColor: '#f4f6f8' },
+  nextDelivery: { borderWidth: 2, borderColor: '#1570ef' },
+  completedDelivery: { opacity: 0.45 },
+  deliveryTitle: { fontSize: 16, fontWeight: '700', color: '#182230' },
 })

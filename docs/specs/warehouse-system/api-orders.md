@@ -68,9 +68,11 @@ curl -X POST http://localhost:3000/api/v1/orders \
 | recipient_name | ○ | お届け先 氏名 |
 | recipient_address | ○ | お届け先 住所 |
 | recipient_phone | | お届け先 電話番号 |
+| recipient_latitude / recipient_longitude | | 配送先の地図用座標（緯度-90〜90、経度-180〜180。両方または両方未指定） |
 | carrier | | 配送業者（yamato / sagawa / japan_post / seino）。空または未指定なら yamato（ヤマト運輸） |
 | payment_method | 登録時 ○ | 支払い方法（credit_card: クレジットカード / bank_transfer: 銀行振込 / cash_on_delivery: 代金引換 / convenience_store: コンビニ決済）。必須で、登録時の空・未指定と、更新時の空指定は422。クレジットカードは注文時に画面でカード登録（1円与信→取り消し）し、出庫後にバッチ決済する。APIからはカード登録・決済を開始できない |
 | delivery_date | ○ | 配送予定日（YYYY-MM-DD）。注文モデル共通の規則として必須（画面・CSVと同一） |
+| delivery_time_slot | | 配送希望時間（morning / 14_16 / 16_18 / 18_20 / 19_21。未指定は配送希望なし） |
 | customer_code | 登録時 ○ | 顧客コード（顧客マスターに存在すること）。登録後は変更不可 |
 | used_points | | 使用ポイント（0以上の整数、未指定は0）。1pt = 1円の割引として注文合計から引く。使えるのは顧客残高と注文金額（クーポン割引後）の小さい方までで、超えると422。販売金額未設定の明細を含む注文では使えない。登録時に顧客残高から差し引く。未出荷の間は更新で変更でき、差分だけを追加利用／返還する（引当済み以降は変更不可） |
 | lines | ○ | 明細の配列。1件以上必要 |
@@ -95,6 +97,8 @@ curl -X POST http://localhost:3000/api/v1/orders \
   "recipient_name": "山田太郎",
   "recipient_address": "東京都千代田区1-1-1",
   "recipient_phone": "090-0000-0000",
+  "recipient_latitude": 35.681236,
+  "recipient_longitude": 139.767125,
   "carrier": "yamato",
   "payment_method": "credit_card",
   "payment_status": "unpaid",
@@ -102,6 +106,7 @@ curl -X POST http://localhost:3000/api/v1/orders \
   "paid_at": null,
   "order_payment": null,
   "delivery_date": "2026-12-20",
+  "delivery_time_slot": "morning",
   "subtotal": 2000,
   "tax_breakdown": [
     { "tax_rate": 10, "taxable_amount": 2000, "tax_amount": 200 }

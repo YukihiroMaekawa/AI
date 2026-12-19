@@ -26,6 +26,7 @@ module AuditLogging
     "sessions" => "sessions",
     "driver_sessions" => "vehicle_terminals",
     "driver_messages" => "vehicle_terminals",
+    "driver_deliveries" => "driver_deliveries",
     "user_confirmations" => "users",
     "profiles" => "users"
   }.freeze

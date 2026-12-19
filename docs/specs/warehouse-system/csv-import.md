@@ -28,9 +28,13 @@
 | 8 | recipient_phone | | 出荷先 電話番号 |
 | 9 | delivery_date | ○ | 配送予定日（YYYY-MM-DD） |
 | 10 | payment_method | ○ | 支払い方法（credit_card / bank_transfer / cash_on_delivery / convenience_store。必須で、空欄の注文は取り込まない） |
+| 11 | delivery_time_slot | | 配送希望時間（morning / 14_16 / 16_18 / 18_20 / 19_21。空欄は指定なし） |
+| 12 | recipient_latitude | | 配送先の緯度（-90〜90）。経度と両方設定するか両方空欄 |
+| 13 | recipient_longitude | | 配送先の経度（-180〜180）。緯度と両方設定するか両方空欄 |
 
-同じ注文番号の行では、顧客コード・使用ポイント・出荷先・配送予定日・支払い方法は
+同じ注文番号の行では、顧客コード・使用ポイント・出荷先・配送予定日・支払い方法・配送希望時間・地図座標は
 先頭行の値を使う。顧客コード列のない旧形式はフォーマットエラー。
+配送希望時間と地図座標の列は任意で、これらの列がない従来の注文CSVも取り込める。
 
 ステータスはCSVで指定できない。取り込んだ注文は全件 pending
 （未出荷）で登録される。
@@ -38,9 +42,9 @@
 ## サンプル
 
 ```csv
-order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method
-ORD-2026-0001,CUS-001,10,SKU-001,3,山田太郎,東京都足立区千住3-1-1,090-0000-0000,2026-12-05,credit_card
-ORD-2026-0002,CUS-002,0,SKU-002,1,佐藤花子,東京都荒川区南千住1-2-3,,2026-12-06,bank_transfer
+order_number,customer_code,used_points,sales_code,quantity,recipient_name,recipient_address,recipient_phone,delivery_date,payment_method,delivery_time_slot,recipient_latitude,recipient_longitude
+ORD-2026-0001,CUS-001,10,SKU-001,3,山田太郎,東京都足立区千住3-1-1,090-0000-0000,2026-12-05,credit_card,morning,35.748,139.804
+ORD-2026-0002,CUS-002,0,SKU-002,1,佐藤花子,東京都荒川区南千住1-2-3,,2026-12-06,bank_transfer,,,
 ```
 
 ## エラー処理

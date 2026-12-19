@@ -51,6 +51,29 @@ RSpec.describe "Orders CRUD" do
     expect(response.body).to include("銀行振込")
   end
 
+  it "saves and labels a delivery time preference" do
+    params = valid_params
+    params[:order][:delivery_time_slot] = "14_16"
+    params[:order][:recipient_latitude] = "35.681236"
+    params[:order][:recipient_longitude] = "139.767125"
+
+    post orders_path, params: params
+
+    order = Order.find_by!(order_number: "ORD-2026-100")
+    expect(order.delivery_time_slot).to eq("14_16")
+    expect(order.delivery_time_slot_label).to eq("14時〜16時")
+    expect(order.recipient_latitude).to eq(BigDecimal("35.681236"))
+    expect(order.recipient_longitude).to eq(BigDecimal("139.767125"))
+  end
+
+  it "rejects an unsupported delivery time preference" do
+    params = valid_params
+    params[:order][:delivery_time_slot] = "overnight"
+
+    expect { post orders_path, params: params }.not_to change(Order, :count)
+    expect(response).to redirect_to(new_order_path)
+  end
+
   it "create order without a payment method is rejected" do
     params = valid_params
     params[:order].delete(:payment_method)

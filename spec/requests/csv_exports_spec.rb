@@ -28,7 +28,8 @@ RSpec.describe "CSV exports" do
       it "uses the import format headers without a status column" do
         expect(parsed_csv.headers)
           .to eq(%w[order_number customer_code used_points sales_code quantity
-                    recipient_name recipient_address recipient_phone delivery_date payment_method])
+                    recipient_name recipient_address recipient_phone delivery_date payment_method
+                    delivery_time_slot recipient_latitude recipient_longitude])
         expect(parsed_csv.headers).not_to include("status")
       end
 
@@ -50,6 +51,15 @@ RSpec.describe "CSV exports" do
         expect(first["recipient_phone"]).to eq("090-0000-0001")
         expect(first["delivery_date"]).to eq("2026-12-01")
         expect(first["payment_method"]).to eq("credit_card")
+        expect(first["delivery_time_slot"]).to be_nil
+      end
+
+      it "exports the delivery time preference" do
+        orders(:ord_001).update!(delivery_time_slot: "morning")
+
+        get export_orders_path
+
+        expect(parsed_csv.first["delivery_time_slot"]).to eq("morning")
       end
     end
 

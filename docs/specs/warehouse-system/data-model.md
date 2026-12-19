@@ -280,7 +280,9 @@
 | recipient_name | string | NOT NULL | 出荷先 氏名 |
 | recipient_address | text | NOT NULL | 出荷先 住所 |
 | recipient_phone | string | 任意 | 出荷先 電話番号 |
+| recipient_latitude / recipient_longitude | decimal(10,7) | 任意（両方設定または両方NULL） | 配送先地図用の座標。監査ログでは記録しない |
 | delivery_date | date | NOT NULL | 配送予定日（必須） |
+| delivery_time_slot | string | 任意 | 配送希望時間（午前中、14〜16時、16〜18時、18〜20時、19〜21時） |
 | carrier | string | 任意 | 配送業者（yamato: ヤマト運輸 / sagawa: 佐川急便 / japan_post: 日本郵便 / seino: 西濃運輸）。未指定時の既定は yamato |
 | payment_method | string | 必須 | 支払い方法（credit_card: クレジットカード / bank_transfer: 銀行振込 / cash_on_delivery: 代金引換 / convenience_store: コンビニ決済）。NOT NULL・チェック制約付き |
 | payment_status | string (enum) | NOT NULL, default: unpaid | カード決済の状態（unpaid: 未決済 / paid: 決済済み / failed: 決済失敗）。クレジットカード以外は unpaid のまま（表示は「対象外」）。チェック制約付き |
@@ -399,7 +401,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | テーブル | 主なカラム | 説明 |
 |---|---|---|
 | packing_runs | id（= 箱割り番号）, exported_at | 箱割りの実行単位。伝票出力済みなら exported_at が入る |
-| shipment_boxes | order_id, packing_run_id, sequence, delivery_type（normal / mail / cool）, slip_number（UNIQUE）, status（packed / shipped / returned）, shipped_at, truck_id（任意）, visit_order（任意） | 箱割りで作られる箱。伝票番号は箱ごとに採番する。order_id は代表注文（まとめ出荷では同梱注文のうち最も小さい注文ID）で、同梱注文は箱明細→引当→注文明細で辿る。配車確定時はトラックと正の訪問順を記録し、梱包サイズ区分は箱明細から導出する |
+| shipment_boxes | order_id, packing_run_id, sequence, delivery_type（normal / mail / cool）, slip_number（UNIQUE）, status（packed / shipped / returned）, shipped_at, truck_id（任意）, visit_order（任意）, delivered_at（任意） | 箱割りで作られる箱。伝票番号は箱ごとに採番する。order_id は代表注文（まとめ出荷では同梱注文のうち最も小さい注文ID）で、同梱注文は箱明細→引当→注文明細で辿る。配車確定時はトラックと正の訪問順を記録し、配送完了時は時刻を記録する。梱包サイズ区分は箱明細から導出する |
 | shipment_box_items | shipment_box_id, allocation_id, quantity | 箱に入る引当明細と数量。1つの引当が複数箱に分かれることもある |
 
 詳細は stories/box-packing.md、stories/slip-export.md を参照。

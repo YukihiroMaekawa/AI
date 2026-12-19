@@ -23,6 +23,7 @@ export default function OrderFormView({
   customers,
   carriers,
   paymentMethods,
+  deliveryTimeSlots,
   submitLabel,
   numberReadOnly,
   amounts,
@@ -44,6 +45,7 @@ export default function OrderFormView({
   customers: LabeledOption[]
   carriers: ValueOption[]
   paymentMethods: ValueOption[]
+  deliveryTimeSlots: ValueOption[]
   submitLabel: string
   numberReadOnly?: boolean
   amounts?: OrderAmounts
@@ -135,6 +137,26 @@ export default function OrderFormView({
             onChange={(e) => onFieldChange('recipient_address', e.target.value)}
             error={errText(errors.recipient_address)}
           />
+          <Group grow>
+            <NumberInput
+              label="出荷先緯度（地図用・任意）"
+              value={data.recipient_latitude ?? ''}
+              min={-90}
+              max={90}
+              decimalScale={7}
+              onChange={(value) => onFieldChange('recipient_latitude', value)}
+              error={errText(errors.recipient_latitude)}
+            />
+            <NumberInput
+              label="出荷先経度（地図用・任意）"
+              value={data.recipient_longitude ?? ''}
+              min={-180}
+              max={180}
+              decimalScale={7}
+              onChange={(value) => onFieldChange('recipient_longitude', value)}
+              error={errText(errors.recipient_longitude)}
+            />
+          </Group>
           <TextInput
             label="電話番号（任意）"
             value={data.recipient_phone}
@@ -147,6 +169,13 @@ export default function OrderFormView({
             value={data.delivery_date || null}
             onChange={(value) => onFieldChange('delivery_date', value ?? '')}
             error={errText(errors.delivery_date)}
+          />
+          <NativeSelect
+            label="配送希望時間"
+            value={data.delivery_time_slot}
+            onChange={(e) => onFieldChange('delivery_time_slot', e.target.value)}
+            data={[{ value: '', label: '指定なし' }, ...deliveryTimeSlots]}
+            error={errText(errors.delivery_time_slot)}
           />
           <TextInput
             label="ステータス"
