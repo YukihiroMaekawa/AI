@@ -78,6 +78,7 @@ RSpec.describe ScreenCatalog do
 
   it "classifies actions by operation, with state changes as update" do
     expect(described_class.operation_for("orders", "index")).to eq("read")
+    expect(described_class.operation_for("payment_receipts", "index")).to eq("read")
     expect(described_class.operation_for("orders", "new")).to eq("create")
     expect(described_class.operation_for("orders", "create")).to eq("create")
     expect(described_class.operation_for("orders", "edit")).to eq("update")

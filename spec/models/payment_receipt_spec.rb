@@ -13,9 +13,9 @@ RSpec.describe PaymentReceipt do
     )
   end
 
-  it "accepts a receipt without an associated order" do
+  it "accepts a receipt without a matching order" do
     expect(receipt).to be_valid
-    expect(receipt).not_to respond_to(:order)
+    expect(receipt.order).to be_nil
   end
 
   it "requires a positive integer amount and an external-payment method" do

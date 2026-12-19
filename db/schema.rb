@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_210100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -548,8 +548,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210000) do
     t.datetime "received_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "match_status", default: "unmatched", null: false
+    t.string "match_reason"
     t.index ["unique_key"], name: "index_payment_receipts_on_unique_key", unique: true
     t.check_constraint "amount > 0", name: "payment_receipts_amount_positive"
+    t.check_constraint "match_reason IS NULL OR (match_reason::text = ANY (ARRAY['order_not_found'::character varying, 'already_paid'::character varying, 'amount_mismatch'::character varying, 'payment_method_mismatch'::character varying]::text[]))", name: "payment_receipts_match_reason_valid"
+    t.check_constraint "match_status::text = ANY (ARRAY['matched'::character varying, 'unmatched'::character varying, 'mismatch'::character varying]::text[])", name: "payment_receipts_match_status_valid"
     t.check_constraint "payment_method::text = ANY (ARRAY['bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "payment_receipts_payment_method_valid"
   end
 

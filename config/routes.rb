@@ -84,6 +84,7 @@ Rails.application.routes.draw do
       post :retry_payment_import_row
     end
   end
+  resources :payment_receipts, only: %i[index]
   # 欠品シミュレーション（結果表示と手動実行。自動実行は GoodJob cron）
   resources :shortage_simulations, only: %i[index create]
   # 在庫日数レポート（表示とCSV書き出し）

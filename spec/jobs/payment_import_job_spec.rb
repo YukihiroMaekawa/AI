@@ -17,7 +17,7 @@ RSpec.describe PaymentImportJob do
     allow(Payments::ImportStorageClient).to receive(:new).and_return(client)
   end
 
-  it "imports receipt data without matching an order and records row errors" do
+  it "imports receipt data, reconciles it, and records row errors" do
     file = PaymentImportFile.create!(
       object_key: "bank_transfer/receipts.csv",
       payment_method: "bank_transfer"
@@ -38,7 +38,9 @@ RSpec.describe PaymentImportJob do
       "unique_key" => "receipt-1",
       "order_number" => "ORDER-MISSING",
       "payment_method" => "bank_transfer",
-      "amount" => 1200
+      "amount" => 1200,
+      "match_status" => "unmatched",
+      "match_reason" => "order_not_found"
     )
     expect(Order.exists?(order_number: "ORDER-MISSING")).to be(false)
   end
