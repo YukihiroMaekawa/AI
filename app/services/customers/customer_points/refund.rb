@@ -40,7 +40,10 @@ class Customers::CustomerPoints
         reason: offset.positive? ? "付与取消の未回収分#{offset}ptと相殺" : nil
       )
       lots.restore_for_order!(order, transaction: transaction, credited: credited)
-      order.update_columns(points_refunded_at: Time.current, updated_at: Time.current)
+      refunded_at = Time.current
+      changes = { "points_refunded_at" => [ order.points_refunded_at&.iso8601, refunded_at.iso8601 ] }
+      order.update_columns(points_refunded_at: refunded_at, updated_at: refunded_at)
+      AuditLog.record_change!(subject: order, feature: "orders", changes: changes)
     end
   end
 end

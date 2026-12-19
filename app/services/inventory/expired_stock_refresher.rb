@@ -21,8 +21,9 @@ class Inventory::ExpiredStockRefresher
 
         stock.update!(expired_quantity: stock.quantity)
       end
-      Stock.not_expired(@today).where.not(expired_quantity: 0)
-           .update_all(expired_quantity: 0)
+      Stock.not_expired(@today).where.not(expired_quantity: 0).find_each do |stock|
+        stock.update!(expired_quantity: 0)
+      end
     end
   end
 end
