@@ -61,10 +61,6 @@ class StockMovement < ApplicationRecord
     nil
   end
 
-  def self.kind_options
-    KINDS.map { |value, label| { value: value, label: label } }
-  end
-
   # 増減の表示（正の値は + を付ける。判定ではなく表示整形なのでサーバーで作る）
   def quantity_delta_label
     return "+#{quantity_delta}" if quantity_delta.positive?

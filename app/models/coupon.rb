@@ -53,10 +53,6 @@ class Coupon < ApplicationRecord
     scope
   end
 
-  def self.discount_type_options
-    hash_options(DISCOUNT_TYPES)
-  end
-
   # 指定日に有効か（開始日〜終了日、終了日が無ければ無期限）
   def active_on?(date)
     starts_on <= date && (ends_on.nil? || date <= ends_on)

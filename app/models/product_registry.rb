@@ -47,10 +47,6 @@ class ProductRegistry < ApplicationRecord
   validate :delivery_flags_exclusive
   validate :coupon_flag_kept_while_linked
 
-  def self.packing_type_options
-    hash_options(PACKING_TYPES)
-  end
-
   # 1箱に入る個数（容積率から導出。未設定なら nil）
   def units_per_box
     Shipping::BoxCapacity.units_per_box(volume_rate)

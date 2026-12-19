@@ -26,7 +26,7 @@ class SupplierPaymentNotice < ApplicationRecord
 
   validates :number, presence: true, uniqueness: true
   validates :supplier_code, :supplier_name, presence: true
-  validates :closing_day, inclusion: { in: 1..31 }
+  validates :closing_day, inclusion: { in: Supplier::CLOSING_DAYS }
   validates :period_from, :period_to, :issued_at, presence: true
   validates :amount_excluding_tax, :tax_amount, :amount_including_tax,
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
@@ -53,10 +53,6 @@ class SupplierPaymentNotice < ApplicationRecord
   # 対象の締め月の表示（締め日が属する月。例: 2026年12月締め）
   def closing_month_label
     period_to.strftime("%Y年%-m月締め")
-  end
-
-  def self.status_options
-    STATUSES.map { |value, label| { value: value, label: label } }
   end
 
   # 一覧共通の絞り込みキー（ListFilters が参照する正）
