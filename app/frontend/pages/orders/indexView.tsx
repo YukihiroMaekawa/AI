@@ -33,6 +33,7 @@ export type Order = {
   recipient_name: string
   recipient_address: string
   recipient_phone: string
+  delivery_area_labels: string[]
   delivery_date: string
   payment_method_label: string
   // カード決済の状態ラベル（カード以外は「対象外」）とカード登録の要否は
@@ -287,6 +288,9 @@ function OrdersTable({
                   {order.recipient_name}
                   <Text size="xs" c="dimmed">
                     {order.recipient_address}
+                  </Text>
+                  <Text size="xs" c="dimmed">
+                    配送エリア: {order.delivery_area_labels.join('、') || '未判定'}
                   </Text>
                   {order.recipient_phone && (
                     <Text size="xs" c="dimmed">

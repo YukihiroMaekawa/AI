@@ -123,6 +123,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210400) do
     t.check_constraint "quantity > 0", name: "allocations_quantity_positive"
   end
 
+  create_table "area_components", force: :cascade do |t|
+    t.bigint "area_id", null: false
+    t.string "prefecture", null: false
+    t.string "municipality"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["area_id", "prefecture", "municipality"], name: "index_area_components_on_area_and_address", unique: true
+    t.index ["area_id"], name: "index_area_components_on_area_id"
+  end
+
+  create_table "areas", force: :cascade do |t|
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_areas_on_name", unique: true
+  end
+
   create_table "audit_logs", force: :cascade do |t|
     t.string "channel", null: false
     t.string "feature", null: false
@@ -1176,6 +1193,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210400) do
     t.index ["truck_id"], name: "index_vehicle_terminals_on_truck_id"
   end
 
+  create_table "warehouse_areas", force: :cascade do |t|
+    t.bigint "warehouse_id", null: false
+    t.bigint "area_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["area_id"], name: "index_warehouse_areas_on_area_id"
+    t.index ["warehouse_id", "area_id"], name: "index_warehouse_areas_on_warehouse_id_and_area_id", unique: true
+    t.index ["warehouse_id"], name: "index_warehouse_areas_on_warehouse_id"
+  end
+
   create_table "warehouses", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -1230,6 +1257,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210400) do
   add_foreign_key "ai_operation_proposals", "ai_messages"
   add_foreign_key "allocations", "order_lines"
   add_foreign_key "allocations", "stocks"
+  add_foreign_key "area_components", "areas", on_delete: :cascade
   add_foreign_key "card_payment_histories", "orders"
   add_foreign_key "coupon_customers", "coupons"
   add_foreign_key "coupon_customers", "customers"
@@ -1316,6 +1344,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_210400) do
   add_foreign_key "trucks", "warehouses", on_delete: :restrict
   add_foreign_key "users", "roles"
   add_foreign_key "vehicle_terminals", "trucks"
+  add_foreign_key "warehouse_areas", "areas", on_delete: :restrict
+  add_foreign_key "warehouse_areas", "warehouses", on_delete: :cascade
   add_foreign_key "webhook_deliveries", "webhooks"
   add_foreign_key "webhook_delivery_attempts", "webhook_deliveries"
 end

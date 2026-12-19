@@ -6,7 +6,13 @@ import type { Pagination, ScreenPermissions } from '../../types'
 import { Button, Group, Paper, Table, Text } from '@mantine/core'
 import { Plus } from 'lucide-react'
 
-export type Warehouse = { id: number; code: string; name: string; locations_count: number }
+export type Warehouse = {
+  id: number
+  code: string
+  name: string
+  locations_count: number
+  area_names: string[]
+}
 
 // プレゼンテーションコンポーネント: props とコールバックだけで描画し、状態や通信は持たない
 export default function WarehousesIndexView({
@@ -42,6 +48,7 @@ export default function WarehousesIndexView({
                 <Table.Th>コード</Table.Th>
                 <Table.Th>名称</Table.Th>
                 <Table.Th>ロケーション数</Table.Th>
+                <Table.Th>配送可能エリア</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -51,6 +58,7 @@ export default function WarehousesIndexView({
                   <Table.Td>{warehouse.code}</Table.Td>
                   <Table.Td>{warehouse.name}</Table.Td>
                   <Table.Td>{warehouse.locations_count}</Table.Td>
+                  <Table.Td>{warehouse.area_names.join('、') || '未設定'}</Table.Td>
                   <Table.Td>
                     <Group gap="xs">
                       {permissions.update && (
