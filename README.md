@@ -58,6 +58,8 @@ Docker なしの場合は `docker compose up dynamodb` で DynamoDB Local だけ
 
 Webアプリを起動した状態で、`mobile/README.md` の手順に従ってExpoアプリを起動してください。車両端末マスターの端末IDを環境変数に設定し、アプリでドライバーIDと6桁パスワードを入力します。
 
+ログイン後は現在位置を地図に表示します。初回の位置情報許可を求められたら許可してください。許可しない場合はアプリに案内が表示されます。Androidで地図を使う場合はGoogle Maps APIキーが必要です（設定方法は `mobile/README.md` を参照）。
+
 停止は `docker compose down`、データごと消す場合は `docker compose down -v` です。
 
 ## ローカル起動（Dockerなし）

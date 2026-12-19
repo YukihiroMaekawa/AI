@@ -12,7 +12,9 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import * as Location from 'expo-location'
 import * as SecureStore from 'expo-secure-store'
+import MapView from 'react-native-maps'
 import { Call, Voice } from '@twilio/voice-react-native-sdk'
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:3000'
@@ -312,6 +314,7 @@ function DriverMessages({ session }) {
       <View style={styles.card}>
         <Text style={styles.title}>車両端末メッセージ</Text>
         <Text style={styles.value}>{session.driver.name} / {session.truck.vehicle_number}</Text>
+        <DriverLocationMap />
         {incomingCall ? (
           <View style={styles.callPanel}>
             <Text style={styles.callTitle}>管理者から着信中</Text>
@@ -393,6 +396,67 @@ function DriverMessages({ session }) {
   )
 }
 
+function DriverLocationMap() {
+  const [location, setLocation] = useState(null)
+  const [permissionDenied, setPermissionDenied] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    const showCurrentLocation = async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync()
+        if (status !== 'granted') {
+          if (active) setPermissionDenied(true)
+          return
+        }
+
+        const currentLocation = await Location.getCurrentPositionAsync({})
+        if (active) setLocation(currentLocation.coords)
+      } catch {
+        if (!active) return
+        setError('現在位置を取得できませんでした。端末の位置情報サービスを確認してください。')
+      }
+    }
+
+    showCurrentLocation()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  return (
+    <View style={styles.mapSection}>
+      <Text style={styles.label}>現在位置</Text>
+      {permissionDenied ? (
+        <Text style={styles.error}>
+          位置情報の使用が許可されていません。端末の設定で許可してください。
+        </Text>
+      ) : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {!permissionDenied && !error && !location ? (
+        <View style={styles.locationLoading}>
+          <ActivityIndicator />
+          <Text style={styles.expiry}>現在位置を取得中...</Text>
+        </View>
+      ) : null}
+      {location ? (
+        <MapView
+          style={styles.map}
+          initialRegion={{
+            latitude: location.latitude,
+            longitude: location.longitude,
+            latitudeDelta: 0.01,
+            longitudeDelta: 0.01,
+          }}
+          showsUserLocation
+          showsMyLocationButton
+        />
+      ) : null}
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#f4f6f8' },
   container: { flex: 1, justifyContent: 'center', padding: 24 },
@@ -420,4 +484,7 @@ const styles = StyleSheet.create({
   acceptButton: { backgroundColor: '#039855' },
   rejectButton: { backgroundColor: '#d92d20' },
   callButtonText: { color: '#fff', fontSize: 20, fontWeight: '700', textAlign: 'center' },
+  mapSection: { gap: 8 },
+  map: { height: 280, borderRadius: 8 },
+  locationLoading: { minHeight: 120, justifyContent: 'center', alignItems: 'center' },
 })
