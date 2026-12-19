@@ -71,7 +71,7 @@ RSpec.describe "AI agent requests" do
       "record_type" => "PurchaseOrder", "record_id" => purchase_order.id
     )
     expect(AuditLog.where(subject_type: "AiAgentRequest", subject_id: request.id,
-                           action: %w[approve execute]).count).to eq(2)
+                           action: %w[approve create_agent_draft]).count).to eq(2)
 
     expect { post approve_ai_agent_request_path(request) }.not_to change(PurchaseOrder, :count)
   end
@@ -135,7 +135,7 @@ RSpec.describe "AI agent requests" do
     expect(campaign.customer_mail_deliveries.first).to have_attributes(
       customer: order.customer, status: "queued"
     )
-    expect(request.reload).to be_executed
+    expect(request.reload.status).to eq("executed")
   end
 
   it "classifies an inquiry and stores the reply draft only after approval" do

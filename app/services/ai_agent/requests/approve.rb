@@ -44,11 +44,11 @@ class AiAgent::Requests::Approve
       status: "executed", result_payload: result,
       result_message: "承認された下書きを作成しました", executed_at: Time.current
     )
-    record_event("execute")
+    record_event("create_agent_draft")
   rescue AiAgent::RequestExecutor::InvalidRequest, ActiveRecord::RecordNotFound,
          ActiveRecord::RecordInvalid => e
     @request.update!(status: "failed", result_message: e.message, executed_at: Time.current)
-    record_event("execute", result: "failure")
+    record_event("create_agent_draft", result: "failure")
   end
 
   def record_event(action, result: "success")

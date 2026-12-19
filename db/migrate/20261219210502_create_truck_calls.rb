@@ -2,6 +2,8 @@
 
 class CreateTruckCalls < ActiveRecord::Migration[8.1]
   def change
+    return if table_exists?(:truck_calls)
+
     create_table :truck_calls do |t|
       t.references :user, foreign_key: { on_delete: :nullify }
       t.references :vehicle_terminal, foreign_key: { on_delete: :nullify }

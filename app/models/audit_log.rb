@@ -128,6 +128,7 @@ class AuditLog < ApplicationRecord
     "ask" => "質問送信",
     "explain_anomaly" => "異常の原因候補生成",
     "create_draft" => "AI返信下書き生成",
+    "create_agent_draft" => "AIエージェント下書き作成",
     "start" => "対応開始",
     "mark_unhandled" => "未対応に戻す",
     "reopen" => "再開",

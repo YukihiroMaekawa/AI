@@ -49,13 +49,14 @@ class AiAgent::RequestExecutor
     quantity = registry.low_stock_threshold - alert[:unallocated_quantity]
     raise InvalidRequest, "発注数量が不正です" unless quantity.positive?
 
-    purchase_order = PurchaseOrder.create!(
+    purchase_order = PurchaseOrder.new(
       supplier: supplier, warehouse: warehouse,
       order_date: Date.current, desired_delivery_date: 1.week.from_now.to_date
     )
-    purchase_order.purchase_order_lines.create!(
+    purchase_order.purchase_order_lines.build(
       product_variant: variant, quantity: quantity, unit_price: 0, tax_rate: variant.tax_rate
     )
+    purchase_order.save!
     { record_type: "PurchaseOrder", record_id: purchase_order.id }
   end
 
