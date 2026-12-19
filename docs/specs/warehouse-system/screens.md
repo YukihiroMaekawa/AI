@@ -2,7 +2,7 @@
 
 共通: ログイン必須（ログイン画面は /login）。画面ごとのアクセス権限はロールで判定し、
 権限の無い画面はサイドバーで非表示、サーバー側でも403を返す（authentication.md）。
-対象画面の正は `ScreenCatalog`（全42画面）で、サイドバー構成と対応する。
+対象画面の正は `ScreenCatalog`（全47画面）で、サイドバー構成と対応する。
 全画面日本語。一覧は20件ごとのページネーションを基本とする。
 
 ## 1. 商品マスターメンテナンス画面
@@ -151,6 +151,7 @@
 | 出荷レポート | /shipment_report | sales.md |
 | 請求管理 | /supplier_payment_notices | billing.md |
 | ポイントレポート | /point_report | customers-points.md |
+| 返品理由集計 | /return_reason_report | returns.md |
 | 問い合わせ管理 | /inquiries | inquiries.md |
 | 問い合わせ分析 | /inquiry_report | inquiries.md |
 | メール通知 | /customer_mails | customer-mails.md |
@@ -161,3 +162,10 @@
 | 監査ログ | /audit_logs | audit-logs.md |
 | ユーザー管理 | /users | authentication.md |
 | ロール権限 | /roles | authentication.md |
+
+### 返品理由集計（/return_reason_report）
+
+- 返品登録日を期間指定し、期間内に登録された返品を対象とする
+- 理由別に返品件数・税込金額・全返品に対する割合を表示する。登録済みの理由は該当なしでも0件で表示する
+- 商品別に商品名・SKU・返品件数・税込金額を表示する（返品売上がある商品は計上時点のスナップショットを使う）
+- 集計結果をCSVでダウンロードできる。画面は参照専用で、返品登録・取消・在庫戻しは返品履歴から行う

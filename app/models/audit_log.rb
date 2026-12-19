@@ -64,6 +64,7 @@ class AuditLog < ApplicationRecord
     "supplier_payment_notices" => "請求管理",
     "point_reports" => "ポイントレポート",
     "inquiry_reports" => "問い合わせ分析",
+    "return_reason_reports" => "返品理由集計",
     "shipment_reports" => "出荷レポート",
     "batch_runs" => "バッチ",
     "webhooks" => "Webhook",

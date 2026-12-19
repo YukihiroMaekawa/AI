@@ -110,6 +110,10 @@ Rails.application.routes.draw do
   get "point_report", to: "point_reports#index", as: :point_report
   get "point_report/export", to: "point_reports#export", as: :export_point_report
   # 問い合わせ分析（分類別・推移・対応時間・注文との関係・発言数・滞留とCSV書き出し）
+  # 返品理由集計（期間内の理由別・商品別件数と税込金額、CSV書き出し）
+  get "return_reason_report", to: "return_reason_reports#index", as: :return_reason_report
+  get "return_reason_report/export", to: "return_reason_reports#export",
+      as: :export_return_reason_report
   get "shipment_report", to: "shipment_reports#index", as: :shipment_report
   get "shipment_report/export", to: "shipment_reports#export", as: :export_shipment_report
   get "inquiry_report", to: "inquiry_reports#index", as: :inquiry_report
