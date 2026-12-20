@@ -26,7 +26,13 @@ export default function TruckMileagesIndex({
   const permissions = useScreenPermissions('truck_mileages')
   const errors = usePageErrors()
   const [form, setForm] = useState(filters)
-  const [truckId, setTruckId] = useState(filters.truck_id || String(trucks[0]?.id ?? ''))
+  const [truckId, setTruckId] = useState(
+    filters.truck_id ||
+      String(trucks.find((truck) => truck.initialized)?.id ?? trucks[0]?.id ?? ''),
+  )
+  const [initialTruckId, setInitialTruckId] = useState(
+    String(trucks.find((truck) => !truck.initialized)?.id ?? ''),
+  )
   const [initialDistance, setInitialDistance] = useState('')
   const [mileageDate, setMileageDate] = useState(today)
   const [adjustment, setAdjustment] = useState('')
@@ -34,24 +40,46 @@ export default function TruckMileagesIndex({
 
   useEffect(() => setForm(filters), [filters])
   useEffect(() => {
-    if (!trucks.some((truck) => String(truck.id) === truckId)) {
-      setTruckId(String(trucks[0]?.id ?? ''))
+    if (filters.truck_id) setTruckId(filters.truck_id)
+  }, [filters.truck_id])
+  useEffect(() => {
+    const uninitializedTrucks = trucks.filter((truck) => !truck.initialized)
+    if (!uninitializedTrucks.some((truck) => String(truck.id) === initialTruckId)) {
+      setInitialTruckId(String(uninitializedTrucks[0]?.id ?? ''))
     }
-  }, [trucks, truckId])
+  }, [trucks, initialTruckId])
 
   const selectedTruck = trucks.find((truck) => String(truck.id) === truckId)
   const search = () => router.get('/truck_mileages', form, { preserveState: true, replace: true })
   const initialize = () =>
-    router.post('/truck_mileages/initialize', { truck_id: truckId, distance_km: initialDistance })
+    router.post(
+      '/truck_mileages/initialize',
+      {
+        truck_id: initialTruckId,
+        distance_km: initialDistance,
+      },
+      {
+        onSuccess: () => setInitialDistance(''),
+      },
+    )
   const synchronize = () =>
     router.post('/truck_mileages/synchronize', { truck_id: truckId, mileage_date: mileageDate })
   const adjust = () =>
-    router.post('/truck_mileages/adjust', {
-      truck_id: truckId,
-      mileage_date: mileageDate,
-      distance_km: adjustment,
-      note,
-    })
+    router.post(
+      '/truck_mileages/adjust',
+      {
+        truck_id: truckId,
+        mileage_date: mileageDate,
+        distance_km: adjustment,
+        note,
+      },
+      {
+        onSuccess: () => {
+          setAdjustment('')
+          setNote('')
+        },
+      },
+    )
 
   return (
     <>
@@ -64,6 +92,7 @@ export default function TruckMileagesIndex({
         filters={form}
         selectedTruck={selectedTruck}
         truckId={truckId}
+        initialTruckId={initialTruckId}
         mileageDate={mileageDate}
         initialDistance={initialDistance}
         adjustment={adjustment}
@@ -72,6 +101,7 @@ export default function TruckMileagesIndex({
         permissions={permissions}
         onFiltersChange={setForm}
         onTruckChange={setTruckId}
+        onInitialTruckChange={setInitialTruckId}
         onMileageDateChange={setMileageDate}
         onInitialDistanceChange={setInitialDistance}
         onAdjustmentChange={setAdjustment}

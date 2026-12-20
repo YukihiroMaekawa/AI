@@ -29,7 +29,7 @@ class TruckMileagesController < ApplicationController
   def initialize_mileage
     truck = Truck.find(params[:truck_id])
     TruckMileages::Initialize.call(truck: truck, distance_km: initial_params[:distance_km])
-    redirect_to truck_mileages_path, notice: "初期走行距離を登録しました"
+    redirect_to truck_mileages_path(truck_id: truck.id), notice: "初期走行距離を登録しました"
   rescue ActiveRecord::RecordInvalid => error
     redirect_to truck_mileages_path, inertia: { errors: error.record.errors.to_hash(true) }
   end
@@ -45,7 +45,7 @@ class TruckMileagesController < ApplicationController
     redirect_to truck_mileages_path, notice: "走行距離を補正しました"
   rescue ActiveRecord::RecordInvalid => error
     redirect_to truck_mileages_path, inertia: { errors: error.record.errors.to_hash(true) }
-  rescue Date::Error
+  rescue Date::Error, TypeError
     redirect_to truck_mileages_path, inertia: { errors: { mileage_date: "日付を入力してください" } }
   end
 
@@ -63,6 +63,10 @@ class TruckMileagesController < ApplicationController
   rescue TruckMileages::Synchronize::HistoryUnavailable
     redirect_to truck_mileages_path, inertia: {
       errors: { base: "走行履歴を取得できません。位置情報履歴の設定を確認してください" }
+    }
+  rescue TruckMileages::Synchronize::InsufficientHistory
+    redirect_to truck_mileages_path, inertia: {
+      errors: { base: "指定日の位置情報が不足しているため走行距離を算出できません" }
     }
   rescue TruckTracking::History::Error => error
     Rails.logger.error("トラックの走行履歴を取得できませんでした: #{error.message}")

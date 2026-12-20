@@ -42,6 +42,7 @@ export default function TruckMileagesIndexView({
   filters,
   selectedTruck,
   truckId,
+  initialTruckId,
   mileageDate,
   initialDistance,
   adjustment,
@@ -50,6 +51,7 @@ export default function TruckMileagesIndexView({
   permissions,
   onFiltersChange,
   onTruckChange,
+  onInitialTruckChange,
   onMileageDateChange,
   onInitialDistanceChange,
   onAdjustmentChange,
@@ -66,6 +68,7 @@ export default function TruckMileagesIndexView({
   filters: MileageFilters
   selectedTruck: TruckMileage | undefined
   truckId: string
+  initialTruckId: string
   mileageDate: string
   initialDistance: string
   adjustment: string
@@ -74,6 +77,7 @@ export default function TruckMileagesIndexView({
   permissions: ScreenPermissions
   onFiltersChange: (filters: MileageFilters) => void
   onTruckChange: (value: string) => void
+  onInitialTruckChange: (value: string) => void
   onMileageDateChange: (value: string) => void
   onInitialDistanceChange: (value: string) => void
   onAdjustmentChange: (value: string) => void
@@ -87,6 +91,9 @@ export default function TruckMileagesIndexView({
     value: String(truck.id),
     label: truck.vehicle_number,
   }))
+  const uninitializedTruckOptions = trucks
+    .filter((truck) => !truck.initialized)
+    .map((truck) => ({ value: String(truck.id), label: truck.vehicle_number }))
   const visibleEntries = entries.filter(
     (entry) => !filters.truck_id || entry.truck_id === Number(filters.truck_id),
   )
@@ -132,10 +139,10 @@ export default function TruckMileagesIndexView({
           </Text>
           <Group align="end">
             <NativeSelect
-              label="トラック"
-              value={truckId}
-              data={truckOptions}
-              onChange={(event) => onTruckChange(event.currentTarget.value)}
+              label="初期登録するトラック"
+              value={initialTruckId}
+              data={uninitializedTruckOptions}
+              onChange={(event) => onInitialTruckChange(event.currentTarget.value)}
             />
             <NumberInput
               label="現在の走行距離（km）"
@@ -144,7 +151,7 @@ export default function TruckMileagesIndexView({
               value={initialDistance}
               onChange={(value) => onInitialDistanceChange(String(value))}
             />
-            <Button onClick={onInitialize} disabled={!selectedTruck || selectedTruck.initialized}>
+            <Button onClick={onInitialize} disabled={!initialTruckId}>
               初期値を登録
             </Button>
           </Group>
@@ -156,6 +163,12 @@ export default function TruckMileagesIndexView({
             走行距離の反映・補正
           </Text>
           <Group align="end">
+            <NativeSelect
+              label="操作対象のトラック"
+              value={truckId}
+              data={truckOptions}
+              onChange={(event) => onTruckChange(event.currentTarget.value)}
+            />
             <TextInput
               type="date"
               label="対象日"

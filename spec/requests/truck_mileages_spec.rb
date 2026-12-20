@@ -18,7 +18,7 @@ RSpec.describe "Truck mileages", type: :request do
   it "initializes cumulative mileage and shows it in the truck master" do
     post initialize_truck_mileage_path, params: { truck_id: truck.id, distance_km: "12000" }
 
-    expect(response).to redirect_to(truck_mileages_path)
+    expect(response).to redirect_to(truck_mileages_path(truck_id: truck.id))
     expect(truck.mileage_entries.sole).to have_attributes(
       entry_type: "initial",
       distance_km: BigDecimal("12000")
@@ -94,6 +94,43 @@ RSpec.describe "Truck mileages", type: :request do
         distance_km: -11,
         note: "不正な減算"
       }
+    }.not_to change(TruckMileageEntry, :count)
+    expect(response).to redirect_to(truck_mileages_path)
+  end
+
+  it "rejects corrections without a date" do
+    truck.mileage_entries.create!(
+      mileage_date: Date.current,
+      entry_type: "initial",
+      distance_km: 10
+    )
+
+    expect {
+      post adjust_truck_mileage_path, params: {
+        truck_id: truck.id,
+        distance_km: 1,
+        note: "日付なし"
+      }
+    }.not_to change(TruckMileageEntry, :count)
+    expect(response).to redirect_to(truck_mileages_path)
+  end
+
+  it "does not record a zero distance when GPS history has fewer than two samples" do
+    truck.mileage_entries.create!(
+      mileage_date: Date.current,
+      entry_type: "initial",
+      distance_km: 10
+    )
+    history_client = instance_double(
+      TruckTracking::History,
+      enabled?: true,
+      call: [ { latitude: 0.0, longitude: 0.0, recorded_at: Time.current.iso8601 } ]
+    )
+    allow(TruckTracking::History).to receive(:new).and_return(history_client)
+
+    expect {
+      post synchronize_truck_mileage_path,
+           params: { truck_id: truck.id, mileage_date: Date.current.iso8601 }
     }.not_to change(TruckMileageEntry, :count)
     expect(response).to redirect_to(truck_mileages_path)
   end

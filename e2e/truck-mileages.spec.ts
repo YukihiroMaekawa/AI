@@ -19,11 +19,12 @@ test.describe('トラック走行距離', () => {
 
     await page.goto('/truck_mileages')
     await expect(page.getByRole('heading', { name: 'トラック走行距離' })).toBeVisible()
-    await field(page, 'トラック').selectOption({ label: vehicleNumber })
+    await field(page, '初期登録するトラック').selectOption({ label: vehicleNumber })
     await field(page, '現在の走行距離（km）').fill('12000')
     await page.getByRole('button', { name: '初期値を登録' }).click()
     await expect(page.getByText('初期値', { exact: true })).toBeVisible()
 
+    await field(page, '操作対象のトラック').selectOption({ label: vehicleNumber })
     await field(page, '対象日').fill(dateAfter(0))
     await field(page, '補正距離（km、増減）').fill('10')
     await field(page, '補正理由').fill('E2E動作確認')

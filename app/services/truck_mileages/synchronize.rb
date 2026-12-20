@@ -2,6 +2,7 @@
 
 class TruckMileages::Synchronize
   class HistoryUnavailable < StandardError; end
+  class InsufficientHistory < StandardError; end
 
   def self.call(truck:, mileage_date:, history_client: TruckTracking::History.new)
     raise uninitialized_mileage_error(truck) unless truck.mileage_entries.exists?(entry_type: "initial")
@@ -12,6 +13,8 @@ class TruckMileages::Synchronize
       from: mileage_date.beginning_of_day,
       to: mileage_date.end_of_day
     )
+    raise InsufficientHistory if locations.size < 2
+
     distance_km = TruckTracking::Distance.call(locations: locations)
 
     truck.with_lock do
