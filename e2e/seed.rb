@@ -134,6 +134,8 @@ sub_loc = Location.create!(code: "E2EL2", name: "E2Eサブロケーション", w
 shelf1 = Shelf.create!(location: loc, code: "001")
 shelf2 = Shelf.create!(location: loc, code: "002")
 sub_shelf = Shelf.create!(location: sub_loc, code: "001")
+near_loc = Location.create!(code: "E2ENEAR", name: "E2E出荷口近く", warehouse: main, priority: 10)
+Shelf.create!(location: near_loc, code: "001")
 
 # 商品（名称のみ）＋商品特性（販売用商品CD・SKU・販売金額）＋商品戸籍を作り、特性を返す
 def create_product_variant(code:, name:, category:, weight_grams:, packing_type:,

@@ -71,6 +71,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   return_reasons: Undo2,
   stocks: Boxes,
   stock_transfers: ArrowLeftRight,
+  stock_placement_suggestions: Sparkles,
   stock_movements: History,
   stocktakings: ClipboardList,
   purchase_orders: ShoppingCart,

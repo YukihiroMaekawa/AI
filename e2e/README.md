@@ -57,6 +57,7 @@ npm run test:e2e
 | abc-report.spec.ts | ABC分析（表示、期間切替、ロケーション優先順位） |
 | demand-forecast-report.spec.ts | 需要予測（表示、予測期間、不足商品の絞り込み） |
 | stock-transfers.spec.ts | 在庫移動（棚間の移動） |
+| stock-placement-suggestions.spec.ts | 在庫配置提案を確認して棚移動 |
 | ai-assistant.spec.ts | AIアシスタント（APIキー未設定時の無効表示） |
 | inquiries.spec.ts | 問い合わせ管理（登録、チャット形式のやり取り、ステータス遷移） |
 

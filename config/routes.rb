@@ -93,6 +93,7 @@ Rails.application.routes.draw do
     resource :disposal, only: %i[new create], controller: "stock_disposals"
   end
   resources :stock_transfers, only: %i[new create]
+  resources :stock_placement_suggestions, only: %i[index create]
   # 在庫移動台帳（参照専用の一覧）
   resources :stock_movements, only: %i[index]
   # 棚卸し（倉庫単位。開始・実数入力・確定・取消）
