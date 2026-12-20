@@ -20,6 +20,7 @@ module AuditLogging
     "product_plans" => "products",
     "shipment_returns" => "returns",
     "sales_reports" => "sales",
+    "purchase_order_suggestions" => "purchase_orders",
     "picking_lists" => "picking_lists",
     "delivery_slips" => "delivery_slips",
     "inspections" => "inspections",

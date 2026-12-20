@@ -1,6 +1,6 @@
-import { Head, router } from '@inertiajs/react'
+import { Head, router, usePage } from '@inertiajs/react'
 import DemandForecastIndexView, { type DemandForecastRow } from './indexView'
-import type { Pagination } from '../../types'
+import type { Pagination, SharedProps } from '../../types'
 import { csvExportHref } from '../../lib/csvExportHref'
 
 export default function DemandForecastReportsIndex({
@@ -26,6 +26,7 @@ export default function DemandForecastReportsIndex({
   rows: DemandForecastRow[]
   pagination: Pagination
 }) {
+  const { auth } = usePage<SharedProps>().props
   const filters = {
     period_days: String(period_days),
     shortage_only: String(shortage_only),
@@ -48,6 +49,7 @@ export default function DemandForecastReportsIndex({
         historyTo={history_to}
         rows={rows}
         pagination={pagination}
+        canCreateSuggestions={auth?.permissions.purchase_order_suggestions?.create ?? false}
         exportHref={csvExportHref('/demand_forecast_report', filters)}
         onChangePeriod={(value) => visit({ ...filters, period_days: value })}
         onChangeShortageOnly={(value) => visit({ ...filters, shortage_only: String(value) })}

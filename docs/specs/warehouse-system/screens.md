@@ -219,6 +219,7 @@
 | ABC分析 | /abc_report | stories/abc-analysis.md |
 | 売上管理 | /sales_report | sales.md |
 | 需要予測 | /demand_forecast_report | stories/demand-forecast.md |
+| 発注提案 | /purchase_order_suggestions | stories/demand-forecast.md |
 | 出荷レポート | /shipment_report | sales.md |
 | 請求管理 | /supplier_payment_notices | billing.md |
 | ポイントレポート | /point_report | customers-points.md |

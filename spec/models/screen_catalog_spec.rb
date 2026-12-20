@@ -21,6 +21,8 @@ RSpec.describe ScreenCatalog do
     expect(described_class.screen_key_for_controller("areas")).to eq("areas")
     expect(described_class.screen_key_for_controller("truck_tracking")).to eq("truck_tracking")
     expect(described_class.screen_key_for_controller("truck_mileages")).to eq("truck_mileages")
+    expect(described_class.screen_key_for_controller("purchase_order_suggestions"))
+      .to eq("purchase_order_suggestions")
     expect(described_class.screen_key_for_controller("unknown")).to be_nil
     grouped = described_class.grouped
     expect(grouped.map { |g| g[:group] }).to eq(%w[概要 マスター 業務 システム])
@@ -95,6 +97,8 @@ RSpec.describe ScreenCatalog do
     expect(described_class.operation_for("orders", "create")).to eq("create")
     expect(described_class.operation_for("orders", "edit")).to eq("update")
     expect(described_class.operation_for("orders", "destroy")).to eq("destroy")
+    expect(described_class.operation_for("purchase_order_suggestions", "index")).to eq("read")
+    expect(described_class.operation_for("purchase_order_suggestions", "create")).to eq("create")
     # 引当・入庫確定・出庫は既存レコードの状態変更なので編集
     expect(described_class.operation_for("allocations", "create")).to eq("update")
     expect(described_class.operation_for("allocations", "destroy")).to eq("update")
