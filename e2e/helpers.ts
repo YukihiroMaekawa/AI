@@ -17,6 +17,9 @@ export type SeedPackingRun = {
 }
 
 export type SeedData = {
+  customer_delivery_tracking: {
+    order_number: string
+  }
   dispatch: {
     delivery_date: string
     slip_number: string

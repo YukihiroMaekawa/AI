@@ -58,6 +58,8 @@ class ScreenCatalog
     { key: "slip_exports", label: "伝票出力", group: "業務", path: "/slip_exports" },
     { key: "shipments", label: "出庫登録", group: "業務", path: "/shipments" },
     { key: "shipment_returns", label: "返品履歴", group: "業務", path: "/shipment_returns" },
+    { key: "customer_delivery_tracking", label: "顧客向け配送状況", group: "業務",
+      path: "/customer_delivery_tracking", show_in_menu: false },
     { key: "inquiries", label: "問い合わせ", group: "業務", path: "/inquiries", title: "問い合わせ管理" },
     { key: "truck_messages", label: "トラック端末メッセージ", group: "業務",
       path: "/truck_messages" },
@@ -257,6 +259,7 @@ class ScreenCatalog
     "truck_dispatches" => "shipments",
     "delivery_slips" => "shipments",
     "inspections" => "shipments",
+    "customer_delivery_tracking" => "customer_delivery_tracking",
     "shipment_returns" => "shipment_returns",
     "inquiries" => "inquiries",
     "inquiry_messages" => "inquiries",
@@ -327,7 +330,7 @@ class ScreenCatalog
   # メニュー構成（グループ・表示名・見出し・入口パス）の正はここで、
   # フロントはアイコン対応と描画だけを持つ。
   def self.menu_for(keys)
-    allowed = SCREENS.select { |screen| keys.include?(screen[:key]) }
+    allowed = SCREENS.select { |screen| screen[:show_in_menu] != false && keys.include?(screen[:key]) }
     allowed.group_by { |screen| screen[:group] }.map do |group, screens|
       { group: group,
         items: screens.map do |screen|

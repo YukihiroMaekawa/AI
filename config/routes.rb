@@ -37,6 +37,8 @@ Rails.application.routes.draw do
   post "truck_mileages/synchronize", to: "truck_mileages#synchronize",
                                      as: :synchronize_truck_mileage
   get "truck_tracking", to: "truck_tracking#index", as: :truck_tracking
+  get "customer_delivery_tracking", to: "customer_delivery_tracking#show",
+                                    as: :customer_delivery_tracking
   post "voice_calls/incoming", to: "voice_calls#incoming"
   post "voice_calls/complete", to: "voice_calls#complete"
   resources :vehicle_terminals, only: %i[index new create edit update destroy]

@@ -491,6 +491,9 @@ def box_payloads(order)
 end
 
 seed = {
+  customer_delivery_tracking: {
+    order_number: existing_dispatch_order.order_number
+  },
   dispatch: {
     delivery_date: dispatch_order.delivery_date.iso8601,
     slip_number: dispatch_box.slip_number,
