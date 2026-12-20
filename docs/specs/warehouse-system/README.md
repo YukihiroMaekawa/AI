@@ -9,6 +9,7 @@
 |---|---|
 | [requirements.md](./requirements.md) | 要件定義（目的・スコープ・機能要件・非機能要件） |
 | [data-model.md](./data-model.md) | データモデル（商品・注文の項目、制約、列挙値） |
+| [er-diagram.md](./er-diagram.md) | ER図（全体図と領域ごとの図。`db/schema.rb` から `generate_er_diagram.mjs` で生成） |
 | [driver-sessions.md](./driver-sessions.md) | 車両端末・ドライバーマスターとモバイルログインAPI |
 | [driver-sessions.md](./driver-sessions.md) | Twilio Voice通話、アクセストークン、Webhook、通話履歴 |
 | [screens.md](./screens.md) | 画面仕様（ログイン、マスター、顧客、クーポン、在庫・在庫配置提案・在庫移動台帳・棚卸し、注文・支払い方法、引当、伝票、検品、出庫、売上、請求管理、AI、ユーザー・ロールなど） |
