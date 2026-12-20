@@ -35,4 +35,14 @@ RSpec.describe "Tours and sales units" do
     }.not_to change(Tour, :count)
     expect(response).to redirect_to(tours_path)
   end
+
+  it "allows moving an unreferenced sales unit to another tour" do
+    sales_unit = sales_units(:summer_festival_first)
+    other_tour = Tour.create!(code: "TOUR-OTHER", name: "別ツアー")
+
+    patch sales_unit_path(sales_unit), params: { sales_unit: { tour_id: other_tour.id } }
+
+    expect(response).to redirect_to(sales_units_path)
+    expect(sales_unit.reload.tour_id).to eq(other_tour.id)
+  end
 end

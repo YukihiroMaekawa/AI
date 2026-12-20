@@ -3,7 +3,7 @@
 class SalesUnitsController < ApplicationController
   include MasterCrud
 
-  master_crud SalesUnit, permitted: %i[code name tour_id], immutable: %i[code tour_id]
+  master_crud SalesUnit, permitted: %i[code name tour_id], immutable: %i[code]
 
   def index
     scope = SalesUnit.search(**filter_params_for(SalesUnit)).includes(:tour)

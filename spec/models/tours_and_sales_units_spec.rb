@@ -27,6 +27,10 @@ RSpec.describe "Tour and sales unit models" do
       ticket_issuance_method: "qr"
     )
 
+    sales_unit.tour = Tour.create!(code: "TOUR-OTHER", name: "別ツアー")
+    expect(sales_unit).not_to be_valid
+    sales_unit.reload
+
     sales_unit.code = "CHANGED"
     expect(sales_unit).not_to be_valid
     sales_unit.reload
