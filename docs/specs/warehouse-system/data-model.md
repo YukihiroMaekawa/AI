@@ -104,9 +104,33 @@
 | token_digest | string | NOT NULL, UNIQUE | BearerセッションのSHA-256ダイジェスト |
 | expires_at | datetime | NOT NULL | 発行から24時間後 |
 | stopped | boolean | NOT NULL, default false | 端末が申告する停止状態。停止中のみフリーテキスト返信可 |
+| driving_started_at | datetime | 任意 | 連続運転の開始時刻。停止・休憩でクリア |
 | created_at / updated_at | datetime | NOT NULL | |
 
 生トークンはログイン成功時に一度だけ返し、DBには保存しない。端末削除・ドライバー削除時は関連セッションも削除する。
+
+## driver_work_sessions / driver_work_breaks（ドライバー勤務・休憩）
+
+| テーブル | カラム | 型・制約 |
+|---|---|---|
+| driver_work_sessions | driver_id / vehicle_terminal_id | bigint, NOT NULL, FK |
+| driver_work_sessions | started_at / ended_at | datetime, 開始必須・終了任意 |
+| driver_work_breaks | driver_work_session_id | bigint, NOT NULL, FK |
+| driver_work_breaks | started_at / ended_at | datetime, 開始必須・終了任意 |
+
+ドライバーは同時に1件の勤務記録だけを持てる（終了していない勤務記録への一意部分インデックス）。勤務記録は休憩時間を差し引いた秒数で集計する。1勤務につき同時に開ける休憩は1件だけ。ドライバー・端末・勤務履歴は削除で失われないよう外部キーで保護する。
+
+## vehicle_inspection_items / vehicle_inspections / vehicle_inspection_results（車両点検）
+
+| テーブル | カラム | 型・制約 |
+|---|---|---|
+| vehicle_inspection_items | name / position / active | string / integer / boolean、名称は一意 |
+| vehicle_inspections | driver_work_session_id | bigint, NOT NULL, UNIQUE, FK |
+| vehicle_inspections | checked_at | datetime, NOT NULL |
+| vehicle_inspection_results | vehicle_inspection_id / vehicle_inspection_item_id | bigint, NOT NULL, FK、組み合わせ UNIQUE |
+| vehicle_inspection_results | item_name / passed / note | string / boolean / text、項目名は記録時点のスナップショット |
+
+勤務記録ごとに出発前点検は1回、登録時点で有効な全項目に対する結果を保存する。過去結果の参照を保つため、点検に使われた項目の削除は制限する。勤務記録、点検、項目の変更履歴は監査ログに記録する。
 
 ## トラック位置情報（Redis / DynamoDB）
 

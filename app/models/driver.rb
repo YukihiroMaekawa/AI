@@ -4,6 +4,7 @@ class Driver < ApplicationRecord
   include AuditLoggable
 
   has_many :driver_sessions, dependent: :destroy
+  has_many :driver_work_sessions, dependent: :restrict_with_error
 
   FILTER_KEYS = [].freeze
 

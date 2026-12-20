@@ -314,6 +314,7 @@ function DriverMessages({ session }) {
       <View style={styles.card}>
         <Text style={styles.title}>車両端末メッセージ</Text>
         <Text style={styles.value}>{session.driver.name} / {session.truck.vehicle_number}</Text>
+        <DriverWorkManagement session={session} onStoppedChange={setStopped} />
         <DriverDeliveryRoute session={session} />
         {incomingCall ? (
           <View style={styles.callPanel}>
@@ -393,6 +394,180 @@ function DriverMessages({ session }) {
         </Text>
       </View>
     </ScrollView>
+  )
+}
+
+function DriverWorkManagement({ session, onStoppedChange }) {
+  const [status, setStatus] = useState(null)
+  const [items, setItems] = useState([])
+  const [results, setResults] = useState({})
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const headers = {
+    Authorization: ['Bearer', session.token].join(' '),
+    'Content-Type': 'application/json',
+  }
+
+  const loadStatus = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/v1/driver_session/work_session`, { headers })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.errors?.[0] || '勤務状況を取得できませんでした')
+      setStatus(result)
+      onStoppedChange(result.stopped)
+      if (result.work_session?.inspection) {
+        setResults(Object.fromEntries(result.work_session.inspection.map((item) => [
+          item.item_id,
+          { passed: item.passed, note: item.note || '' },
+        ])))
+      }
+    } catch (loadError) {
+      setError(loadError.message)
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    const refresh = async () => {
+      if (!active) return
+      await loadStatus()
+    }
+    const loadInspectionItems = async () => {
+      try {
+        const response = await fetch(
+          `${API_URL}/api/v1/driver_session/work_session/inspection_items`,
+          { headers },
+        )
+        const result = await response.json()
+        if (!response.ok) throw new Error(result.errors?.[0] || '点検項目を取得できませんでした')
+        if (active) setItems(result.items)
+      } catch (loadError) {
+        if (active) setError(loadError.message)
+      }
+    }
+
+    refresh()
+    loadInspectionItems()
+    const interval = setInterval(refresh, 60000)
+    return () => {
+      active = false
+      clearInterval(interval)
+    }
+  }, [session.token])
+
+  const submit = async (path, body = undefined) => {
+    setError('')
+    setSaving(true)
+    try {
+      const response = await fetch(`${API_URL}/api/v1/driver_session/work_session/${path}`, {
+        method: 'POST',
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.errors?.[0] || '勤務状況を更新できませんでした')
+      if (result.state) {
+        setStatus(result)
+        onStoppedChange(result.stopped)
+      } else {
+        await loadStatus()
+      }
+    } catch (submitError) {
+      setError(submitError.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const currentWork = status?.work_session
+  const needsInspection = currentWork && !currentWork.inspection
+
+  return (
+    <View style={styles.workSection}>
+      <Text style={styles.label}>勤務管理</Text>
+      {status?.continuous_driving_warning ? (
+        <Text style={styles.warning}>
+          連続運転が4時間に達しました。休憩を取ってください。
+        </Text>
+      ) : null}
+      {!currentWork ? (
+        <Button
+          title="勤務開始"
+          onPress={() => submit('start')}
+          disabled={saving || status?.state !== 'not_started'}
+        />
+      ) : (
+        <>
+          <Text style={styles.value}>
+            {status.state === 'on_break' ? '休憩中' : '勤務中'}
+          </Text>
+          <Text style={styles.label}>
+            勤務時間: {Math.floor(currentWork.working_seconds / 3600)}時間
+            {Math.floor((currentWork.working_seconds % 3600) / 60)}分
+          </Text>
+          {needsInspection ? (
+            <View style={styles.checklist}>
+              <Text style={styles.label}>出発前車両点検</Text>
+              {items.map((item) => {
+                const result = results[item.id] || {}
+                return (
+                  <View key={item.id} style={styles.checkItem}>
+                    <Text style={styles.value}>{item.name}</Text>
+                    <Button
+                      title={result.passed === true ? '✓ 良好' : '良好'}
+                      onPress={() => setResults((current) => ({
+                        ...current,
+                        [item.id]: { ...current[item.id], passed: true },
+                      }))}
+                    />
+                    <Button
+                      title={result.passed === false ? '要確認 ✓' : '要確認'}
+                      color="#b42318"
+                      onPress={() => setResults((current) => ({
+                        ...current,
+                        [item.id]: { ...current[item.id], passed: false },
+                      }))}
+                    />
+                    {result.passed === false ? (
+                      <TextInput
+                        style={styles.input}
+                        value={result.note || ''}
+                        onChangeText={(note) => setResults((current) => ({
+                          ...current,
+                          [item.id]: { ...current[item.id], note },
+                        }))}
+                        placeholder="確認事項（任意）"
+                      />
+                    ) : null}
+                  </View>
+                )
+              })}
+              <Button
+                title="点検結果を登録"
+                onPress={() => submit('inspection', {
+                  results: items.map((item) => ({
+                    item_id: item.id,
+                    ...results[item.id],
+                  })),
+                })}
+                disabled={saving || items.length === 0 || items.some((item) =>
+                  typeof results[item.id]?.passed !== 'boolean')}
+              />
+            </View>
+          ) : null}
+          <Button
+            title={status.state === 'on_break' ? '休憩終了' : '休憩開始'}
+            onPress={() => submit(status.state === 'on_break' ? 'break/end' : 'break/start')}
+            disabled={saving || status.state === 'not_started'}
+          />
+          {status.state !== 'on_break' ? (
+            <Button title="勤務終了" onPress={() => submit('end')} disabled={saving} />
+          ) : null}
+        </>
+      )}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+    </View>
   )
 }
 
@@ -619,6 +794,14 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   error: { color: '#b42318' },
+  warning: {
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: '#fef3f2',
+    color: '#b42318',
+    fontSize: 16,
+    fontWeight: '700',
+  },
   expiry: { marginTop: 16, fontSize: 14, color: '#667085' },
   messageScreen: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   messageList: { gap: 8, maxHeight: 300 },
@@ -634,6 +817,9 @@ const styles = StyleSheet.create({
   map: { height: 280, borderRadius: 8 },
   locationLoading: { minHeight: 120, justifyContent: 'center', alignItems: 'center' },
   deliverySection: { gap: 8 },
+  workSection: { gap: 8, padding: 12, borderRadius: 8, backgroundColor: '#f4f6f8' },
+  checklist: { gap: 8, padding: 12, borderRadius: 8, backgroundColor: '#fff' },
+  checkItem: { gap: 6, paddingVertical: 8, borderBottomWidth: 1, borderColor: '#eaecf0' },
   delivery: { gap: 6, padding: 12, borderRadius: 8, backgroundColor: '#f4f6f8' },
   nextDelivery: { borderWidth: 2, borderColor: '#1570ef' },
   completedDelivery: { opacity: 0.45 },

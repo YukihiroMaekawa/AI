@@ -6,6 +6,7 @@ class VehicleTerminal < ApplicationRecord
   has_secure_password
   belongs_to :truck
   has_many :driver_sessions, dependent: :destroy
+  has_many :driver_work_sessions, dependent: :restrict_with_error
   has_many :truck_messages, dependent: :restrict_with_error
 
   FILTER_KEYS = [].freeze

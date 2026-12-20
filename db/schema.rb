@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -70,7 +70,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
     t.index ["decided_by_id"], name: "index_ai_agent_requests_on_decided_by_id"
     t.index ["status", "created_at"], name: "index_ai_agent_requests_on_status_and_created_at"
     t.check_constraint "action_type::text = 'purchase_order_draft'::text AND source_type::text = 'ProductVariant'::text OR action_type::text = 'delivery_notice_draft'::text AND source_type::text = 'Order'::text OR action_type::text = 'inquiry_reply_draft'::text AND source_type::text = 'Inquiry'::text OR action_type::text = 'truck_purchase_order'::text AND source_type::text = 'Warehouse'::text OR action_type::text = 'stock_move_application'::text AND source_type::text = 'Stock'::text", name: "ai_agent_requests_source_matches_action_check"
-    t.check_constraint "action_type::text = ANY (ARRAY['purchase_order_draft'::character varying, 'delivery_notice_draft'::character varying, 'inquiry_reply_draft'::character varying, 'truck_purchase_order'::character varying, 'stock_move_application'::character varying]::text[])", name: "ai_agent_requests_action_type_check"
+    t.check_constraint "action_type::text = ANY (ARRAY['purchase_order_draft'::character varying::text, 'delivery_notice_draft'::character varying::text, 'inquiry_reply_draft'::character varying::text, 'truck_purchase_order'::character varying::text, 'stock_move_application'::character varying::text])", name: "ai_agent_requests_action_type_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'executed'::character varying::text, 'failed'::character varying::text])", name: "ai_agent_requests_status_check"
   end
 
@@ -164,7 +164,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
     t.index ["ticket_application_id", "priority"], name: "idx_on_ticket_application_id_priority_b4ebb8d8b7", unique: true
     t.index ["ticket_application_id"], name: "index_application_choices_on_ticket_application_id"
     t.check_constraint "priority > 0", name: "application_choices_priority_positive"
-    t.check_constraint "result::text = ANY (ARRAY['pending'::character varying, 'won'::character varying, 'lost'::character varying]::text[])", name: "application_choices_result_valid"
+    t.check_constraint "result::text = ANY (ARRAY['pending'::character varying::text, 'won'::character varying::text, 'lost'::character varying::text])", name: "application_choices_result_valid"
     t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "application_choices_tax_rate_valid"
   end
 
@@ -339,10 +339,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "stopped", default: false, null: false
+    t.datetime "driving_started_at"
     t.index ["driver_id"], name: "index_driver_sessions_on_driver_id"
     t.index ["expires_at"], name: "index_driver_sessions_on_expires_at"
     t.index ["token_digest"], name: "index_driver_sessions_on_token_digest", unique: true
     t.index ["vehicle_terminal_id"], name: "index_driver_sessions_on_vehicle_terminal_id"
+  end
+
+  create_table "driver_work_breaks", force: :cascade do |t|
+    t.bigint "driver_work_session_id", null: false
+    t.datetime "started_at", null: false
+    t.datetime "ended_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["driver_work_session_id"], name: "index_active_driver_work_breaks", unique: true, where: "(ended_at IS NULL)"
+    t.index ["driver_work_session_id"], name: "index_driver_work_breaks_on_driver_work_session_id"
+  end
+
+  create_table "driver_work_sessions", force: :cascade do |t|
+    t.bigint "driver_id", null: false
+    t.bigint "vehicle_terminal_id", null: false
+    t.datetime "started_at", null: false
+    t.datetime "ended_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["driver_id"], name: "index_active_driver_work_sessions", unique: true, where: "(ended_at IS NULL)"
+    t.index ["driver_id"], name: "index_driver_work_sessions_on_driver_id"
+    t.index ["vehicle_terminal_id"], name: "index_driver_work_sessions_on_vehicle_terminal_id"
   end
 
   create_table "drivers", force: :cascade do |t|
@@ -1020,7 +1043,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
     t.index ["tour_id", "code"], name: "index_sales_units_on_tour_id_and_code", unique: true
     t.index ["tour_id"], name: "index_sales_units_on_tour_id"
     t.check_constraint "price IS NULL OR price > 0", name: "sales_units_price_positive"
-    t.check_constraint "sale_method::text = ANY (ARRAY['lottery'::character varying, 'first_come'::character varying]::text[])", name: "sales_units_sale_method_valid"
+    t.check_constraint "sale_method::text = ANY (ARRAY['lottery'::character varying::text, 'first_come'::character varying::text])", name: "sales_units_sale_method_valid"
   end
 
   create_table "shelves", force: :cascade do |t|
@@ -1308,7 +1331,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
     t.index ["sales_unit_id"], name: "index_ticket_applications_on_sales_unit_id"
     t.index ["status", "payment_deadline_at"], name: "index_ticket_applications_on_status_and_payment_deadline_at"
     t.check_constraint "quantity >= 1 AND quantity <= 4", name: "ticket_applications_quantity_valid"
-    t.check_constraint "status::text = ANY (ARRAY['applying'::character varying, 'won'::character varying, 'lost'::character varying, 'paid'::character varying, 'expired'::character varying]::text[])", name: "ticket_applications_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['applying'::character varying::text, 'won'::character varying::text, 'lost'::character varying::text, 'paid'::character varying::text, 'expired'::character varying::text])", name: "ticket_applications_status_valid"
   end
 
   create_table "ticket_issuances", force: :cascade do |t|
@@ -1391,7 +1414,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
     t.index ["ai_agent_request_id"], name: "index_truck_purchase_orders_on_ai_agent_request_id", unique: true
     t.index ["warehouse_id"], name: "index_truck_purchase_orders_on_warehouse_id"
     t.check_constraint "quantity > 0", name: "truck_purchase_orders_quantity_positive"
-    t.check_constraint "status::text = ANY (ARRAY['ordered'::character varying, 'registered'::character varying]::text[])", name: "truck_purchase_orders_status_valid"
+    t.check_constraint "status::text = ANY (ARRAY['ordered'::character varying::text, 'registered'::character varying::text])", name: "truck_purchase_orders_status_valid"
   end
 
   create_table "trucks", force: :cascade do |t|
@@ -1432,6 +1455,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["role_id"], name: "index_users_on_role_id"
     t.check_constraint "confirmation_purpose IS NULL OR (confirmation_purpose::text = ANY (ARRAY['confirmation'::character varying::text, 'password_reset'::character varying::text]))", name: "users_confirmation_purpose_valid"
+  end
+
+  create_table "vehicle_inspection_items", force: :cascade do |t|
+    t.string "name", null: false
+    t.integer "position", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["position"], name: "index_vehicle_inspection_items_on_position"
+  end
+
+  create_table "vehicle_inspection_results", force: :cascade do |t|
+    t.bigint "vehicle_inspection_id", null: false
+    t.bigint "vehicle_inspection_item_id", null: false
+    t.string "item_name", null: false
+    t.boolean "passed", null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["vehicle_inspection_id", "vehicle_inspection_item_id"], name: "index_vehicle_inspection_results_on_inspection_and_item", unique: true
+    t.index ["vehicle_inspection_id"], name: "index_vehicle_inspection_results_on_vehicle_inspection_id"
+    t.index ["vehicle_inspection_item_id"], name: "index_vehicle_inspection_results_on_vehicle_inspection_item_id"
+  end
+
+  create_table "vehicle_inspections", force: :cascade do |t|
+    t.bigint "driver_work_session_id", null: false
+    t.datetime "checked_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["driver_work_session_id"], name: "index_vehicle_inspections_on_driver_work_session_id", unique: true
   end
 
   create_table "vehicle_terminals", force: :cascade do |t|
@@ -1532,6 +1585,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
   add_foreign_key "customer_mail_deliveries", "customers"
   add_foreign_key "driver_sessions", "drivers"
   add_foreign_key "driver_sessions", "vehicle_terminals"
+  add_foreign_key "driver_work_breaks", "driver_work_sessions", on_delete: :restrict
+  add_foreign_key "driver_work_sessions", "drivers", on_delete: :restrict
+  add_foreign_key "driver_work_sessions", "vehicle_terminals", on_delete: :restrict
   add_foreign_key "inbound_schedule_lines", "inbound_schedules"
   add_foreign_key "inbound_schedule_lines", "product_variants"
   add_foreign_key "inbound_schedule_lines", "shelves"
@@ -1543,7 +1599,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
   add_foreign_key "order_lines", "coupons", on_delete: :nullify
   add_foreign_key "order_lines", "orders"
   add_foreign_key "order_lines", "product_variants"
-  add_foreign_key "ticket_issuances", "order_lines", on_delete: :cascade
   add_foreign_key "order_payments", "orders"
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"
@@ -1624,6 +1679,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
   add_foreign_key "ticket_applications", "customers", on_delete: :restrict
   add_foreign_key "ticket_applications", "orders", on_delete: :restrict
   add_foreign_key "ticket_applications", "sales_units", on_delete: :restrict
+  add_foreign_key "ticket_issuances", "order_lines", on_delete: :cascade
   add_foreign_key "truck_calls", "users", on_delete: :nullify
   add_foreign_key "truck_calls", "vehicle_terminals", on_delete: :nullify
   add_foreign_key "truck_messages", "driver_sessions", on_delete: :nullify
@@ -1633,6 +1689,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
   add_foreign_key "truck_purchase_orders", "warehouses", on_delete: :restrict
   add_foreign_key "trucks", "warehouses", on_delete: :restrict
   add_foreign_key "users", "roles"
+  add_foreign_key "vehicle_inspection_results", "vehicle_inspection_items", on_delete: :restrict
+  add_foreign_key "vehicle_inspection_results", "vehicle_inspections", on_delete: :restrict
+  add_foreign_key "vehicle_inspections", "driver_work_sessions", on_delete: :restrict
   add_foreign_key "vehicle_terminals", "trucks"
   add_foreign_key "warehouse_areas", "areas", on_delete: :restrict
   add_foreign_key "warehouse_areas", "warehouses", on_delete: :cascade

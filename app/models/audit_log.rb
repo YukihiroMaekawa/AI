@@ -36,6 +36,8 @@ class AuditLog < ApplicationRecord
     "trucks" => "トラック",
     "truck_tracking" => "運行管理",
     "truck_mileages" => "トラック走行距離",
+    "driver_work_reports" => "ドライバー勤務・点検",
+    "vehicle_inspection_items" => "車両点検項目",
     "driver_deliveries" => "ドライバー配送先",
     "vehicle_terminals" => "車両端末",
     "drivers" => "ドライバー",
@@ -187,7 +189,14 @@ class AuditLog < ApplicationRecord
     "request_password_reset" => "パスワード再設定リンク発行",
     "resend_code" => "確認コード再送",
     "session_expired" => "セッション期限切れログアウト",
-    "session_invalidated" => "パスワード変更による強制ログアウト"
+    "session_invalidated" => "パスワード変更による強制ログアウト",
+    "start_work" => "勤務開始",
+    "start_break" => "休憩開始",
+    "end_break" => "休憩終了",
+    "end_work" => "勤務終了",
+    "finish" => "勤務終了",
+    "inspection_items" => "車両点検項目一覧",
+    "submit_inspection" => "車両点検登録"
   }.freeze
 
   RESULTS = {
@@ -340,6 +349,7 @@ class AuditLog < ApplicationRecord
     "role_id" => "ロール",
     "screen_key" => "画面",
     "admin" => "管理者",
+    "position" => "表示順",
     "active" => "有効"
   }.freeze
 
@@ -503,6 +513,7 @@ class AuditLog < ApplicationRecord
     when TruckMileageEntry then record.label
     when TruckCall then "通話履歴 ##{record.id}（#{record.vehicle_terminal&.terminal_code || "端末不明"}）"
     when VehicleTerminal then record.label
+    when VehicleInspectionItem then record.label
     when Driver then record.label
     when AdminMessageTemplate then "管理者向け定型文 ##{record.id}"
     when DriverMessageTemplate then "ドライバー向け定型文 ##{record.id}"

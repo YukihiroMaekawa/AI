@@ -21,6 +21,7 @@ module AuditLoggable
     "TruckCall" => "trucks",
     "VehicleTerminal" => "vehicle_terminals",
     "Driver" => "drivers",
+    "VehicleInspectionItem" => "vehicle_inspection_items",
     "AdminMessageTemplate" => "admin_message_templates",
     "DriverMessageTemplate" => "driver_message_templates",
     "TruckMessage" => "truck_messages",
