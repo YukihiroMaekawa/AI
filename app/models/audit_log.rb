@@ -63,6 +63,7 @@ class AuditLog < ApplicationRecord
     "inbound_schedules" => "入庫予定",
     "purchase_orders" => "発注",
     "orders" => "注文",
+    "ticket_check_ins" => "入場チェックイン",
     "payment_receipts" => "入金",
     "allocations" => "在庫引当",
     "packings" => "箱割り",
@@ -112,6 +113,8 @@ class AuditLog < ApplicationRecord
     "allocate" => "引当",
     "release" => "引当取消",
     "issue_tickets" => "チケット発券",
+    "ticket_issuances" => "チケット発券情報表示",
+    "check_in" => "入場チェックイン",
     "bulk_allocate" => "一括引当",
     "pack" => "箱割り",
     "unpack" => "箱割り取消",
@@ -440,6 +443,7 @@ class AuditLog < ApplicationRecord
     when OrderPayment then "入金 #{record.order.order_number} #{record.amount}円"
     when CardPaymentHistory
       "カード履歴 #{record.order.order_number} #{record.kind_label}（#{record.status_label}）"
+    when TicketIssuance then "チケット発券 ##{record.id}"
     when OrderLine then "注文明細 #{record.order.order_number} #{record.product_variant.sales_code}"
     when InboundScheduleLine
       "入庫予定明細 #{record.inbound_schedule.schedule_number} #{record.product_variant.sku}"

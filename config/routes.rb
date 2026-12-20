@@ -122,6 +122,9 @@ Rails.application.routes.draw do
     end
   end
   resources :payment_receipts, only: %i[index]
+  get "ticket_check_ins", to: "ticket_check_ins#index", as: :ticket_check_ins
+  post "ticket_check_ins/check_in", to: "ticket_check_ins#check_in",
+       as: :check_in_ticket_check_ins
   # 欠品シミュレーション（結果表示と手動実行。自動実行は GoodJob cron）
   resources :shortage_simulations, only: %i[index create]
   # 在庫日数レポート（表示とCSV書き出し）

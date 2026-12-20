@@ -3,7 +3,7 @@
 モデル（テーブル）と関連の設計書です。全体を1枚にした図と、領域ごとに分けた図の両方を載せています。
 
 - 対象: 93テーブル、関連117件（うちFK制約116件、FK制約がなくモデルの `belongs_to` で補った関連1件）
-- スキーマバージョン: `2026_12_20_220000`
+- スキーマバージョン: `2026_12_20_230000`
 - 生成方法: `db/schema.rb` のテーブル・カラム・外部キーと、モデルの `belongs_to` / `has_one` から機械的に生成しています。手書きではないので、スキーマを変えたら再生成してください。
 - 再生成: リポジトリ直下で `node docs/specs/warehouse-system/generate_er_diagram.mjs` を実行します。テーブルを追加した場合は、スクリプト内の `DOMAINS` に領域を割り当ててから実行してください（割り当て漏れがあるとエラーで止まります）。
 
@@ -1151,6 +1151,7 @@ erDiagram
         bigint order_line_id "FK"
         string ticket_code
         datetime issued_at
+        datetime checked_in_at "任意"
     }
     order_lines {
         bigint id PK

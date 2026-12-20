@@ -1252,6 +1252,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
     t.datetime "issued_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "checked_in_at"
     t.index ["order_line_id"], name: "index_ticket_issuances_on_order_line_id"
     t.index ["ticket_code"], name: "index_ticket_issuances_on_ticket_code", unique: true
     t.check_constraint "issuance_method::text = ANY (ARRAY['qr'::character varying::text, 'convenience_store'::character varying::text])", name: "ticket_issuances_method_valid"
