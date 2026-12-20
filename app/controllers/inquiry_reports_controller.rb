@@ -20,7 +20,8 @@ class InquiryReportsController < ApplicationController
       pagination: pagination,
       message_rows: report.message_rows.map(&:to_h),
       stale_rows: report.stale_rows.map(&:to_h),
-      oldest_rows: report.oldest_rows.map(&:to_h)
+      oldest_rows: report.oldest_rows.map(&:to_h),
+      theme_analysis: theme_analysis_props(report)
     }
   end
 
@@ -37,5 +38,29 @@ class InquiryReportsController < ApplicationController
   def build_report
     Reports::InquiryReport.new(from: params[:from], to: params[:to],
                                granularity: params[:granularity])
+  end
+
+  def theme_analysis_props(report)
+    partial_props = request.headers["X-Inertia-Partial-Data"].to_s.split(",")
+    return if partial_props.any? && !partial_props.include?("theme_analysis")
+
+    result = Reports::InquiryThemeAnalysis.call(report:)
+    {
+      enabled: result.enabled,
+      failed: false,
+      analyzed_count: result.analyzed_count,
+      themes: result.themes.map(&:to_h),
+      trend_rows: result.trend_rows.map(&:to_h),
+      suggestions: result.suggestions
+    }
+  rescue AiAssistant::GeminiClient::Error
+    {
+      enabled: true,
+      failed: true,
+      analyzed_count: 0,
+      themes: [],
+      trend_rows: [],
+      suggestions: []
+    }
   end
 end

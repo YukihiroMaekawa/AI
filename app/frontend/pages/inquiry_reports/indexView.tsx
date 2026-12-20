@@ -6,11 +6,26 @@ import BucketTableView from './index/BucketTableView'
 import CategoryTableView from './index/CategoryTableView'
 import OldestTableView from './index/OldestTableView'
 import SummaryView from './index/SummaryView'
+import ThemeAnalysisView from './index/ThemeAnalysisView'
 import TrendTableView from './index/TrendTableView'
-import type { BucketRow, CategoryRow, InquirySummary, OldestRow, TrendRow } from './index/types'
+import type {
+  BucketRow,
+  CategoryRow,
+  InquirySummary,
+  InquiryThemeAnalysis,
+  OldestRow,
+  TrendRow,
+} from './index/types'
 import type { Pagination, ValueOption } from '../../types'
 
-export type { BucketRow, CategoryRow, InquirySummary, OldestRow, TrendRow } from './index/types'
+export type {
+  BucketRow,
+  CategoryRow,
+  InquirySummary,
+  InquiryThemeAnalysis,
+  OldestRow,
+  TrendRow,
+} from './index/types'
 
 // プレゼンテーションコンポーネント: セクションViewの組み立てだけを担当する
 export default function InquiryReportsIndexView({
@@ -26,6 +41,7 @@ export default function InquiryReportsIndexView({
   messageRows,
   staleRows,
   oldestRows,
+  themeAnalysis,
   exportHref,
   onFormFromChange,
   onFormToChange,
@@ -45,6 +61,7 @@ export default function InquiryReportsIndexView({
   messageRows: BucketRow[]
   staleRows: BucketRow[]
   oldestRows: OldestRow[]
+  themeAnalysis: InquiryThemeAnalysis
   exportHref: string
   onFormFromChange: (value: string) => void
   onFormToChange: (value: string) => void
@@ -94,6 +111,7 @@ export default function InquiryReportsIndexView({
       <SummaryView summary={summary} />
 
       <Stack gap="lg">
+        <ThemeAnalysisView analysis={themeAnalysis} />
         <CategoryTableView rows={categoryRows} />
         <TrendTableView
           rows={trendRows}

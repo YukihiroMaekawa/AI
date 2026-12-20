@@ -58,3 +58,23 @@ export type OldestRow = {
   message_count: number
   order_number: string | null
 }
+
+export type InquiryThemeAnalysis = {
+  enabled: boolean
+  failed: boolean
+  analyzed_count: number
+  themes: InquiryThemeRow[]
+  trend_rows: InquiryThemeTrendRow[]
+  suggestions: string[]
+}
+
+export type InquiryThemeRow = {
+  name: string
+  count: number
+}
+
+export type InquiryThemeTrendRow = {
+  key: string
+  label: string
+  theme_counts: Record<string, number>
+}

@@ -15,6 +15,8 @@ test.describe('問い合わせ分析', () => {
 
     await page.goto('/inquiry_report')
     await expect(page.getByRole('heading', { name: '問い合わせ分析' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '顧客の声のAI分析' })).toBeVisible()
+    await expect(page.getByText('GEMINI_API_KEY が未設定のため、AI分析は無効です。')).toBeVisible()
     await expect(page.getByText('受付件数', { exact: true })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: '平均対応時間' })).toBeVisible()
     await expect(page.getByRole('heading', { name: '分類別' })).toBeVisible()
