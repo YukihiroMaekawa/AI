@@ -213,7 +213,7 @@ RSpec.describe "Orders CRUD" do
     expect(response).to have_http_status(:success)
     expect(response.body).to include(issuance.ticket_code)
     expect(AuditLog.where(subject_type: "TicketIssuance", subject_id: issuance.id)
-                   .pluck(:changes).to_s).not_to include(issuance.ticket_code)
+                   .pluck(:field_changes).to_s).not_to include(issuance.ticket_code)
 
     sign_in_as(create_user_with_screens(%w[orders], operations: %w[read]))
     get ticket_issuances_order_path(order)

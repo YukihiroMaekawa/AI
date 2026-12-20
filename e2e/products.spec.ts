@@ -157,6 +157,19 @@ test.describe('商品マスター', () => {
     )
     await expect(page.getByRole('img', { name: 'S席のQRコード' })).toBeVisible()
     await expect(page.getByText(/発券コード:/)).toBeVisible()
+    const issuanceCode = await page.getByText(/^発券コード:/).textContent()
+    const ticketCode = issuanceCode?.replace('発券コード:', '').trim()
+    expect(ticketCode).toBeTruthy()
+
+    await page.goto('/ticket_check_ins')
+    await page.locator('main').getByRole('textbox', { name: 'チケットQRコード' }).fill(ticketCode!)
+    await page.getByRole('button', { name: '入場を記録' }).click()
+    await expect(page.getByText('入場を記録しました')).toBeVisible()
+    await expect(row(page, productCode)).toContainText('1人')
+    await page.screenshot({
+      path: 'docs/manual/images/120-ticket-check-in.png',
+      fullPage: true,
+    })
   })
 
   test('CSV取り込みはバッチとして開始される', async ({ page }) => {

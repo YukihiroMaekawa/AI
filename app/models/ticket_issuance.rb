@@ -10,4 +10,8 @@ class TicketIssuance < ApplicationRecord
   validates :issuance_method, inclusion: { in: %w[qr convenience_store] }
   validates :ticket_code, presence: true, uniqueness: true
   validates :issued_at, presence: true
+
+  def checked_in?
+    checked_in_at.present?
+  end
 end
