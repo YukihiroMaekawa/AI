@@ -29,12 +29,14 @@ class Products::ProductCsvImporter < BaseCsvImporter
   GROUP_KEY = "product_code"
 
   TEMPLATE_ROWS = [
-    [ "0001", "洋服", "2026-SPRING", "2026春物", "2026-03-01", "2026-05-31",
-      "0001-1", "1111", "白", "100", 1500, 10,
-      "衣類", 300, "small", 100, false, false, false, false, 20, 5, "SUP-001", false, true ],
-    [ "0001", "洋服", "2026-SPRING", "2026春物", "2026-03-01", "2026-05-31",
-      "0001-2", "2222", "白", "110", 1600, 10,
-      "衣類", 330, "small", 100, false, false, false, false, 20, 5, "SUP-001", false, false ]
+    [ "0001", "洋服", "2026-SPRING", "2026春物", "", "standard", "",
+      "2026-03-01", "2026-05-31", "",
+      "0001-1", "1111", "白", "100", "", 1500, 10,
+      "衣類", 300, "small", 100, false, false, false, false, 20, 5, "SUP-001", false, true, false ],
+    [ "0001", "洋服", "2026-SPRING", "2026春物", "", "standard", "",
+      "2026-03-01", "2026-05-31", "",
+      "0001-2", "2222", "白", "110", "", 1600, 10,
+      "衣類", 330, "small", 100, false, false, false, false, 20, 5, "SUP-001", false, false, false ]
   ].freeze
 
   private
@@ -45,7 +47,8 @@ class Products::ProductCsvImporter < BaseCsvImporter
     preload_references(table)
     @row_parser = Products::ProductCsvRowParser.new(
       plans_by_code: @plans_by_code, suppliers_by_code: @suppliers_by_code,
-      variants_by_sales_code: @variants_by_sales_code, variants_by_sku: @variants_by_sku
+      variants_by_sales_code: @variants_by_sales_code, variants_by_sku: @variants_by_sku,
+      artists_by_code: @artists_by_code, venues_by_code: @venues_by_code
     )
     group_rows(table).each_value { |rows| import_product(rows, result) }
   end
@@ -60,6 +63,8 @@ class Products::ProductCsvImporter < BaseCsvImporter
     @variants_by_sku = variants_by(table, "sku", :sku)
     @plans_by_code = ProductPlan.where(code: column_values(table, "product_plan_code"))
                                 .index_by(&:code)
+    @artists_by_code = Artist.where(code: column_values(table, "artist_code")).index_by(&:code)
+    @venues_by_code = Venue.where(code: column_values(table, "venue_code")).index_by(&:code)
     @suppliers_by_code = Supplier.where(code: column_values(table, "default_supplier_code"))
                                  .index_by(&:code)
   end
@@ -88,16 +93,16 @@ class Products::ProductCsvImporter < BaseCsvImporter
     end
     return if parsed_rows.empty?
 
-    save_product(code, header[:name], plan_attributes, parsed_rows, result, first_line)
+    save_product(code, header[:name], header[:venue], plan_attributes, parsed_rows, result, first_line)
   end
 
   # 商品・企画・特性・戸籍を同一トランザクションで保存する。
   # 検証に失敗したらグループごと巻き戻してスキップ記録する。
-  def save_product(code, name, plan_attributes, parsed_rows, result, first_line)
+  def save_product(code, name, venue, plan_attributes, parsed_rows, result, first_line)
     product = @products_by_code[code] || Product.new(code: code)
     Product.transaction do
       plan = save_plan(plan_attributes)
-      product.assign_attributes(name: name, product_plan: plan)
+      product.assign_attributes(name: name, product_plan: plan, venue: venue)
       variants = parsed_rows.map { |parsed| apply_variant(product, parsed) }
       product.save!
       # 既存特性はコード解決で引いた別オブジェクトのため、商品の保存だけでは

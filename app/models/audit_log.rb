@@ -44,6 +44,8 @@ class AuditLog < ApplicationRecord
     "truck_messages" => "トラック端末メッセージ",
     "suppliers" => "仕入先",
     "customers" => "顧客",
+    "artists" => "アーティスト",
+    "venues" => "会場",
     "products" => "商品",
     "packing_insert_settings" => "同梱物設定",
     "coupons" => "クーポン",
@@ -106,6 +108,7 @@ class AuditLog < ApplicationRecord
     "deleted" => "削除",
     "allocate" => "引当",
     "release" => "引当取消",
+    "issue_tickets" => "チケット発券",
     "bulk_allocate" => "一括引当",
     "pack" => "箱割り",
     "unpack" => "箱割り取消",
@@ -406,6 +409,8 @@ class AuditLog < ApplicationRecord
     when AreaComponent then "配送先 #{record.label}"
     when WarehouseArea then "倉庫 #{record.warehouse.label} / エリア #{record.area.name}"
     when DisposalReason then "廃棄理由 #{record.name}"
+    when Artist then "アーティスト #{record.label}"
+    when Venue then "会場 #{record.label}"
     when ReturnReason then "返品理由 #{record.name}"
     when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"
     when PackingInsertSetting then "同梱物設定 ##{record.id}"

@@ -30,6 +30,8 @@ module AuditLoggable
     "ProductPlan" => "products",
     "ProductVariant" => "products",
     "ProductRegistry" => "products",
+    "Artist" => "artists",
+    "Venue" => "venues",
     "PackingInsertSetting" => "packing_insert_settings",
     "PackingInsertSettingItem" => "packing_insert_settings",
     "Supplier" => "suppliers",

@@ -18,6 +18,8 @@ RSpec.describe ScreenCatalog do
     expect(described_class.key?("unknown")).to be(false)
     expect(described_class.label_for("unknown")).to be_nil
     expect(described_class.screen_key_for_controller("orders")).to eq("orders")
+    expect(described_class.screen_key_for_controller("artists")).to eq("artists")
+    expect(described_class.screen_key_for_controller("venues")).to eq("venues")
     expect(described_class.screen_key_for_controller("areas")).to eq("areas")
     expect(described_class.screen_key_for_controller("truck_tracking")).to eq("truck_tracking")
     expect(described_class.screen_key_for_controller("truck_mileages")).to eq("truck_mileages")

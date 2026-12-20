@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { clickLink, field, row, selectField } from './helpers'
+import { acceptDialogs, clickLink, createOrder, field, row, selectField } from './helpers'
 
 test.describe('商品マスター', () => {
   test('シード商品に容積率と配送バッジが表示される', async ({ page }) => {
@@ -91,12 +91,72 @@ test.describe('商品マスター', () => {
     ).toBeVisible()
   })
 
+  test('アーティスト・会場・チケット企画・公演商品を登録できる', async ({ page }) => {
+    const suffix = Date.now()
+    const artistCode = `E2E-ART-${suffix}`
+    const venueCode = `E2E-VEN-${suffix}`
+    const planCode = `E2E-TOUR-${suffix}`
+    const productCode = `E2E-TICKET-${suffix}`
+
+    await page.goto('/artists')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/artists/new')
+    await field(page, 'アーティストコード').fill(artistCode)
+    await field(page, '名称').fill('E2Eサンプルバンド')
+    await page.getByRole('button', { name: '登録する' }).click()
+
+    await page.goto('/venues')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/venues/new')
+    await field(page, '会場コード').fill(venueCode)
+    await field(page, '名称').fill('E2E東京ドーム')
+    await page.getByRole('button', { name: '登録する' }).click()
+
+    await page.goto('/product_plans')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/product_plans/new')
+    await field(page, '企画コード').fill(planCode)
+    await field(page, '販売区分').selectOption({ label: 'チケット販売' })
+    await field(page, 'アーティスト').selectOption({ label: `${artistCode} E2Eサンプルバンド` })
+    await field(page, '発券方式').selectOption({ label: 'QRコード' })
+    await field(page, '名称').fill('2026年 夏ツアー')
+    await page.getByRole('button', { name: '登録する' }).click()
+
+    await page.goto('/products')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/products/new')
+    await field(page, '商品コード').fill(productCode)
+    await field(page, '商品名').fill('東京公演 8月1日')
+    await field(page, '商品企画').selectOption({ label: `${planCode} 2026年 夏ツアー` })
+    await field(page, '会場').selectOption({ label: `${venueCode} E2E東京ドーム` })
+    await field(page, '販売用商品CD').fill(`${productCode}-S`)
+    await field(page, 'SKU').fill(`${productCode}-SKU`)
+    await page.getByText('アーティストチケットフラグ', { exact: true }).click()
+    await field(page, 'チケット種別').fill('S席')
+    await field(page, '販売金額（税抜・円）').fill('12000')
+    await page.getByRole('button', { name: '登録する' }).click()
+
+    await expect(row(page, productCode)).toContainText('東京公演 8月1日')
+    await expect(row(page, productCode)).toContainText('S席')
+    await expect(row(page, productCode)).toContainText('12,000円')
+    await page.screenshot({
+      path: 'docs/manual/images/119-ticket-sales-product.png',
+      fullPage: true,
+    })
+
+    const orderNumber = `E2E-TICKET-ORDER-${suffix}`
+    await createOrder(page, orderNumber, {
+      productLabel: `${productCode}-S 東京公演 8月1日 S席`,
+    })
+    const order = row(page, orderNumber)
+    await expect(order.getByRole('button', { name: '発券済みにする' })).toBeVisible()
+    acceptDialogs(page, /チケットを発券済みにしますか/)
+    await order.getByRole('button', { name: '発券済みにする' }).click()
+    await expect(order).toContainText('発券済')
+  })
+
   test('CSV取り込みはバッチとして開始される', async ({ page }) => {
     const code = `E2E-CSV-${Date.now()}`
     const csv = [
-      'product_code,product_name,product_plan_code,product_plan_name,sales_start_on,sales_end_on,sales_code,sku,color,size,price,tax_rate,category,weight_grams,packing_type,packaging_size,mail_delivery,cool_delivery,hazardous,fragile,volume_rate,low_stock_threshold,default_supplier_code,coupon,subscription_delivery',
-      `${code},E2E CSV商品,,,,,${code}-1,${code}-SKU,白,100,1500,10,食品,300,small,100,false,false,false,false,20,5,,false,true`,
-      `${code},E2E CSV商品,,,,,${code}-2,${code}-SKU2,白,110,1600,10,食品,330,small,100,false,false,false,false,20,5,,false,false`,
+      'product_code,product_name,product_plan_code,product_plan_name,artist_code,sales_type,ticket_issuance_method,sales_start_on,sales_end_on,venue_code,sales_code,sku,color,size,ticket_type,price,tax_rate,category,weight_grams,packing_type,packaging_size,mail_delivery,cool_delivery,hazardous,fragile,volume_rate,low_stock_threshold,default_supplier_code,coupon,subscription_delivery,artist_ticket',
+      `${code},E2E CSV商品,,,,standard,,,,,${code}-1,${code}-SKU,白,100,,1500,10,食品,300,small,100,false,false,false,false,20,5,,false,true,false`,
+      `${code},E2E CSV商品,,,,standard,,,,,${code}-2,${code}-SKU2,白,110,,1600,10,食品,330,small,100,false,false,false,false,20,5,,false,false,false`,
     ].join('\n')
     await page.goto('/products/import')
     await page.locator('input[type="file"]').setInputFiles({

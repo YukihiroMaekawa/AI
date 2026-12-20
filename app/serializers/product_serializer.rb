@@ -11,6 +11,7 @@ class ProductSerializer
   def self.blank_form
     {
       code: "", name: "", product_plan_id: "",
+      venue_id: "",
       product_variants_attributes: [ blank_variant_form ]
     }
   end
@@ -18,11 +19,12 @@ class ProductSerializer
   def self.blank_variant_form
     {
       id: nil, _destroy: false,
-      sales_code: "", sku: "", color: "", size: "", price: "",
+      sales_code: "", sku: "", color: "", size: "", ticket_type: "", price: "",
       tax_rate: TaxCalculator::RATES.first,
       image_url: nil, image: nil, remove_image: false,
       product_registry_attributes: {
         id: nil, category: "", weight_grams: "", packing_type: "small", packaging_size: 100,
+        artist_ticket: false,
         mail_delivery: false, cool_delivery: false,
         hazardous: false, fragile: false,
         volume_rate: "", low_stock_threshold: "",
@@ -38,6 +40,8 @@ class ProductSerializer
       name: @product.name,
       product_plan_id: @product.product_plan_id,
       product_plan_label: @product.product_plan&.label,
+      venue_id: @product.venue_id,
+      venue_label: @product.venue&.label,
       orderable: @product.orderable_on?,
       variants: @product.product_variants.map { |variant| variant_base(variant) }
     }
@@ -50,6 +54,7 @@ class ProductSerializer
       code: @product.code,
       name: @product.name,
       product_plan_id: @product.product_plan_id || "",
+      venue_id: @product.venue_id || "",
       product_variants_attributes: @product.product_variants.map do |variant|
         variant_form(variant)
       end
@@ -66,6 +71,7 @@ class ProductSerializer
       sku: variant.sku,
       color: variant.color,
       size: variant.size,
+      ticket_type: variant.ticket_type,
       price: variant.price,
       tax_rate: variant.tax_rate,
       category: registry.category,
@@ -77,6 +83,7 @@ class ProductSerializer
       cool_delivery: registry.cool_delivery,
       fragile: registry.fragile,
       hazardous: registry.hazardous,
+      artist_ticket: registry.artist_ticket,
       handling_badges: registry.handling_badges,
       volume_rate: registry.volume_rate,
       low_stock_threshold: registry.low_stock_threshold,
@@ -97,6 +104,7 @@ class ProductSerializer
       _destroy: false,
       color: variant.color || "",
       size: variant.size || "",
+      ticket_type: variant.ticket_type || "",
       price: variant.price || "",
       image: nil,
       remove_image: false,
@@ -106,6 +114,7 @@ class ProductSerializer
         weight_grams: registry.weight_grams,
         packing_type: registry.packing_type,
         packaging_size: registry.packaging_size,
+        artist_ticket: registry.artist_ticket,
         mail_delivery: registry.mail_delivery,
         cool_delivery: registry.cool_delivery,
         hazardous: registry.hazardous,

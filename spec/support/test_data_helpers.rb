@@ -6,10 +6,11 @@
 # 旧来の呼び出し（create_product / create_stocked_product の product キー）は
 # 運用単位である商品特性（ProductVariant）を返す。
 module TestDataHelpers
-  VARIANT_ATTRS = %i[sales_code sku color size price tax_rate image remove_image].freeze
+  VARIANT_ATTRS = %i[sales_code sku color size ticket_type price tax_rate image remove_image].freeze
   REGISTRY_ATTRS = %i[
     category weight_grams packing_type packaging_size mail_delivery cool_delivery fragile hazardous
     volume_rate low_stock_threshold default_supplier default_supplier_id coupon insert_item
+    artist_ticket
   ].freeze
 
   # 商品＋商品特性＋商品戸籍を1件作り、商品特性を返す。
@@ -40,6 +41,21 @@ module TestDataHelpers
     product = Product.new(product_attrs)
     variant = product.product_variants.build(variant_attrs)
     variant.build_product_registry(registry_attrs)
+    product.save!
+    variant
+  end
+
+  def create_ticket_product(code:, ticket_type: "S席", price: 12_000)
+    suffix = SecureRandom.hex(3).upcase
+    artist = Artist.create!(code: "ART-#{suffix}", name: "テストアーティスト")
+    venue = Venue.create!(code: "VEN-#{suffix}", name: "テスト会場")
+    plan = ProductPlan.create!(code: "PLAN-#{suffix}", name: "テストツアー",
+                               artist: artist, sales_type: "ticket",
+                               ticket_issuance_method: "qr")
+    product = Product.new(code: code, name: "チケット商品", product_plan: plan, venue: venue)
+    variant = product.product_variants.build(sales_code: "#{code}-SALE", sku: "#{code}-SKU",
+                                             ticket_type: ticket_type, price: price)
+    variant.build_product_registry(artist_ticket: true)
     product.save!
     variant
   end

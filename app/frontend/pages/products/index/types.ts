@@ -6,12 +6,14 @@ export type ProductVariant = {
   sku: string
   color: string | null
   size: string | null
+  ticket_type: string | null
+  artist_ticket: boolean
   price: number | null
   tax_rate: number
-  category: string
-  weight_grams: number
-  packing_label: string
-  packaging_size: number
+  category: string | null
+  weight_grams: number | null
+  packing_label: string | null
+  packaging_size: number | null
   mail_delivery: boolean
   cool_delivery: boolean
   handling_badges: HandlingBadge[]
@@ -28,6 +30,7 @@ export type Product = {
   code: string
   name: string
   product_plan_label: string | null
+  venue_label: string | null
   orderable: boolean
   variants: ProductVariant[]
 }

@@ -47,6 +47,7 @@ export type Order = {
   boxed: boolean
   editable: boolean
   deletable: boolean
+  ticket_issuable: boolean
   overdue: boolean
   days_overdue: number | null
 } & StatusInfo
@@ -78,6 +79,7 @@ export default function OrdersIndexView({
   onPageChange,
   cardPaymentEnabled,
   onCardPayment,
+  onIssueTickets,
 }: {
   permissions: ScreenPermissions
   orders: Order[]
@@ -94,6 +96,7 @@ export default function OrdersIndexView({
   // Stripe のキーが設定されているか（未設定ならカード登録ボタンは無効表示）
   cardPaymentEnabled: boolean
   onCardPayment: (order: Order) => void
+  onIssueTickets: (order: Order) => void
 }) {
   return (
     <div>
@@ -109,7 +112,7 @@ export default function OrdersIndexView({
       {!cardPaymentEnabled && (
         <Text c="dimmed" size="sm" mb="sm">
           カード登録・決済は未設定のため利用できません（STRIPE_SECRET_KEY
-          を設定すると、クレジットカードの注文でカード登録と出庫後の決済ができます）
+          を設定すると、クレジットカードの注文でカード登録と履行完了後の決済ができます）
         </Text>
       )}
       <OrdersTable
@@ -118,6 +121,7 @@ export default function OrdersIndexView({
         onDelete={onDelete}
         cardPaymentEnabled={cardPaymentEnabled}
         onCardPayment={onCardPayment}
+        onIssueTickets={onIssueTickets}
       />
       <Pager pagination={pagination} onPageChange={onPageChange} />
     </div>
@@ -233,12 +237,14 @@ function OrdersTable({
   onDelete,
   cardPaymentEnabled,
   onCardPayment,
+  onIssueTickets,
 }: {
   permissions: ScreenPermissions
   orders: Order[]
   onDelete: (order: Order) => void
   cardPaymentEnabled: boolean
   onCardPayment: (order: Order) => void
+  onIssueTickets: (order: Order) => void
 }) {
   const actionBtn = (href: string, label: string) => (
     <Button component={Link} href={href} size="xs" variant="subtle">
@@ -344,6 +350,11 @@ function OrdersTable({
                         {actionBtn(`/packings`, '伝票')}
                         {actionBtn(`/shipments`, '出庫')}
                       </>
+                    )}
+                    {order.ticket_issuable && permissions.update && (
+                      <Button size="xs" variant="subtle" onClick={() => onIssueTickets(order)}>
+                        発券済みにする
+                      </Button>
                     )}
                     {order.editable &&
                       permissions.update &&

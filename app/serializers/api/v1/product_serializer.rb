@@ -14,6 +14,10 @@ module Api
           code: @product.code,
           name: @product.name,
           product_plan_code: @product.product_plan&.code,
+          sales_type: @product.product_plan&.sales_type,
+          ticket_issuance_method: @product.product_plan&.ticket_issuance_method,
+          artist_code: @product.product_plan&.artist&.code,
+          venue_code: @product.venue&.code,
           orderable: @product.orderable_on?,
           variants: @product.product_variants.map { |variant| variant_json(variant) }
         }
@@ -28,6 +32,7 @@ module Api
           sku: variant.sku,
           color: variant.color,
           size: variant.size,
+          ticket_type: variant.ticket_type,
           price: variant.price,
           tax_rate: variant.tax_rate,
           category: registry.category,
@@ -43,6 +48,7 @@ module Api
           default_supplier_code: registry.default_supplier&.code,
           coupon: registry.coupon,
           subscription_delivery: registry.subscription_delivery,
+          artist_ticket: registry.artist_ticket,
           units_per_box: registry.units_per_box,
           image_url: variant.image_path,
           orderable: variant.orderable_on?

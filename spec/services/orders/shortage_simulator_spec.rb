@@ -156,6 +156,19 @@ RSpec.describe Orders::ShortageSimulator do
     expect(result[:shortages].map { |s| s["sales_code"] }).to eq([ "SIM-LINE-SHORT" ])
   end
 
+  it "ignores ticket lines when judging and consuming inventory" do
+    data = create_stocked_product(code: "SIM-MIX-PHYSICAL", quantity: 5)
+    ticket = create_ticket_product(code: "SIM-MIX-TICKET")
+    order = create_order_with_line(order_number: "ORD-SIM-MIXED",
+                                   product: data[:product], quantity: 5)
+    order.order_lines.create!(product_variant: ticket, quantity: 2)
+
+    result = simulate([ order ]).first
+
+    expect(result[:status]).to eq("allocatable")
+    expect(result[:shortages]).to eq([])
+  end
+
   it "persists the run and results with summary counts on call" do
     data = create_stocked_product(code: "SIM-PERSIST", quantity: 5)
     ok = create_order_with_line(order_number: "ORD-SIM-PERSIST-OK", product: data[:product],

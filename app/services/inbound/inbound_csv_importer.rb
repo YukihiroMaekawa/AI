@@ -22,6 +22,13 @@ class Inbound::InboundCsvImporter < BaseCsvImporter
     [ "INB-2026-001", "SUP-001", "MAIN", "2026-12-20", "SKU-002", 5 ]
   ].freeze
 
+  def preload_product_variants(table)
+    @variants_by_code = ProductVariant.inventory_managed
+                                      .includes(:product, :product_registry)
+                                      .where(sku: column_values(table, VARIANT_CODE_HEADER))
+                                      .index_by(&:sku)
+  end
+
   private
 
   # 仕入先・倉庫コードと既存入庫予定番号を一括で引いておく

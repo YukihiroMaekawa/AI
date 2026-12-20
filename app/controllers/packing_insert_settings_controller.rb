@@ -63,7 +63,7 @@ class PackingInsertSettingsController < ApplicationController
       customers: Customer.ordered.map { |customer| { id: customer.id, label: customer.label } },
       insert_items: ProductVariant.joins(:product_registry)
                                   .includes(:product, :product_registry)
-                                  .where(product_registries: { insert_item: true })
+                                  .where(product_registries: { insert_item: true, artist_ticket: false })
                                   .ordered.map do |variant|
         { id: variant.product_registry.id, label: variant.sku_label }
       end

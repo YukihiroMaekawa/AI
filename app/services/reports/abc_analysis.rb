@@ -95,7 +95,7 @@ class Reports::AbcAnalysis
   # SKUごとの出荷実績を純出荷量の多い順に並べた
   # [product_variant, shipped, returned, net] の一覧
   def sorted_entries(shipment_totals)
-    ProductVariant.includes(:product).ordered_by_sku.map do |variant|
+    ProductVariant.inventory_managed.includes(:product).ordered_by_sku.map do |variant|
       shipped, returned = shipment_totals[variant.id] || [ 0, 0 ]
       [ variant, shipped, returned, shipped - returned ]
     end.sort_by { |variant, _shipped, _returned, net| [ -net, variant.sku ] }

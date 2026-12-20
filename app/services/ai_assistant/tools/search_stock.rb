@@ -26,7 +26,7 @@ class AiAssistant::Tools::SearchStock < AiAssistant::Tools::Base
 
   def matching_variants
     keyword = args["keyword"]
-    variants = ProductVariant.with_product_and_registry.ordered_by_sku
+    variants = ProductVariant.inventory_managed.with_product_and_registry.ordered_by_sku
     if keyword.present?
       pattern = "%#{escape_like(keyword)}%"
       variants = variants.joins(:product).where(

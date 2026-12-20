@@ -109,6 +109,13 @@ class OrdersController < ApplicationController
     destroy_and_redirect(Order.find(params[:id]), orders_path)
   end
 
+  def issue_tickets
+    Orders::TicketIssuer.new(Order.find(params[:id])).call
+    redirect_to orders_path, notice: "チケットを発券済みにしました"
+  rescue Orders::TicketIssuer::InvalidStatus => e
+    redirect_to orders_path, alert: e.message
+  end
+
   private
 
   # 保存後の遷移。カード未登録のクレジットカード注文は、キー設定済みの

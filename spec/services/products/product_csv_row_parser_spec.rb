@@ -16,11 +16,12 @@ RSpec.describe Products::ProductCsvRowParser do
   def variant_row(overrides = {})
     {
       "sales_code" => "0001-1", "sku" => "1111", "color" => "白", "size" => "100",
-      "price" => "1500", "tax_rate" => "10", "category" => "衣類",
+      "ticket_type" => "", "price" => "1500", "tax_rate" => "10", "category" => "衣類",
       "weight_grams" => "300", "packing_type" => "small", "packaging_size" => "100",
       "mail_delivery" => "false", "cool_delivery" => "false",
       "hazardous" => "1", "fragile" => "0", "volume_rate" => "20",
-      "low_stock_threshold" => "5", "default_supplier_code" => "", "coupon" => "true"
+      "low_stock_threshold" => "5", "default_supplier_code" => "", "coupon" => "true",
+      "artist_ticket" => "false"
     }.merge(overrides)
   end
 
@@ -28,7 +29,7 @@ RSpec.describe Products::ProductCsvRowParser do
     parser = build_parser
     header, error = parser.product_header("product_code" => " 0001 ", "product_name" => " 洋服 ")
 
-    expect(header).to eq(code: "0001", name: "洋服")
+    expect(header).to eq(code: "0001", name: "洋服", venue: nil)
     expect(error).to be_nil
 
     header, error = parser.product_header("product_code" => "", "product_name" => "洋服")
@@ -46,12 +47,14 @@ RSpec.describe Products::ProductCsvRowParser do
     expect(error).to be_nil
     expect(parsed[:existing]).to be_nil
     expect(parsed[:variant]).to eq(
-      sales_code: "0001-1", sku: "1111", color: "白", size: "100", price: 1500, tax_rate: 10
+      sales_code: "0001-1", sku: "1111", color: "白", size: "100", ticket_type: nil,
+      price: 1500, tax_rate: 10
     )
     expect(parsed[:registry]).to include(
       category: "衣類", weight_grams: 300, packing_type: "small",
       mail_delivery: false, hazardous: true, fragile: false, coupon: true,
-      packaging_size: 100, volume_rate: 20, low_stock_threshold: 5, default_supplier: nil
+      packaging_size: 100, volume_rate: 20, low_stock_threshold: 5, default_supplier: nil,
+      artist_ticket: false
     )
   end
 
@@ -104,11 +107,34 @@ RSpec.describe Products::ProductCsvRowParser do
     attributes, error = build_parser.plan_attributes(row)
 
     expect(error).to be_nil
-    expect(attributes).to eq(code: "2026-SPRING", name: "2026春物",
+    expect(attributes).to eq(code: "2026-SPRING", name: "2026春物", artist: nil,
+                             sales_type: "standard", ticket_issuance_method: nil,
                              sales_start_on: Date.new(2026, 3, 1),
                              sales_end_on: Date.new(2026, 5, 31))
 
     _attributes, error = build_parser.plan_attributes(row.merge("sales_start_on" => "2026/03/01"))
     expect(error).to eq("販売開始日が不正です: 2026/03/01")
+  end
+
+  it "チケット企画はアーティストを解決し、チケット種別と価格を保持する" do
+    artist = artists(:tour_artist)
+    parser = described_class.new(
+      plans_by_code: {}, suppliers_by_code: {}, variants_by_sales_code: {}, variants_by_sku: {},
+      artists_by_code: { artist.code => artist }, venues_by_code: {}
+    )
+    attributes, error = parser.plan_attributes(
+      "product_plan_code" => "TOUR-2026", "product_plan_name" => "夏ツアー",
+      "sales_type" => "ticket", "ticket_issuance_method" => "qr",
+      "artist_code" => artist.code, "sales_start_on" => "", "sales_end_on" => ""
+    )
+    parsed, variant_error = parser.variant_row(
+      variant_row("ticket_type" => "S席", "artist_ticket" => "true"), "TOUR-PRODUCT"
+    )
+
+    expect(error).to be_nil
+    expect(attributes).to include(sales_type: "ticket", ticket_issuance_method: "qr", artist: artist)
+    expect(variant_error).to be_nil
+    expect(parsed[:variant]).to include(ticket_type: "S席", price: 1500)
+    expect(parsed[:registry]).to include(artist_ticket: true, category: nil, weight_grams: nil)
   end
 end

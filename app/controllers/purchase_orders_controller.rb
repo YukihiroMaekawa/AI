@@ -129,7 +129,7 @@ class PurchaseOrdersController < ApplicationController
       suppliers: Supplier.labeled_options,
       warehouses: Warehouse.labeled_options,
       # SKUを選んだときの発注先自動補完用に、既定仕入先IDも一緒に渡す
-      product_variants: ProductVariant.with_product_and_registry.ordered_by_sku.map { |variant|
+      product_variants: ProductVariant.inventory_managed.with_product_and_registry.ordered_by_sku.map { |variant|
         { id: variant.id, label: variant.sku_label,
           default_supplier_id: variant.product_registry.default_supplier_id }
       },

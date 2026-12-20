@@ -1,22 +1,51 @@
 # frozen_string_literal: true
 
-# 商品企画（例: 2026春物）。販売期間を持ち、期間外の企画に属する商品は
-# 注文登録できない。期間の開始・終了は片方だけの設定も許し、
-# 両方未設定なら常時販売可。
+# 商品企画（例: 2026春物、2026年夏ツアー）。販売期間を持ち、
+# 期間外の企画に属する商品は注文登録できない。
 class ProductPlan < ApplicationRecord
   include LabeledOptions
   include AuditLoggable
 
+  SALES_TYPES = {
+    "standard" => "通常販売",
+    "ticket" => "チケット販売"
+  }.freeze
+  TICKET_ISSUANCE_METHODS = {
+    "qr" => "QRコード",
+    "paper" => "紙チケット",
+    "convenience_store" => "コンビニ発券"
+  }.freeze
+
+  belongs_to :artist, optional: true
   has_many :products, dependent: :restrict_with_error
   has_many :packing_insert_settings, dependent: :restrict_with_error
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
+  validates :sales_type, inclusion: { in: SALES_TYPES.keys }
+  validates :ticket_issuance_method, inclusion: { in: TICKET_ISSUANCE_METHODS.keys },
+                                     if: :ticket_sales?
+  validates :artist, presence: true, if: :ticket_sales?
+  validates :ticket_issuance_method, absence: true, unless: :ticket_sales?
+  before_validation :clear_issuance_method_unless_ticket
   validate :sales_period_valid
+  validate :sales_type_unchanged_while_products_linked
 
   scope :ordered, -> { order(:code) }
 
   FILTER_KEYS = %i[code name].freeze
+
+  def self.sales_type_options
+    SALES_TYPES.map { |value, label| { value: value, label: label } }
+  end
+
+  def self.ticket_issuance_method_options
+    TICKET_ISSUANCE_METHODS.map { |value, label| { value: value, label: label } }
+  end
+
+  def ticket_sales?
+    sales_type == "ticket"
+  end
 
   def self.search(code: nil, name: nil)
     scope = ordered
@@ -51,5 +80,15 @@ class ProductPlan < ApplicationRecord
     return if sales_end_on >= sales_start_on
 
     errors.add(:sales_end_on, "は販売開始日以降の日付を指定してください")
+  end
+
+  def clear_issuance_method_unless_ticket
+    self.ticket_issuance_method = nil unless ticket_sales?
+  end
+
+  def sales_type_unchanged_while_products_linked
+    return unless will_save_change_to_sales_type? && products.exists?
+
+    errors.add(:sales_type, "商品が紐付いている企画の販売区分は変更できません")
   end
 end

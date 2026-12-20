@@ -58,6 +58,8 @@ Rails.application.routes.draw do
     # ポイントの手動増減（入口は CustomerPointAdjustmentsController）
     resource :point_adjustment, only: %i[new create], controller: "customer_point_adjustments"
   end
+  resources :artists, only: %i[index new create edit update destroy]
+  resources :venues, only: %i[index new create edit update destroy]
   resources :point_adjustment_requests, only: %i[index show],
             controller: "customer_point_adjustment_requests" do
     member do
@@ -237,6 +239,9 @@ Rails.application.routes.draw do
   # 注文画面のポイント表示プレビュー（読み取り専用、JSON）
   post "orders/point_preview", to: "order_point_previews#preview", as: :order_point_preview
   resources :orders, only: %i[index new create edit update destroy] do
+    member do
+      post :issue_tickets
+    end
     resource :allocation, only: %i[show create destroy]
     # カード登録（Stripe Checkout setup へ遷移し、戻りで完了を反映する）
     resource :card_payment, only: %i[create], controller: "order_card_payments" do

@@ -80,27 +80,35 @@ ORD-2026-0002,CUS-002,0,SKU-002,1,佐藤花子,東京都荒川区南千住1-2-3,
 | 2 | product_name | ○ | 商品名（先頭行の値を使う） |
 | 3 | product_plan_code | | 商品企画コード。指定すると企画を登録・更新して紐付ける。空欄は企画なし |
 | 4 | product_plan_name | △ | 商品企画名。新規企画では必須、既存企画では空欄なら現行値を保つ |
-| 5 | sales_start_on | | 販売開始日（YYYY-MM-DD。空欄は未設定） |
-| 6 | sales_end_on | | 販売終了日（YYYY-MM-DD。空欄は未設定） |
-| 7 | sales_code | ○ | 販売用商品CD（注文単位） |
-| 8 | sku | ○ | SKU（在庫・入庫・発注単位） |
-| 9 | color | | 色（空欄は未設定） |
-| 10 | size | | サイズ（空欄は未設定） |
-| 11 | price | | 販売金額（税抜、0以上の整数。空欄は未設定） |
-| 12 | tax_rate | ○ | 消費税率（10 または 8） |
-| 13 | category | ○ | カテゴリ（商品戸籍） |
-| 14 | weight_grams | ○ | 重量（g、1以上の整数） |
-| 15 | packing_type | ○ | 梱包区分（small / medium / large / fragile） |
-| 16 | packaging_size | ○ | 梱包サイズ区分（80・100・200） |
-| 17 | mail_delivery | | メール便対応（true/false・1/0。空欄は false） |
-| 18 | cool_delivery | | クール便（同上。メール便と同時指定は不可） |
-| 19 | hazardous | | 危険物（同上） |
-| 20 | fragile | | 割れ物（同上） |
-| 21 | volume_rate | | 容積率（1〜100。空欄は未設定） |
-| 22 | low_stock_threshold | | 在庫下限数（0以上の整数。空欄は未設定） |
-| 23 | default_supplier_code | | 既定仕入先コード（仕入先マスターに存在すること。空欄は未設定） |
-| 24 | coupon | | クーポン対象（true/false・1/0。空欄は false） |
-| 25 | subscription_delivery | | 定期配送可否（true/false・1/0。空欄は false） |
+| 5 | artist_code | | 商品企画のアーティストコード。チケット企画では必須。アーティストは事前登録 |
+| 6 | sales_type | | 商品企画の販売区分（standard / ticket。空欄は standard） |
+| 7 | ticket_issuance_method | | 発券方式（qr / paper / convenience_store）。チケット企画では必須 |
+| 8 | sales_start_on | | 販売開始日（YYYY-MM-DD。空欄は未設定） |
+| 9 | sales_end_on | | 販売終了日（YYYY-MM-DD。空欄は未設定） |
+| 10 | venue_code | | 会場コード。会場は事前登録。商品ごとの先頭行で指定 |
+| 11 | sales_code | ○ | 販売用商品CD（注文単位） |
+| 12 | sku | ○ | SKU（在庫・入庫・発注単位。チケットはこれらの対象外） |
+| 13 | color | | 色（空欄は未設定） |
+| 14 | size | | サイズ（空欄は未設定） |
+| 15 | ticket_type | | チケット種別（S席 / A席 / スタンディングなど。アーティストチケットでは必須） |
+| 16 | price | | 販売金額（税抜、0以上の整数。空欄は未設定） |
+| 17 | tax_rate | ○ | 消費税率（10 または 8） |
+| 18 | category | ○* | 通常品のカテゴリ（商品戸籍）。チケットでは不要 |
+| 19 | weight_grams | ○* | 通常品の重量（g、1以上の整数）。チケットでは不要 |
+| 20 | packing_type | ○* | 通常品の梱包区分（small / medium / large / fragile）。チケットでは不要 |
+| 21 | packaging_size | ○* | 通常品の梱包サイズ区分（80・100・200）。チケットでは不要 |
+| 22 | mail_delivery | | メール便対応（true/false・1/0。空欄は false） |
+| 23 | cool_delivery | | クール便（同上。メール便と同時指定は不可） |
+| 24 | hazardous | | 危険物（同上） |
+| 25 | fragile | | 割れ物（同上） |
+| 26 | volume_rate | | 容積率（1〜100。空欄は未設定） |
+| 27 | low_stock_threshold | | 在庫下限数（0以上の整数。空欄は未設定） |
+| 28 | default_supplier_code | | 既定仕入先コード（仕入先マスターに存在すること。空欄は未設定） |
+| 29 | coupon | | クーポン対象（true/false・1/0。空欄は false） |
+| 30 | subscription_delivery | | 定期配送可否（true/false・1/0。空欄は false） |
+| 31 | artist_ticket | | アーティストチケットフラグ（true/false・1/0。true の場合は物理在庫属性を空にし、在庫・入庫・発注・引当・箱割り対象外） |
+
+`○*` は通常品で必須です。チケット行では `artist_ticket=true` と `ticket_type` が必要で、在庫に関する項目は使われません。
 
 ### 登録・更新の判定
 

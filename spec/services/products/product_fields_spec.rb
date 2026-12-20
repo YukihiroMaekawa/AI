@@ -9,10 +9,11 @@ RSpec.describe Products::ProductFields do
   it "商品CSVの列順が共有項目リストと一致する" do
     expect(described_class::CSV_HEADERS).to eq(%w[
       product_code product_name product_plan_code product_plan_name
-      sales_start_on sales_end_on sales_code sku color size price tax_rate
+      artist_code sales_type ticket_issuance_method sales_start_on sales_end_on venue_code
+      sales_code sku color size ticket_type price tax_rate
       category weight_grams packing_type packaging_size mail_delivery cool_delivery
       hazardous fragile volume_rate low_stock_threshold default_supplier_code
-      coupon subscription_delivery
+      coupon subscription_delivery artist_ticket
     ])
   end
 
@@ -38,6 +39,7 @@ RSpec.describe Products::ProductFields do
   it "戸籍の項目リストに既定仕入先コードを含めない" do
     expect(described_class::REGISTRY_FIELDS)
       .not_to include(described_class::DEFAULT_SUPPLIER_CODE_FIELD)
+    expect(described_class::REGISTRY_FIELDS).to include(:artist_ticket)
   end
 
   describe "取り込み画面の列説明文" do

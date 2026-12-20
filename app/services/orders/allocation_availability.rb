@@ -8,7 +8,9 @@
 class Orders::AllocationAvailability
   # 戻り値: { order_id => { total_available:, sufficient: } }
   def self.summaries(orders, warehouse:)
-    lines_by_order = orders.to_h { |order| [ order.id, order.order_lines ] }
+    lines_by_order = orders.to_h do |order|
+      [ order.id, order.inventory_managed_lines ]
+    end
     product_variant_ids = lines_by_order.values.flat_map { |lines| lines.map(&:product_variant_id) }.uniq
     totals = available_totals(product_variant_ids, warehouse)
     lines_by_order.transform_values do |lines|

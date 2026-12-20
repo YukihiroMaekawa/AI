@@ -2,7 +2,7 @@
 
 # 注文のカード決済（Stripe、テスト環境前提）の状態判定と遷移。
 # 一般的な流れに合わせ、注文時はカード登録＋1円与信→取り消し、
-# 注文が全て出庫されたらバッチで注文金額を決済する。
+# 注文の全履行が完了したらバッチで注文金額を決済する。
 # 決済の実行（Checkout setup・与信・バッチ決済・Webhook受信）は
 # Payments 配下のサービスが担い、ここには注文側の状態
 # （カード未登録・与信済み・決済済み・決済失敗）と、登録・決済できる
@@ -26,9 +26,8 @@ module OrderCardPayment
   # Stripe の最小決済金額（JPY）。これ未満の注文は決済できない
   MINIMUM_CHARGE_AMOUNT = 50
 
-  # 全て出庫されたとみなすステータス（出庫後に返品されても出庫自体は
-  # 完了しているため対象に含める。一部出庫済みは未出庫の箱が残るため除く）
-  FULLY_SHIPPED_STATUSES = %w[shipped partially_returned fully_returned].freeze
+  # すべての履行が完了したステータス（出荷後の返品済みと発券完了も含める）
+  FULFILLED_STATUSES = %w[shipped ticket_issued partially_returned fully_returned].freeze
 
   included do
     enum :payment_status, { unpaid: "unpaid", paid: "paid", failed: "failed" },
@@ -49,7 +48,7 @@ module OrderCardPayment
     # 決済失敗は再試行しないため対象に含めない
     scope :card_charge_targets, lambda {
       where(payment_method: "credit_card", payment_status: "unpaid",
-            status: FULLY_SHIPPED_STATUSES)
+            status: FULFILLED_STATUSES)
         .where.not(stripe_customer_id: [ nil, "" ])
         .where.not(stripe_payment_method_id: [ nil, "" ])
         .order(:delivery_date, :order_number)
@@ -88,14 +87,18 @@ module OrderCardPayment
     nil
   end
 
-  # 全て出庫されたか（バッチ決済の前提）
-  def fully_shipped?
-    FULLY_SHIPPED_STATUSES.include?(status)
+  # すべての履行が完了したか（バッチ決済の前提）
+  def fully_fulfilled?
+    return false unless FULFILLED_STATUSES.include?(status)
+    return false if ticket_issued? && !has_ticket_lines?
+    return false if has_ticket_lines? && !tickets_issued?
+
+    true
   end
 
   # バッチで決済できる状態か（サービスのガードと対象抽出で共通）
   def card_chargeable?
-    credit_card? && card_registered? && payment_unpaid? && fully_shipped? &&
+    credit_card? && card_registered? && payment_unpaid? && fully_fulfilled? &&
       priced? && total_amount >= MINIMUM_CHARGE_AMOUNT
   end
 
@@ -105,7 +108,7 @@ module OrderCardPayment
     return "この注文は決済済みです" if payment_paid?
     return "この注文は決済失敗のため再決済しません" if payment_failed?
     return "カードが未登録のため決済できません" unless card_registered?
-    return "全て出庫されていないため決済できません" unless fully_shipped?
+    return "全ての履行が完了していないため決済できません" unless fully_fulfilled?
     return "金額が未確定のため決済できません" unless priced?
     return "決済金額が#{MINIMUM_CHARGE_AMOUNT}円未満のため決済できません" if total_amount < MINIMUM_CHARGE_AMOUNT
 

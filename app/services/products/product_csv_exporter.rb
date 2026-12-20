@@ -31,8 +31,12 @@ class Products::ProductCsvExporter < BaseCsvExporter
       "product_name" => product.name,
       "product_plan_code" => plan&.code,
       "product_plan_name" => plan&.name,
+      "artist_code" => plan&.artist&.code,
+      "sales_type" => plan&.sales_type,
+      "ticket_issuance_method" => plan&.ticket_issuance_method,
       "sales_start_on" => plan&.sales_start_on.to_s,
       "sales_end_on" => plan&.sales_end_on.to_s,
+      "venue_code" => product.venue&.code,
       Products::ProductFields::DEFAULT_SUPPLIER_CODE_FIELD.to_s => registry.default_supplier&.code
     }
     Products::ProductFields::VARIANT_FIELDS.each do |field|

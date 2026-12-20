@@ -8,11 +8,12 @@ class PackingListController < ApplicationController
     # 一部出荷済みも残りの箱を確認できるよう一覧に残す（箱割り取消は出せない）
     # 業務リストもページングする（配送予定日の早い順に1ページ20件）。
     # 一括箱割りの選択はページを跨いで保持され、対象は選択した注文のみ
-    scope = Order.where(status: %w[allocated packed partially_shipped])
-            .includes(:customer, :warehouse, order_lines: { product_variant: :product },
+    scope = Order.where(status: %w[allocated packed partially_shipped]).with_inventory_lines
+            .includes(:customer, :warehouse,
+                      order_lines: { product_variant: [ :product, :product_registry ] },
                       shipment_boxes: {
                         items: { allocation: { order_line: :order } },
-                        inserts: { product_registry: { product_variant: :product } }
+                        inserts: {}
                       })
             .in_delivery_order
     page_orders, pagination = paginate(scope)

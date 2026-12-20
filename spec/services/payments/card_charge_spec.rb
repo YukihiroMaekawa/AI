@@ -85,7 +85,7 @@ RSpec.describe Payments::CardCharge do
     result = described_class.call(order: order, client: client)
 
     expect(result.success?).to be(false)
-    expect(result.message).to include("全て出庫")
+    expect(result.message).to include("全ての履行")
     expect(client).not_to have_received(:create_payment_intent)
     expect(order.card_payment_histories.count).to eq(0)
   end

@@ -43,11 +43,15 @@ export default function ProductVariantSummaryView({
       <Stack gap={2}>
         <Text size="sm">
           {variant.sales_code} / SKU {variant.sku}
-          {[variant.color, variant.size].filter(Boolean).length > 0 &&
-            `（${[variant.color, variant.size].filter(Boolean).join(' / ')}）`}
+          {variant.artist_ticket
+            ? `（${variant.ticket_type}）`
+            : [variant.color, variant.size].filter(Boolean).length > 0 &&
+              `（${[variant.color, variant.size].filter(Boolean).join(' / ')}）`}
         </Text>
         <Text size="xs" c="dimmed">
-          {`${variant.category}・${variant.weight_grams}g・${variant.packing_label}・梱包サイズ${variant.packaging_size}`}
+          {variant.artist_ticket
+            ? 'チケット販売'
+            : `${variant.category}・${variant.weight_grams}g・${variant.packing_label}・梱包サイズ${variant.packaging_size}`}
           {variant.volume_rate &&
             `・容積率${variant.volume_rate}（1箱${variant.units_per_box}個まで）`}
           ・
@@ -57,6 +61,11 @@ export default function ProductVariantSummaryView({
           {variant.default_supplier_label && `・既定仕入先 ${variant.default_supplier_label}`}
         </Text>
         <Group gap={4}>
+          {variant.artist_ticket && (
+            <Badge size="xs" color="violet">
+              アーティストチケット
+            </Badge>
+          )}
           {variant.coupon && (
             <Badge size="xs" color="grape">
               クーポン
