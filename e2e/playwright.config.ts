@@ -42,6 +42,7 @@ export default defineConfig({
       CABLE_ADAPTER: 'redis',
       REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6379/0',
       TRACK_LOCATION_MOCK: '1',
+      GEMINI_API_KEY: '',
     },
   },
 })

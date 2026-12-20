@@ -3,6 +3,14 @@
 require "rails_helper"
 
 RSpec.describe "Inquiry reports" do
+  around do |example|
+    original_key = ENV["GEMINI_API_KEY"]
+    ENV.delete("GEMINI_API_KEY")
+    example.run
+  ensure
+    original_key ? ENV["GEMINI_API_KEY"] = original_key : ENV.delete("GEMINI_API_KEY")
+  end
+
   before do
     inquiry = Inquiry.create!(
       subject: "荷物が届きません", customer_name: "山田太郎", category: "delivery"
@@ -11,6 +19,9 @@ RSpec.describe "Inquiry reports" do
   end
 
   it "index shows summary, category, trend, message and stale sections" do
+    client = instance_double(AiAssistant::GeminiClient, enabled?: false)
+    allow(AiAssistant::GeminiClient).to receive(:new).and_return(client)
+
     get inquiry_report_path
 
     expect(response).to have_http_status(:success)
@@ -21,6 +32,36 @@ RSpec.describe "Inquiry reports" do
     expect(inertia_props.fetch("message_rows").size).to eq(6)
     expect(inertia_props.fetch("stale_rows").size).to eq(6)
     expect(inertia_props.fetch("oldest_rows").size).to eq(1)
+    expect(inertia_props.dig("theme_analysis", "enabled")).to be(false)
+    expect(inertia_props.dig("theme_analysis", "themes")).to eq([])
+  end
+
+  it "shows server-aggregated AI themes, trends and improvement suggestions" do
+    client = instance_double(AiAssistant::GeminiClient, enabled?: true)
+    allow(AiAssistant::GeminiClient).to receive(:new).and_return(client)
+    allow(client).to receive(:generate_content).and_return(
+      {
+        "candidates" => [ {
+          "content" => { "parts" => [ {
+            "text" => JSON.generate(
+              themes: [ { name: "配送遅延", inquiry_indexes: [ 1 ] } ],
+              suggestions: [ "配送状況の案内を改善する" ]
+            )
+          } ] }
+        } ]
+      }
+    )
+
+    get inquiry_report_path
+
+    expect(response).to have_http_status(:success)
+    expect(inertia_props.dig("theme_analysis", "analyzed_count")).to eq(1)
+    expect(inertia_props.dig("theme_analysis", "themes"))
+      .to eq([ { "name" => "配送遅延", "count" => 1 } ])
+    expect(inertia_props.dig("theme_analysis", "trend_rows").first)
+      .to include("theme_counts" => { "配送遅延" => 1 })
+    expect(inertia_props.dig("theme_analysis", "suggestions"))
+      .to eq([ "配送状況の案内を改善する" ])
   end
 
   it "index switches granularity to month" do
@@ -49,5 +90,14 @@ RSpec.describe "Inquiry reports" do
 
     actions = AuditLog.where(feature: "inquiry_reports").pluck(:action)
     expect(actions).to include("index", "export")
+  end
+
+  it "requires read permission on the inquiry reports screen" do
+    sign_in_as(create_user_with_screens([], email: "inquiry-report-denied@example.com",
+                                        role_name: "問い合わせ分析なし"))
+
+    get inquiry_report_path
+
+    expect(response).to have_http_status(:forbidden)
   end
 end

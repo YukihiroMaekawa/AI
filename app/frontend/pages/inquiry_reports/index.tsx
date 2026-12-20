@@ -3,6 +3,7 @@ import { useState } from 'react'
 import InquiryReportsIndexView, {
   BucketRow,
   CategoryRow,
+  InquiryThemeAnalysis,
   InquirySummary,
   OldestRow,
   TrendRow,
@@ -24,6 +25,7 @@ export default function InquiryReportsIndex({
   message_rows,
   stale_rows,
   oldest_rows,
+  theme_analysis,
 }: {
   from: string
   to: string
@@ -37,12 +39,13 @@ export default function InquiryReportsIndex({
   message_rows: BucketRow[]
   stale_rows: BucketRow[]
   oldest_rows: OldestRow[]
+  theme_analysis: InquiryThemeAnalysis
 }) {
   const [formFrom, setFormFrom] = useState(from)
   const [formTo, setFormTo] = useState(to)
 
-  const apply = (params: Record<string, string>) => {
-    router.get('/inquiry_report', { from, to, granularity, ...params })
+  const apply = (params: Record<string, string>, options?: { only: string[] }) => {
+    router.get('/inquiry_report', { from, to, granularity, ...params }, options)
   }
 
   const exportParams = new URLSearchParams({ from, to, granularity })
@@ -64,12 +67,15 @@ export default function InquiryReportsIndex({
         messageRows={message_rows}
         staleRows={stale_rows}
         oldestRows={oldest_rows}
+        themeAnalysis={theme_analysis}
         exportHref={exportHref}
         onFormFromChange={setFormFrom}
         onFormToChange={setFormTo}
         onApplyPeriod={() => apply({ from: formFrom, to: formTo })}
         onChangeGranularity={(value) => apply({ granularity: value })}
-        onPageChange={(page) => apply({ page: String(page) })}
+        onPageChange={(page) =>
+          apply({ page: String(page) }, { only: ['trend_rows', 'pagination'] })
+        }
       />
     </>
   )
