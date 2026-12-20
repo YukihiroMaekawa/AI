@@ -5,6 +5,7 @@ class Tour < ApplicationRecord
   include AuditLoggable
 
   has_many :sales_units, dependent: :restrict_with_error
+  has_many :performances, dependent: :restrict_with_error
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true

@@ -48,6 +48,8 @@ class AuditLog < ApplicationRecord
     "venues" => "会場",
     "tours" => "ツアー",
     "sales_units" => "販売単位",
+    "performances" => "公演",
+    "ticket_applications" => "チケット申込・抽選",
     "products" => "商品",
     "packing_insert_settings" => "同梱物設定",
     "coupons" => "クーポン",
@@ -114,6 +116,9 @@ class AuditLog < ApplicationRecord
     "release" => "引当取消",
     "issue_tickets" => "チケット発券",
     "ticket_issuances" => "チケット発券情報表示",
+    "draw" => "チケット抽選",
+    "confirm_payment" => "チケット代金入金確認",
+    "companions" => "同行者登録",
     "check_in" => "入場チェックイン",
     "bulk_allocate" => "一括引当",
     "pack" => "箱割り",
@@ -199,6 +204,17 @@ class AuditLog < ApplicationRecord
     "name" => "名称",
     "tour_id" => "ツアー",
     "sales_unit_id" => "販売単位",
+    "sale_method" => "販売方法",
+    "target_audience" => "対象者",
+    "application_starts_at" => "申込開始日時",
+    "application_ends_at" => "申込締切日時",
+    "draw_at" => "抽選日時",
+    "ticket_capacity" => "チケット定員",
+    "performance_id" => "公演",
+    "ticket_application_id" => "チケット申込",
+    "priority" => "希望順位",
+    "result" => "抽選結果",
+    "payment_deadline_at" => "入金期限",
     "prefecture" => "都道府県",
     "municipality" => "市区町村",
     "category" => "カテゴリ",
@@ -427,6 +443,10 @@ class AuditLog < ApplicationRecord
     when Venue then "会場 #{record.label}"
     when Tour then "ツアー #{record.label}"
     when SalesUnit then "販売単位 #{record.label}"
+    when Performance then "公演 #{record.label}"
+    when TicketApplication then "チケット申込 ##{record.id}（#{record.customer.code}）"
+    when ApplicationChoice then
+      "申込希望 #{record.ticket_application_id} / #{record.performance.label}"
     when ReturnReason then "返品理由 #{record.name}"
     when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"
     when PackingInsertSetting then "同梱物設定 ##{record.id}"

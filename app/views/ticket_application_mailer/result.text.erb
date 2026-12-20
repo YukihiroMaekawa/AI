@@ -1,0 +1,8 @@
+<%= @application.customer.name %> 様
+<% if @choice %>
+お申し込みいただいたチケットが当選しました。
+<%= @choice.performance.label %>（<%= @application.quantity %>枚）
+入金期限: <%= l(@application.payment_deadline_at.in_time_zone, format: :long) %>
+<% else %>
+お申し込みいただいたチケットは落選しました。
+<% end %>

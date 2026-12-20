@@ -51,7 +51,12 @@ module TestDataHelpers
     artist = Artist.create!(code: "ART-#{suffix}", name: "テストアーティスト")
     venue = Venue.create!(code: "VEN-#{suffix}", name: "テスト会場")
     tour = Tour.create!(code: "TOUR-#{suffix}", name: "テストツアー")
-    sales_unit = SalesUnit.create!(tour: tour, code: "FC", name: "ファンクラブ")
+    now = Time.current
+    sales_unit = SalesUnit.create!(
+      tour: tour, code: "FC", name: "ファンクラブ", sale_method: "lottery",
+      application_starts_at: now - 1.hour, application_ends_at: now + 1.hour,
+      draw_at: now + 2.hours, payment_deadline_at: now + 3.days, price: price
+    )
     plan = ProductPlan.create!(name: "テストツアー", sales_unit: sales_unit,
                                artist: artist, sales_type: "ticket",
                                ticket_issuance_method: ticket_issuance_method)
@@ -62,9 +67,9 @@ module TestDataHelpers
                             { artist_ticket: false, category: "チケット",
                               weight_grams: 1, packing_type: "small",
                               packaging_size: 80, volume_rate: 1 }
-                          else
+    else
                             { artist_ticket: true }
-                          end
+    end
     variant.build_product_registry(registry_attributes)
     product.save!
     variant

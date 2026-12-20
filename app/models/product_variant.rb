@@ -15,6 +15,7 @@ class ProductVariant < ApplicationRecord
 
   has_many :stocks, dependent: :restrict_with_error
   has_many :order_lines, dependent: :restrict_with_error
+  has_many :application_choices, dependent: :restrict_with_error
   has_many :inbound_schedule_lines, dependent: :restrict_with_error
   has_many :purchase_order_lines, dependent: :restrict_with_error
   has_many :product_variant_stocks, dependent: :destroy

@@ -3,7 +3,10 @@
 class SalesUnitsController < ApplicationController
   include MasterCrud
 
-  master_crud SalesUnit, permitted: %i[code name tour_id], immutable: %i[code]
+  master_crud SalesUnit,
+              permitted: %i[code name tour_id sale_method application_starts_at
+                             application_ends_at draw_at payment_deadline_at price target_audience],
+              immutable: %i[code]
 
   def index
     scope = SalesUnit.search(**filter_params_for(SalesUnit)).includes(:tour)
@@ -14,15 +17,22 @@ class SalesUnitsController < ApplicationController
 
   def new
     render inertia: "sales_units/new", props: {
-      sales_unit: { code: "", name: "", tour_id: "" },
-      tours: Tour.labeled_options
+      sales_unit: {
+        code: "", name: "", tour_id: "", sale_method: "lottery",
+        application_starts_at: "", application_ends_at: "", draw_at: "",
+        payment_deadline_at: "", price: "", target_audience: ""
+      },
+      tours: Tour.labeled_options,
+      sale_methods: SalesUnit.sale_method_options
     }
   end
 
   def edit
+    sales_unit = SalesUnit.includes(:tour).find(params[:id])
     render inertia: "sales_units/edit", props: {
-      sales_unit: serialize(SalesUnit.includes(:tour).find(params[:id])),
-      tours: Tour.labeled_options
+      sales_unit: serialize(sales_unit),
+      tours: Tour.labeled_options,
+      sale_methods: SalesUnit.sale_method_options
     }
   end
 
@@ -34,7 +44,15 @@ class SalesUnitsController < ApplicationController
       code: sales_unit.code,
       name: sales_unit.name,
       tour_id: sales_unit.tour_id,
-      tour_label: sales_unit.tour.label
+      tour_label: sales_unit.tour.label,
+      sale_method: sales_unit.sale_method,
+      application_starts_at: sales_unit.application_starts_at&.in_time_zone&.strftime("%Y-%m-%dT%H:%M"),
+      application_ends_at: sales_unit.application_ends_at&.in_time_zone&.strftime("%Y-%m-%dT%H:%M"),
+      draw_at: sales_unit.draw_at&.in_time_zone&.strftime("%Y-%m-%dT%H:%M"),
+      payment_deadline_at: sales_unit.payment_deadline_at&.in_time_zone&.strftime("%Y-%m-%dT%H:%M"),
+      price: sales_unit.price,
+      target_audience: sales_unit.target_audience,
+      lottery_drawn_at: sales_unit.lottery_drawn_at
     }
   end
 end

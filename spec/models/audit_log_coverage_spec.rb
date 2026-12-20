@@ -90,6 +90,22 @@ RSpec.describe "audit log coverage" do
     registry = ProductRegistry.new(product_variant: variant)
     order = Order.new(payment_method: "credit_card", order_number: "ORD-1")
     order_line = OrderLine.new(order: order, product_variant: variant)
+    ticket_tour = Tour.new(code: "TOUR-1", name: "夏フェス")
+    ticket_sales_unit = SalesUnit.new(tour: ticket_tour, code: "FC", name: "ファンクラブ")
+    performance = Performance.new(
+      tour: ticket_tour, venue: Venue.new(code: "VEN-1", name: "テスト会場"),
+      code: "PERF-1", starts_at: Time.zone.parse("2026-12-20 18:00"),
+      ticket_capacity: 100
+    )
+    ticket_application = TicketApplication.new(
+      id: 1, customer: Customer.new(code: "CUS-1"), sales_unit: ticket_sales_unit,
+      quantity: 2, status: "applying"
+    )
+    application_choice = ApplicationChoice.new(
+      id: 1, ticket_application_id: 1, ticket_application: ticket_application,
+      performance: performance,
+      product_variant: variant, priority: 1
+    )
     inbound_schedule = InboundSchedule.new(schedule_number: "INB-1")
     purchase_order = PurchaseOrder.new(order_number: "PO-1")
     shipment_box = ShipmentBox.new(slip_number: "DSP-1")
@@ -185,6 +201,11 @@ RSpec.describe "audit log coverage" do
         "カード履歴 ORD-1 1円与信（成功）"
       ],
       "TicketIssuance" => [ TicketIssuance.new(id: 1), "チケット発券 #1" ],
+      "Performance" => [ performance, "公演 PERF-1 テスト会場 2026-12-20 18:00" ],
+      "TicketApplication" => [ ticket_application, "チケット申込 #1（CUS-1）" ],
+      "ApplicationChoice" => [
+        application_choice, "申込希望 1 / PERF-1 テスト会場 2026-12-20 18:00"
+      ],
       "OrderLine" => [ order_line, "注文明細 ORD-1 SKU-1" ],
       "PackingRun" => [ PackingRun.new(id: 1), "箱割り番号 1" ],
       "PackingInsertSetting" => [ PackingInsertSetting.new(id: 1), "同梱物設定 #1" ],

@@ -1,0 +1,2 @@
+<%= @application.customer.name %> 様
+<%= @choice.performance.label %>（<%= @application.quantity %>枚）のチケット代金のお支払い期限は、<%= l(@application.payment_deadline_at.in_time_zone, format: :long) %>です。

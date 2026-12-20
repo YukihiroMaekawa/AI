@@ -46,6 +46,8 @@ class OrderLine < ApplicationRecord
   # 販売期間外の企画の商品は注文登録できない（企画未設定は常時可）
   def variant_orderable
     return if product_variant.nil? || product_variant.orderable_on?
+    return if order.ticket_application&.status == "won" &&
+              order.ticket_application.winning_choice&.product_variant_id == product_variant_id
 
     errors.add(:product_variant, "は販売期間外の商品企画のため注文登録できません")
   end

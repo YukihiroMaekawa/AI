@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -146,6 +146,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
     t.index ["order_line_id", "stock_id"], name: "index_allocations_on_order_line_id_and_stock_id", unique: true
     t.index ["stock_id"], name: "index_allocations_on_stock_id"
     t.check_constraint "quantity > 0", name: "allocations_quantity_positive"
+  end
+
+  create_table "application_choices", force: :cascade do |t|
+    t.bigint "ticket_application_id", null: false
+    t.bigint "performance_id", null: false
+    t.bigint "product_variant_id", null: false
+    t.integer "priority", null: false
+    t.integer "tax_rate", default: 10, null: false
+    t.string "result", default: "pending", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["performance_id", "result"], name: "index_application_choices_on_performance_id_and_result"
+    t.index ["performance_id"], name: "index_application_choices_on_performance_id"
+    t.index ["product_variant_id"], name: "index_application_choices_on_product_variant_id"
+    t.index ["ticket_application_id", "performance_id"], name: "index_application_choices_on_application_and_performance", unique: true
+    t.index ["ticket_application_id", "priority"], name: "idx_on_ticket_application_id_priority_b4ebb8d8b7", unique: true
+    t.index ["ticket_application_id"], name: "index_application_choices_on_ticket_application_id"
+    t.check_constraint "priority > 0", name: "application_choices_priority_positive"
+    t.check_constraint "result::text = ANY (ARRAY['pending'::character varying, 'won'::character varying, 'lost'::character varying]::text[])", name: "application_choices_result_valid"
+    t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "application_choices_tax_rate_valid"
   end
 
   create_table "area_components", force: :cascade do |t|
@@ -679,6 +699,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
     t.check_constraint "payment_method::text = ANY (ARRAY['bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "payment_receipts_payment_method_valid"
   end
 
+  create_table "performances", force: :cascade do |t|
+    t.bigint "tour_id", null: false
+    t.bigint "venue_id", null: false
+    t.string "code", null: false
+    t.datetime "starts_at", null: false
+    t.integer "ticket_capacity", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["tour_id", "code"], name: "index_performances_on_tour_id_and_code", unique: true
+    t.index ["tour_id"], name: "index_performances_on_tour_id"
+    t.index ["venue_id"], name: "index_performances_on_venue_id"
+    t.check_constraint "ticket_capacity > 0", name: "performances_ticket_capacity_positive"
+  end
+
   create_table "point_adjustment_requests", force: :cascade do |t|
     t.bigint "customer_id", null: false
     t.bigint "requester_id", null: false
@@ -973,8 +1007,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "sale_method", default: "first_come", null: false
+    t.datetime "application_starts_at"
+    t.datetime "application_ends_at"
+    t.datetime "draw_at"
+    t.datetime "payment_deadline_at"
+    t.integer "price"
+    t.string "target_audience"
+    t.datetime "lottery_drawn_at"
+    t.datetime "lottery_batch_started_at"
+    t.index ["sale_method", "draw_at", "lottery_drawn_at"], name: "index_sales_units_for_lottery_schedule"
     t.index ["tour_id", "code"], name: "index_sales_units_on_tour_id_and_code", unique: true
     t.index ["tour_id"], name: "index_sales_units_on_tour_id"
+    t.check_constraint "price IS NULL OR price > 0", name: "sales_units_price_positive"
+    t.check_constraint "sale_method::text = ANY (ARRAY['lottery'::character varying, 'first_come'::character varying]::text[])", name: "sales_units_sale_method_valid"
   end
 
   create_table "shelves", force: :cascade do |t|
@@ -1245,6 +1291,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
     t.check_constraint "closing_day >= 1 AND closing_day <= 31", name: "suppliers_closing_day_valid"
   end
 
+  create_table "ticket_applications", force: :cascade do |t|
+    t.bigint "sales_unit_id", null: false
+    t.bigint "customer_id", null: false
+    t.bigint "order_id"
+    t.string "status", default: "applying", null: false
+    t.integer "quantity", null: false
+    t.datetime "payment_deadline_at", null: false
+    t.datetime "payment_reminded_at"
+    t.text "companion_names"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id"], name: "index_ticket_applications_on_customer_id"
+    t.index ["order_id"], name: "index_ticket_applications_on_order_id", unique: true
+    t.index ["sales_unit_id", "customer_id"], name: "index_ticket_applications_on_sales_unit_id_and_customer_id", unique: true
+    t.index ["sales_unit_id"], name: "index_ticket_applications_on_sales_unit_id"
+    t.index ["status", "payment_deadline_at"], name: "index_ticket_applications_on_status_and_payment_deadline_at"
+    t.check_constraint "quantity >= 1 AND quantity <= 4", name: "ticket_applications_quantity_valid"
+    t.check_constraint "status::text = ANY (ARRAY['applying'::character varying, 'won'::character varying, 'lost'::character varying, 'paid'::character varying, 'expired'::character varying]::text[])", name: "ticket_applications_status_valid"
+  end
+
   create_table "ticket_issuances", force: :cascade do |t|
     t.bigint "order_line_id", null: false
     t.string "issuance_method", null: false
@@ -1454,6 +1520,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
   add_foreign_key "ai_operation_proposals", "ai_messages"
   add_foreign_key "allocations", "order_lines"
   add_foreign_key "allocations", "stocks"
+  add_foreign_key "application_choices", "performances", on_delete: :restrict
+  add_foreign_key "application_choices", "product_variants", on_delete: :restrict
+  add_foreign_key "application_choices", "ticket_applications", on_delete: :cascade
   add_foreign_key "area_components", "areas", on_delete: :cascade
   add_foreign_key "card_payment_histories", "orders"
   add_foreign_key "coupon_customers", "coupons"
@@ -1487,6 +1556,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
   add_foreign_key "payment_import_rows", "batch_runs"
   add_foreign_key "payment_import_rows", "payment_import_files"
   add_foreign_key "payment_import_rows", "payment_receipts"
+  add_foreign_key "performances", "tours", on_delete: :restrict
+  add_foreign_key "performances", "venues", on_delete: :restrict
   add_foreign_key "point_adjustment_requests", "customers"
   add_foreign_key "point_adjustment_requests", "users", column: "approver_id"
   add_foreign_key "point_adjustment_requests", "users", column: "requester_id"
@@ -1550,6 +1621,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
   add_foreign_key "supplier_payment_notice_lines", "purchase_orders", on_delete: :nullify
   add_foreign_key "supplier_payment_notice_lines", "supplier_payment_notices", on_delete: :cascade
   add_foreign_key "supplier_payment_notices", "suppliers", on_delete: :nullify
+  add_foreign_key "ticket_applications", "customers", on_delete: :restrict
+  add_foreign_key "ticket_applications", "orders", on_delete: :restrict
+  add_foreign_key "ticket_applications", "sales_units", on_delete: :restrict
   add_foreign_key "truck_calls", "users", on_delete: :nullify
   add_foreign_key "truck_calls", "vehicle_terminals", on_delete: :nullify
   add_foreign_key "truck_messages", "driver_sessions", on_delete: :nullify

@@ -62,6 +62,12 @@ Rails.application.routes.draw do
   resources :venues, only: %i[index new create edit update destroy]
   resources :tours, only: %i[index new create edit update destroy]
   resources :sales_units, only: %i[index new create edit update destroy]
+  resources :performances, only: %i[index new create edit update destroy]
+  resources :ticket_applications, only: %i[index create] do
+    post :draw, on: :collection
+    post :confirm_payment, on: :member
+    patch :companions, on: :member
+  end
   resources :point_adjustment_requests, only: %i[index show],
             controller: "customer_point_adjustment_requests" do
     member do
