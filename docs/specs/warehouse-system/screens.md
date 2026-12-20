@@ -95,6 +95,14 @@
 - 操作: 在庫登録（SKUと棚を選択し数量を入力）、数量の編集、削除（確認ダイアログあり）、在庫移動（/stock_transfers/new）、廃棄（/stocks/:id/disposal/new）、CSVダウンロード（現在の検索条件で全件、形式は csv-export.md）
 - 在庫はロット（SKU × 棚 × 賞味期限）単位。同じロットの在庫が既にある場合は、そのロットへ合算する
 
+## 4-1. 在庫配置提案画面（/stock_placement_suggestions）
+
+- 出荷実績からSKUごとの出荷量を集計し、ABC分析でA分類となったSKUのうち、出荷口から遠いロケーションにある在庫を提案する
+- 移動先は同じ倉庫で優先順位の数値が最も小さい（出荷口に近い）ロケーション内の先頭の棚とする
+- 提案には移動元、移動先、出荷量、引当済み数・期限切れ数を除いた移動可能数量を表示する
+- 確認ダイアログで確定すると、サーバーで提案と数量を再検証して在庫移動として実行し、在庫移動台帳に記録する
+- 参照は画面キー `stock_placement_suggestions` の参照権限、実行は同画面の編集権限で判定する
+
 ## 4-1. 在庫移動台帳画面（/stock_movements）
 
 - 在庫数量が変わるたびに記録された台帳を、新しい順に一覧表示する（参照専用）
@@ -211,6 +219,7 @@
 | 入庫予定 | /inbound_schedules | inbound-schedules.md |
 | 発注 | /purchase_orders | purchase-orders.md |
 | 在庫移動 | /stock_transfers/new | stock-transfers.md |
+| 在庫配置提案 | /stock_placement_suggestions | stock-placement-suggestions.md |
 | 在庫移動台帳 | /stock_movements | data-model.md |
 | 棚卸し | /stocktakings | data-model.md |
 | 欠品シミュレーション | /shortage_simulations | stories/shortage-simulation.md |

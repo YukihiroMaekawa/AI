@@ -11,7 +11,7 @@
 | [data-model.md](./data-model.md) | データモデル（商品・注文の項目、制約、列挙値） |
 | [driver-sessions.md](./driver-sessions.md) | 車両端末・ドライバーマスターとモバイルログインAPI |
 | [driver-sessions.md](./driver-sessions.md) | Twilio Voice通話、アクセストークン、Webhook、通話履歴 |
-| [screens.md](./screens.md) | 画面仕様（ログイン、マスター、顧客、クーポン、在庫・在庫移動台帳・棚卸し、注文・支払い方法、引当、伝票、検品、出庫、売上、請求管理、AI、ユーザー・ロールなど） |
+| [screens.md](./screens.md) | 画面仕様（ログイン、マスター、顧客、クーポン、在庫・在庫配置提案・在庫移動台帳・棚卸し、注文・支払い方法、引当、伝票、検品、出庫、売上、請求管理、AI、ユーザー・ロールなど） |
 | [csv-import.md](./csv-import.md) | CSV一括取り込み仕様 |
 | [payment-imports.md](./payment-imports.md) | 入金CSVの定期取り込み、注文照合、再実行 |
 | [csv-export.md](./csv-export.md) | CSVエクスポート仕様（注文・在庫・入庫予定・商品） |
@@ -27,6 +27,7 @@
 | [supplier-solana-usdc-payment.md](./supplier-solana-usdc-payment.md) | 仕入先Solana USDC支払いテスト仕様（devnet送金確認、ミニマム版） |
 | [purchase-orders.md](./purchase-orders.md) | 発注仕様（入庫予定とは別管理、単価・金額・税、発注書PDF、商品戸籍の既定仕入先） |
 | [stock-transfers.md](./stock-transfers.md) | 在庫移動仕様（棚の在庫を別の棚へ移す） |
+| [stock-placement-suggestions.md](./stock-placement-suggestions.md) | 在庫配置提案仕様（出荷実績に基づく棚移動提案と確認後の実行） |
 | [lots.md](./lots.md) | ロット・賞味期限管理仕様（ロット自動採番、FEFO引当、期限切れワーカー、廃棄） |
 | [returns.md](./returns.md) | 返品仕様（出荷済みの箱単位、理由はマスター管理、ステータス連動） |
 | [inquiries.md](./inquiries.md) | 問い合わせ管理仕様（画面登録のみ、チャット形式のやり取り、固定分類、注文紐付け） |

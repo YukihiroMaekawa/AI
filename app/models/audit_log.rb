@@ -52,6 +52,7 @@ class AuditLog < ApplicationRecord
     "return_reasons" => "返品理由",
     "stocks" => "在庫",
     "stock_transfers" => "在庫移動",
+    "stock_placement_suggestions" => "在庫配置提案",
     "stock_movements" => "在庫移動台帳",
     "stocktakings" => "棚卸し",
     "inbound_schedules" => "入庫予定",
