@@ -9,7 +9,8 @@ class AiAgent::RequestExecutor
     "purchase_order_draft" => AiAgent::Requests::CreatePurchaseOrderDraft,
     "delivery_notice_draft" => AiAgent::Requests::CreateDeliveryNoticeDraft,
     "inquiry_reply_draft" => AiAgent::Requests::CreateInquiryReplyDraft,
-    "truck_purchase_order" => AiAgent::Requests::CreateTruckPurchaseOrder
+    "truck_purchase_order" => AiAgent::Requests::CreateTruckPurchaseOrder,
+    "stock_move_application" => AiAgent::Requests::CreateStockMove
   }.freeze
 
   def self.call(request)

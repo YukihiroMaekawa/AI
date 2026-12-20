@@ -22,6 +22,7 @@ RSpec.describe AiAgent::Monitor do
       .with(inquiry: inquiry)
       .and_return(category: "delivery", reply_draft: "配送状況を確認いたします。")
     date = Date.current
+    expect(AiAgent::StockMoveRequestGenerator).to receive(:call).with(on: date).twice
 
     expect { described_class.call(on: date) }.to change(AiAgentRequest, :count).by(3)
 

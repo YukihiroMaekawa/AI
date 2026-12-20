@@ -56,4 +56,23 @@ RSpec.describe AiAgentRequestSerializer do
 
     expect(serialized[:can_decide]).to be(false)
   end
+
+  it "requires stock placement edit permission before enabling an inventory move decision" do
+    source, = create_stock_placement_proposal_stock
+    move_request = AiAgentRequest.create!(
+      action_type: "stock_move_application",
+      source_type: "Stock",
+      source_id: source.id,
+      detected_on: Date.current,
+      title: "在庫移動申請",
+      body: "移動元・移動先・数量・理由",
+      payload: { destination_shelf_id: 1, quantity: 1, period_days: 90 }
+    )
+    user = ai_user_with_screens(%w[ai_agent_requests])
+
+    serialized = described_class.new(move_request, user: user).base
+
+    expect(serialized[:source_label]).to include(source.product_variant.sku_label)
+    expect(serialized[:can_decide]).to be(false)
+  end
 end

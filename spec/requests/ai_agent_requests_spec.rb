@@ -121,6 +121,85 @@ RSpec.describe "AI agent requests" do
     expect(PurchaseOrder.count).to eq(0)
   end
 
+  it "moves stock and records both ledger entries only after an authorized approval" do
+    source, destination = create_stock_placement_proposal_stock
+    AiAgent::StockMoveRequestGenerator.call
+    request = AiAgentRequest.find_by!(action_type: "stock_move_application", source_id: source.id)
+    user = create_user_with_screens(
+      %w[ai_agent_requests stock_placement_suggestions],
+      email: "ai-stock-move-approver@example.com", role_name: "在庫移動申請承認者"
+    )
+    sign_in_as(user)
+    movement_count = StockMovement.count
+
+    expect(request).to be_pending
+    expect(request.body).to include(
+      "移動元: #{source.shelf.full_label}",
+      "移動先: #{destination.full_label}",
+      "数量: 8個",
+      "理由:"
+    )
+    expect {
+      post approve_ai_agent_request_path(request)
+    }.to change { StockMovement.count }.by(2)
+
+    moved_stock = Stock.find_by!(product_variant: source.product_variant, shelf: destination)
+    expect(source.reload.quantity).to eq(2)
+    expect(moved_stock.quantity).to eq(8)
+    expect(StockMovement.where(kind: "transfer_out", shelf: source.shelf,
+                               quantity_delta: -8)).to exist
+    expect(StockMovement.where(kind: "transfer_in", shelf: destination,
+                               quantity_delta: 8)).to exist
+    expect(request.reload).to have_attributes(
+      status: "executed",
+      decided_by: user,
+      result_message: "在庫を移動しました"
+    )
+    expect(request.result_payload).to include(
+      "record_type" => "Stock", "record_id" => moved_stock.id
+    )
+    expect(AuditLog.where(subject_type: "AiAgentRequest", subject_id: request.id,
+                           action: %w[approve create_stock_move]).count).to eq(2)
+    expect(StockMovement.count).to eq(movement_count + 2)
+  end
+
+  it "requires stock placement edit permission to approve an inventory move" do
+    source, = create_stock_placement_proposal_stock
+    AiAgent::StockMoveRequestGenerator.call
+    request = AiAgentRequest.find_by!(action_type: "stock_move_application", source_id: source.id)
+    sign_in_as(create_user_with_screens(
+      %w[ai_agent_requests],
+      email: "ai-stock-move-readonly@example.com", role_name: "在庫移動申請閲覧者"
+    ))
+
+    post approve_ai_agent_request_path(request)
+
+    expect(response).to have_http_status(:forbidden)
+    expect(request.reload).to be_pending
+    expect(source.reload.quantity).to eq(10)
+  end
+
+  it "fails an inventory move request if the proposal changed after it was generated" do
+    source, = create_stock_placement_proposal_stock
+    AiAgent::StockMoveRequestGenerator.call
+    request = AiAgentRequest.find_by!(action_type: "stock_move_application", source_id: source.id)
+    source.update!(quantity: 9)
+    sign_in_as(create_user_with_screens(
+      %w[ai_agent_requests stock_placement_suggestions],
+      email: "ai-stock-move-stale@example.com", role_name: "在庫移動申請承認者"
+    ))
+
+    expect {
+      post approve_ai_agent_request_path(request)
+    }.not_to change(StockMovement, :count)
+
+    expect(request.reload).to have_attributes(
+      status: "failed",
+      result_message: "移動可能数が変更されています。提案を確認し直してください"
+    )
+    expect(source.reload.quantity).to eq(9)
+  end
+
   it "creates an unsent customer notification draft after approval" do
     order = orders(:ord_001)
     request = create_ai_request(

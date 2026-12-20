@@ -15,6 +15,7 @@ class Inventory::StockTransfer
   class SameShelf < StandardError; end
   class InvalidQuantity < StandardError; end
   class ExceedsTransferable < StandardError; end
+  class ExpectedTransferableChanged < StandardError; end
   class DestinationNotFound < StandardError; end
 
   def initialize(source_stock)
@@ -23,7 +24,8 @@ class Inventory::StockTransfer
 
   # 移動を実行し、移動先の在庫を返す。
   # destination_shelf: 移動先の棚、quantity: 移動数量（整数または整数文字列）
-  def call(destination_shelf:, quantity:)
+  # expected_transferable_quantity: 指定時は在庫行ロック後に移動可能数の一致を確認する
+  def call(destination_shelf:, quantity:, expected_transferable_quantity: nil)
     raise DestinationNotFound, "移動先の棚が指定されていません" if destination_shelf.nil?
     if destination_shelf.id == @source_stock.shelf_id
       raise SameShelf, "移動元と移動先が同じ棚です（#{@source_stock.shelf.full_label}）"
@@ -35,6 +37,7 @@ class Inventory::StockTransfer
                                   shelf_id: destination_shelf.id,
                                   expiry_date: @source_stock.expiry_date)
       lock_stocks!(destination)
+      ensure_expected_transferable!(expected_transferable_quantity)
       ensure_transferable!(qty)
       @source_stock.update!(quantity: @source_stock.quantity - qty)
       Inventory::StockMovementRecorder.call(
@@ -74,6 +77,12 @@ class Inventory::StockTransfer
           "（#{@source_stock.product_variant.sku_label} / #{@source_stock.shelf.full_label}: " \
           "在庫数#{@source_stock.quantity} − 引当済み数#{@source_stock.allocated_quantity}" \
           " − 期限切れ数#{@source_stock.expired_quantity}）"
+  end
+
+  def ensure_expected_transferable!(quantity)
+    return if quantity.nil? || @source_stock.allocatable_quantity == quantity
+
+    raise ExpectedTransferableChanged, "移動可能数が変更されています。提案を確認し直してください"
   end
 
   # 移動先の在庫へ加算する。在庫レコードが無ければ作る

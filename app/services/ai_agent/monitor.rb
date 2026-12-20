@@ -14,6 +14,7 @@ class AiAgent::Monitor
   def call
     create_purchase_order_requests
     AiAgent::TruckPurchaseRequestGenerator.call(on: @on)
+    AiAgent::StockMoveRequestGenerator.call(on: @on)
     create_delivery_notice_requests
     create_inquiry_reply_requests
   end

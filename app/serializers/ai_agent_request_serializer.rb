@@ -48,7 +48,8 @@ class AiAgentRequestSerializer
       "purchase_order_draft" => [ "purchase_orders", "create" ],
       "delivery_notice_draft" => [ "customer_mails", "create" ],
       "inquiry_reply_draft" => [ "inquiries", "update" ],
-      "truck_purchase_order" => [ "trucks", "create" ]
+      "truck_purchase_order" => [ "trucks", "create" ],
+      "stock_move_application" => [ "stock_placement_suggestions", "update" ]
     }[@request.action_type]
     permission && @user.can?(*permission)
   end
@@ -61,12 +62,15 @@ class AiAgentRequestSerializer
     when "Order" then Rails.application.routes.url_helpers.orders_path(order_number: source.order_number)
     when "Inquiry" then "/inquiries/#{source.id}"
     when "Warehouse" then "/trucks?warehouse_id=#{source.id}"
+    when "Stock" then "/stocks"
     end
   end
 
   def source_label(source)
     return "対象データ ##{@request.source_id}" unless source
     return source.label if source.respond_to?(:label)
+    return "#{source.product_variant.sku_label}（#{source.shelf.full_label}）" if
+      source.is_a?(Stock)
     return "注文 #{source.order_number}" if source.respond_to?(:order_number)
     return "問い合わせ #{source.subject}" if source.respond_to?(:subject)
 
@@ -84,6 +88,8 @@ class AiAgentRequestSerializer
       Rails.application.routes.url_helpers.customer_mail_path(record_id)
     when "TruckPurchaseOrder"
       "/trucks"
+    when "Stock"
+      "/stocks"
     end
   end
 
@@ -92,6 +98,7 @@ class AiAgentRequestSerializer
     when "PurchaseOrder" then "作成した発注下書き"
     when "CustomerMailCampaign" then "作成した通知下書き（送信していません）"
     when "TruckPurchaseOrder" then "納車後にトラックマスターへ登録"
+    when "Stock" then "移動先在庫"
     end
   end
 

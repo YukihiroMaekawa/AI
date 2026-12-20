@@ -30,7 +30,10 @@ class Inventory::ApplyStockPlacementSuggestion
 
     Inventory::StockTransfer.new(proposal.source_stock).call(
       destination_shelf: proposal.destination_shelf,
-      quantity: proposal.quantity
+      quantity: proposal.quantity,
+      expected_transferable_quantity: proposal.quantity
     )
+  rescue Inventory::StockTransfer::ExpectedTransferableChanged => e
+    raise ProposalChanged, e.message
   end
 end

@@ -143,6 +143,7 @@ class AuditLog < ApplicationRecord
     "create_draft" => "AI返信下書き生成",
     "create_agent_draft" => "AIエージェント下書き作成",
     "create_truck_purchase_order" => "トラック購入発注",
+    "create_stock_move" => "在庫移動",
     "mark_truck_purchase_order_registered" => "トラック購入発注の登録完了",
     "start" => "対応開始",
     "mark_unhandled" => "未対応に戻す",

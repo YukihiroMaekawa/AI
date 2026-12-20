@@ -20,7 +20,7 @@ class AiAgentRequestsController < ApplicationController
 
   def approve
     AiAgent::Requests::Approve.call(@request, current_user)
-    redirect_to ai_agent_request_path(@request), notice: "AI申請を承認して下書きを作成しました"
+    redirect_to ai_agent_request_path(@request), notice: "AI申請を承認して実行しました"
   rescue AiAgent::Requests::Approve::AlreadyDecided
     redirect_to ai_agent_request_path(@request), alert: "この申請は既に処理されています"
   rescue AiAgent::Requests::Approve::Unauthorized

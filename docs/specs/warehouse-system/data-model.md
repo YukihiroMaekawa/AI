@@ -595,7 +595,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | ai_messages | ai_conversation_id, role（user / assistant）, body, error_message（任意）, tool_names（jsonb）, attachments（jsonb） | 質問・回答。使った照会ツール名とグラフ・表の添付を持つ |
 | ai_operation_proposals | ai_message_id, kind, order_number, warehouse_code（任意）, summary, status（pending / executed / rejected / failed）, result_message（任意）, executed_at（任意） | AIの操作提案。ユーザーの承認後にだけ実行し、状態遷移で二重実行を防ぐ |
 | ai_weekly_reports | period_start, period_end（UNIQUE (period_start, period_end)）, summary, metrics（jsonb）, model, generated_at | AI定期レポート。前週の売上・在庫・問い合わせ集計スナップショットとAI要約を保存し、同じ対象期間は1件だけ作る |
-| ai_agent_requests | action_type, source_type, source_id, detected_on（action_type/source_type/source_id/detected_on UNIQUE）, title, body, payload（jsonb）, result_payload（jsonb）, status（pending / approved / rejected / executed / failed）, decided_by_id（任意）, decided_at（任意）, executed_at（任意）, result_message（任意） | AIエージェントの対応案。人の承認後に許可リストから実行し、下書きと結果を記録する |
+| ai_agent_requests | action_type, source_type, source_id, detected_on（action_type/source_type/source_id/detected_on UNIQUE）, title, body, payload（jsonb）, result_payload（jsonb）, status（pending / approved / rejected / executed / failed）, decided_by_id（任意）, decided_at（任意）, executed_at（任意）, result_message（任意） | AIエージェントの対応案。下書き・トラック購入・在庫移動を含み、人の承認後に許可リストから実行する |
 | truck_purchase_orders | ai_agent_request_id（UNIQUE）, warehouse_id, vehicle_type, quantity（> 0）, desired_delivery_on, reason, status（ordered / registered）, registered_at（任意） | 承認済みAI申請から作成するトラック購入発注。納車後のトラックマスター登録を人が確認する |
 
 詳細は inquiries.md、stories/shortage-simulation.md、ai-assistant.md を参照。
