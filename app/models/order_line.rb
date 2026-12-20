@@ -11,6 +11,7 @@ class OrderLine < ApplicationRecord
   # 確定したクーポン（本体が削除されても番号等のスナップショットは残る）
   belongs_to :coupon, optional: true
   has_many :allocations, dependent: :destroy
+  has_many :ticket_issuances, dependent: :destroy
   # 売上データ（明細を作り直しても計上済み売上はスナップショットで残す）
   has_many :sales_records, dependent: :nullify
 

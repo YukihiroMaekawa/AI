@@ -198,6 +198,27 @@ RSpec.describe "Orders CRUD" do
     expect(order).to be_tickets_issued
     expect(order).not_to be_ticket_issuable
     expect(SalesRecord.where(order: order, kind: "sale").count).to eq(1)
+    issuance = order.ticket_issuances.first
+    expect(issuance.issuance_method).to eq("qr")
+
+    get orders_path
+    listed_order = inertia_props.fetch("orders").find { |item| item["id"] == order.id }
+    expect(listed_order).to include(
+      "ticket_issuances_count" => 1,
+      "ticket_issuance_status_label" => "発券済"
+    )
+    expect(response.body).not_to include(issuance.ticket_code)
+
+    get ticket_issuances_order_path(order)
+    expect(response).to have_http_status(:success)
+    expect(response.body).to include(issuance.ticket_code)
+    expect(AuditLog.where(subject_type: "TicketIssuance", subject_id: issuance.id)
+                   .pluck(:changes).to_s).not_to include(issuance.ticket_code)
+
+    sign_in_as(create_user_with_screens(%w[orders], operations: %w[read]))
+    get ticket_issuances_order_path(order)
+    expect(response).to have_http_status(:forbidden)
+    expect(response.body).not_to include(issuance.ticket_code)
   end
 
   it "update of an allocated order is rejected even with a status change" do

@@ -23,6 +23,7 @@ import type { FormErrors, ProductRegistryForm, ProductVariantForm } from './type
 export default function VariantFieldsView({
   variant,
   index,
+  ticketIssuanceMethod,
   errors,
   packingTypes,
   packagingSizes,
@@ -36,6 +37,7 @@ export default function VariantFieldsView({
 }: {
   variant: ProductVariantForm
   index: number
+  ticketIssuanceMethod: string | null
   errors: FormErrors
   packingTypes: ValueOption[]
   packagingSizes: ValueOption[]
@@ -87,12 +89,12 @@ export default function VariantFieldsView({
           error={variantError('sku')}
         />
         <Checkbox
-          label="アーティストチケットフラグ"
+          label={ticketIssuanceMethod ? '在庫管理対象外のチケット' : 'アーティストチケットフラグ'}
           checked={registry.artist_ticket}
           onChange={(e) => onRegistryChange({ artist_ticket: e.currentTarget.checked })}
           error={variantError('product_registry.artist_ticket')}
         />
-        {registry.artist_ticket ? (
+        {ticketIssuanceMethod || registry.artist_ticket ? (
           <TextInput
             label="チケット種別"
             description="例: S席、A席、スタンディング"

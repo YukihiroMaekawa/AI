@@ -67,6 +67,15 @@ RSpec.describe "product hierarchy" do
       expect(standard_plan).not_to be_valid
       expect(standard_plan.errors[:sales_type]).to be_present
     end
+
+    it "商品が紐付いた企画は発券方式を変更できない" do
+      variant = create_ticket_product(code: "LOCKED-TICKET-PLAN")
+      plan = variant.product.product_plan
+      plan.ticket_issuance_method = "paper"
+
+      expect(plan).not_to be_valid
+      expect(plan.errors[:ticket_issuance_method]).to be_present
+    end
   end
 
   describe "チケット販売" do
@@ -130,6 +139,33 @@ RSpec.describe "product hierarchy" do
       expect {
         Shipping::BoxPacker.new(order).call
       }.to raise_error(Shipping::BoxPacker::InvalidStatus, /在庫管理対象/)
+    end
+
+    it "handles paper tickets as stocked items in the normal shipping flow" do
+      variant = create_ticket_product(code: "TICKET-PAPER", ticket_issuance_method: "paper")
+      Stock.create!(product_variant: variant, shelf: shelves(:a001_001), quantity: 1)
+      order = create_order_with_line(order_number: "ORD-TICKET-PAPER", product: variant, quantity: 1)
+
+      expect(variant).to be_ticket_product
+      expect(variant).to be_inventory_managed
+      expect(order.inventory_managed_lines.map(&:product_variant)).to eq([ variant ])
+      expect(order).not_to be_ticket_issuable
+
+      Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
+      Shipping::BoxPacker.new(order).call
+
+      expect(order.reload.status).to eq("packed")
+      expect(order.shipment_boxes.flat_map(&:items).map { |item|
+        item.allocation.order_line.product_variant
+      }).to eq([ variant ])
+      box = order.shipment_boxes.first
+      box.items.each { |item| item.allocation.update!(inspected_at: Time.current) }
+      Shipping::BoxShipper.new(box).call
+
+      expect(order.reload.status).to eq("shipped")
+      expect(order).not_to be_tickets_issued
+      expect(order).to be_fully_fulfilled
+      expect(order.ticket_issuances).to be_empty
     end
 
     it "fulfills physical lines in mixed orders without allocating or packing ticket lines" do

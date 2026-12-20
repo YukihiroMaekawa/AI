@@ -58,6 +58,7 @@ class Order < ApplicationRecord
   # 引当時に決まる出荷元倉庫（未引当は nil）。1注文の引当は単一倉庫内のみ
   belongs_to :warehouse, optional: true
   has_many :order_lines, -> { order(:id) }, dependent: :destroy, inverse_of: :order
+  has_many :ticket_issuances, through: :order_lines
   has_many :allocations, through: :order_lines
   # 紐付いた問い合わせ（注文削除時は紐付けだけ外し、履歴は残す）
   has_many :inquiries, dependent: :nullify
@@ -171,7 +172,17 @@ class Order < ApplicationRecord
   end
 
   def ticket_lines
-    order_lines.select { |line| line.product_variant.artist_ticket? }
+    order_lines.select { |line| line.product_variant.ticket_product? }
+  end
+
+  def digital_ticket_lines
+    ticket_lines.select do |line|
+      line.product_variant.ticket_issuance_method.in?(%w[qr convenience_store])
+    end
+  end
+
+  def has_unissued_digital_ticket_lines?
+    digital_ticket_lines.any? && !tickets_issued?
   end
 
   def has_ticket_lines?
@@ -183,7 +194,14 @@ class Order < ApplicationRecord
   end
 
   def ticket_issuable?
-    has_ticket_lines? && !tickets_issued? && !cancelled?
+    digital_ticket_lines.any? && !tickets_issued? && !cancelled?
+  end
+
+  def ticket_issuance_status_label
+    return if digital_ticket_lines.empty?
+    return "発券済" if tickets_issued?
+
+    "未発券"
   end
 
   # 内容を編集できる状態か（未出荷のみ。画面の操作出し分けとAPIで共通）。
@@ -242,7 +260,7 @@ class Order < ApplicationRecord
   end
 
   def inventory_managed_lines
-    order_lines.reject { |line| line.product_variant.artist_ticket? }
+    order_lines.select { |line| line.product_variant.inventory_managed? }
   end
 
   delegate :priced?, :subtotal, :tax_breakdown, :tax_total, :discount_total,

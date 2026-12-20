@@ -127,7 +127,7 @@ test.describe('商品マスター', () => {
     await field(page, '会場').selectOption({ label: `${venueCode} E2E東京ドーム` })
     await field(page, '販売用商品CD').fill(`${productCode}-S`)
     await field(page, 'SKU').fill(`${productCode}-SKU`)
-    await page.getByText('アーティストチケットフラグ', { exact: true }).click()
+    await page.getByText('在庫管理対象外のチケット', { exact: true }).click()
     await field(page, 'チケット種別').fill('S席')
     await field(page, '販売金額（税抜・円）').fill('12000')
     await page.getByRole('button', { name: '登録する' }).click()
@@ -149,6 +149,14 @@ test.describe('商品マスター', () => {
     acceptDialogs(page, /チケットを発券済みにしますか/)
     await order.getByRole('button', { name: '発券済みにする' }).click()
     await expect(order).toContainText('発券済')
+    await expect(order.getByRole('button', { name: '引当' })).toHaveCount(0)
+    await expect(order.getByRole('button', { name: '出庫' })).toHaveCount(0)
+    await clickLink(
+      order.getByRole('link', { name: '発券情報（1枚）' }),
+      /\/orders\/\d+\/ticket_issuances/,
+    )
+    await expect(page.getByRole('img', { name: 'S席のQRコード' })).toBeVisible()
+    await expect(page.getByText(/発券コード:/)).toBeVisible()
   })
 
   test('CSV取り込みはバッチとして開始される', async ({ page }) => {

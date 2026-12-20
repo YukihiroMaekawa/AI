@@ -83,7 +83,7 @@ module OrderBoxStatus
   # 箱ステータスの集合から注文ステータスを導出する
   def derived_status(box_statuses)
     return "partially_shipped" if box_statuses.include?("packed") && box_statuses.size > 1
-    if has_ticket_lines? && !tickets_issued? &&
+    if has_unissued_digital_ticket_lines? &&
        box_statuses.any? { |box_status| %w[shipped returned].include?(box_status) }
       return "partially_shipped"
     end

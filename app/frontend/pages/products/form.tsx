@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useMasterForm } from '../../lib/useMasterForm'
 import { useNestedItems } from '../../lib/useNestedItems'
 import ProductFormView from './formView'
-import type { ProductFormData, ProductVariantForm } from './form/types'
+import type { ProductFormData, ProductPlanOption, ProductVariantForm } from './form/types'
 import type { LabeledOption, ValueOption } from '../../types'
 
 export type { ProductFormData, ProductVariantForm } from './form/types'
@@ -30,7 +30,7 @@ export default function ProductForm({
   packagingSizes: ValueOption[]
   taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
-  productPlans: LabeledOption[]
+  productPlans: ProductPlanOption[]
   venues: LabeledOption[]
   blankVariant: ProductVariantForm
   imageAccept: string

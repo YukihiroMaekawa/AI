@@ -139,9 +139,9 @@
 - `product_plans`（商品企画）: code（UNIQUE）・name・sales_type（standard / ticket）・artist_id・ticket_issuance_method（qr / paper / convenience_store）・sales_start_on / sales_end_on。チケット販売ではアーティストと発券方式が必須。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）
 - `products`（商品）: 商品コード・商品名、任意の商品企画と venue_id（公演会場）を持つ。チケット販売の商品には会場が必要。カテゴリ・価格・容積率・取扱フラグなどの属性は持たない
 - `product_variants`（商品特性）: product_id・sales_code（販売用商品CD、UNIQUE）・sku（UNIQUE）・color（色）・size（サイズ）・ticket_type（チケット種別）・price（販売金額、税抜）・tax_rate（消費税率）。通常品は色×サイズごと、チケットは座席種別ごとに1行。注文は販売用商品CD単位、在庫・入庫・発注はSKU単位でこの行を参照する。商品画像も特性ごとに1枚持つ
-- `product_registries`（商品戸籍）: product_variant_id（UNIQUE）ごとに、artist_ticket（アーティストチケットフラグ）と通常品向けの category・weight_grams・packing_type・packaging_size（梱包サイズ区分: 80・100・200）・mail_delivery・cool_delivery・volume_rate（容積率）・low_stock_threshold・default_supplier_id・coupon・insert_item（同梱物フラグ）・hazardous（危険物）・fragile（割れ物）・subscription_delivery（定期配送可否）を持つSKU単位の属性。アーティストチケットでは物理在庫属性を空にする
+- `product_registries`（商品戸籍）: product_variant_id（UNIQUE）ごとに、artist_ticket（在庫管理対象外のチケットフラグ）と通常品向けの category・weight_grams・packing_type・packaging_size（梱包サイズ区分: 80・100・200）・mail_delivery・cool_delivery・volume_rate（容積率）・low_stock_threshold・default_supplier_id・coupon・insert_item（同梱物フラグ）・hazardous（危険物）・fragile（割れ物）・subscription_delivery（定期配送可否）を持つSKU単位の属性。QRコード・コンビニ発券では物理在庫属性を空にし、紙チケットは在庫属性を設定する
 
-アーティストチケットは注文販売のみを行い、在庫・入庫・発注・引当・箱割り対象から除外する。SKUの在庫候補、在庫API、需要予測、ABC分析にも含めない。チケットフラグは業務履歴が付いた商品特性では変更できない。
+QRコード・コンビニ発券のチケットは注文販売のみを行い、在庫・入庫・発注・引当・箱割り対象から除外する。紙チケットは実物の在庫を持ち、通常商品と同じ引当・箱割り・出庫で郵送する。SKUの在庫候補、在庫API、需要予測、ABC分析から除外するのは在庫管理対象外のチケットだけ。チケットフラグは業務履歴が付いた商品特性では変更できない。
 
 例: 商品 `0001` 洋服 → 特性 `0001-1`（白100、SKU `1111`）／`0001-2`（白110、SKU `2222`）。
 
@@ -181,7 +181,7 @@
 | sales_code | string | NOT NULL, UNIQUE | 販売用商品CD。注文登録の単位 |
 | sku | string | NOT NULL, UNIQUE | SKU。在庫・入庫・発注の単位 |
 | color / size | string | 任意 | 色・サイズ。同じ商品内で組み合わせ一意（両方空は除く） |
-| ticket_type | string | 任意 | S席・A席・スタンディングなど。アーティストチケットでは必須 |
+| ticket_type | string | 任意 | S席・A席・スタンディングなど。チケット販売企画の商品では必須 |
 | price | integer | 任意（NULL 可）, >= 0 | 販売金額（税抜、円）。未設定の特性を含む注文は金額未確定 |
 | tax_rate | integer | NOT NULL, 既定 10, 10 / 8 | 消費税率（%） |
 | created_at / updated_at | datetime | NOT NULL | |
@@ -194,7 +194,7 @@
 |---|---|---|---|
 | id | bigint | PK | |
 | product_variant_id | bigint | NOT NULL, UNIQUE, FK → product_variants | 商品特性（SKU） |
-| artist_ticket | boolean | NOT NULL, 既定 false | アーティストチケット。物理在庫・入庫・発注・引当・箱割りの対象外 |
+| artist_ticket | boolean | NOT NULL, 既定 false | 在庫管理対象外のQRコード／コンビニ発券チケット。物理在庫・入庫・発注・引当・箱割りの対象外 |
 | category | string | NULL 可 | 通常品のカテゴリ。チケットは未設定 |
 | weight_grams | integer | NULL 可 | 通常品の重量（g）。チケットは未設定 |
 | packing_type | string | NULL 可 | 通常品の梱包区分。チケットは未設定 |
@@ -350,12 +350,24 @@
 | earned_points | integer | NOT NULL, 既定 0, >= 0 | 出荷完了時に付与したポイント（税込金額×ランク別還元率） |
 | points_earned_at | datetime | 任意 | ポイント付与日時（二重付与防止） |
 | points_refunded_at | datetime | 任意 | 使用ポイント返還日時（二重返還防止） |
-| ticket_issued_at | datetime | 任意 | チケット発券完了日時。混在注文は物理商品の出庫と両方完了後に売上・ポイント計上と決済を行う |
+| ticket_issued_at | datetime | 任意 | QRコード／コンビニ発券の完了日時。混在注文はデジタルチケット発券と物理商品の出庫の両方が完了後に売上・ポイント計上と決済を行う。紙チケットは出庫で完了する |
 | warehouse_id | bigint | FK → warehouses, 任意 | 引当した倉庫。引当時に記録し、引当取消でクリアする |
 | status | string (enum) | NOT NULL, default: pending | 下表参照 |
 | created_at / updated_at | datetime | NOT NULL | |
 
 伝票番号は注文には持たせない。箱割り時に箱（shipment_boxes）ごとに採番する（詳細は stories/box-packing.md）。
+
+## ticket_issuances（デジタルチケット発券）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| order_line_id | bigint | NOT NULL, FK → order_lines（削除時 CASCADE） | 発券対象の注文明細 |
+| issuance_method | string | NOT NULL, `qr` / `convenience_store` | 発券方式 |
+| ticket_code | string | NOT NULL, UNIQUE | QRコードの内容またはコンビニ発券番号。数量1枚ごとに一意のコードを発行 |
+| issued_at | datetime | NOT NULL | 発券日時 |
+| created_at / updated_at | datetime | NOT NULL | |
+
+紙チケットは `ticket_issuances` を作らず、在庫引当・箱割り・出庫の配送履歴で履行状態を確認する。
 
 クレジットカード決済は一般的な流れ: 注文時にカード登録＋1円与信→取り消し、
 物理商品の出庫またはチケット発券など全ての履行が完了したらバッチ（1時間ごと）で注文金額を決済する。

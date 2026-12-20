@@ -6,7 +6,12 @@ import { errText } from '../../lib/format'
 import { selectOptions } from '../../lib/selectOptions'
 import type { LabeledOption, ValueOption } from '../../types'
 import VariantFieldsView from './form/VariantFieldsView'
-import type { FormErrors, ProductFormData, ProductVariantForm } from './form/types'
+import type {
+  FormErrors,
+  ProductFormData,
+  ProductPlanOption,
+  ProductVariantForm,
+} from './form/types'
 
 export type { ProductFormData, ProductRegistryForm, ProductVariantForm } from './form/types'
 
@@ -42,7 +47,7 @@ export default function ProductFormView({
   packagingSizes: ValueOption[]
   taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
-  productPlans: LabeledOption[]
+  productPlans: ProductPlanOption[]
   venues: LabeledOption[]
   imageAccept: string
   boxCapacity: number
@@ -55,6 +60,10 @@ export default function ProductFormView({
   onRemoveVariant: (index: number) => void
   onSubmit: () => void
 }) {
+  const selectedPlan = productPlans.find((plan) => String(plan.id) === String(data.product_plan_id))
+  const ticketIssuanceMethod =
+    selectedPlan?.sales_type === 'ticket' ? selectedPlan.ticket_issuance_method : null
+
   return (
     <FormPaper onSubmit={onSubmit} maw={760}>
       <Stack>
@@ -105,6 +114,7 @@ export default function ProductFormView({
               key={variant.id ?? `new-${index}`}
               variant={variant}
               index={index}
+              ticketIssuanceMethod={ticketIssuanceMethod}
               errors={errors}
               packingTypes={packingTypes}
               packagingSizes={packagingSizes}
@@ -125,7 +135,9 @@ export default function ProductFormView({
           </Button>
         </Group>
         <Text size="xs" c="dimmed">
-          アーティストチケットは在庫・入庫・発注・引当・箱割りの対象外です
+          {ticketIssuanceMethod === 'paper'
+            ? '紙チケットは在庫登録後、通常の引当・箱割り・出庫フローで郵送します'
+            : 'QRコード・コンビニ発券のチケットは在庫・入庫・発注・引当・箱割りの対象外です'}
         </Text>
         <FormActions submitLabel={submitLabel} processing={processing} backHref="/products" />
       </Stack>

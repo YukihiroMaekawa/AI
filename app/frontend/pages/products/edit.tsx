@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react'
 import PageTitle from '../../components/PageTitle'
 import ProductForm, { ProductFormData, ProductVariantForm } from './form'
+import type { ProductPlanOption } from './form/types'
 import type { LabeledOption, ValueOption } from '../../types'
 
 export default function ProductEdit({
@@ -21,7 +22,7 @@ export default function ProductEdit({
   packaging_sizes: ValueOption[]
   tax_rates: ValueOption<number>[]
   suppliers: LabeledOption[]
-  product_plans: LabeledOption[]
+  product_plans: ProductPlanOption[]
   venues: LabeledOption[]
   image_accept: string
   box_capacity: number

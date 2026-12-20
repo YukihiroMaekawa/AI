@@ -72,6 +72,7 @@ class ProductSerializer
       color: variant.color,
       size: variant.size,
       ticket_type: variant.ticket_type,
+      ticket_product: variant.ticket_product?,
       price: variant.price,
       tax_rate: variant.tax_rate,
       category: registry.category,

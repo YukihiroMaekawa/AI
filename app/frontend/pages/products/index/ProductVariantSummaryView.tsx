@@ -43,7 +43,7 @@ export default function ProductVariantSummaryView({
       <Stack gap={2}>
         <Text size="sm">
           {variant.sales_code} / SKU {variant.sku}
-          {variant.artist_ticket
+          {variant.ticket_product
             ? `（${variant.ticket_type}）`
             : [variant.color, variant.size].filter(Boolean).length > 0 &&
               `（${[variant.color, variant.size].filter(Boolean).join(' / ')}）`}
@@ -61,9 +61,9 @@ export default function ProductVariantSummaryView({
           {variant.default_supplier_label && `・既定仕入先 ${variant.default_supplier_label}`}
         </Text>
         <Group gap={4}>
-          {variant.artist_ticket && (
+          {variant.ticket_product && (
             <Badge size="xs" color="violet">
-              アーティストチケット
+              チケット
             </Badge>
           )}
           {variant.coupon && (

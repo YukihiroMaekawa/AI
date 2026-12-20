@@ -50,7 +50,10 @@ class ProductsController < ApplicationController
       packing_types: ProductRegistry.packing_type_options,
       tax_rates: ProductVariant.tax_rate_options,
       suppliers: Supplier.labeled_options,
-      product_plans: ProductPlan.labeled_options,
+      product_plans: ProductPlan.ordered.map do |plan|
+        { id: plan.id, label: plan.label, sales_type: plan.sales_type,
+          ticket_issuance_method: plan.ticket_issuance_method }
+      end,
       venues: Venue.labeled_options,
       image_accept: ProductVariant::IMAGE_CONTENT_TYPES.join(","),
       box_capacity: Shipping::BoxCapacity::CAPACITY,

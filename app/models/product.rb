@@ -29,6 +29,7 @@ class Product < ApplicationRecord
   validates :name, presence: true
   validate :at_least_one_variant
   validate :ticket_plan_configuration
+  validate :ticket_variants_require_ticket_plan
 
   before_destroy :ensure_not_referenced, prepend: true
 
@@ -100,9 +101,27 @@ class Product < ApplicationRecord
     return unless product_plan&.ticket_sales?
 
     errors.add(:venue, "はチケット販売の商品に必須です") if venue.nil?
-    return if product_variants.reject(&:marked_for_destruction?)
-                          .all? { |variant| variant.product_registry&.artist_ticket? }
+    return if product_variants.reject(&:marked_for_destruction?).all? do |variant|
+      variant.product_registry&.artist_ticket? == digital_ticket?
+    end
 
-    errors.add(:base, "チケット販売の商品企画では全ての商品特性にアーティストチケットフラグが必要です")
+    errors.add(:base, ticket_registry_error)
+  end
+
+  def ticket_variants_require_ticket_plan
+    return if product_plan&.ticket_sales?
+    return unless product_variants.any? { |variant| variant.product_registry&.artist_ticket? }
+
+    errors.add(:base, "アーティストチケットにはチケット販売の商品企画が必要です")
+  end
+
+  def digital_ticket?
+    product_plan.ticket_issuance_method != "paper"
+  end
+
+  def ticket_registry_error
+    return "紙チケットは通常の在庫管理対象として登録してください" unless digital_ticket?
+
+    "QRコード・コンビニ発券のチケットはアーティストチケットフラグが必要です"
   end
 end

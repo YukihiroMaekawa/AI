@@ -143,7 +143,7 @@ class ScreenCatalog
     "customer_point_adjustments" => { "new" => "update", "create" => "update" },
     "customer_point_adjustment_requests" => { "approve" => "update", "reject" => "update" },
     "inbound_receivings" => { "create" => "update", "destroy" => "update" },
-    "orders" => { "issue_tickets" => "update" },
+    "orders" => { "issue_tickets" => "update", "ticket_issuances" => "update" },
     "inquiries" => { "start" => "update", "complete" => "update",
                      "mark_unhandled" => "update", "reopen" => "update" },
     # AI返信下書きの生成は発言追加と同じ「追加」扱い

@@ -43,4 +43,11 @@ export type ProductFormData = {
   product_variants_attributes: ProductVariantForm[]
 }
 
+export type ProductPlanOption = {
+  id: number
+  label: string
+  sales_type: string
+  ticket_issuance_method: string | null
+}
+
 export type FormErrors = Record<string, string | string[] | undefined>

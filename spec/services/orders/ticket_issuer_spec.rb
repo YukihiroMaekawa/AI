@@ -25,9 +25,30 @@ RSpec.describe Orders::TicketIssuer do
 
     expect(order.reload.status).to eq("shipped")
     expect(order).to be_tickets_issued
+    expect(order.ticket_issuances).to have_attributes(size: 1)
+    expect(order.ticket_issuances.first).to have_attributes(
+      issuance_method: "qr", ticket_code: be_present
+    )
     expect(SalesRecord.where(order: order, kind: "sale").count).to eq(2)
+    issuance_count = order.ticket_issuances.count
     expect {
       described_class.new(order).call
     }.not_to change { SalesRecord.where(order: order, kind: "sale").count }
+    expect(order.ticket_issuances.count).to eq(issuance_count)
+  end
+
+  it "issues a distinct numeric convenience-store code for every ticket" do
+    ticket = create_ticket_product(code: "ISSUE-CONVENIENCE",
+                                  ticket_issuance_method: "convenience_store")
+    order = create_order_with_line(order_number: "ORD-ISSUE-CONV", product: ticket, quantity: 2)
+
+    described_class.new(order).call
+
+    expect(order.reload).to be_ticket_issued
+    expect(order.ticket_issuances.pluck(:issuance_method)).to eq(%w[convenience_store] * 2)
+    codes = order.ticket_issuances.pluck(:ticket_code)
+    expect(codes).to all(match(/\A\d{12}\z/))
+    expect(codes.uniq).to eq(codes)
+    expect(ShipmentBox.where(order: order)).to be_empty
   end
 end
