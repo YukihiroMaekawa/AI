@@ -1,11 +1,16 @@
-import { Stack, TextInput } from '@mantine/core'
+import { NativeSelect, Stack, TextInput } from '@mantine/core'
 import FormActions from '../../components/FormActions'
 import FormPaper from '../../components/FormPaper'
 import { errText } from '../../lib/format'
+import { selectOptions } from '../../lib/selectOptions'
+import type { LabeledOption, ValueOption } from '../../types'
 
 export type ProductPlanFormData = {
   code: string
   name: string
+  artist_id: number | string
+  sales_type: string
+  ticket_issuance_method: string
   sales_start_on: string
   sales_end_on: string
 }
@@ -15,6 +20,9 @@ export default function ProductPlanFormView({
   data,
   errors,
   processing,
+  artists,
+  salesTypes,
+  ticketIssuanceMethods,
   submitLabel,
   codeReadOnly,
   onFieldChange,
@@ -23,6 +31,9 @@ export default function ProductPlanFormView({
   data: ProductPlanFormData
   errors: Partial<Record<keyof ProductPlanFormData, string | string[]>>
   processing: boolean
+  artists: LabeledOption[]
+  salesTypes: ValueOption[]
+  ticketIssuanceMethods: ValueOption[]
   submitLabel: string
   codeReadOnly?: boolean
   onFieldChange: (field: keyof ProductPlanFormData, value: string) => void
@@ -38,6 +49,31 @@ export default function ProductPlanFormView({
           onChange={(e) => onFieldChange('code', e.target.value)}
           error={errText(errors.code)}
         />
+        <NativeSelect
+          label="販売区分"
+          value={data.sales_type}
+          onChange={(e) => onFieldChange('sales_type', e.target.value)}
+          data={salesTypes}
+          error={errText(errors.sales_type)}
+        />
+        {data.sales_type === 'ticket' && (
+          <>
+            <NativeSelect
+              label="アーティスト"
+              value={String(data.artist_id)}
+              onChange={(e) => onFieldChange('artist_id', e.target.value)}
+              data={selectOptions(artists, '選択してください')}
+              error={errText(errors.artist_id)}
+            />
+            <NativeSelect
+              label="発券方式"
+              value={data.ticket_issuance_method}
+              onChange={(e) => onFieldChange('ticket_issuance_method', e.target.value)}
+              data={[{ value: '', label: '選択してください' }, ...ticketIssuanceMethods]}
+              error={errText(errors.ticket_issuance_method)}
+            />
+          </>
+        )}
         <TextInput
           label="名称"
           value={data.name}

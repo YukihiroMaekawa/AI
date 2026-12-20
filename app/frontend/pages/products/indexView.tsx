@@ -89,6 +89,7 @@ export default function ProductsIndexView({
                 <Table.Th>商品コード</Table.Th>
                 <Table.Th>商品名</Table.Th>
                 <Table.Th>商品企画</Table.Th>
+                <Table.Th>会場</Table.Th>
                 <Table.Th>商品特性（販売用商品CD / SKU）</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
@@ -106,6 +107,7 @@ export default function ProductsIndexView({
                     )}
                   </Table.Td>
                   <Table.Td>{product.product_plan_label ?? '−'}</Table.Td>
+                  <Table.Td>{product.venue_label ?? '−'}</Table.Td>
                   <Table.Td>
                     <Stack gap="sm">
                       {product.variants.map((variant) => (

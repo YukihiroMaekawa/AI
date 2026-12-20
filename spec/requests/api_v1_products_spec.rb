@@ -109,6 +109,24 @@ RSpec.describe "Api::V1 products" do
       .to eq([ false, true ])
   end
 
+  it "creates a ticket product through plan and venue codes" do
+    plan = ProductPlan.create!(code: "API-TOUR", name: "夏ツアー",
+                               artist: artists(:tour_artist), sales_type: "ticket",
+                               ticket_issuance_method: "qr")
+    post api_v1_products_path, params: {
+      code: "API-TICKET", name: "東京公演", product_plan_code: plan.code,
+      venue_code: venues(:tokyo_dome).code,
+      variants: [ { sales_code: "API-TICKET-S", sku: "API-TICKET-SKU", ticket_type: "S席",
+                    price: 12_000, tax_rate: 10, artist_ticket: true } ]
+    }, headers: auth_headers, as: :json
+
+    expect(response).to have_http_status(:created)
+    expect(response_json).to include("venue_code" => "VEN-001", "sales_type" => "ticket",
+                                     "artist_code" => "ART-001")
+    expect(response_json.fetch("variants").first)
+      .to include("ticket_type" => "S席", "artist_ticket" => true, "price" => 12_000)
+  end
+
   it "create without variants is unprocessable" do
     expect {
       post api_v1_products_path, params: { code: "SKU-100", name: "連携商品" },

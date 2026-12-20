@@ -83,6 +83,10 @@ module OrderBoxStatus
   # 箱ステータスの集合から注文ステータスを導出する
   def derived_status(box_statuses)
     return "partially_shipped" if box_statuses.include?("packed") && box_statuses.size > 1
+    if has_ticket_lines? && !tickets_issued? &&
+       box_statuses.any? { |box_status| %w[shipped returned].include?(box_status) }
+      return "partially_shipped"
+    end
     return "packed" if box_statuses.include?("packed")
     return "fully_returned" if box_statuses.all? { |box_status| box_status == "returned" }
     return "partially_returned" if box_statuses.include?("returned")
@@ -99,9 +103,7 @@ module OrderBoxStatus
     return unless %w[packed partially_shipped].include?(previous_status) &&
                   %w[shipped partially_returned fully_returned].include?(new_status)
 
-    Sales::SalesRecorder::RecordSale.call(self)
-    Customers::CustomerPoints::Earn.call(self)
-    Customers::CustomerPoints::ReconcileReturnRevocation.call(self)
+    Orders::RecordSaleAndPoints.call(self)
   end
 
   def ensure_deletable

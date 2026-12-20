@@ -83,6 +83,7 @@ PurchaseOrder.delete_all
 SupplierPaymentNoticeLine.delete_all
 SupplierPaymentNotice.delete_all
 SupplierPaymentDestination.delete_all
+ProductRegistry.update_all(default_supplier_id: nil)
 Supplier.delete_all
 DriverSession.delete_all
 WarehouseArea.delete_all
@@ -103,6 +104,8 @@ ProductRegistry.delete_all
 ProductVariant.delete_all
 Product.delete_all
 ProductPlan.delete_all
+Artist.delete_all
+Venue.delete_all
 Truck.delete_all
 Warehouse.delete_all
 

@@ -89,6 +89,27 @@ RSpec.describe "Products" do
       .to eq([ false, true ])
   end
 
+  it "creates a ticket product with venue, ticket type and ticket price" do
+    plan = ProductPlan.create!(code: "TICKET-PLAN", name: "夏ツアー",
+                               artist: artists(:tour_artist), sales_type: "ticket",
+                               ticket_issuance_method: "qr")
+    post products_path, params: { product: {
+      code: "TICKET-PRODUCT", name: "東京公演 8月1日", product_plan_id: plan.id,
+      venue_id: venues(:tokyo_dome).id,
+      product_variants_attributes: [ {
+        sales_code: "TICKET-S", sku: "TICKET-SKU", ticket_type: "S席", price: 12_000,
+        tax_rate: 10, product_registry_attributes: { artist_ticket: true }
+      } ]
+    } }
+
+    product = Product.find_by!(code: "TICKET-PRODUCT")
+    variant = product.product_variants.first
+    expect(response).to redirect_to(products_path)
+    expect(product.venue).to eq(venues(:tokyo_dome))
+    expect(variant).to have_attributes(ticket_type: "S席", price: 12_000)
+    expect(variant.product_registry).to have_attributes(artist_ticket: true, category: nil)
+  end
+
   it "accepts supported packaging size categories on the product registry" do
     post products_path, params: { product: product_params(
       "SKU-SIZE", "サイズ区分商品", registry: { packaging_size: 200 }

@@ -39,6 +39,12 @@ export default function OrdersIndex({
     )
   }
 
+  const issueTickets = (order: Order) => {
+    confirmAction(`注文「${order.order_number}」のチケットを発券済みにしますか？`, () =>
+      router.post(`/orders/${order.id}/issue_tickets`),
+    )
+  }
+
   const destroy = (order: Order) => {
     confirmAction(`注文「${order.order_number}」を削除しますか？`, () =>
       router.delete(`/orders/${order.id}`),
@@ -63,6 +69,7 @@ export default function OrdersIndex({
         onPageChange={movePage}
         cardPaymentEnabled={cardPaymentEnabled}
         onCardPayment={cardPayment}
+        onIssueTickets={issueTickets}
       />
     </>
   )

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# 商品特性（販売用商品CD・SKU・色・サイズ・販売金額・税率）。
+# 商品特性（販売用商品CD・SKU・色・サイズ・チケット種別・販売金額・税率）。
 # 色×サイズごとに1行を持ち、注文は販売用商品CD単位、
 # 在庫・入庫・発注はSKU単位でこの行を参照する。
 # SKU単位の属性は商品戸籍（ProductRegistry）が持つ。
@@ -36,9 +36,12 @@ class ProductVariant < ApplicationRecord
   validates :tax_rate, presence: true, inclusion: { in: ->(_) { TaxCalculator::RATES } }
   validates :product_registry, presence: true
   validate :color_size_unique_within_product
+  validate :ticket_type_presence
+  validate :ticket_type_unique_within_product
   validate :image_format_and_size
 
   before_validation :touch_for_image_removal
+  before_validation :clear_ticket_type_unless_ticket
   before_save :remember_image_replacement
   after_commit :purge_image_if_requested, on: :update
   before_destroy :ensure_not_referenced, prepend: true
@@ -60,10 +63,14 @@ class ProductVariant < ApplicationRecord
 
   # 在庫・入庫・発注画面用（SKU順・SKUラベル）
   def self.sku_options
-    with_product_and_registry.ordered_by_sku.map do |variant|
+    inventory_managed.with_product_and_registry.ordered_by_sku.map do |variant|
       { id: variant.id, label: variant.sku_label }
     end
   end
+
+  scope :inventory_managed, -> {
+    joins(:product_registry).where(product_registries: { artist_ticket: false })
+  }
 
   # クーポン紐付け候補（戸籍のクーポンフラグが立った販売用商品CD）
   def self.coupon_options
@@ -79,6 +86,8 @@ class ProductVariant < ApplicationRecord
   end
 
   def variant_label
+    return ticket_type if artist_ticket?
+
     [ color, size ].compact_blank.join(" ")
   end
 
@@ -94,6 +103,14 @@ class ProductVariant < ApplicationRecord
 
   def orderable_on?(date = Date.current)
     product.nil? || product.orderable_on?(date)
+  end
+
+  def inventory_managed?
+    !product_registry&.artist_ticket?
+  end
+
+  def artist_ticket?
+    product_registry&.artist_ticket? || false
   end
 
   # 商品戸籍の属性は product_registry 経由で読む（戸籍は必須。
@@ -119,7 +136,12 @@ class ProductVariant < ApplicationRecord
 
   private
 
+  def clear_ticket_type_unless_ticket
+    self.ticket_type = nil unless artist_ticket?
+  end
+
   def color_size_unique_within_product
+    return if artist_ticket?
     return if product_id.nil? && product.nil?
     return if color.blank? && size.blank?
 
@@ -177,5 +199,23 @@ class ProductVariant < ApplicationRecord
       errors.add(:base, "発注が存在する商品特性は削除できません")
     end
     throw(:abort) if errors[:base].any?
+  end
+
+  def ticket_type_presence
+    return unless artist_ticket?
+    return if ticket_type.present?
+
+    errors.add(:ticket_type, "を入力してください")
+  end
+
+  def ticket_type_unique_within_product
+    return if ticket_type.blank? || (product_id.nil? && product.nil?)
+
+    siblings = product ? product.product_variants : self.class.where(product_id: product_id)
+    duplicate = siblings.any? do |sibling|
+      !sibling.equal?(self) && !(persisted? && sibling.id == id) &&
+        !sibling.marked_for_destruction? && sibling.ticket_type == ticket_type
+    end
+    errors.add(:ticket_type, "は同じ商品内で重複できません") if duplicate
   end
 end

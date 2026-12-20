@@ -25,7 +25,7 @@ class Customers::CustomerRank
   ].freeze
 
   # 累計購入金額に数える注文ステータス（出荷完了したもの）
-  PURCHASED_STATUSES = %w[shipped partially_returned fully_returned].freeze
+  PURCHASED_STATUSES = %w[shipped ticket_issued partially_returned fully_returned].freeze
 
   # 累計購入金額の集計SQL（注文単位の税込合計へ返品されていない
   # 明細金額の割合を掛けた純額を、顧客ごとに合計する）

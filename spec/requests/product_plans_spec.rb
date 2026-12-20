@@ -21,6 +21,18 @@ RSpec.describe "ProductPlans" do
     expect(response).to redirect_to(product_plans_path)
   end
 
+  it "creates a ticket sales plan with an artist and issuance method" do
+    post product_plans_path, params: { product_plan: {
+      code: "SUMMER-2026", name: "2026年 夏ツアー", sales_type: "ticket",
+      artist_id: artists(:tour_artist).id, ticket_issuance_method: "qr"
+    } }
+
+    plan = ProductPlan.find_by!(code: "SUMMER-2026")
+    expect(response).to redirect_to(product_plans_path)
+    expect(plan).to have_attributes(sales_type: "ticket", ticket_issuance_method: "qr")
+    expect(plan.artist).to eq(artists(:tour_artist))
+  end
+
   it "product can be registered with plan and variant attributes" do
     plan = ProductPlan.create!(code: "2026SS", name: "2026春物")
     post products_path, params: { product: {

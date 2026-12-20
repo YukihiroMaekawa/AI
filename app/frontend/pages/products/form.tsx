@@ -16,6 +16,7 @@ export default function ProductForm({
   taxRates,
   suppliers,
   productPlans,
+  venues,
   blankVariant,
   imageAccept,
   boxCapacity,
@@ -30,6 +31,7 @@ export default function ProductForm({
   taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
   productPlans: LabeledOption[]
+  venues: LabeledOption[]
   blankVariant: ProductVariantForm
   imageAccept: string
   boxCapacity: number
@@ -83,6 +85,7 @@ export default function ProductForm({
       taxRates={taxRates}
       suppliers={suppliers}
       productPlans={productPlans}
+      venues={venues}
       imageAccept={imageAccept}
       boxCapacity={boxCapacity}
       imagePreviewUrls={imagePreviewUrls}

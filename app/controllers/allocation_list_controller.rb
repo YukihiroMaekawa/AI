@@ -12,8 +12,9 @@ class AllocationListController < ApplicationController
     # 一括で読み込み、注文ごとのクエリ（N+1）を発生させない
     # 業務リストもページングする（配送予定日の早い順に1ページ20件）。
     # 一括引当の選択はページを跨いで保持され、対象は選択した注文のみ
-    scope = Order.where(status: %w[pending allocated])
-            .includes(:customer, :warehouse, order_lines: { product_variant: :product },
+    scope = Order.where(status: %w[pending allocated]).with_inventory_lines
+            .includes(:customer, :warehouse,
+                      order_lines: { product_variant: [ :product, :product_registry ] },
                       allocations: { stock: [ { product_variant: [ :product, :product_registry ] }, { shelf: :location } ] })
             .in_delivery_order
     page_records, pagination = paginate(scope)

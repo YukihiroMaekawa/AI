@@ -12,4 +12,13 @@ class InboundScheduleLine < ApplicationRecord
   validates :quantity, presence: true,
             numericality: { only_integer: true, greater_than: 0 }
   validates :product_variant_id, uniqueness: { scope: :inbound_schedule_id }
+  validate :inventory_managed_variant
+
+  private
+
+  def inventory_managed_variant
+    return if product_variant.nil? || product_variant.inventory_managed?
+
+    errors.add(:product_variant, "チケット商品は入庫予定に登録できません")
+  end
 end

@@ -10,6 +10,7 @@ class Allocation < ApplicationRecord
   validates :quantity, presence: true,
             numericality: { only_integer: true, greater_than: 0 }
   validates :stock_id, uniqueness: { scope: :order_line_id }
+  validate :inventory_managed_variant
 
   # 引当明細の表示順（ロケーションコード・棚コードの若い順）。
   # 在庫・SKUも一緒に読み込む。
@@ -31,5 +32,13 @@ class Allocation < ApplicationRecord
   # 検品用QRコードの内容（注文番号・SKU・ロケーション・棚・引当ID）
   def qr_payload
     "#{QR_PREFIX}:#{order.order_number}:#{stock.product_variant.sku}:#{stock.shelf.location.code}:#{stock.shelf.code}:#{id}"
+  end
+
+  private
+
+  def inventory_managed_variant
+    return if stock.nil? || stock.product_variant.inventory_managed?
+
+    errors.add(:stock, "チケット商品は在庫引当できません")
   end
 end

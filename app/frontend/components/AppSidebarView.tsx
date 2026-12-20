@@ -62,6 +62,8 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   driver_message_templates: ScrollText,
   suppliers: Factory,
   customers: Users,
+  artists: Users,
+  venues: MapPin,
   product_plans: Package,
   products: Package,
   packing_insert_settings: PackagePlus,

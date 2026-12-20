@@ -13,9 +13,18 @@ class PurchaseOrderLine < ApplicationRecord
   validates :unit_price, presence: true,
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :tax_rate, presence: true, inclusion: { in: ->(_) { TaxCalculator::RATES } }
+  validate :inventory_managed_variant
 
   # 明細金額（税抜、円）
   def amount
     quantity.to_i * unit_price.to_i
+  end
+
+  private
+
+  def inventory_managed_variant
+    return if product_variant.nil? || product_variant.inventory_managed?
+
+    errors.add(:product_variant, "チケット商品は発注できません")
   end
 end

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# 商品。商品コード・商品名と任意の商品企画だけを持つ。
+# 商品。商品コード・商品名と任意の商品企画・会場だけを持つ。
 # 販売用商品CD・SKU・色・サイズ・販売金額は商品特性（ProductVariant）、
 # カテゴリ・梱包サイズ・容積率・取扱属性などは商品戸籍（ProductRegistry）が持つ。
 class Product < ApplicationRecord
@@ -10,6 +10,7 @@ class Product < ApplicationRecord
 
   # 商品企画（任意。未設定なら常時販売可。期間外の企画の商品は注文登録不可）
   belongs_to :product_plan, optional: true
+  belongs_to :venue, optional: true
   has_many :product_variants, -> { order(:sales_code) }, dependent: :destroy,
            inverse_of: :product
   has_many :packing_insert_settings, dependent: :restrict_with_error
@@ -27,12 +28,13 @@ class Product < ApplicationRecord
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true
   validate :at_least_one_variant
+  validate :ticket_plan_configuration
 
   before_destroy :ensure_not_referenced, prepend: true
 
   scope :ordered, -> { order(:code) }
   scope :with_variants, lambda {
-    includes(:product_plan,
+    includes(:product_plan, :venue,
              product_variants: [ { product_registry: :default_supplier },
                                  { image_attachment: :blob } ])
   }
@@ -92,5 +94,15 @@ class Product < ApplicationRecord
     errors.add(:base, "入庫予定が存在する商品は削除できません") if inbound_schedule_lines.exists?
     errors.add(:base, "発注が存在する商品は削除できません") if purchase_order_lines.exists?
     throw(:abort) if errors[:base].any?
+  end
+
+  def ticket_plan_configuration
+    return unless product_plan&.ticket_sales?
+
+    errors.add(:venue, "はチケット販売の商品に必須です") if venue.nil?
+    return if product_variants.reject(&:marked_for_destruction?)
+                          .all? { |variant| variant.product_registry&.artist_ticket? }
+
+    errors.add(:base, "チケット販売の商品企画では全ての商品特性にアーティストチケットフラグが必要です")
   end
 end

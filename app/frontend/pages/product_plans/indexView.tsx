@@ -13,6 +13,9 @@ export type ProductPlan = {
   name: string
   sales_period_label: string
   sellable: boolean
+  artist_label: string | null
+  sales_type_label: string
+  ticket_issuance_method_label: string | null
 }
 
 export type ProductPlanFilters = { code: string; name: string }
@@ -70,6 +73,8 @@ export default function ProductPlansIndexView({
               <Table.Tr>
                 <Table.Th>企画コード</Table.Th>
                 <Table.Th>名称</Table.Th>
+                <Table.Th>アーティスト</Table.Th>
+                <Table.Th>販売区分・発券方式</Table.Th>
                 <Table.Th>販売期間</Table.Th>
                 <Table.Th>販売可否</Table.Th>
                 <Table.Th>操作</Table.Th>
@@ -80,6 +85,11 @@ export default function ProductPlansIndexView({
                 <Table.Tr key={plan.id}>
                   <Table.Td>{plan.code}</Table.Td>
                   <Table.Td>{plan.name}</Table.Td>
+                  <Table.Td>{plan.artist_label ?? '−'}</Table.Td>
+                  <Table.Td>
+                    {plan.sales_type_label}
+                    {plan.ticket_issuance_method_label && ` / ${plan.ticket_issuance_method_label}`}
+                  </Table.Td>
                   <Table.Td>{plan.sales_period_label}</Table.Td>
                   <Table.Td>
                     {plan.sellable ? (

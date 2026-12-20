@@ -55,11 +55,11 @@ class Orders::ShortageSimulator
   BATCH_SIZE = 100
 
   def each_target_order
-    scope = @orders || Order.pending
+    scope = (@orders || Order.pending).with_inventory_lines
     scope.in_delivery_order.pluck(:id).each_slice(BATCH_SIZE) do |ids|
       orders_by_id = Order.where(id: ids)
                           .select(:id, :order_number, :delivery_date)
-                          .includes(order_lines: { product_variant: :product })
+                          .includes(order_lines: { product_variant: [ :product, :product_registry ] })
                           .index_by(&:id)
       ids.each { |id| yield orders_by_id.fetch(id) }
     end
@@ -81,7 +81,7 @@ class Orders::ShortageSimulator
   end
 
   def judge(order, stock_pool, inbound_pool)
-    shortages = order.order_lines.filter_map do |line|
+    shortages = order.inventory_managed_lines.filter_map do |line|
       available = stock_pool[line.product_variant_id] + inbound_total(inbound_pool[line.product_variant_id])
       next if available >= line.quantity
 
@@ -106,7 +106,7 @@ class Orders::ShortageSimulator
   # 使ったうち最も遅い入庫予定日を、現在庫だけで賄えた場合は nil を返す
   def consume(order, stock_pool, inbound_pool)
     latest_inbound_date = nil
-    order.order_lines.each do |line|
+    order.inventory_managed_lines.each do |line|
       remaining = line.quantity
       from_stock = [ stock_pool[line.product_variant_id], remaining ].min
       stock_pool[line.product_variant_id] -= from_stock

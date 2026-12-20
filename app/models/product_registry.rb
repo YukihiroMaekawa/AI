@@ -38,11 +38,14 @@ class ProductRegistry < ApplicationRecord
   belongs_to :default_supplier, class_name: "Supplier", optional: true
   has_many :packing_insert_setting_items, dependent: :restrict_with_error
 
-  validates :category, presence: true
+  before_validation :clear_inventory_attributes, if: :artist_ticket?
+
+  validates :category, presence: true, unless: :artist_ticket?
   validates :weight_grams, presence: true,
-            numericality: { only_integer: true, greater_than: 0 }
-  validates :packing_type, presence: true, inclusion: { in: PACKING_TYPES.keys }
-  validates :packaging_size, inclusion: { in: PACKAGING_SIZES }
+            numericality: { only_integer: true, greater_than: 0 }, unless: :artist_ticket?
+  validates :packing_type, presence: true, inclusion: { in: PACKING_TYPES.keys },
+                           unless: :artist_ticket?
+  validates :packaging_size, inclusion: { in: PACKAGING_SIZES }, unless: :artist_ticket?
   validates :volume_rate, numericality: { only_integer: true,
                                             greater_than_or_equal_to: 1,
                                             less_than_or_equal_to: Shipping::BoxCapacity::CAPACITY },
@@ -54,6 +57,7 @@ class ProductRegistry < ApplicationRecord
   validate :delivery_flags_exclusive
   validate :coupon_flag_kept_while_linked
   validate :insert_item_kept_while_linked
+  validate :ticket_flag_cannot_change_with_operations
 
   # 1箱に入る個数（容積率から導出。未設定なら nil）
   def units_per_box
@@ -83,6 +87,33 @@ class ProductRegistry < ApplicationRecord
   end
 
   private
+
+  def clear_inventory_attributes
+    self.category = nil
+    self.weight_grams = nil
+    self.packing_type = nil
+    self.packaging_size = nil
+    self.mail_delivery = false
+    self.cool_delivery = false
+    self.hazardous = false
+    self.fragile = false
+    self.volume_rate = nil
+    self.low_stock_threshold = nil
+    self.default_supplier = nil
+    self.subscription_delivery = false
+    self.insert_item = false
+  end
+
+  def ticket_flag_cannot_change_with_operations
+    return unless will_save_change_to_artist_ticket?
+    return unless product_variant&.persisted?
+    return unless product_variant.stocks.exists? || product_variant.order_lines.exists? ||
+                  product_variant.inbound_schedule_lines.exists? ||
+                  product_variant.purchase_order_lines.exists? ||
+                  product_variant.product_variant_stocks.exists?
+
+    errors.add(:artist_ticket, "注文・在庫・入出庫・発注履歴のある特性では変更できません")
+  end
 
   def delivery_flags_exclusive
     return unless mail_delivery && cool_delivery

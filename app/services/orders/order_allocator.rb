@@ -33,7 +33,7 @@ class Orders::OrderAllocator
   # 明細1件の引当予定内訳（保存はしない）。
   # [{ stock:, stock_quantity:, allocated_quantity:, available_quantity:, take: }, ...]
   def plan_for(line)
-    return [] if @warehouse.nil?
+    return [] if @warehouse.nil? || line.product_variant.artist_ticket?
 
     remaining = line.quantity
     candidate_stocks(line).map do |stock|
@@ -45,7 +45,7 @@ class Orders::OrderAllocator
 
   # 全明細のプラン: [{ line:, rows:, total_available:, sufficient: }, ...]
   def plans
-    @order.order_lines.map do |line|
+    @order.inventory_managed_lines.map do |line|
       rows = plan_for(line)
       available = rows.sum { |row| row[:stock].allocatable_quantity }
       { line: line, rows: rows, total_available: available, sufficient: available >= line.quantity }

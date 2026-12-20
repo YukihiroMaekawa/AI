@@ -16,14 +16,18 @@ class Products::ProductCsvRowParser
     "hazardous" => "危険物",
     "fragile" => "割れ物",
     "coupon" => "クーポン対象",
-    "subscription_delivery" => "定期配送可否"
+    "subscription_delivery" => "定期配送可否",
+    "artist_ticket" => "アーティストチケット"
   }.freeze
 
-  def initialize(plans_by_code:, suppliers_by_code:, variants_by_sales_code:, variants_by_sku:)
+  def initialize(plans_by_code:, suppliers_by_code:, variants_by_sales_code:, variants_by_sku:,
+                 artists_by_code: {}, venues_by_code: {})
     @plans_by_code = plans_by_code
     @suppliers_by_code = suppliers_by_code
     @variants_by_sales_code = variants_by_sales_code
     @variants_by_sku = variants_by_sku
+    @artists_by_code = artists_by_code
+    @venues_by_code = venues_by_code
     @seen_sales_codes = {}
     @seen_skus = {}
   end
@@ -36,7 +40,11 @@ class Products::ProductCsvRowParser
     name = row["product_name"].to_s.strip
     return [ nil, "商品名が未入力です" ] if name.empty?
 
-    [ { code: code, name: name }, nil ]
+    venue_code = row["venue_code"].to_s.strip
+    venue = @venues_by_code[venue_code] if venue_code.present?
+    return [ nil, "会場コードが存在しません: #{venue_code}" ] if venue_code.present? && venue.nil?
+
+    [ { code: code, name: name, venue: venue }, nil ]
   end
 
   # 商品企画の属性を先頭行から組み立てる。戻り値は [属性ハッシュ, エラー理由]。
@@ -50,7 +58,10 @@ class Products::ProductCsvRowParser
 
     end_on, end_error = parse_date(row["sales_end_on"], "販売終了日")
     return [ nil, end_error ] if end_error
-    return plan_without_code(name, start_on, end_on) if code.empty?
+    artist_code = row["artist_code"].to_s.strip
+    sales_type = row["sales_type"].to_s.strip
+    issuance_method = row["ticket_issuance_method"].to_s.strip
+    return plan_without_code(name, artist_code, sales_type, issuance_method, start_on, end_on) if code.empty?
 
     existing = @plans_by_code[code]
     plan_name = name.presence || existing&.name
@@ -58,8 +69,24 @@ class Products::ProductCsvRowParser
     if start_on && end_on && end_on < start_on
       return [ nil, "販売終了日は販売開始日以降の日付を指定してください" ]
     end
+    sales_type = sales_type.presence || existing&.sales_type || "standard"
+    return [ nil, "商品企画の販売区分が不正です: #{sales_type}" ] unless ProductPlan::SALES_TYPES.key?(sales_type)
+    issuance_method = issuance_method.presence || (sales_type == "ticket" ? existing&.ticket_issuance_method : nil)
+    if sales_type == "ticket" && !ProductPlan::TICKET_ISSUANCE_METHODS.key?(issuance_method)
+      return [ nil, "発券方式が不正です: #{issuance_method}" ]
+    end
+    if sales_type != "ticket" && issuance_method.present?
+      return [ nil, "通常販売の商品企画に発券方式は設定できません" ]
+    end
 
-    [ { code: code, name: plan_name, sales_start_on: start_on, sales_end_on: end_on }, nil ]
+    artist = @artists_by_code[artist_code] if artist_code.present?
+    artist ||= existing&.artist if artist_code.blank?
+    return [ nil, "アーティストコードが存在しません: #{artist_code}" ] if artist_code.present? && artist.nil?
+    return [ nil, "チケット販売の商品企画にはアーティストが必要です" ] if sales_type == "ticket" && artist.nil?
+
+    [ { code: code, name: plan_name, artist: artist, sales_type: sales_type,
+        ticket_issuance_method: issuance_method.presence,
+        sales_start_on: start_on, sales_end_on: end_on }, nil ]
   end
 
   # 特性1行を検証して属性ハッシュにする。
@@ -78,6 +105,12 @@ class Products::ProductCsvRowParser
 
     registry_attributes, error = registry_attributes_for(row)
     return [ nil, error ] if error
+    if registry_attributes[:artist_ticket] && variant_attributes[:ticket_type].blank?
+      return [ nil, "アーティストチケットの商品特性にはチケット種別が必要です" ]
+    end
+    if !registry_attributes[:artist_ticket] && variant_attributes[:ticket_type].present?
+      return [ nil, "通常商品にチケット種別は設定できません" ]
+    end
 
     existing, error = resolve_existing_variant(sales_code, sku, product_code)
     return [ nil, error ] if error
@@ -90,8 +123,10 @@ class Products::ProductCsvRowParser
   private
 
   # 企画コード空欄の行。企画名・販売期間だけ入っているのは取り違えとして弾く
-  def plan_without_code(name, start_on, end_on)
+  def plan_without_code(name, artist_code, sales_type, issuance_method, start_on, end_on)
     return [ nil, "商品企画コードが未入力です" ] if name.present? || start_on || end_on
+    return [ nil, "商品企画コードが未入力です" ] if artist_code.present? || issuance_method.present?
+    return [ nil, "商品企画コードが未入力です" ] if sales_type.present? && sales_type != "standard"
 
     [ nil, nil ]
   end
@@ -123,11 +158,18 @@ class Products::ProductCsvRowParser
 
     [ { sales_code: sales_code, sku: sku,
         color: row["color"].to_s.strip.presence, size: row["size"].to_s.strip.presence,
+        ticket_type: row["ticket_type"].to_s.strip.presence,
         price: price, tax_rate: tax_rate }, nil ]
   end
 
   # 商品戸籍の項目（容積率・在庫下限数・既定仕入先は空欄で未設定）
   def registry_attributes_for(row)
+    flags, error = boolean_attributes_for(row)
+    return [ nil, error ] if error
+    return [ flags.merge(category: nil, weight_grams: nil, packing_type: nil,
+                         packaging_size: nil, volume_rate: nil, low_stock_threshold: nil,
+                         default_supplier: nil), nil ] if flags[:artist_ticket]
+
     category = row["category"].to_s.strip
     return [ nil, "カテゴリが未入力です" ] if category.empty?
 
@@ -140,8 +182,6 @@ class Products::ProductCsvRowParser
       return [ nil, "梱包区分が不正です: #{packing_type}" ]
     end
 
-    flags, error = boolean_attributes_for(row)
-    return [ nil, error ] if error
     return [ nil, "メール便対応とクール便は同時に設定できません" ] if flags[:mail_delivery] && flags[:cool_delivery]
 
     volume_rate, error = parse_integer(row["volume_rate"], "容積率",

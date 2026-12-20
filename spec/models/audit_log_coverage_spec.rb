@@ -140,6 +140,9 @@ RSpec.describe "audit log coverage" do
         "トラックメッセージ #1（TERM-1）"
       ],
       "DisposalReason" => [ DisposalReason.new(name: "破損"), "廃棄理由 破損" ],
+      "Artist" => [
+        Artist.new(code: "ART-1", name: "テストバンド"), "アーティスト ART-1 テストバンド"
+      ],
       "InboundSchedule" => [ inbound_schedule, "入庫予定 INB-1" ],
       "InboundScheduleLine" => [
         InboundScheduleLine.new(inbound_schedule: inbound_schedule, product_variant: variant),
@@ -158,6 +161,7 @@ RSpec.describe "audit log coverage" do
       "VehicleTerminal" => [
         VehicleTerminal.new(terminal_code: "VT-1"), "車両端末 VT-1"
       ],
+      "Venue" => [ Venue.new(code: "VEN-1", name: "テスト会場"), "会場 VEN-1 テスト会場" ],
       "Order" => [ order, "注文 ORD-1" ],
       "OrderPayment" => [
         OrderPayment.new(order: order, amount: 1100), "入金 ORD-1 1100円"

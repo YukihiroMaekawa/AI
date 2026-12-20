@@ -14,10 +14,10 @@ class ProductsController < ApplicationController
   ].freeze
   # フォーム項目の正。permit（master_crud）はネストした特性・戸籍まで含める
   FORM_FIELDS = [
-    :code, :name, :product_plan_id,
+    :code, :name, :product_plan_id, :venue_id,
     { product_variants_attributes: VARIANT_FIELDS }
   ].freeze
-  WRAP_FIELDS = %i[code name product_plan_id product_variants_attributes].freeze
+  WRAP_FIELDS = %i[code name product_plan_id venue_id product_variants_attributes].freeze
 
   # 画像アップロード時は multipart になるため、JSON と同じく
   # product 配下へ包む（既定の wrap は JSON のみ）
@@ -51,6 +51,7 @@ class ProductsController < ApplicationController
       tax_rates: ProductVariant.tax_rate_options,
       suppliers: Supplier.labeled_options,
       product_plans: ProductPlan.labeled_options,
+      venues: Venue.labeled_options,
       image_accept: ProductVariant::IMAGE_CONTENT_TYPES.join(","),
       box_capacity: Shipping::BoxCapacity::CAPACITY,
       packaging_sizes: ProductRegistry.packaging_size_options

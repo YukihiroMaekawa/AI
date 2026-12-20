@@ -9,14 +9,16 @@ RSpec.describe "Products CSV import/export" do
     defaults = {
       product_code: "0001", product_name: "洋服",
       product_plan_code: "", product_plan_name: "",
+      artist_code: "", sales_type: "standard", ticket_issuance_method: "",
       sales_start_on: "", sales_end_on: "",
-      sales_code: "0001-1", sku: "1111", color: "白", size: "100",
+      venue_code: "", sales_code: "0001-1", sku: "1111", color: "白", size: "100",
+      ticket_type: "",
       price: 1500, tax_rate: 10, category: "衣類", weight_grams: 300,
       packing_type: "small", packaging_size: 100,
       mail_delivery: "false", cool_delivery: "false",
       hazardous: "false", fragile: "false", volume_rate: 20,
       low_stock_threshold: 5, default_supplier_code: "", coupon: "false",
-      subscription_delivery: "false"
+      subscription_delivery: "false", artist_ticket: "false"
     }
     values = defaults.merge(overrides)
     Products::ProductCsvImporter::HEADERS.map { |header| values[header.to_sym] }.join(",")
@@ -72,6 +74,28 @@ RSpec.describe "Products CSV import/export" do
     expect(variant.product_registry.volume_rate).to eq(20)
     expect(variant.product_registry.packaging_size).to eq(100)
     expect(variant.product_registry.default_supplier).to eq(suppliers(:sup_one))
+  end
+
+  it "imports ticket plan, artist, venue and ticket variant without physical inventory fields" do
+    result = import(product_csv(csv_row(
+      product_code: "TICKET-CSV", product_name: "東京公演 8月1日",
+      product_plan_code: "TOUR-CSV", product_plan_name: "2026年 夏ツアー",
+      artist_code: "ART-001", sales_type: "ticket", ticket_issuance_method: "qr",
+      venue_code: "VEN-001", ticket_type: "S席", price: 12_000,
+      category: "", weight_grams: "", packing_type: "", packaging_size: "",
+      volume_rate: "", low_stock_threshold: "", artist_ticket: "true"
+    )))
+
+    expect(result.imported).to eq(1)
+    expect(result.skipped).to eq(0)
+    product = Product.find_by!(code: "TICKET-CSV")
+    variant = product.product_variants.first
+    expect(product.product_plan).to have_attributes(sales_type: "ticket",
+                                                     ticket_issuance_method: "qr")
+    expect(product.product_plan.artist).to eq(artists(:tour_artist))
+    expect(product.venue).to eq(venues(:tokyo_dome))
+    expect(variant).to have_attributes(ticket_type: "S席", price: 12_000)
+    expect(variant.product_registry).to have_attributes(artist_ticket: true, category: nil)
   end
 
   it "updates an existing product and variant, adds new variants, keeps unlisted ones" do

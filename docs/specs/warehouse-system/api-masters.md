@@ -7,6 +7,9 @@
 同期する用途や、入庫予定API（[api-inbound.md](./api-inbound.md)）の
 前提として仕入先コードを同期する用途、注文APIの前提として顧客コードを同期する用途を想定する。
 
+アーティスト・会場マスターは商品画面の事前準備として画面から登録し、
+商品APIでは既存の商品企画コード・会場コードを参照する（これらの登録APIは提供しない）。
+
 - ベースパス: `/api/v1`
 - 識別子は内部IDではなく **各マスターのコード** を使う
   （ロケーションは倉庫コードとの組、棚は倉庫コード・ロケーションコードとの組）
@@ -107,24 +110,29 @@
 |---|---|---|
 | code | ○ | 商品コード（一意）。更新では変更不可（URLの値が正で、ボディの値は無視する） |
 | name | ○ | 商品名 |
-| product_plan_code | | 商品企画コード（任意。販売期間外の企画の商品は注文登録不可）。存在しないコードは 422。null や空文字で未設定に戻せる |
+| product_plan_code | | 商品企画コード（任意。販売期間外の企画の商品は注文登録不可）。存在しないコードは 422。null や空文字で未設定に戻せる。チケット企画は事前に画面で作成する |
+| venue_code | | 会場コード。チケット公演では必須。存在しないコードは 422。会場マスターは事前に登録する |
 | variants | ○ | 商品特性の配列（1件以上） |
 | variants[].sales_code | ○ | 販売用商品CD（一意）。注文登録の単位 |
 | variants[].sku | ○ | SKU（一意）。在庫・入庫・発注の単位 |
-| variants[].color / size | | 色・サイズ。同じ商品内で組み合わせ一意 |
+| variants[].color / size | | 色・サイズ。同じ商品内で組み合わせ一意。チケットでは通常未設定 |
+| variants[].ticket_type | | チケット種別（S席 / A席 / スタンディングなど）。artist_ticket=true の特性では必須 |
 | variants[].price | | 販売金額（税抜、0以上の整数、円。未指定なら null） |
 | variants[].tax_rate | | 消費税率（10 / 8。未指定なら 10） |
-| variants[].category | ○ | カテゴリ（商品戸籍） |
-| variants[].weight_grams | ○ | 重量（g、1以上の整数。商品戸籍） |
-| variants[].packing_type | ○ | 梱包区分（small / medium / large / fragile。商品戸籍） |
+| variants[].category | ○* | 通常品のカテゴリ（商品戸籍）。チケットでは不要 |
+| variants[].weight_grams | ○* | 通常品の重量（g、1以上の整数。商品戸籍）。チケットでは不要 |
+| variants[].packing_type | ○* | 通常品の梱包区分（small / medium / large / fragile。商品戸籍）。チケットでは不要 |
 | variants[].mail_delivery / cool_delivery | | メール便／クール便フラグ（商品戸籍。同時ONは422） |
 | variants[].fragile / hazardous | | 割れ物／危険物フラグ（商品戸籍） |
-| variants[].packaging_size | ○ | 梱包サイズ区分（80・100・200。商品戸籍） |
+| variants[].packaging_size | ○* | 通常品の梱包サイズ区分（80・100・200。商品戸籍）。チケットでは不要 |
 | variants[].volume_rate | | 容積率（1〜100。商品戸籍） |
 | variants[].low_stock_threshold | | 在庫下限数（SKU単位。商品戸籍） |
 | variants[].default_supplier_code | | 既定仕入先コード（商品戸籍。存在しないコードは422） |
 | variants[].coupon | | クーポンフラグ（商品戸籍） |
 | variants[].subscription_delivery | | 定期配送可否（商品戸籍） |
+| variants[].artist_ticket | | アーティストチケットフラグ。true の場合、在庫・入庫・発注・引当・箱割り対象外。true の特性では ticket_type が必須 |
+
+`○*` は通常品で必須。アーティストチケットでは物理在庫属性を設定せず、サーバー側で空値にする。
 
 ### 倉庫
 
@@ -185,10 +193,15 @@
   "code": "0001",
   "name": "洋服",
   "product_plan_code": null,
+  "sales_type": "standard",
+  "ticket_issuance_method": null,
+  "artist_code": null,
+  "venue_code": null,
   "orderable": true,
   "variants": [
     {
       "sales_code": "0001-1", "sku": "1111", "color": "白", "size": "100",
+      "ticket_type": null, "artist_ticket": false,
       "price": 1000, "tax_rate": 10, "category": "衣料", "weight_grams": 300,
       "packing_type": "small", "packaging_size": 100,
       "mail_delivery": false, "cool_delivery": false,

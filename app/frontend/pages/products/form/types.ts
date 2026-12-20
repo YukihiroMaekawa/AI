@@ -4,6 +4,7 @@ export type ProductRegistryForm = {
   weight_grams: number | string
   packing_type: string
   packaging_size: number | string
+  artist_ticket: boolean
   mail_delivery: boolean
   cool_delivery: boolean
   fragile: boolean
@@ -22,6 +23,7 @@ export type ProductVariantForm = {
   sku: string
   color: string | null
   size: string | null
+  ticket_type: string
   price: number | string
   tax_rate: number
   image_url: string | null
@@ -37,6 +39,7 @@ export type ProductFormData = {
   code: string
   name: string
   product_plan_id: number | string
+  venue_id: number | string
   product_variants_attributes: ProductVariantForm[]
 }
 

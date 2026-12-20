@@ -99,6 +99,54 @@ RSpec.describe "Master form pages" do
                     }
   end
 
+  describe "artists" do
+    it_behaves_like "master form pages",
+                    resource: "artists",
+                    index_path: :artists_path,
+                    new_path: :new_artist_path,
+                    edit_path: :edit_artist_path,
+                    list_prop: "artists",
+                    record_prop: "artist",
+                    record: -> { artists(:tour_artist) },
+                    expected_code: "ART-001",
+                    expected_props: ->(_rec) {
+                      { "code" => "ART-001", "name" => "サンプルバンド" }
+                    }
+  end
+
+  describe "venues" do
+    it_behaves_like "master form pages",
+                    resource: "venues",
+                    index_path: :venues_path,
+                    new_path: :new_venue_path,
+                    edit_path: :edit_venue_path,
+                    list_prop: "venues",
+                    record_prop: "venue",
+                    record: -> { venues(:tokyo_dome) },
+                    expected_code: "VEN-001",
+                    expected_props: ->(_rec) {
+                      { "code" => "VEN-001", "name" => "東京ドーム" }
+                    }
+  end
+
+  describe "product_plans" do
+    before do
+      ProductPlan.find_or_create_by!(code: "PLAN-MASTER") { |plan| plan.name = "ツアー" }
+    end
+
+    it_behaves_like "master form pages",
+                    resource: "product_plans",
+                    index_path: :product_plans_path,
+                    new_path: :new_product_plan_path,
+                    edit_path: :edit_product_plan_path,
+                    list_prop: "product_plans",
+                    record_prop: "product_plan",
+                    record: -> { ProductPlan.find_by!(code: "PLAN-MASTER") },
+                    expected_code: "PLAN-MASTER",
+                    expected_props: ->(_rec) { { "code" => "PLAN-MASTER", "name" => "ツアー" } },
+                    form_props: %w[artists sales_types ticket_issuance_methods]
+  end
+
   describe "products" do
     it_behaves_like "master form pages",
                     resource: "products",
@@ -113,7 +161,7 @@ RSpec.describe "Master form pages" do
                       { "code" => "SKU-001", "name" => "商品A", "product_plan_id" => "" }
                     },
                     form_props: %w[
-                      blank_variant packing_types packaging_sizes tax_rates suppliers product_plans
+                      blank_variant packing_types packaging_sizes tax_rates suppliers product_plans venues
                       image_accept box_capacity
                     ]
   end

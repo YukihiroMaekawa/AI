@@ -71,6 +71,7 @@ class Shipping::BoxPacker
       unless @orders.all?(&:allocated?)
         raise InvalidStatus, "引当済みの注文のみ箱割りできます"
       end
+      raise InvalidStatus, "在庫管理対象の商品がありません" if allocations.none?
 
       run = packing_run || PackingRun.create!
       pack_boxes(run, packed_on: Time.zone.today)
