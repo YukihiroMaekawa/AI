@@ -20,6 +20,8 @@ export type SeedData = {
   dispatch: {
     delivery_date: string
     slip_number: string
+    order_id: number
+    order_number: string
   }
   orders: {
     pending: string

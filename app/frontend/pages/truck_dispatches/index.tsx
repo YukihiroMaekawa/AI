@@ -8,17 +8,21 @@ import TruckDispatchesIndexView, { DispatchStop, DispatchTruck } from './indexVi
 
 export default function TruckDispatchesIndex({
   delivery_date,
+  departure_time: departureTime,
   available_dates,
   stops: proposedStops,
   trucks,
 }: {
   delivery_date: string | null
+  departure_time: string
   available_dates: string[]
   stops: DispatchStop[]
   trucks: DispatchTruck[]
 }) {
   const [stops, setStops] = useState(proposedStops)
+  const [selectedDepartureTime, setSelectedDepartureTime] = useState(departureTime)
   useEffect(() => setStops(proposedStops), [proposedStops])
+  useEffect(() => setSelectedDepartureTime(departureTime), [departureTime])
   const errors = usePageErrors()
   const permissions = useScreenPermissions('shipments')
 
@@ -65,6 +69,7 @@ export default function TruckDispatchesIndex({
   const confirm = () => {
     router.post('/truck_dispatches/confirm', {
       delivery_date,
+      departure_time: selectedDepartureTime,
       assignments: stops
         .filter((stop) => stop.truck_id !== null && stop.visit_order !== null)
         .flatMap((stop) =>
@@ -77,20 +82,31 @@ export default function TruckDispatchesIndex({
     })
   }
 
+  const recalculateArrivalWindows = () => {
+    if (!delivery_date) return
+    router.post('/truck_dispatches/recalculate', {
+      delivery_date,
+      departure_time: selectedDepartureTime,
+    })
+  }
+
   return (
     <>
       <Head title="配車最適化" />
       {errText(errors.base) && <Alert color="red">{errText(errors.base)}</Alert>}
       <TruckDispatchesIndexView
         deliveryDate={delivery_date}
+        departureTime={selectedDepartureTime}
         availableDates={available_dates}
         stops={stops}
         trucks={trucks}
         canUpdate={permissions.update}
         onDateChange={changeDate}
+        onDepartureTimeChange={setSelectedDepartureTime}
         onTruckChange={changeTruck}
         onMove={moveStop}
         onConfirm={confirm}
+        onRecalculate={recalculateArrivalWindows}
       />
     </>
   )

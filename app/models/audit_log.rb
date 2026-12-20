@@ -126,6 +126,7 @@ class AuditLog < ApplicationRecord
     "ship" => "出庫",
     "bulk_ship" => "一括出庫",
     "confirm" => "配車確定",
+    "recalculate" => "到着時間帯再計算",
     "transfer" => "トラック所属倉庫変更",
     "restock" => "在庫戻し",
     "place_order" => "発注",

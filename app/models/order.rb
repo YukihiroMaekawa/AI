@@ -48,7 +48,8 @@ class Order < ApplicationRecord
                                      payment_status stripe_setup_session_id
                                      stripe_customer_id stripe_payment_method_id
                                      card_authorized_at stripe_payment_intent_id
-                                     paid_amount paid_at ticket_issued_at updated_at]
+                                     paid_amount paid_at ticket_issued_at
+                                     arrival_window_start_at arrival_window_end_at updated_at]
   # 顧客は必須（画面・CSV・APIの全経路で顧客コードを指定する）
   belongs_to :customer
   has_many :point_transactions, dependent: :nullify
@@ -296,6 +297,13 @@ class Order < ApplicationRecord
 
   def carrier_label
     CARRIERS[effective_carrier]
+  end
+
+  def arrival_window_label
+    return if arrival_window_start_at.blank? || arrival_window_end_at.blank?
+
+    "#{arrival_window_start_at.in_time_zone.strftime("%H:%M")}〜" \
+      "#{arrival_window_end_at.in_time_zone.strftime("%H:%M")}"
   end
 
   def self.carrier_options

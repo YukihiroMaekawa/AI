@@ -5,12 +5,13 @@ module Shipping
     class Confirm
       class InvalidAssignment < StandardError; end
 
-      def self.call(delivery_date:, assignments:)
-        new(delivery_date:, assignments:).call
+      def self.call(delivery_date:, assignments:, departure_time: ArrivalWindowCalculator::DEFAULT_DEPARTURE_TIME)
+        new(delivery_date:, assignments:, departure_time:).call
       end
 
-      def initialize(delivery_date:, assignments:)
+      def initialize(delivery_date:, assignments:, departure_time:)
         @delivery_date = Date.iso8601(delivery_date.to_s)
+        @departure_time = departure_time.presence || ArrivalWindowCalculator::DEFAULT_DEPARTURE_TIME
         @assignments = Array(assignments).map { |assignment| self.class.normalize(assignment) }
       rescue Date::Error
         raise InvalidAssignment, "配送予定日を選び直してください"
@@ -21,14 +22,21 @@ module Shipping
         raise InvalidAssignment, "箱の指定が重複しています" unless unique_box_ids?
 
         ShipmentBox.transaction do
+          ArrivalWindowCalculator.lock_route_boxes(delivery_date: @delivery_date)
           boxes = ShipmentBox.where(id: @assignments.map { |assignment| assignment[:box_id] })
-                             .order(:id).lock.includes(:order, items: { allocation: { stock: { product_variant: :product_registry } } })
+                             .order(:id).lock.includes(:order, items: { allocation: [
+                               { stock: { product_variant: :product_registry } },
+                               { order_line: :order }
+                             ] })
                              .to_a
           trucks = Truck.where(id: @assignments.map { |assignment| assignment[:truck_id] }.uniq)
                         .order(:id).lock.index_by(&:id)
           validate_records(boxes, trucks)
+          validate_order_trucks(boxes)
           validate_capacity(boxes, trucks)
-          persist_assignments(boxes)
+          count = persist_assignments(boxes)
+          ArrivalWindowCalculator.call(delivery_date: @delivery_date, departure_time: @departure_time)
+          count
         end
       end
 
@@ -69,10 +77,11 @@ module Shipping
       end
 
       def validate_stop_orders(boxes, assignments_by_box)
-        boxes.group_by do |box|
+        stop_groups = boxes.group_by do |box|
           assignment = assignments_by_box.fetch(box.id)
           [ assignment[:truck_id], assignment[:visit_order] ]
-        end.each_value do |stop_boxes|
+        end
+        stop_groups.each do |(truck_id, visit_order), stop_boxes|
           addresses = stop_boxes.map { |box| normalized(box.order.recipient_address) }.uniq
           raise InvalidAssignment, "同じ訪問順には同じ配送先を指定してください" if addresses.size > 1
         end
@@ -81,10 +90,48 @@ module Shipping
           latest_order = ShipmentBox.shipped.where(truck_id: truck_id)
                                     .joins(:order).where(orders: { delivery_date: @delivery_date })
                                     .maximum(:visit_order).to_i
-          next if @assignments.select { |assignment| assignment[:truck_id] == truck_id }
-                              .all? { |assignment| assignment[:visit_order] > latest_order }
+          next if stop_groups.all? do |(assigned_truck_id, visit_order), stop_boxes|
+            assigned_truck_id != truck_id || visit_order > latest_order ||
+              existing_stop_matches?(truck_id, visit_order, stop_boxes)
+          end
 
           raise InvalidAssignment, "訪問順を更新してから確定してください"
+        end
+      end
+
+      def existing_stop_matches?(truck_id, visit_order, boxes)
+        existing_boxes = ShipmentBox.shipped.where(truck_id:, visit_order:)
+                                    .joins(:order).where(orders: { delivery_date: @delivery_date })
+                                    .includes(:order).to_a
+        return false if existing_boxes.empty?
+
+        addresses = (existing_boxes + boxes).map { |box| normalized(box.order.recipient_address) }.uniq
+        addresses.one?
+      end
+
+      def validate_order_trucks(boxes)
+        order_ids = boxes.flat_map(&:member_orders).map(&:id).uniq
+        assignments_by_box = @assignments.index_by { |assignment| assignment[:box_id] }
+        orders = Order.where(id: order_ids).order(:id)
+                      .includes(shipment_boxes: { items: { allocation: { order_line: :order } } })
+                      .lock.to_a
+
+        orders.each do |order|
+          order_boxes = (order.shipment_boxes.to_a + boxes.select do |box|
+            box.member_orders.any? { |member_order| member_order.id == order.id }
+          end).uniq.select do |box|
+            box.shipped? && (assignments_by_box.key?(box.id) || box.truck_id.present?)
+          end
+          truck_ids = order_boxes.map do |box|
+            assignments_by_box[box.id]&.fetch(:truck_id) || box.truck_id
+          end
+          visit_orders = order_boxes.map do |box|
+            assignments_by_box[box.id]&.fetch(:visit_order) || box.visit_order
+          end
+          next if truck_ids.none?(&:nil?) && truck_ids.uniq.one? &&
+                  visit_orders.none?(&:nil?) && visit_orders.uniq.one?
+
+          raise InvalidAssignment, "同じ注文の箱は同じトラック・訪問順に割り当ててください"
         end
       end
 
