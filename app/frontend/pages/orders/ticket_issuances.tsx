@@ -5,6 +5,7 @@ import PageTitle from '../../components/PageTitle'
 type TicketIssuance = {
   ticket_type: string
   issuance_method_label: string
+  seat_label: string | null
   ticket_code: string
   qr_code_svg: string | null
 }
@@ -32,6 +33,7 @@ export default function TicketIssuances({
               <Stack gap="xs">
                 <Text fw={600}>{issuance.ticket_type}</Text>
                 <Text size="sm">{issuance.issuance_method_label}</Text>
+                {issuance.seat_label && <Text size="sm">座席: {issuance.seat_label}</Text>}
                 <Text size="sm">発券コード: {issuance.ticket_code}</Text>
                 {issuance.qr_code_svg && (
                   <img

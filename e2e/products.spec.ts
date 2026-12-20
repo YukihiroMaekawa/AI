@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { acceptDialogs, clickLink, createOrder, field, row, selectField } from './helpers'
+import { acceptDialogs, clickLink, field, row, selectField } from './helpers'
 
 const tokyoDateTime = (offsetHours: number) =>
   new Date(Date.now() + offsetHours * 60 * 60 * 1000 + 9 * 60 * 60 * 1000)
@@ -117,6 +117,34 @@ test.describe('商品マスター', () => {
     await field(page, '名称').fill('E2E東京ドーム')
     await page.getByRole('button', { name: '登録する' }).click()
 
+    await page.goto('/seats')
+    for (const seatNumber of [1, 2]) {
+      await clickLink(page.getByRole('link', { name: '新規登録' }), '**/seats/new')
+      await field(page, '会場').selectOption({ label: `${venueCode} E2E東京ドーム` })
+      await field(page, '座席種別').fill('アリーナA')
+      await field(page, '列').fill('1')
+      await field(page, '番号').fill(String(seatNumber))
+      if (seatNumber === 1) {
+        await page.screenshot({
+          path: 'docs/manual/images/126-seat-new.png',
+          fullPage: true,
+        })
+      }
+      await page.getByRole('button', { name: '登録する' }).click()
+      await page.waitForURL('**/seats')
+    }
+    await expect(row(page, 'アリーナA 1列1番')).toBeVisible()
+    await page.screenshot({ path: 'docs/manual/images/126-seats.png', fullPage: true })
+    await clickLink(
+      row(page, 'アリーナA 1列2番').getByRole('link', { name: '編集' }),
+      '**/seats/*/edit',
+    )
+    await page.screenshot({ path: 'docs/manual/images/126-seat-edit.png', fullPage: true })
+    await field(page, '番号').fill('3')
+    await page.getByRole('button', { name: '更新する' }).click()
+    await page.waitForURL('**/seats')
+    await expect(row(page, 'アリーナA 1列3番')).toBeVisible()
+
     await page.goto('/tours')
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/tours/new')
     await field(page, 'ツアーコード').fill(tourCode)
@@ -129,6 +157,7 @@ test.describe('商品マスター', () => {
     await field(page, '販売単位コード').fill(salesUnitCode)
     await field(page, '名称').fill('ファンクラブ先行')
     await field(page, '販売方法').selectOption({ label: '先着' })
+    await field(page, '申込時の席種指定').selectOption({ label: '指定可能' })
     await field(page, '申込開始日時').fill(tokyoDateTime(-1))
     await field(page, '申込締切日時').fill(tokyoDateTime(24))
     await field(page, '抽選日時').fill(tokyoDateTime(25))
@@ -193,6 +222,7 @@ test.describe('商品マスター', () => {
     await field(page, '枚数（1申込4枚まで）').fill('2')
     await field(page, '希望順位 1').selectOption({ index: 1 })
     await field(page, 'チケット種別').selectOption({ index: 1 })
+    await field(page, '座席種別（任意）').selectOption({ label: 'アリーナA' })
     await page.getByRole('button', { name: '申込を登録' }).click()
     const application = row(page, 'E2E-CUS E2E顧客')
     await expect(application).toContainText('当選')
@@ -206,11 +236,12 @@ test.describe('商品マスター', () => {
       fullPage: true,
     })
 
-    const orderNumber = `E2E-TICKET-ORDER-${suffix}`
-    await createOrder(page, orderNumber, {
-      productLabel: `${productCode}-S 東京公演 8月1日 S席`,
-    })
-    const order = row(page, orderNumber)
+    const orderNumber = (await application.locator('td').nth(7).textContent())?.trim()
+    expect(orderNumber).toMatch(/^TKT-/)
+    await page.goto('/orders')
+    await field(page, '注文番号').fill(orderNumber!)
+    await page.getByRole('button', { name: '検索' }).click()
+    const order = row(page, orderNumber!)
     await expect(order.getByRole('button', { name: '発券済みにする' })).toBeVisible()
     acceptDialogs(page, /チケットを発券済みにしますか/)
     await order.getByRole('button', { name: '発券済みにする' }).click()
@@ -218,12 +249,22 @@ test.describe('商品マスター', () => {
     await expect(order.getByRole('button', { name: '引当' })).toHaveCount(0)
     await expect(order.getByRole('button', { name: '出庫' })).toHaveCount(0)
     await clickLink(
-      order.getByRole('link', { name: '発券情報（1枚）' }),
+      order.getByRole('link', { name: '発券情報（2枚）' }),
       /\/orders\/\d+\/ticket_issuances/,
     )
-    await expect(page.getByRole('img', { name: 'S席のQRコード' })).toBeVisible()
-    await expect(page.getByText(/発券コード:/)).toBeVisible()
-    const issuanceCode = await page.getByText(/^発券コード:/).textContent()
+    await expect(page.getByText(/^座席:/)).toHaveCount(2)
+    await expect(page.getByText('座席: アリーナA 1列1番')).toBeVisible()
+    await expect(page.getByText('座席: アリーナA 1列3番')).toBeVisible()
+    await expect(page.getByRole('img', { name: 'S席のQRコード' })).toHaveCount(2)
+    await expect(page.getByText(/発券コード:/)).toHaveCount(2)
+    await page.screenshot({
+      path: 'docs/manual/images/127-ticket-issuances.png',
+      fullPage: true,
+    })
+    const issuanceCode = await page
+      .getByText(/^発券コード:/)
+      .first()
+      .textContent()
     const ticketCode = issuanceCode?.replace('発券コード:', '').trim()
     expect(ticketCode).toBeTruthy()
 

@@ -5,7 +5,8 @@ class SalesUnitsController < ApplicationController
 
   master_crud SalesUnit,
               permitted: %i[code name tour_id sale_method application_starts_at
-                             application_ends_at draw_at payment_deadline_at price target_audience],
+                             application_ends_at draw_at payment_deadline_at price target_audience
+                             seat_type_selection_enabled],
               immutable: %i[code]
 
   def index
@@ -20,10 +21,12 @@ class SalesUnitsController < ApplicationController
       sales_unit: {
         code: "", name: "", tour_id: "", sale_method: "lottery",
         application_starts_at: "", application_ends_at: "", draw_at: "",
-        payment_deadline_at: "", price: "", target_audience: ""
+        payment_deadline_at: "", price: "", target_audience: "",
+        seat_type_selection_enabled: false
       },
       tours: Tour.labeled_options,
-      sale_methods: SalesUnit.sale_method_options
+      sale_methods: SalesUnit.sale_method_options,
+      seat_type_selection_options: SalesUnit.seat_type_selection_options
     }
   end
 
@@ -32,7 +35,8 @@ class SalesUnitsController < ApplicationController
     render inertia: "sales_units/edit", props: {
       sales_unit: serialize(sales_unit),
       tours: Tour.labeled_options,
-      sale_methods: SalesUnit.sale_method_options
+      sale_methods: SalesUnit.sale_method_options,
+      seat_type_selection_options: SalesUnit.seat_type_selection_options
     }
   end
 
@@ -52,6 +56,7 @@ class SalesUnitsController < ApplicationController
       payment_deadline_at: sales_unit.payment_deadline_at&.in_time_zone&.strftime("%Y-%m-%dT%H:%M"),
       price: sales_unit.price,
       target_audience: sales_unit.target_audience,
+      seat_type_selection_enabled: sales_unit.seat_type_selection_enabled,
       lottery_drawn_at: sales_unit.lottery_drawn_at
     }
   end

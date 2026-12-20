@@ -48,6 +48,7 @@ class AuditLog < ApplicationRecord
     "customers" => "顧客",
     "artists" => "アーティスト",
     "venues" => "会場",
+    "seats" => "座席",
     "tours" => "ツアー",
     "sales_units" => "販売単位",
     "performances" => "公演",
@@ -452,6 +453,7 @@ class AuditLog < ApplicationRecord
     when DisposalReason then "廃棄理由 #{record.name}"
     when Artist then "アーティスト #{record.label}"
     when Venue then "会場 #{record.label}"
+    when Seat then "座席 #{record.venue.name} #{record.label}"
     when Tour then "ツアー #{record.label}"
     when SalesUnit then "販売単位 #{record.label}"
     when Performance then "公演 #{record.label}"

@@ -24,14 +24,21 @@ type PerformanceOption = {
   id: number
   label: string
   ticket_variants: TicketVariantOption[]
+  seat_types: string[]
 }
 type SalesUnitOption = {
   id: number
   label: string
   sale_method: string
+  seat_type_selection_enabled: boolean
   performances: PerformanceOption[]
 }
-type ChoiceForm = { performance_id: string; product_variant_id: string; priority: number }
+type ChoiceForm = {
+  performance_id: string
+  product_variant_id: string
+  seat_type: string
+  priority: number
+}
 type ApplicationForm = {
   sales_unit_id: string
   customer_id: string
@@ -46,6 +53,7 @@ type Application = {
   status_label: string
   payment_deadline_at: string
   winning_performance: string | null
+  winning_seat_type: string | null
   order_number: string | null
   companion_names: string | null
   can_edit_companions: boolean
@@ -69,7 +77,7 @@ export default function TicketApplicationsIndex({
     sales_unit_id: '',
     customer_id: '',
     quantity: 1,
-    choices: [{ performance_id: '', product_variant_id: '', priority: 1 }],
+    choices: [{ performance_id: '', product_variant_id: '', seat_type: '', priority: 1 }],
   })
   const errors = form.errors as unknown as Record<string, string | string[] | undefined>
   const [selectedSalesUnitId, setSelectedSalesUnitId] = useState('')
@@ -79,7 +87,12 @@ export default function TicketApplicationsIndex({
   const addChoice = () => {
     form.setData('choices', [
       ...form.data.choices,
-      { performance_id: '', product_variant_id: '', priority: form.data.choices.length + 1 },
+      {
+        performance_id: '',
+        product_variant_id: '',
+        seat_type: '',
+        priority: form.data.choices.length + 1,
+      },
     ])
   }
   const removeChoice = (index: number) => {
@@ -128,7 +141,7 @@ export default function TicketApplicationsIndex({
                 setSelectedSalesUnitId(id)
                 form.setData('sales_unit_id', id)
                 form.setData('choices', [
-                  { performance_id: '', product_variant_id: '', priority: 1 },
+                  { performance_id: '', product_variant_id: '', seat_type: '', priority: 1 },
                 ])
               }}
               data={[
@@ -170,6 +183,7 @@ export default function TicketApplicationsIndex({
                         ...choice,
                         performance_id: event.target.value,
                         product_variant_id: '',
+                        seat_type: '',
                       }
                       form.setData('choices', choices)
                     }}
@@ -183,6 +197,26 @@ export default function TicketApplicationsIndex({
                     error={errText(errors[`application_choices.${index}.performance_id`])}
                     style={{ flex: 1 }}
                   />
+                  {selectedSalesUnit?.seat_type_selection_enabled && (
+                    <NativeSelect
+                      label="座席種別（任意）"
+                      value={choice.seat_type}
+                      onChange={(event) => {
+                        const choices = [...form.data.choices]
+                        choices[index] = { ...choice, seat_type: event.target.value }
+                        form.setData('choices', choices)
+                      }}
+                      data={[
+                        { value: '', label: '指定なし' },
+                        ...(performance?.seat_types || []).map((seatType) => ({
+                          value: seatType,
+                          label: seatType,
+                        })),
+                      ]}
+                      error={errText(errors[`application_choices.${index}.seat_type`])}
+                      style={{ flex: 1 }}
+                    />
+                  )}
                   <NativeSelect
                     label="チケット種別"
                     value={choice.product_variant_id}
@@ -231,6 +265,7 @@ export default function TicketApplicationsIndex({
                   <Table.Th>枚数</Table.Th>
                   <Table.Th>状態</Table.Th>
                   <Table.Th>当選公演</Table.Th>
+                  <Table.Th>希望座席種別</Table.Th>
                   <Table.Th>入金期限</Table.Th>
                   <Table.Th>注文番号</Table.Th>
                   <Table.Th>同行者</Table.Th>
@@ -245,6 +280,7 @@ export default function TicketApplicationsIndex({
                     <Table.Td>{application.quantity}</Table.Td>
                     <Table.Td>{application.status_label}</Table.Td>
                     <Table.Td>{application.winning_performance || '—'}</Table.Td>
+                    <Table.Td>{application.winning_seat_type || '指定なし'}</Table.Td>
                     <Table.Td>{application.payment_deadline_at}</Table.Td>
                     <Table.Td>{application.order_number || '—'}</Table.Td>
                     <Table.Td>

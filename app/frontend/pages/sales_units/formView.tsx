@@ -12,6 +12,7 @@ export default function SalesUnitFormView({
   processing,
   tours,
   saleMethods,
+  seatTypeSelectionOptions,
   submitLabel,
   codeReadOnly,
   onFieldChange,
@@ -22,9 +23,10 @@ export default function SalesUnitFormView({
   processing: boolean
   tours: LabeledOption[]
   saleMethods: { value: string; label: string }[]
+  seatTypeSelectionOptions: { value: boolean; label: string }[]
   submitLabel: string
   codeReadOnly?: boolean
-  onFieldChange: (field: keyof SalesUnitFormData, value: string) => void
+  onFieldChange: (field: keyof SalesUnitFormData, value: string | boolean) => void
   onSubmit: () => void
 }) {
   return (
@@ -56,6 +58,18 @@ export default function SalesUnitFormView({
           onChange={(event) => onFieldChange('sale_method', event.target.value)}
           data={saleMethods}
           error={errText(errors.sale_method)}
+        />
+        <NativeSelect
+          label="申込時の席種指定"
+          value={String(data.seat_type_selection_enabled)}
+          onChange={(event) =>
+            onFieldChange('seat_type_selection_enabled', event.target.value === 'true')
+          }
+          data={seatTypeSelectionOptions.map((option) => ({
+            value: String(option.value),
+            label: option.label,
+          }))}
+          error={errText(errors.seat_type_selection_enabled)}
         />
         <TextInput
           label="申込開始日時"

@@ -33,6 +33,7 @@ module AuditLoggable
     "ProductRegistry" => "products",
     "Artist" => "artists",
     "Venue" => "venues",
+    "Seat" => "seats",
     "Tour" => "tours",
     "SalesUnit" => "sales_units",
     "Performance" => "performances",

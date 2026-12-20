@@ -184,6 +184,11 @@ RSpec.describe "audit log coverage" do
         VehicleInspectionItem.new(name: "ブレーキ"), "車両点検項目 ブレーキ"
       ],
       "Venue" => [ Venue.new(code: "VEN-1", name: "テスト会場"), "会場 VEN-1 テスト会場" ],
+      "Seat" => [
+        Seat.new(venue: Venue.new(code: "VEN-1", name: "テスト会場"), seat_type: "アリーナA",
+                 row_number: 1, seat_number: 1),
+        "座席 テスト会場 アリーナA 1列1番"
+      ],
       "Order" => [ order, "注文 ORD-1" ],
       "OrderPayment" => [
         OrderPayment.new(order: order, amount: 1100), "入金 ORD-1 1100円"

@@ -33,6 +33,15 @@ class TicketApplication < ApplicationRecord
     application_choices.detect { |choice| choice.result == "won" }
   end
 
+  def has_unissued_digital_tickets?
+    return true if status == "won"
+
+    digital_lines = order&.order_lines&.select do |line|
+      line.product_variant.ticket_issuance_method.in?(%w[qr convenience_store])
+    end || []
+    digital_lines.sum(&:quantity) > digital_lines.sum { |line| line.ticket_issuances.size }
+  end
+
   private
 
   def choice_count_and_priority

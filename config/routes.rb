@@ -64,6 +64,7 @@ Rails.application.routes.draw do
   end
   resources :artists, only: %i[index new create edit update destroy]
   resources :venues, only: %i[index new create edit update destroy]
+  resources :seats, only: %i[index new create edit update destroy]
   resources :tours, only: %i[index new create edit update destroy]
   resources :sales_units, only: %i[index new create edit update destroy]
   resources :performances, only: %i[index new create edit update destroy]

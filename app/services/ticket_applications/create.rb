@@ -32,7 +32,8 @@ class TicketApplications::Create
         application.application_choices.build(
           performance_id: choice.fetch(:performance_id),
           product_variant_id: choice.fetch(:product_variant_id),
-          priority: choice.fetch(:priority)
+          priority: choice.fetch(:priority),
+          seat_type: choice[:seat_type]
         )
       end
       application.save!

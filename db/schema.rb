@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_030000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -157,6 +157,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_020000) do
     t.string "result", default: "pending", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "seat_type", limit: 80
     t.index ["performance_id", "result"], name: "index_application_choices_on_performance_id_and_result"
     t.index ["performance_id"], name: "index_application_choices_on_performance_id"
     t.index ["product_variant_id"], name: "index_application_choices_on_product_variant_id"
@@ -1039,11 +1040,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_020000) do
     t.string "target_audience"
     t.datetime "lottery_drawn_at"
     t.datetime "lottery_batch_started_at"
+    t.boolean "seat_type_selection_enabled", default: false, null: false
     t.index ["sale_method", "draw_at", "lottery_drawn_at"], name: "index_sales_units_for_lottery_schedule"
     t.index ["tour_id", "code"], name: "index_sales_units_on_tour_id_and_code", unique: true
     t.index ["tour_id"], name: "index_sales_units_on_tour_id"
     t.check_constraint "price IS NULL OR price > 0", name: "sales_units_price_positive"
     t.check_constraint "sale_method::text = ANY (ARRAY['lottery'::character varying::text, 'first_come'::character varying::text])", name: "sales_units_sale_method_valid"
+  end
+
+  create_table "seats", force: :cascade do |t|
+    t.bigint "venue_id", null: false
+    t.string "seat_type", limit: 80, null: false
+    t.integer "row_number", null: false
+    t.integer "seat_number", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["venue_id", "seat_type", "row_number", "seat_number"], name: "index_seats_on_venue_type_row_number", unique: true
+    t.index ["venue_id"], name: "index_seats_on_venue_id"
+    t.check_constraint "row_number > 0 AND seat_number > 0", name: "seats_row_and_number_positive"
   end
 
   create_table "shelves", force: :cascade do |t|
@@ -1342,8 +1356,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_020000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "checked_in_at"
+    t.bigint "performance_id"
+    t.bigint "seat_id"
     t.index ["order_line_id"], name: "index_ticket_issuances_on_order_line_id"
+    t.index ["performance_id", "seat_id"], name: "index_ticket_issuances_on_performance_and_seat", unique: true, where: "(performance_id IS NOT NULL AND seat_id IS NOT NULL)"
+    t.index ["performance_id"], name: "index_ticket_issuances_on_performance_id"
+    t.index ["seat_id"], name: "index_ticket_issuances_on_seat_id"
     t.index ["ticket_code"], name: "index_ticket_issuances_on_ticket_code", unique: true
+    t.check_constraint "(performance_id IS NULL AND seat_id IS NULL) OR (performance_id IS NOT NULL AND seat_id IS NOT NULL)", name: "ticket_issuances_seat_and_performance_present_together"
     t.check_constraint "issuance_method::text = ANY (ARRAY['qr'::character varying::text, 'convenience_store'::character varying::text])", name: "ticket_issuances_method_valid"
   end
 
@@ -1645,6 +1665,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_020000) do
   add_foreign_key "sales_records", "product_variants", on_delete: :nullify
   add_foreign_key "sales_records", "shipment_returns", on_delete: :cascade
   add_foreign_key "sales_units", "tours", on_delete: :restrict
+  add_foreign_key "seats", "venues"
   add_foreign_key "shelves", "locations"
   add_foreign_key "shipment_box_inserts", "orders"
   add_foreign_key "shipment_box_inserts", "product_registries"
@@ -1680,6 +1701,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_020000) do
   add_foreign_key "ticket_applications", "orders", on_delete: :restrict
   add_foreign_key "ticket_applications", "sales_units", on_delete: :restrict
   add_foreign_key "ticket_issuances", "order_lines", on_delete: :cascade
+  add_foreign_key "ticket_issuances", "performances"
+  add_foreign_key "ticket_issuances", "seats"
   add_foreign_key "truck_calls", "users", on_delete: :nullify
   add_foreign_key "truck_calls", "vehicle_terminals", on_delete: :nullify
   add_foreign_key "truck_messages", "driver_sessions", on_delete: :nullify
