@@ -135,6 +135,10 @@ Rails.application.routes.draw do
       as: :demand_forecast_report
   get "demand_forecast_report/export", to: "demand_forecast_reports#export",
       as: :export_demand_forecast_report
+  get "truck_fleet_forecast", to: "truck_fleet_forecasts#index",
+      as: :truck_fleet_forecast
+  post "truck_fleet_forecast/transfer", to: "truck_fleet_forecasts#transfer",
+       as: :transfer_truck_fleet_forecast
   resources :purchase_order_suggestions, only: %i[index create]
   # 請求管理（仕入先への支払い通知の発行・一覧・詳細・取消）
   resources :supplier_payment_notices, only: %i[index show create] do

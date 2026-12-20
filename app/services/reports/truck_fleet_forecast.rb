@@ -216,9 +216,9 @@ class Reports::TruckFleetForecast
   end
 
   def required_trucks(boxes_by_size)
-    return unless @reference_capacity&.positive?
+    return unless reference_capacity&.positive?
 
-    (daily_load(boxes_by_size) / @reference_capacity).ceil
+    (daily_load(boxes_by_size) / reference_capacity).ceil
   end
 
   def daily_load(boxes_by_size)
