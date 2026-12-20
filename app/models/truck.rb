@@ -5,6 +5,7 @@ class Truck < ApplicationRecord
 
   belongs_to :warehouse
   has_many :shipment_boxes, dependent: :restrict_with_error
+  has_many :mileage_entries, class_name: "TruckMileageEntry", dependent: :restrict_with_error
   has_many :vehicle_terminals, dependent: :restrict_with_error
   has_one_attached :photo, dependent: :purge_later
 

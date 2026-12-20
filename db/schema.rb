@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_155300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1194,6 +1194,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_155300) do
     t.index ["vehicle_terminal_id"], name: "index_truck_messages_on_vehicle_terminal_id"
   end
 
+  create_table "truck_mileage_entries", force: :cascade do |t|
+    t.bigint "truck_id", null: false
+    t.date "mileage_date", null: false
+    t.string "entry_type", null: false
+    t.decimal "distance_km", precision: 12, scale: 3, null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["truck_id", "mileage_date"], name: "index_truck_mileage_entries_on_truck_id_and_mileage_date"
+    t.index ["truck_id", "mileage_date"], name: "index_truck_mileage_tracking_once_per_day", unique: true, where: "((entry_type)::text = 'tracking'::text)"
+    t.index ["truck_id"], name: "index_truck_mileage_entries_on_truck_id"
+    t.index ["truck_id"], name: "index_truck_mileage_initial_once", unique: true, where: "((entry_type)::text = 'initial'::text)"
+    t.check_constraint "distance_km >= 0::numeric OR entry_type::text = 'adjustment'::text", name: "truck_mileage_entries_distance"
+    t.check_constraint "entry_type::text = ANY (ARRAY['initial'::character varying, 'tracking'::character varying, 'adjustment'::character varying]::text[])", name: "truck_mileage_entries_entry_type"
+  end
+
   create_table "trucks", force: :cascade do |t|
     t.string "vehicle_number", null: false
     t.string "registration_number", null: false
@@ -1399,6 +1415,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_155300) do
   add_foreign_key "truck_calls", "vehicle_terminals", on_delete: :nullify
   add_foreign_key "truck_messages", "driver_sessions", on_delete: :nullify
   add_foreign_key "truck_messages", "vehicle_terminals"
+  add_foreign_key "truck_mileage_entries", "trucks", on_delete: :restrict
   add_foreign_key "trucks", "warehouses", on_delete: :restrict
   add_foreign_key "users", "roles"
   add_foreign_key "vehicle_terminals", "trucks"

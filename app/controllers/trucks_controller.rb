@@ -19,7 +19,11 @@ class TrucksController < ApplicationController
                                     statuses: Truck.status_options,
                                     voice_calls_enabled: VoiceCalls::Configuration.enabled?
                                   }) do |trucks|
-      trucks.map { |truck| serialize(truck) }
+      mileage_totals = TruckMileageEntry.where(truck_id: trucks.map(&:id))
+                                        .group(:truck_id).sum(:distance_km)
+      trucks.map do |truck|
+        serialize(truck).merge(cumulative_mileage_km: (mileage_totals[truck.id] || 0).to_f)
+      end
     end
   end
 

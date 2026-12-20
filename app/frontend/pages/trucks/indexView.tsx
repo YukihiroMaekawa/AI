@@ -20,6 +20,7 @@ export type Truck = {
   inspection_due_on: string
   photo_url: string | null
   vehicle_terminal_id: number | null
+  cumulative_mileage_km: number
 }
 
 export type TruckFilters = {
@@ -93,6 +94,7 @@ export default function TrucksIndexView({
                 <Table.Th>所属倉庫</Table.Th>
                 <Table.Th>状態</Table.Th>
                 <Table.Th>車検期限</Table.Th>
+                <Table.Th>累計走行距離（km）</Table.Th>
                 <Table.Th>操作</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -115,6 +117,7 @@ export default function TrucksIndexView({
                   <Table.Td>{truck.warehouse_label}</Table.Td>
                   <Table.Td>{truck.status_label}</Table.Td>
                   <Table.Td>{truck.inspection_due_on}</Table.Td>
+                  <Table.Td>{truck.cumulative_mileage_km.toLocaleString()}</Table.Td>
                   <Table.Td>
                     <Group gap="xs" wrap="nowrap">
                       {permissions.update && (

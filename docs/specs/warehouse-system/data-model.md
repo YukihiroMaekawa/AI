@@ -34,6 +34,18 @@
 積載量を最大まで使う箱数を返す。大きい区分を優先し、最大積載箱数は
 `Truck#maximum_box_count` で取得できる。
 
+## truck_mileage_entries（トラック走行距離履歴）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| truck_id | bigint | NOT NULL, FK → trucks (RESTRICT) | 対象トラック |
+| mileage_date | date | NOT NULL | 初期値または距離履歴の日付 |
+| entry_type | string | NOT NULL | `initial`（初期累計）・`tracking`（位置情報から算出）・`adjustment`（手動補正） |
+| distance_km | decimal(12,3) | NOT NULL | 距離。補正は正負の増減値 |
+| note | text | 任意 | 手動補正理由 |
+
+初期値はトラックごとに1件、位置情報から算出する距離はトラック・日ごとに1件とし、再反映時は同じ履歴を更新する。累計は全履歴の合計、日別・月別は初期値を除いた距離の合計で算出する。距離算出にはDynamoDBの軌跡履歴を使う。
+
 `shipment_boxes.truck_id` と `visit_order` は、配車確定後のトラックと訪問順を記録する。
 両方未設定、またはトラック設定済みで訪問順が正の整数の場合だけ有効。梱包サイズ区分は
 箱の中の商品戸籍から導出し、別の箱情報として重複保存しない。
