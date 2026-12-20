@@ -30,6 +30,7 @@ module Api
         return authentication_failed unless terminal&.authenticate(params[:password]) && driver
 
         session, token = DriverSession.issue!(vehicle_terminal: terminal, driver: driver)
+        TruckTracking::LocationBroadcaster.call(terminal.truck_id)
         render json: {
           token: token,
           driver: { code: driver.driver_code, name: driver.name },

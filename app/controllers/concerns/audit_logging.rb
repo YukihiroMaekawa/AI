@@ -25,6 +25,7 @@ module AuditLogging
     "inspections" => "inspections",
     "sessions" => "sessions",
     "driver_sessions" => "vehicle_terminals",
+    "driver_locations" => "truck_tracking",
     "driver_messages" => "vehicle_terminals",
     "driver_deliveries" => "driver_deliveries",
     "user_confirmations" => "users",

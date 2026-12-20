@@ -52,11 +52,12 @@ RSpec.describe "Truck tracking", type: :request do
       "driver_name" => "RUN-D 運転手",
       "warehouse_label" => warehouses(:main).label,
       "status" => "運行中",
+      "status_color" => "green",
       "latitude" => 35.68,
       "last_updated_at" => "2026-12-19T08:30:00Z"
     )
-    expect(trucks.fetch("STOP-001")).to include("status" => "停止中")
-    expect(trucks.fetch("OUT-001")).to include("status" => "未ログイン")
+    expect(trucks.fetch("STOP-001")).to include("status" => "停止中", "status_color" => "yellow")
+    expect(trucks.fetch("OUT-001")).to include("status" => "未ログイン", "status_color" => "gray")
     expect(AuditLog.where(feature: "truck_tracking", action: "index").last.result).to eq("success")
   end
 

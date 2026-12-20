@@ -263,6 +263,7 @@ Rails.application.routes.draw do
       get "driver_session/deliveries", to: "driver_deliveries#index"
       patch "driver_session/deliveries/:visit_order/complete", to: "driver_deliveries#complete"
       patch "driver_session/status", to: "driver_messages#update_status"
+      patch "driver_session/location", to: "driver_locations#update"
       resources :driver_messages, only: %i[index create]
       resources :orders, only: %i[show create update destroy], param: :order_number do
         resource :allocations, only: %i[create destroy]
