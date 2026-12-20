@@ -119,4 +119,12 @@ RSpec.describe Reports::InquiryThemeAnalysis do
 
     expect(result).to eq("[個人情報]さんへ連絡してください。[個人情報]にも連絡してください")
   end
+
+  it "preserves complaint text following contextual labels" do
+    result = Reports::InquiryTextAnonymizer.call(
+      text: "担当者は対応してくれませんでした。お名前：John Smithです。"
+    )
+
+    expect(result).to eq("担当者は対応してくれませんでした。[氏名]。")
+  end
 end
