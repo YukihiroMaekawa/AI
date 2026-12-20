@@ -1,5 +1,15 @@
 import { Link } from '@inertiajs/react'
-import { ActionIcon, Button, Group, Paper, Select, Stack, Text, Title } from '@mantine/core'
+import {
+  ActionIcon,
+  Button,
+  Group,
+  Paper,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import PageTitle from '../../components/PageTitle'
 import RouteMap from './RouteMap'
@@ -38,24 +48,30 @@ export type DispatchTruck = {
 
 export default function TruckDispatchesIndexView({
   deliveryDate,
+  departureTime,
   availableDates,
   stops,
   trucks,
   canUpdate,
   onDateChange,
+  onDepartureTimeChange,
   onTruckChange,
   onMove,
   onConfirm,
+  onRecalculate,
 }: {
   deliveryDate: string | null
+  departureTime: string
   availableDates: string[]
   stops: DispatchStop[]
   trucks: DispatchTruck[]
   canUpdate: boolean
   onDateChange: (date: string | null) => void
+  onDepartureTimeChange: (time: string) => void
   onTruckChange: (stopId: number, truckId: number | null) => void
   onMove: (stopId: number, direction: -1 | 1) => void
   onConfirm: () => void
+  onRecalculate: () => void
 }) {
   const assignedStops = stops.filter((stop) => stop.truck_id !== null)
   const unassignedStops = stops.filter((stop) => stop.truck_id === null)
@@ -67,9 +83,16 @@ export default function TruckDispatchesIndexView({
     <Stack>
       <Group justify="space-between" align="flex-end">
         <PageTitle>配車最適化</PageTitle>
-        <Button component={Link} href="/shipments" variant="default" size="sm">
-          出庫登録へ戻る
-        </Button>
+        <Group>
+          {canUpdate && deliveryDate && (
+            <Button variant="default" size="sm" onClick={onRecalculate}>
+              到着時間帯を再計算
+            </Button>
+          )}
+          <Button component={Link} href="/shipments" variant="default" size="sm">
+            出庫登録へ戻る
+          </Button>
+        </Group>
       </Group>
 
       <Paper withBorder p="md" radius="md">
@@ -87,6 +110,14 @@ export default function TruckDispatchesIndexView({
               w={220}
             />
           </div>
+          <TextInput
+            aria-label="出発時刻"
+            label="出発時刻"
+            type="time"
+            value={departureTime}
+            onChange={(event) => onDepartureTimeChange(event.currentTarget.value)}
+            w={140}
+          />
           <Text size="sm" c="dimmed" maw={560}>
             未配車の出庫済み箱を、倉庫・配送先・梱包サイズ区分ごとにまとめます。
             住所の位置情報を使わないため、訪問順図は市区町村単位の近さによる模式表示です。

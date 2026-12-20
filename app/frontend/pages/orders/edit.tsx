@@ -15,6 +15,7 @@ export default function OrderEdit({
   carriers,
   payment_methods: paymentMethods,
   delivery_time_slots: deliveryTimeSlots,
+  arrival_window_label: arrivalWindowLabel,
   amounts,
   editable,
   point_preview,
@@ -29,6 +30,7 @@ export default function OrderEdit({
   carriers: ValueOption[]
   payment_methods: ValueOption[]
   delivery_time_slots: ValueOption[]
+  arrival_window_label: string | null
   editable: boolean
   card_payment_histories: CardPaymentHistory[]
   order_payment: OrderPayment | null
@@ -40,6 +42,11 @@ export default function OrderEdit({
       {!editable && (
         <Alert color="yellow" mb="md">
           未出荷以外の注文は変更できません。引当済みの場合は先に引当を取り消してください。
+        </Alert>
+      )}
+      {arrivalWindowLabel && (
+        <Alert color="blue" mb="md">
+          予測到着時間帯: {arrivalWindowLabel}
         </Alert>
       )}
       <OrderForm

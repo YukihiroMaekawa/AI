@@ -160,7 +160,7 @@ class ScreenCatalog
     "shipment_returns" => { "restock" => "update" },
     "shipments" => { "create" => "update", "bulk_ship" => "update" },
     "stock_placement_suggestions" => { "create" => "update" },
-    "truck_dispatches" => { "confirm" => "update" },
+    "truck_dispatches" => { "confirm" => "update", "recalculate" => "update" },
     "truck_fleet_forecasts" => { "transfer" => "update" },
     # 伝票出力は出力済みへの状態変更を伴うため編集（CSV書き出しの参照とは別）
     "slip_exports" => { "export" => "update", "bulk_export" => "update" },

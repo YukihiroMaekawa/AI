@@ -235,7 +235,7 @@ Orders::OrderAllocator::Allocate.new(insert_order, warehouse: main).call
 
 # 配車E2E用: 出庫済みの箱1件と、同じ倉庫に所属する稼働中トラック
 dispatch_order = build_order("E2E-ORD-DISPATCH", [ [ p1, 2 ] ])
-dispatch_order.update!(delivery_date: Date.current + 14)
+dispatch_order.update!(delivery_date: Date.current + 45)
 Orders::OrderAllocator::Allocate.new(dispatch_order, warehouse: main).call
 Shipping::BoxPacker.new(dispatch_order.reload).call
 dispatch_order.allocations.update_all(inspected_at: Time.current)
@@ -460,7 +460,9 @@ end
 seed = {
   dispatch: {
     delivery_date: dispatch_order.delivery_date.iso8601,
-    slip_number: dispatch_box.slip_number
+    slip_number: dispatch_box.slip_number,
+    order_id: dispatch_order.id,
+    order_number: dispatch_order.order_number
   },
   orders: {
     pending: pending_order.order_number,

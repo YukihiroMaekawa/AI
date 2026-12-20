@@ -95,4 +95,18 @@ RSpec.describe "Orders list" do
     expect(amounts["lines"].first["unit_price"]).to eq(500)
     expect(amounts["lines"].first["amount"]).to eq(1000)
   end
+
+  it "shows a server-calculated arrival window in the list and order detail" do
+    order = orders(:ord_002)
+    order.update!(
+      arrival_window_start_at: Time.zone.local(2026, 12, 3, 10),
+      arrival_window_end_at: Time.zone.local(2026, 12, 3, 12)
+    )
+
+    get orders_path, params: { order_number: order.order_number }
+    expect(inertia_prop_values("orders", "arrival_window_label")).to eq([ "10:00〜12:00" ])
+
+    get edit_order_path(order)
+    expect(inertia_props.fetch("arrival_window_label")).to eq("10:00〜12:00")
+  end
 end

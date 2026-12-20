@@ -35,6 +35,7 @@ export type Order = {
   recipient_phone: string
   delivery_area_labels: string[]
   delivery_date: string
+  arrival_window_label: string | null
   payment_method_label: string
   // カード決済の状態ラベル（カード以外は「対象外」）とカード登録の要否は
   // サーバー判定。入金データは入金済みのみ（未入金は null）
@@ -306,6 +307,11 @@ function OrdersTable({
                 </Table.Td>
                 <Table.Td>
                   {order.delivery_date}
+                  {order.arrival_window_label && (
+                    <Text size="xs" c="dimmed">
+                      到着予測: {order.arrival_window_label}
+                    </Text>
+                  )}
                   {order.overdue && (
                     <Badge color="red" variant="light" radius="sm" ml={6}>
                       遅延 {order.days_overdue} 日

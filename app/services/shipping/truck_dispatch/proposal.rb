@@ -18,17 +18,30 @@ module Shipping
         selected_date = requested_date(dates)
         daily_boxes = selected_date ? boxes.where(orders: { delivery_date: selected_date })
                                               .includes(order: :warehouse,
-                                                        items: { allocation: { stock: { product_variant: :product_registry } } })
+                                                        items: { allocation: [
+                                                          { stock: { product_variant: :product_registry } },
+                                                          { order_line: :order }
+                                                        ] })
                                     : []
         components = AreaComponent.includes(:area).order(:prefecture, :municipality, :id)
         stops = build_stops(daily_boxes, components)
         trucks = Truck.where(status: "active", warehouse_id: stops.map { |stop| stop[:warehouse_id] }.uniq)
                       .ordered
-        existing_boxes = ShipmentBox.shipped.where(truck_id: trucks.map(&:id))
+        existing_boxes = ShipmentBox.shipped.where.not(truck_id: nil)
                                     .joins(:order).where(orders: { delivery_date: selected_date })
-                                    .includes(items: { allocation: { stock: { product_variant: :product_registry } } })
+                                    .includes(items: { allocation: [
+                                      { stock: { product_variant: :product_registry } },
+                                      { order_line: :order }
+                                    ] })
                                     .to_a.group_by(&:truck_id)
-        RouteAssigner.call(stops:, trucks:, existing_boxes:)
+        existing_order_stops = existing_boxes.each_with_object({}) do |(truck_id, assigned_boxes), result|
+          assigned_boxes.each do |box|
+            box.member_orders.each do |order|
+              result[order.id] = { truck_id:, visit_order: box.visit_order }
+            end
+          end
+        end
+        RouteAssigner.call(stops:, trucks:, existing_boxes:, existing_order_stops:)
         ProposalSerializer.new(
           delivery_date: selected_date, available_dates: dates, trucks:, stops:, existing_boxes:
         ).base
@@ -58,6 +71,7 @@ module Shipping
             recipient_name: order.recipient_name,
             address: order.recipient_address,
             locality: component&.label || "住所エリア未登録",
+            order_ids: group.flat_map(&:member_orders).map(&:id).uniq,
             boxes: group.sort_by(&:sequence).map do |box|
               { id: box.id, slip_number: box.slip_number, packaging_size: box.packaging_size,
                 order_numbers_label: box.order_numbers.join("、") }

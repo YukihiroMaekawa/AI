@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -582,11 +582,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_200000) do
     t.decimal "recipient_latitude", precision: 10, scale: 7
     t.decimal "recipient_longitude", precision: 10, scale: 7
     t.datetime "ticket_issued_at"
+    t.datetime "arrival_window_start_at"
+    t.datetime "arrival_window_end_at"
     t.index ["customer_id"], name: "index_orders_on_customer_id"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
     t.index ["status", "delivery_date"], name: "index_orders_on_status_and_delivery_date"
     t.index ["stripe_setup_session_id"], name: "index_orders_on_stripe_setup_session_id", unique: true, where: "(stripe_setup_session_id IS NOT NULL)"
     t.index ["warehouse_id"], name: "index_orders_on_warehouse_id"
+    t.check_constraint "arrival_window_start_at IS NULL AND arrival_window_end_at IS NULL OR arrival_window_start_at IS NOT NULL AND arrival_window_end_at IS NOT NULL AND arrival_window_start_at < arrival_window_end_at", name: "orders_arrival_window_valid"
     t.check_constraint "earned_points >= 0", name: "orders_earned_points_non_negative"
     t.check_constraint "paid_amount IS NULL OR paid_amount >= 0", name: "orders_paid_amount_non_negative"
     t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying::text, 'bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "orders_payment_method_valid"

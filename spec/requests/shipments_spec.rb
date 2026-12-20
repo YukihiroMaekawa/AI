@@ -161,14 +161,45 @@ RSpec.describe "Shipments" do
 
     expect(response).to redirect_to(truck_dispatches_path(delivery_date: order.delivery_date))
     expect(box.reload).to have_attributes(truck_id: truck.id, visit_order: 1)
+    expect(order.reload.arrival_window_start_at).to be_present
+    expect(order.arrival_window_end_at - order.arrival_window_start_at).to eq(2.hours)
     expect(AuditLog.where(feature: "shipments", subject_type: "ShipmentBox", subject_id: box.id))
       .to be_present
+  end
+
+  it "recalculates arrival windows for a delivery date" do
+    order = packed_order(quantity: 1)
+    box = order.shipment_boxes.first
+    Shipping::BoxShipper.new(box).call
+    truck = Truck.create!(
+      vehicle_number: "TR-DISPATCH-RECALC-001",
+      registration_number: "品川 500 あ 1234",
+      vehicle_type: "2t",
+      capacity: 100,
+      warehouse: order.warehouse,
+      status: "active",
+      inspection_due_on: Date.current + 1.year
+    )
+    Shipping::TruckDispatch::Confirm.call(
+      delivery_date: order.delivery_date,
+      assignments: [ { box_id: box.id, truck_id: truck.id, visit_order: 1 } ]
+    )
+    order.update!(arrival_window_start_at: nil, arrival_window_end_at: nil)
+
+    post recalculate_truck_dispatches_path,
+         params: { delivery_date: order.delivery_date, departure_time: "11:00" }
+
+    expect(response).to redirect_to(truck_dispatches_path(delivery_date: order.delivery_date))
+    expect(order.reload.arrival_window_start_at)
+      .to eq(Time.zone.local(order.delivery_date.year, order.delivery_date.month, order.delivery_date.day, 10))
+    expect(order.arrival_window_end_at - order.arrival_window_start_at).to eq(2.hours)
   end
 
   it "maps truck dispatch requests to shipment permissions and audit features" do
     expect(ScreenCatalog.screen_key_for_controller("truck_dispatches")).to eq("shipments")
     expect(ScreenCatalog.operation_for("truck_dispatches", "index")).to eq("read")
     expect(ScreenCatalog.operation_for("truck_dispatches", "confirm")).to eq("update")
+    expect(ScreenCatalog.operation_for("truck_dispatches", "recalculate")).to eq("update")
     expect(AuditLogging.feature_for_controller("truck_dispatches")).to eq("shipments")
   end
 end

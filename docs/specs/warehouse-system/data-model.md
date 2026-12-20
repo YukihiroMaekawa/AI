@@ -333,6 +333,7 @@
 | recipient_phone | string | 任意 | 出荷先 電話番号 |
 | recipient_latitude / recipient_longitude | decimal(10,7) | 任意（両方設定または両方NULL） | 配送先地図用の座標。監査ログでは記録しない |
 | delivery_date | date | NOT NULL | 配送予定日（必須） |
+| arrival_window_start_at / arrival_window_end_at | datetime | 任意（両方設定または両方NULL、開始 < 終了） | 配車確定後に予測する到着時間帯。2時間単位で保存し、遅延時の再計算で更新する |
 | delivery_time_slot | string | 任意 | 配送希望時間（午前中、14〜16時、16〜18時、18〜20時、19〜21時） |
 | carrier | string | 任意 | 配送業者（yamato: ヤマト運輸 / sagawa: 佐川急便 / japan_post: 日本郵便 / seino: 西濃運輸）。未指定時の既定は yamato |
 | payment_method | string | 必須 | 支払い方法（credit_card: クレジットカード / bank_transfer: 銀行振込 / cash_on_delivery: 代金引換 / convenience_store: コンビニ決済）。NOT NULL・チェック制約付き |

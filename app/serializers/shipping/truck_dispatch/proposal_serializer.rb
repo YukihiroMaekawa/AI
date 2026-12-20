@@ -14,10 +14,12 @@ module Shipping
       def base
         {
           delivery_date: @delivery_date&.iso8601,
+          departure_time: ArrivalWindowCalculator::DEFAULT_DEPARTURE_TIME,
           available_dates: @available_dates.map(&:iso8601),
           trucks: @trucks.map { |truck| serialize_truck(truck) },
           stops: @stops.sort_by { |stop| [ stop[:warehouse_label], stop[:truck_id] || Float::INFINITY,
                                            stop[:visit_order] || Float::INFINITY, stop[:address] ] }
+                       .map { |stop| stop.except(:order_ids) }
         }
       end
 

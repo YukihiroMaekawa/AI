@@ -69,6 +69,7 @@ class OrdersController < ApplicationController
         payment_method: order.payment_method,
         lines: lines
       ),
+      arrival_window_label: order.arrival_window_label,
       **form_props,
       editable: order.editable?,
       # ポイント表示の初期値（残高・期限・利用可能上限・付与見込み）。
