@@ -5,14 +5,28 @@ import { confirmAction } from '../../lib/confirm'
 import { formatDateTime } from '../../lib/format'
 import type { AiAgentRequest } from './types'
 
+const APPROVAL_COPY: Record<string, { confirmation: string; buttonLabel: string }> = {
+  default: {
+    confirmation: 'このAI申請を承認して下書きを作成しますか？',
+    buttonLabel: '承認して下書きを作成',
+  },
+  truck_purchase_order: {
+    confirmation: 'このAI申請を承認してトラックを購入発注しますか？',
+    buttonLabel: '承認してトラック購入を発注',
+  },
+  stock_move_application: {
+    confirmation: 'このAI申請を承認して在庫を移動しますか？',
+    buttonLabel: '承認して棚を移動',
+  },
+}
+
 export default function AiAgentRequestShow({ request }: { request: AiAgentRequest }) {
   const form = useForm({ decision_reason: '' })
-  const isTruckPurchaseOrder = request.action_type === 'truck_purchase_order'
+  const approvalCopy = APPROVAL_COPY[request.action_type] ?? APPROVAL_COPY.default
   const approve = () => {
-    const message = isTruckPurchaseOrder
-      ? 'このAI申請を承認してトラックを購入発注しますか？'
-      : 'このAI申請を承認して下書きを作成しますか？'
-    confirmAction(message, () => router.post(`/ai_agent_requests/${request.id}/approve`))
+    confirmAction(approvalCopy.confirmation, () =>
+      router.post(`/ai_agent_requests/${request.id}/approve`),
+    )
   }
   const markTruckPurchaseOrderRegistered = () => {
     confirmAction('納車されたトラックをマスターへ登録済みとして記録しますか？', () =>
@@ -106,9 +120,7 @@ export default function AiAgentRequestShow({ request }: { request: AiAgentReques
               <Button color="red" variant="light" onClick={reject} loading={form.processing}>
                 却下
               </Button>
-              <Button onClick={approve}>
-                {isTruckPurchaseOrder ? '承認してトラック購入を発注' : '承認して下書きを作成'}
-              </Button>
+              <Button onClick={approve}>{approvalCopy.buttonLabel}</Button>
             </Group>
           </Stack>
         </Card>

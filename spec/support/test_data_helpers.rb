@@ -158,6 +158,25 @@ module TestDataHelpers
     order.reload
   end
 
+  def create_stock_placement_proposal_stock
+    warehouse = warehouses(:main)
+    suffix = SecureRandom.hex(3).upcase
+    near_location = Location.create!(warehouse: warehouse, code: "NEAR-#{suffix}",
+                                     name: "出荷口近く", priority: 10)
+    near_shelf = Shelf.create!(location: near_location, code: "001", name: "近い棚")
+    far_location = Location.create!(warehouse: warehouse, code: "FAR-#{suffix}",
+                                    name: "出荷口遠く", priority: 90)
+    far_shelf = Shelf.create!(location: far_location, code: "001", name: "遠い棚")
+    data = create_stocked_product(code: "PLACE-#{suffix}", quantity: 30,
+                                  warehouse: warehouse, shelf: far_shelf)
+    order = create_packed_order(order_number: "ORD-PLACE-#{suffix}",
+                                product: data[:product], quantity: 4,
+                                warehouse: warehouse, inspect: true)
+    Shipping::BoxShipper.new(order.shipment_boxes.first).call
+    data[:stock].update!(quantity: 10, allocated_quantity: 2)
+    [ data[:stock], near_shelf ]
+  end
+
   # Webhook の購読先を作る。
   def create_webhook(events, name: "テスト連携先")
     Webhook.create!(name: name, url: "https://example.com/hook", events: events)

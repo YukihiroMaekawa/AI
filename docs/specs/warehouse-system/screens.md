@@ -132,6 +132,12 @@
 - 確認ダイアログで確定すると、サーバーで提案と数量を再検証して在庫移動として実行し、在庫移動台帳に記録する
 - 参照は画面キー `stock_placement_suggestions` の参照権限、実行は同画面の編集権限で判定する
 
+## 4-1. AI在庫移動申請（/ai_agent_requests）
+
+- AIエージェントが在庫配置提案から移動元・移動先・数量・理由を含む申請を作り、一覧と詳細に表示する
+- 人が承認した場合だけ提案を再検証して移動し、在庫移動台帳へ記録する。提案または数量が変わっている場合は移動せず、申請を失敗として記録する
+- 承認には画面キー `ai_agent_requests` と `stock_placement_suggestions` の編集権限が必要。判断と実行結果は `ai_agent_requests` の監査ログに記録する
+
 ## 4-1. 在庫移動台帳画面（/stock_movements）
 
 - 在庫数量が変わるたびに記録された台帳を、新しい順に一覧表示する（参照専用）
@@ -270,7 +276,7 @@
 | Webhook管理 | /webhooks | webhooks.md |
 | AIアシスタント | /ai_assistant | ai-assistant.md |
 | AI定期レポート | /ai_weekly_reports | ai-assistant.md |
-| AIエージェント申請 | /ai_agent_requests | ai-assistant.md |
+| AIエージェント申請 | /ai_agent_requests | ai-assistant.md（在庫移動申請を含む） |
 | PostgreSQL監査ログ | /audit_logs | audit-logs.md |
 | DynamoDB監査ログ | /audit_logs/dynamodb | audit-logs.md |
 | Elasticsearch監査ログ | /audit_logs/elasticsearch | audit-logs.md |

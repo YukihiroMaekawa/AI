@@ -47,6 +47,26 @@ RSpec.describe Inventory::StockTransfer do
       expect(stocks(:a_002).reload.quantity).to eq(20)
     end
 
+    it "rejects when the transferable quantity changed after the proposal was checked" do
+      source = stocks(:a_001)
+      expected_transferable_quantity = source.allocatable_quantity
+      source.update!(quantity: 9)
+
+      expect {
+        Inventory::StockTransfer.new(source).call(
+          destination_shelf: shelves(:a001_002),
+          quantity: 4,
+          expected_transferable_quantity: expected_transferable_quantity
+        )
+      }.to raise_error(
+        Inventory::StockTransfer::ExpectedTransferableChanged,
+        "移動可能数が変更されています。提案を確認し直してください"
+      )
+
+      expect(source.reload.quantity).to eq(9)
+      expect(stocks(:a_002).reload.quantity).to eq(20)
+    end
+
     it "protects the allocated quantity: nothing can move when fully allocated" do
       source = stocks(:a_001)
       source.update!(allocated_quantity: 10)

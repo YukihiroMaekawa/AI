@@ -10,13 +10,15 @@ class AiAgentRequest < ApplicationRecord
     "purchase_order_draft" => "発注下書き",
     "delivery_notice_draft" => "配送遅延通知下書き",
     "inquiry_reply_draft" => "問い合わせ分類・返信下書き",
-    "truck_purchase_order" => "トラック購入発注"
+    "truck_purchase_order" => "トラック購入発注",
+    "stock_move_application" => "在庫移動申請"
   }.freeze
   SOURCE_TYPES = {
     "purchase_order_draft" => "ProductVariant",
     "delivery_notice_draft" => "Order",
     "inquiry_reply_draft" => "Inquiry",
-    "truck_purchase_order" => "Warehouse"
+    "truck_purchase_order" => "Warehouse",
+    "stock_move_application" => "Stock"
   }.freeze
 
   STATUSES = {
@@ -58,7 +60,8 @@ class AiAgentRequest < ApplicationRecord
       "ProductVariant" => ProductVariant,
       "Order" => Order,
       "Inquiry" => Inquiry,
-      "Warehouse" => Warehouse
+      "Warehouse" => Warehouse,
+      "Stock" => Stock
     }.fetch(source_type).find_by(id: source_id)
   rescue KeyError
     nil

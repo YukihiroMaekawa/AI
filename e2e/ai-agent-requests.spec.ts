@@ -20,6 +20,32 @@ test.describe('AIエージェント申請', () => {
     })
   })
 
+  test('在庫移動案を確認して承認する', async ({ page }) => {
+    await page.goto('/ai_agent_requests')
+
+    await page
+      .getByRole('row', { name: /E2E-001 .*在庫移動申請/ })
+      .getByRole('link')
+      .click()
+
+    await expect(page.getByText(/移動元: E2EFAR E2E出荷口遠く \/ 棚001/)).toBeVisible()
+    await expect(page.getByText(/移動先: E2ENEAR E2E出荷口近く \/ 棚001/)).toBeVisible()
+    await expect(page.getByText(/数量: 5個/)).toBeVisible()
+    await expect(page.getByText(/理由: 直近90日間の純出荷量4個でA分類/)).toBeVisible()
+    await expect(page.getByRole('button', { name: '承認して棚を移動' })).toBeVisible()
+    await page.screenshot({
+      path: 'docs/manual/images/120-ai-stock-move-request.png',
+      fullPage: true,
+    })
+
+    page.once('dialog', (dialog) => dialog.accept())
+    await page.getByRole('button', { name: '承認して棚を移動' }).click()
+
+    await expect(page.getByText('実行済み')).toBeVisible()
+    await expect(page.getByText('在庫を移動しました')).toBeVisible()
+    await expect(page.getByText('移動先在庫')).toBeVisible()
+  })
+
   test('人が配送通知案を承認すると未送信の下書きが作成される', async ({ page }, testInfo) => {
     await page.goto('/ai_agent_requests')
 

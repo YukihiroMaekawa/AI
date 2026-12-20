@@ -141,8 +141,10 @@ sub_loc = Location.create!(code: "E2EL2", name: "E2Eサブロケーション", w
 shelf1 = Shelf.create!(location: loc, code: "001")
 shelf2 = Shelf.create!(location: loc, code: "002")
 sub_shelf = Shelf.create!(location: sub_loc, code: "001")
+far_loc = Location.create!(code: "E2EFAR", name: "E2E出荷口遠く", warehouse: main, priority: 90)
+far_shelf = Shelf.create!(location: far_loc, code: "001")
 near_loc = Location.create!(code: "E2ENEAR", name: "E2E出荷口近く", warehouse: main, priority: 10)
-Shelf.create!(location: near_loc, code: "001")
+near_shelf = Shelf.create!(location: near_loc, code: "001")
 
 # 商品（名称のみ）＋商品特性（販売用商品CD・SKU・販売金額）＋商品戸籍を作り、特性を返す
 def create_product_variant(code:, name:, category:, weight_grams:, packing_type:,
@@ -411,6 +413,7 @@ AiWeeklyReport.create!(
 
 agent_order = build_order("E2E-ORD-AI-001", [ [ p1, 1 ] ])
 agent_order.update!(delivery_date: Date.current - 1)
+stock_move_source = Stock.create!(product_variant: p1, shelf: far_shelf, quantity: 5)
 AiAgentRequest.create!(
   action_type: "delivery_notice_draft",
   source_type: "Order",
@@ -440,6 +443,22 @@ AiAgentRequest.create!(
     active_trucks: 1,
     transfer_trucks: 0,
     ordered_trucks: 0
+  }
+)
+AiAgentRequest.create!(
+  action_type: "stock_move_application",
+  source_type: "Stock",
+  source_id: stock_move_source.id,
+  detected_on: Date.current,
+  title: "#{p1.sku_label}の在庫移動申請",
+  body: "商品: #{p1.sku_label}\n移動元: #{far_shelf.full_label}\n" \
+        "移動先: #{near_shelf.full_label}\n数量: #{stock_move_source.allocatable_quantity}個\n" \
+        "理由: 直近90日間の純出荷量4個でA分類の商品を、出荷口に近い棚へ配置して出荷作業を効率化するため",
+  payload: {
+    source_stock_id: stock_move_source.id,
+    destination_shelf_id: near_shelf.id,
+    quantity: stock_move_source.allocatable_quantity,
+    period_days: 90
   }
 )
 
