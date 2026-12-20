@@ -32,6 +32,13 @@ export default function HandlingFieldsView({
         error={registryError('subscription_delivery')}
       />
       <Checkbox
+        label="同梱物"
+        description="同梱物設定で注文に追加できる戸籍です。在庫管理・容積計算の対象外です"
+        checked={registry.insert_item}
+        onChange={(e) => onRegistryChange({ insert_item: e.currentTarget.checked })}
+        error={registryError('insert_item')}
+      />
+      <Checkbox
         label="メール便対応"
         checked={registry.mail_delivery}
         onChange={(e) => onRegistryChange({ mail_delivery: e.currentTarget.checked })}

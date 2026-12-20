@@ -4,9 +4,9 @@ class ProductsController < ApplicationController
   include MasterCrud
 
   # 特性・戸籍の項目リストの正は Products::ProductFields
-  # （商品CSV・商品APIと共用）。画面固有の id・画像・既定仕入先IDを足す
+  # （商品CSV・商品APIと共用）。画面固有の id・画像・既定仕入先ID・同梱物フラグを足す
   REGISTRY_FIELDS = [ :id, *Products::ProductFields::REGISTRY_FIELDS,
-                      :default_supplier_id ].freeze
+                      :default_supplier_id, :insert_item ].freeze
   VARIANT_FIELDS = [
     :id, :_destroy, *Products::ProductFields::VARIANT_FIELDS,
     :image, :remove_image,

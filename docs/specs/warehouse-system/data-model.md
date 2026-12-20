@@ -133,7 +133,7 @@
 - `product_plans`（商品企画）: code（UNIQUE）・name・sales_start_on / sales_end_on（販売期間、片方だけ・両方未設定も可）。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）。企画未設定の商品は常時販売可
 - `products`（商品）: 商品コード・商品名と任意の商品企画だけを持つ。カテゴリ・価格・容積率・取扱フラグなどの属性は持たない
 - `product_variants`（商品特性）: product_id・sales_code（販売用商品CD、UNIQUE）・sku（UNIQUE）・color（色）・size（サイズ）・price（販売金額、税抜）・tax_rate（消費税率）。色×サイズごとに1行で、同じ商品内で色・サイズの組み合わせは重複できない。商品には特性が1件以上必須。注文は販売用商品CD単位、在庫・入庫・発注はSKU単位でこの行を参照する。商品画像も特性ごとに1枚持つ
-- `product_registries`（商品戸籍）: product_variant_id（UNIQUE）ごとに、category・weight_grams・packing_type・packaging_size（梱包サイズ区分: 80・100・200）・mail_delivery・cool_delivery・volume_rate（容積率）・low_stock_threshold・default_supplier_id・coupon・hazardous（危険物）・fragile（割れ物）・subscription_delivery（定期配送可否）を持つSKU単位の属性。メール便とクール便は同時ON不可
+- `product_registries`（商品戸籍）: product_variant_id（UNIQUE）ごとに、category・weight_grams・packing_type・packaging_size（梱包サイズ区分: 80・100・200）・mail_delivery・cool_delivery・volume_rate（容積率）・low_stock_threshold・default_supplier_id・coupon・insert_item（同梱物フラグ）・hazardous（危険物）・fragile（割れ物）・subscription_delivery（定期配送可否）を持つSKU単位の属性。メール便とクール便は同時ON不可
 
 例: 商品 `0001` 洋服 → 特性 `0001-1`（白100、SKU `1111`）／`0001-2`（白110、SKU `2222`）。
 
@@ -179,7 +179,19 @@
 | coupon | boolean | NOT NULL, 既定 false | クーポンフラグ。この販売用商品CDにだけクーポンを紐付けできる |
 | hazardous / fragile | boolean | NOT NULL, 既定 false | 危険物／割れ物 |
 | subscription_delivery | boolean | NOT NULL, 既定 false | 定期配送可否 |
+| insert_item | boolean | NOT NULL, 既定 false | 同梱物設定で選択できる戸籍。在庫・容積計算の対象外 |
 | created_at / updated_at | datetime | NOT NULL | |
+
+## packing_insert_settings（同梱物設定）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| target_type | string | NOT NULL | 対象: all_orders / product / product_plan / customer |
+| product_id / product_plan_id / customer_id | bigint | 任意, FK | target_type に応じて対象を1つだけ指定 |
+| starts_on / ends_on | date | 任意 | 注文登録日の対象期間。両端を含む |
+| created_at / updated_at | datetime | NOT NULL | |
+
+`packing_insert_setting_items` は同梱物の product_registry_id と quantity（正の整数）を持つ。設定ごとに同じ戸籍は1件まで。対象条件・期間が注文に一致した場合、すべての設定明細の数量を合算し、箱割り結果の1箱目に保存する。
 
 ## locations（ロケーションマスター）
 
@@ -415,6 +427,7 @@ PaymentIntent ID・失敗理由）に残し、入金データは order_payments
 | packing_runs | id（= 箱割り番号）, exported_at | 箱割りの実行単位。伝票出力済みなら exported_at が入る |
 | shipment_boxes | order_id, packing_run_id, sequence, delivery_type（normal / mail / cool）, slip_number（UNIQUE）, status（packed / shipped / returned）, shipped_at, truck_id（任意）, visit_order（任意）, delivered_at（任意） | 箱割りで作られる箱。伝票番号は箱ごとに採番する。order_id は代表注文（まとめ出荷では同梱注文のうち最も小さい注文ID）で、同梱注文は箱明細→引当→注文明細で辿る。配車確定時はトラックと正の訪問順を記録し、配送完了時は時刻を記録する。梱包サイズ区分は箱明細から導出する |
 | shipment_box_items | shipment_box_id, allocation_id, quantity | 箱に入る引当明細と数量。1つの引当が複数箱に分かれることもある |
+| shipment_box_inserts | shipment_box_id, order_id, product_registry_id, quantity | 自動同梱の箱明細。引当・在庫・容積計算とは分離し、対象注文と戸籍・数量を箱に保存する |
 
 詳細は stories/box-packing.md、stories/slip-export.md を参照。
 

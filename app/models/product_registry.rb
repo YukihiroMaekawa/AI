@@ -2,7 +2,8 @@
 
 # 商品戸籍（SKU単位の属性情報）。
 # カテゴリ・重量・梱包・配送・梱包サイズ・容積率・在庫下限・既定仕入先・
-# クーポンフラグ・危険物・割れ物・定期配送可否は、商品ではなくSKUごとに持つ。
+# クーポン・同梱物フラグ・危険物・割れ物・定期配送可否は、
+# 商品ではなくSKUごとに持つ。
 # 監査は商品戸籍単位で記録する。
 class ProductRegistry < ApplicationRecord
   include LabeledOptions
@@ -35,6 +36,7 @@ class ProductRegistry < ApplicationRecord
 
   belongs_to :product_variant, inverse_of: :product_registry
   belongs_to :default_supplier, class_name: "Supplier", optional: true
+  has_many :packing_insert_setting_items, dependent: :restrict_with_error
 
   validates :category, presence: true
   validates :weight_grams, presence: true,
@@ -51,6 +53,7 @@ class ProductRegistry < ApplicationRecord
 
   validate :delivery_flags_exclusive
   validate :coupon_flag_kept_while_linked
+  validate :insert_item_kept_while_linked
 
   # 1箱に入る個数（容積率から導出。未設定なら nil）
   def units_per_box
@@ -92,5 +95,11 @@ class ProductRegistry < ApplicationRecord
     return if product_variant.product_variant_coupons.empty?
 
     errors.add(:coupon, "はクーポンが紐付いている間は外せません")
+  end
+
+  def insert_item_kept_while_linked
+    return if insert_item? || packing_insert_setting_items.empty?
+
+    errors.add(:insert_item, "は同梱設定に紐付いている間は外せません")
   end
 end

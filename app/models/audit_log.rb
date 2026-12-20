@@ -45,6 +45,7 @@ class AuditLog < ApplicationRecord
     "suppliers" => "仕入先",
     "customers" => "顧客",
     "products" => "商品",
+    "packing_insert_settings" => "同梱物設定",
     "coupons" => "クーポン",
     "locations" => "ロケーション",
     "shelves" => "棚",
@@ -406,6 +407,11 @@ class AuditLog < ApplicationRecord
     when DisposalReason then "廃棄理由 #{record.name}"
     when ReturnReason then "返品理由 #{record.name}"
     when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"
+    when PackingInsertSetting then "同梱物設定 ##{record.id}"
+    when PackingInsertSettingItem
+      "同梱物設定明細 #{record.product_registry.product_variant.sku}"
+    when ShipmentBoxInsert
+      "同梱物 #{record.shipment_box.slip_number} #{record.product_registry.product_variant.sku}"
     when PaymentReceipt then "入金 #{record.unique_key} / #{record.order_number}"
     when PaymentImportRow then "入金CSV行 #{record.label}"
     when StockDisposal then "在庫廃棄 ##{record.id}"

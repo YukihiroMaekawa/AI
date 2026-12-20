@@ -13,7 +13,8 @@ type SlipLine = {
   location_label: string
   shelf_label: string
   quantity: number
-  qr_svg: string
+  qr_svg: string | null
+  insert_item?: boolean
   handling_badges: HandlingBadge[]
 }
 
@@ -84,7 +85,7 @@ export default function DeliverySlipView({ slip }: { slip: Slip }) {
       </Paper>
 
       <Title order={4} mb="sm">
-        引当明細
+        箱の中身
       </Title>
       <Stack gap="sm" mb="lg">
         {slip.lines.map((line, i) => (
@@ -97,17 +98,26 @@ export default function DeliverySlipView({ slip }: { slip: Slip }) {
                     {[line.color, line.size].filter(Boolean).length > 0 &&
                       `（${[line.color, line.size].filter(Boolean).join(' / ')}）`}
                   </Text>
+                  {line.insert_item && (
+                    <Text size="sm" c="teal">
+                      同梱物
+                    </Text>
+                  )}
                   <HandlingBadges badges={line.handling_badges} />
                 </Group>
-                <Text size="sm" c="dimmed">
-                  {line.location_label} / {line.shelf_label}
-                </Text>
+                {!line.insert_item && (
+                  <Text size="sm" c="dimmed">
+                    {line.location_label} / {line.shelf_label}
+                  </Text>
+                )}
                 <Text size="sm">数量: {line.quantity}</Text>
               </div>
-              <div
-                className="h-24 w-24 shrink-0 [&>svg]:h-full [&>svg]:w-full"
-                dangerouslySetInnerHTML={{ __html: line.qr_svg }}
-              />
+              {line.qr_svg && (
+                <div
+                  className="h-24 w-24 shrink-0 [&>svg]:h-full [&>svg]:w-full"
+                  dangerouslySetInnerHTML={{ __html: line.qr_svg }}
+                />
+              )}
             </Group>
           </Paper>
         ))}

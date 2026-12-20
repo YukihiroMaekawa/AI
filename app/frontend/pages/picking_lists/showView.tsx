@@ -23,6 +23,7 @@ export type PickingListRow = {
   product_name: string
   lot_number: string | null
   expiry_date: string | null
+  insert_item: boolean
   total_quantity: number
   slips: { slip_number: string; quantity: number }[]
 }
@@ -80,8 +81,8 @@ export default function PickingListView({
                     {[row.color, row.size].filter(Boolean).length > 0 &&
                       `（${[row.color, row.size].filter(Boolean).join(' / ')}）`}
                   </Table.Td>
-                  <Table.Td>{row.lot_number ?? '-'}</Table.Td>
-                  <Table.Td>{row.expiry_date ?? 'なし'}</Table.Td>
+                  <Table.Td>{row.insert_item ? '在庫なし' : (row.lot_number ?? '-')}</Table.Td>
+                  <Table.Td>{row.insert_item ? '—' : (row.expiry_date ?? 'なし')}</Table.Td>
                   <Table.Td>{row.total_quantity}</Table.Td>
                   <Table.Td>
                     {row.slips.map((slip) => `${slip.slip_number} × ${slip.quantity}`).join('、')}

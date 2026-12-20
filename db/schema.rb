@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -585,6 +585,34 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.check_constraint "used_points >= 0", name: "orders_used_points_non_negative"
   end
 
+  create_table "packing_insert_setting_items", force: :cascade do |t|
+    t.bigint "packing_insert_setting_id", null: false
+    t.bigint "product_registry_id", null: false
+    t.integer "quantity", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["packing_insert_setting_id", "product_registry_id"], name: "idx_packing_insert_items_registry"
+    t.index ["packing_insert_setting_id"], name: "idx_packing_insert_items_setting"
+    t.index ["product_registry_id"], name: "index_packing_insert_setting_items_on_product_registry_id"
+    t.check_constraint "quantity > 0", name: "packing_insert_setting_items_quantity_positive"
+  end
+
+  create_table "packing_insert_settings", force: :cascade do |t|
+    t.string "target_type", null: false
+    t.bigint "product_id"
+    t.bigint "product_plan_id"
+    t.bigint "customer_id"
+    t.date "starts_on"
+    t.date "ends_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id"], name: "index_packing_insert_settings_on_customer_id"
+    t.index ["product_id"], name: "index_packing_insert_settings_on_product_id"
+    t.index ["product_plan_id"], name: "index_packing_insert_settings_on_product_plan_id"
+    t.check_constraint "starts_on IS NULL OR ends_on IS NULL OR ends_on >= starts_on", name: "packing_insert_settings_period_valid"
+    t.check_constraint "target_type::text = ANY (ARRAY['all_orders'::character varying, 'product'::character varying, 'product_plan'::character varying, 'customer'::character varying]::text[])", name: "packing_insert_settings_target_type_valid"
+  end
+
   create_table "packing_runs", force: :cascade do |t|
     t.datetime "exported_at"
     t.datetime "created_at", null: false
@@ -751,6 +779,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.boolean "coupon", default: false, null: false
     t.boolean "subscription_delivery", default: false, null: false
     t.integer "packaging_size", default: 100, null: false
+    t.boolean "insert_item", default: false, null: false
     t.index ["default_supplier_id"], name: "index_product_registries_on_default_supplier_id"
     t.index ["product_variant_id"], name: "index_product_registries_on_product_variant_id", unique: true
     t.check_constraint "NOT (mail_delivery AND cool_delivery)", name: "product_registries_delivery_flags_exclusive"
@@ -918,6 +947,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["location_id", "code"], name: "index_shelves_on_location_id_and_code", unique: true
+  end
+
+  create_table "shipment_box_inserts", force: :cascade do |t|
+    t.bigint "shipment_box_id", null: false
+    t.bigint "order_id", null: false
+    t.bigint "product_registry_id", null: false
+    t.integer "quantity", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_shipment_box_inserts_on_order_id"
+    t.index ["product_registry_id"], name: "index_shipment_box_inserts_on_product_registry_id"
+    t.index ["shipment_box_id", "order_id", "product_registry_id"], name: "idx_shipment_box_inserts_unique", unique: true
+    t.index ["shipment_box_id"], name: "index_shipment_box_inserts_on_shipment_box_id"
+    t.check_constraint "quantity > 0", name: "shipment_box_inserts_quantity_positive"
   end
 
   create_table "shipment_box_items", force: :cascade do |t|
@@ -1351,6 +1394,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
   add_foreign_key "order_payments", "orders"
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"
+  add_foreign_key "packing_insert_setting_items", "packing_insert_settings"
+  add_foreign_key "packing_insert_setting_items", "product_registries"
+  add_foreign_key "packing_insert_settings", "customers"
+  add_foreign_key "packing_insert_settings", "product_plans"
+  add_foreign_key "packing_insert_settings", "products"
   add_foreign_key "payment_import_files", "batch_runs"
   add_foreign_key "payment_import_rows", "batch_runs"
   add_foreign_key "payment_import_rows", "payment_import_files"
@@ -1384,6 +1432,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
   add_foreign_key "sales_records", "product_variants", on_delete: :nullify
   add_foreign_key "sales_records", "shipment_returns", on_delete: :cascade
   add_foreign_key "shelves", "locations"
+  add_foreign_key "shipment_box_inserts", "orders"
+  add_foreign_key "shipment_box_inserts", "product_registries"
+  add_foreign_key "shipment_box_inserts", "shipment_boxes"
   add_foreign_key "shipment_box_items", "allocations"
   add_foreign_key "shipment_box_items", "shelves", column: "source_shelf_id"
   add_foreign_key "shipment_box_items", "shipment_boxes"
