@@ -10,6 +10,8 @@ module Api
         terminal = @driver_session.vehicle_terminal
         render json: {
           stopped: @driver_session.stopped?,
+          continuous_driving_seconds: @driver_session.continuous_driving_seconds,
+          continuous_driving_warning: @driver_session.continuous_driving_warning?,
           templates: DriverMessageTemplate.active_ordered.map { |template|
             { id: template.id, content: template.content }
           },
@@ -46,9 +48,22 @@ module Api
         end
 
         stopped = ActiveModel::Type::Boolean.new.cast(params[:stopped])
-        @driver_session.update!(stopped: stopped)
+        work_session = DriverWorkSession.find_by(driver: @driver_session.driver, ended_at: nil)
+        if !stopped && work_session && !work_session.vehicle_inspection
+          return render json: { errors: [ "出発前点検を登録してください" ] },
+                        status: :unprocessable_entity
+        end
+
+        @driver_session.with_lock do
+          driving_started_at = stopped ? nil : (@driver_session.driving_started_at || Time.current)
+          @driver_session.update!(stopped: stopped, driving_started_at:)
+        end
         TruckTerminalStatusBroadcaster.call(@driver_session.vehicle_terminal, stopped: stopped)
-        render json: { stopped: @driver_session.stopped? }
+        render json: {
+          stopped: @driver_session.stopped?,
+          continuous_driving_seconds: @driver_session.continuous_driving_seconds,
+          continuous_driving_warning: @driver_session.continuous_driving_warning?
+        }
       end
 
       private

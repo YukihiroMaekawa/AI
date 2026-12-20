@@ -180,6 +180,9 @@ RSpec.describe "audit log coverage" do
       "VehicleTerminal" => [
         VehicleTerminal.new(terminal_code: "VT-1"), "車両端末 VT-1"
       ],
+      "VehicleInspectionItem" => [
+        VehicleInspectionItem.new(name: "ブレーキ"), "車両点検項目 ブレーキ"
+      ],
       "Venue" => [ Venue.new(code: "VEN-1", name: "テスト会場"), "会場 VEN-1 テスト会場" ],
       "Order" => [ order, "注文 ORD-1" ],
       "OrderPayment" => [

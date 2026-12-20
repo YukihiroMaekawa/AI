@@ -41,6 +41,8 @@ Rails.application.routes.draw do
   post "voice_calls/complete", to: "voice_calls#complete"
   resources :vehicle_terminals, only: %i[index new create edit update destroy]
   resources :drivers, only: %i[index new create edit update destroy]
+  resources :vehicle_inspection_items, only: %i[index new create edit update destroy]
+  get "driver_work_reports", to: "driver_work_reports#index", as: :driver_work_reports
   resources :admin_message_templates, only: %i[index new create edit update destroy]
   resources :driver_message_templates, only: %i[index new create edit update destroy]
   resources :truck_messages, only: %i[index create]
@@ -297,6 +299,15 @@ Rails.application.routes.draw do
       get "driver_session/deliveries", to: "driver_deliveries#index"
       patch "driver_session/deliveries/:visit_order/complete", to: "driver_deliveries#complete"
       patch "driver_session/status", to: "driver_messages#update_status"
+      get "driver_session/work_session", to: "driver_work_sessions#show"
+      post "driver_session/work_session/start", to: "driver_work_sessions#start"
+      post "driver_session/work_session/break/start", to: "driver_work_sessions#start_break"
+      post "driver_session/work_session/break/end", to: "driver_work_sessions#end_break"
+      post "driver_session/work_session/end", to: "driver_work_sessions#finish"
+      get "driver_session/work_session/inspection_items",
+          to: "driver_work_sessions#inspection_items"
+      post "driver_session/work_session/inspection",
+           to: "driver_work_sessions#submit_inspection"
       patch "driver_session/location", to: "driver_locations#update"
       resources :driver_messages, only: %i[index create]
       resources :orders, only: %i[show create update destroy], param: :order_number do
