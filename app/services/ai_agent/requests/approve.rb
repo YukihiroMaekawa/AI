@@ -31,7 +31,8 @@ class AiAgent::Requests::Approve
     permission = {
       "purchase_order_draft" => [ "purchase_orders", "create" ],
       "delivery_notice_draft" => [ "customer_mails", "create" ],
-      "inquiry_reply_draft" => [ "inquiries", "update" ]
+      "inquiry_reply_draft" => [ "inquiries", "update" ],
+      "truck_purchase_order" => [ "trucks", "create" ]
     }[@request.action_type]
     permission && @user.can?("ai_agent_requests", "update") && @user.can?(*permission)
   end
@@ -42,13 +43,24 @@ class AiAgent::Requests::Approve
     end
     @request.update!(
       status: "executed", result_payload: result,
-      result_message: "承認された下書きを作成しました", executed_at: Time.current
+      result_message: result_message(result), executed_at: Time.current
     )
-    record_event("create_agent_draft")
+    action = result[:record_type] == "TruckPurchaseOrder" ?
+      "create_truck_purchase_order" : "create_agent_draft"
+    record_event(action)
   rescue AiAgent::RequestExecutor::InvalidRequest, ActiveRecord::RecordNotFound,
          ActiveRecord::RecordInvalid => e
     @request.update!(status: "failed", result_message: e.message, executed_at: Time.current)
-    record_event("create_agent_draft", result: "failure")
+    action = @request.action_type == "truck_purchase_order" ?
+      "create_truck_purchase_order" : "create_agent_draft"
+    record_event(action, result: "failure")
+  end
+
+  def result_message(result)
+    return "トラック購入発注を作成しました。納車後にトラックマスターへ車両を登録してください。" if
+      result[:record_type] == "TruckPurchaseOrder"
+
+    "承認された下書きを作成しました"
   end
 
   def record_event(action, result: "success")

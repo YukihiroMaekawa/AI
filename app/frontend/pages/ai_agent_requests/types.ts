@@ -16,6 +16,7 @@ export type AiAgentRequest = {
   result_payload: Record<string, unknown>
   result_record_path: string | null
   result_record_label: string | null
+  can_mark_truck_purchase_order_registered: boolean
   reply_draft: string | null
   result_message: string | null
   decision_reason: string | null

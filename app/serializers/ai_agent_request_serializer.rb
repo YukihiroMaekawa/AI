@@ -26,6 +26,7 @@ class AiAgentRequestSerializer
       result_payload: @request.result_payload,
       result_record_path: result_record_path,
       result_record_label: result_record_label,
+      can_mark_truck_purchase_order_registered: can_mark_truck_purchase_order_registered?,
       reply_draft: @request.result_payload["reply_draft"],
       result_message: @request.result_message,
       decision_reason: @request.decision_reason,
@@ -46,7 +47,8 @@ class AiAgentRequestSerializer
     permission = {
       "purchase_order_draft" => [ "purchase_orders", "create" ],
       "delivery_notice_draft" => [ "customer_mails", "create" ],
-      "inquiry_reply_draft" => [ "inquiries", "update" ]
+      "inquiry_reply_draft" => [ "inquiries", "update" ],
+      "truck_purchase_order" => [ "trucks", "create" ]
     }[@request.action_type]
     permission && @user.can?(*permission)
   end
@@ -54,11 +56,12 @@ class AiAgentRequestSerializer
   def source_path(source)
     return unless source
 
-    {
-      "ProductVariant" => "/purchase_orders",
-      "Order" => Rails.application.routes.url_helpers.orders_path(order_number: source.order_number),
-      "Inquiry" => "/inquiries/#{source.id}"
-    }[@request.source_type]
+    case @request.source_type
+    when "ProductVariant" then "/purchase_orders"
+    when "Order" then Rails.application.routes.url_helpers.orders_path(order_number: source.order_number)
+    when "Inquiry" then "/inquiries/#{source.id}"
+    when "Warehouse" then "/trucks?warehouse_id=#{source.id}"
+    end
   end
 
   def source_label(source)
@@ -79,6 +82,8 @@ class AiAgentRequestSerializer
       Rails.application.routes.url_helpers.purchase_order_path(record_id)
     when "CustomerMailCampaign"
       Rails.application.routes.url_helpers.customer_mail_path(record_id)
+    when "TruckPurchaseOrder"
+      "/trucks"
     end
   end
 
@@ -86,7 +91,14 @@ class AiAgentRequestSerializer
     case @request.result_payload["record_type"]
     when "PurchaseOrder" then "作成した発注下書き"
     when "CustomerMailCampaign" then "作成した通知下書き（送信していません）"
+    when "TruckPurchaseOrder" then "納車後にトラックマスターへ登録"
     end
+  end
+
+  def can_mark_truck_purchase_order_registered?
+    order = @request.truck_purchase_order
+    @request.status == "executed" && order&.ordered? &&
+      @user.can?("ai_agent_requests", "update") && @user.can?("trucks", "create")
   end
 
   def status_color

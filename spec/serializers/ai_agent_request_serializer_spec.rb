@@ -37,14 +37,15 @@ RSpec.describe AiAgentRequestSerializer do
       result_record_path: "/purchase_orders/12",
       result_record_label: "作成した発注下書き",
       reply_draft: "返信案",
-      can_decide: true
+      can_decide: true,
+      can_mark_truck_purchase_order_registered: false
     )
     expect(serialized.keys).to contain_exactly(
       :id, :action_type, :action_type_label, :status, :status_label, :status_color, :failed,
       :title, :body, :review_note, :requester_name, :source_label, :source_path, :payload,
       :result_payload, :result_record_path, :result_record_label, :reply_draft, :result_message,
-      :decision_reason, :decided_by_name, :detected_on, :created_at, :decided_at, :executed_at,
-      :can_decide
+      :can_mark_truck_purchase_order_registered, :decision_reason, :decided_by_name,
+      :detected_on, :created_at, :decided_at, :executed_at, :can_decide
     )
   end
 

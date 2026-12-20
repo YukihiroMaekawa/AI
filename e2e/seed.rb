@@ -17,6 +17,7 @@ require "json"
 # 実HTTP送信（最大10秒タイムアウト）でバッチ完了が遅延する。
 # 実行回数を重ねるほど蓄積して悪化するため、毎回ここで掃除する。
 AiAnomalyExplanation.delete_all
+TruckPurchaseOrder.delete_all
 AiAgentRequest.delete_all
 PointAdjustmentRequest.delete_all
 AiOperationProposal.delete_all
@@ -418,6 +419,28 @@ AiAgentRequest.create!(
   title: "注文#{agent_order.order_number}の配送遅延通知下書き",
   body: "件名: 配送状況のご案内\n\nE2E顧客様\nご注文につきまして、配送状況を確認しております。",
   payload: {}
+)
+AiAgentRequest.create!(
+  action_type: "truck_purchase_order",
+  source_type: "Warehouse",
+  source_id: sub.id,
+  detected_on: Date.current,
+  title: "#{sub.label}のトラック購入申請",
+  body: "車種: 2t\n台数: 1台\n所属倉庫: #{sub.label}\n" \
+        "希望納車時期: #{(Date.current + 30.days).iso8601}\n" \
+        "理由: 30日間のトラック過不足予測で必要2台に対して稼働車両は1台です。" \
+        "倉庫間移動提案0台、発注済み0台を考慮しても1台不足するため、追加購入を申請します。",
+  payload: {
+    vehicle_type: "2t",
+    quantity: 1,
+    warehouse_id: sub.id,
+    desired_delivery_on: (Date.current + 30.days).iso8601,
+    period_days: 30,
+    required_trucks: 2,
+    active_trucks: 1,
+    transfer_trucks: 0,
+    ordered_trucks: 0
+  }
 )
 
 def box_payloads(order)

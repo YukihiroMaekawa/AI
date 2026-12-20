@@ -135,7 +135,8 @@ class ScreenCatalog
     # AIへの質問は会話への追加、操作提案の承認・却下は編集
     "ai_assistant" => { "ask" => "create", "execute_operation" => "update",
                         "reject_operation" => "update", "explain_anomaly" => "create" },
-    "ai_agent_requests" => { "approve" => "update", "reject" => "update" },
+    "ai_agent_requests" => { "approve" => "update", "reject" => "update",
+                             "mark_truck_purchase_order_registered" => "update" },
     "allocation_list" => { "allocate" => "update", "bulk_allocate" => "update",
                            "release" => "update" },
     "allocations" => { "create" => "update", "destroy" => "update" },

@@ -22,6 +22,12 @@ RSpec.describe "AI agent requests" do
     )
   end
 
+  def truck_purchase_request(warehouse: warehouses(:sub))
+    create_truck_purchase_forecast_shortage(warehouse:)
+    AiAgent::TruckPurchaseRequestGenerator.call
+    AiAgentRequest.find_by!(action_type: "truck_purchase_order", source_id: warehouse.id)
+  end
+
   it "keeps proposals pending without executing them until a human approves" do
     stocked = create_stocked_product(
       code: "AGENT-PENDING", quantity: 1, low_stock_threshold: 5,
@@ -160,5 +166,78 @@ RSpec.describe "AI agent requests" do
     expect(request.reload.result_payload).to include(
       "record_type" => "Inquiry", "reply_draft" => "ご連絡ありがとうございます。"
     )
+  end
+
+  it "creates a truck purchase order only after an authorized human approves the request" do
+    request = truck_purchase_request
+    user = create_user_with_screens(
+      %w[ai_agent_requests trucks],
+      email: "ai-truck-approver@example.com", role_name: "トラック購入承認者"
+    )
+    sign_in_as(user)
+    truck_count = Truck.count
+
+    expect {
+      AiAgent::RequestExecutor.call(request)
+    }.to raise_error(AiAgent::RequestExecutor::InvalidRequest, "人の承認が必要です")
+    expect(TruckPurchaseOrder.count).to eq(0)
+    expect(Truck.count).to eq(truck_count)
+
+    expect {
+      post approve_ai_agent_request_path(request)
+    }.to change(TruckPurchaseOrder, :count).by(1)
+
+    purchase_order = TruckPurchaseOrder.order(:id).last
+    expect(purchase_order).to have_attributes(
+      ai_agent_request: request,
+      warehouse: warehouses(:sub),
+      vehicle_type: "2t",
+      quantity: 1,
+      desired_delivery_on: Date.current + 30.days,
+      status: "ordered"
+    )
+    expect(purchase_order.reason).to include("30日間のトラック過不足予測")
+    expect(Truck.count).to eq(truck_count)
+    expect(request.reload).to have_attributes(
+      status: "executed",
+      decided_by: user,
+      result_message: include("納車後にトラックマスターへ車両を登録")
+    )
+    expect(request.result_payload).to include(
+      "record_type" => "TruckPurchaseOrder", "record_id" => purchase_order.id
+    )
+    expect(AuditLog.where(subject_type: "AiAgentRequest", subject_id: request.id,
+                           action: %w[approve create_truck_purchase_order]).count).to eq(2)
+    expect(AuditLog.where(subject_type: "TruckPurchaseOrder", subject_id: purchase_order.id))
+      .to exist
+
+    truck = Truck.create!(
+      vehicle_number: "PURCHASED-TRUCK",
+      registration_number: "品川 500 あ 1111",
+      vehicle_type: "2t",
+      capacity: 200,
+      warehouse: warehouses(:sub),
+      status: "active",
+      inspection_due_on: Date.current + 1.year
+    )
+    expect(truck).to be_persisted
+    expect {
+      post mark_truck_purchase_order_registered_ai_agent_request_path(request)
+    }.to change { purchase_order.reload.status }.from("ordered").to("registered")
+    expect(purchase_order.registered_at).to be_present
+  end
+
+  it "requires truck master permission to approve a truck purchase request" do
+    request = truck_purchase_request
+    sign_in_as(create_user_with_screens(
+      %w[ai_agent_requests],
+      email: "ai-truck-readonly@example.com", role_name: "トラック購入閲覧者"
+    ))
+
+    post approve_ai_agent_request_path(request)
+
+    expect(response).to have_http_status(:forbidden)
+    expect(request.reload).to be_pending
+    expect(TruckPurchaseOrder.count).to eq(0)
   end
 end

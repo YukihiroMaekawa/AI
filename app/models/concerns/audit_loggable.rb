@@ -75,6 +75,7 @@ module AuditLoggable
     "AiWeeklyReport" => "ai_weekly_reports",
     "AiAnomalyExplanation" => "ai_assistant",
     "AiAgentRequest" => "ai_agent_requests",
+    "TruckPurchaseOrder" => "ai_agent_requests",
     "CustomerMailCampaign" => "customer_mails",
     "CustomerMailDelivery" => "customer_mails",
     "SalesRecord" => "sales",
