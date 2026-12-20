@@ -18,10 +18,13 @@ RSpec.describe AiAgent::Monitor do
     )
     inquiry.inquiry_messages.create!(sender_type: "customer", body: "到着予定を教えてください")
     orders(:ord_001).update!(delivery_date: Date.current)
+    date = Date.current
+    allow(AiAgent::DeliveryNoticeGenerator).to receive(:call)
+      .with(order: order, today: date)
+      .and_return("配送遅延をお詫びいたします。")
     allow(AiAgent::InquiryProposalGenerator).to receive(:call)
       .with(inquiry: inquiry)
       .and_return(category: "delivery", reply_draft: "配送状況を確認いたします。")
-    date = Date.current
     expect(AiAgent::StockMoveRequestGenerator).to receive(:call).with(on: date).twice
 
     expect { described_class.call(on: date) }.to change(AiAgentRequest, :count).by(3)
@@ -31,6 +34,15 @@ RSpec.describe AiAgent::Monitor do
     )
     expect(AiAgentRequest.find_by!(action_type: "purchase_order_draft").payload)
       .to include("quantity" => 4)
+    delivery_request = AiAgentRequest.find_by!(action_type: "delivery_notice_draft")
+    expect(delivery_request).to have_attributes(
+      source_type: "Order",
+      source_id: order.id,
+      body: "配送遅延をお詫びいたします。",
+      payload: include(
+        "reason" => "配送予定日（#{order.delivery_date.iso8601}）を1日過ぎても配送完了扱いではないため"
+      )
+    )
     inquiry_request = AiAgentRequest.find_by!(source_type: "Inquiry", source_id: inquiry.id)
     expect(inquiry_request).to have_attributes(
       body: "配送状況を確認いたします。",
@@ -38,7 +50,26 @@ RSpec.describe AiAgent::Monitor do
     )
 
     expect { described_class.call(on: date) }.not_to change(AiAgentRequest, :count)
+    expect(AiAgent::DeliveryNoticeGenerator).to have_received(:call).once
     expect(order.reload).to be_overdue
+  end
+
+  it "does not create a delivery notice request when AI generation fails" do
+    order = create_order_with_line(
+      order_number: "AGENT-OVERDUE-FAILED",
+      product: product_variants(:one),
+      quantity: 1,
+      delivery_date: Date.current - 1
+    )
+    allow(AiAgent::TruckPurchaseRequestGenerator).to receive(:call)
+    allow(AiAgent::StockMoveRequestGenerator).to receive(:call)
+    allow(AiAgent::DeliveryNoticeGenerator).to receive(:call)
+      .and_raise(AiAssistant::GeminiClient::Error.new(:timeout, "timeout"))
+
+    expect {
+      described_class.call(on: Date.current)
+    }.not_to change { AiAgentRequest.where(action_type: "delivery_notice_draft").count }
+    expect(order).to be_overdue
   end
 
   it "does not propose purchasing when the product has no default supplier" do

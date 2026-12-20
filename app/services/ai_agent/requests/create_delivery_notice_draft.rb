@@ -18,6 +18,17 @@ class AiAgent::Requests::CreateDeliveryNoticeDraft
       customer: order.customer, email: order.customer.email
     )
     campaign.save!
-    { record_type: "CustomerMailCampaign", record_id: campaign.id, delivery_status: "queued" }
+    batch = BatchStarter.call(
+      kind: "customer_mail",
+      job: CustomerMailJob,
+      input: { customer_mail_campaign_id: campaign.id }
+    )
+    campaign.update!(batch_run: batch)
+    {
+      record_type: "CustomerMailCampaign",
+      record_id: campaign.id,
+      batch_run_id: batch.id,
+      delivery_status: "queued"
+    }
   end
 end

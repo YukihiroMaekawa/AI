@@ -200,11 +200,11 @@ RSpec.describe "AI agent requests" do
     expect(source.reload.quantity).to eq(9)
   end
 
-  it "creates an unsent customer notification draft after approval" do
+  it "starts a customer notification batch after approval" do
     order = orders(:ord_001)
     request = create_ai_request(
       action_type: "delivery_notice_draft", source_type: "Order", source_id: order.id,
-      body: "配送状況を確認しております。"
+      body: "配送状況を確認しております。", payload: { reason: "配送予定日を過ぎています" }
     )
     sign_in_as(create_user_with_screens(
       %w[ai_agent_requests customer_mails],
@@ -214,13 +214,26 @@ RSpec.describe "AI agent requests" do
     expect {
       post approve_ai_agent_request_path(request)
     }.to change(CustomerMailCampaign, :count).by(1)
+      .and change(BatchRun, :count).by(1)
 
     campaign = CustomerMailCampaign.order(:id).last
-    expect(campaign).to have_attributes(batch_run: nil, body: "配送状況を確認しております。")
+    expect(campaign).to have_attributes(body: "配送状況を確認しております。")
+    expect(campaign.batch_run).to have_attributes(kind: "customer_mail", status: "queued")
     expect(campaign.customer_mail_deliveries.first).to have_attributes(
       customer: order.customer, status: "queued"
     )
-    expect(request.reload.status).to eq("executed")
+    expect(request.reload).to have_attributes(
+      status: "executed",
+      result_message: "顧客への配送遅延通知を開始しました",
+      result_payload: include(
+        "record_type" => "CustomerMailCampaign",
+        "record_id" => campaign.id,
+        "delivery_status" => "queued"
+      )
+    )
+    expect(AuditLog.where(
+      subject_type: "AiAgentRequest", subject_id: request.id, action: "send_delivery_notice"
+    )).to exist
   end
 
   it "classifies an inquiry and stores the reply draft only after approval" do

@@ -59,12 +59,15 @@ class AiAgent::Requests::Approve
     return "トラック購入発注を作成しました。納車後にトラックマスターへ車両を登録してください。" if
       result[:record_type] == "TruckPurchaseOrder"
     return "在庫を移動しました" if result[:record_type] == "Stock"
+    return "顧客への配送遅延通知を開始しました" if
+      result[:record_type] == "CustomerMailCampaign"
 
     "承認された下書きを作成しました"
   end
 
   def audit_action
     {
+      "delivery_notice_draft" => "send_delivery_notice",
       "truck_purchase_order" => "create_truck_purchase_order",
       "stock_move_application" => "create_stock_move"
     }.fetch(@request.action_type, "create_agent_draft")

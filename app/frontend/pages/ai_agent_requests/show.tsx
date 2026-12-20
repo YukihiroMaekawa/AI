@@ -6,6 +6,10 @@ import { formatDateTime } from '../../lib/format'
 import type { AiAgentRequest } from './types'
 
 const APPROVAL_COPY: Record<string, { confirmation: string; buttonLabel: string }> = {
+  delivery_notice_draft: {
+    confirmation: 'このAI申請を承認して配送遅延通知を顧客へ送信しますか？',
+    buttonLabel: '承認して顧客へ通知',
+  },
   default: {
     confirmation: 'このAI申請を承認して下書きを作成しますか？',
     buttonLabel: '承認して下書きを作成',
@@ -75,8 +79,14 @@ export default function AiAgentRequestShow({ request }: { request: AiAgentReques
 
       <Card withBorder radius="lg" padding="lg" mb="lg">
         <Stack gap="sm">
-          <Text fw={600}>提案内容</Text>
+          <Text fw={600}>
+            {request.action_type === 'delivery_notice_draft' ? '顧客への通知文' : '提案内容'}
+          </Text>
           <Text style={{ whiteSpace: 'pre-wrap' }}>{request.body}</Text>
+          {request.action_type === 'delivery_notice_draft' &&
+            typeof request.payload.reason === 'string' && (
+              <Text>申請理由: {request.payload.reason}</Text>
+            )}
           {request.review_note && (
             <Text size="sm" c="dimmed">
               {request.review_note}

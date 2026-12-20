@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# 検知は既存ドメインのサーバー側判定を使う。AIは問い合わせ分類と
-# 返信下書きだけを生成し、各対応案は人が承認するまで実行しない。
+# 検知は既存ドメインのサーバー側判定を使う。AIは通知・返信下書きを生成し、
+# 各対応案は人が承認するまで実行しない。
 class AiAgent::Monitor
   def self.call(on: Date.current)
     new(on: on).call
@@ -48,17 +48,28 @@ class AiAgent::Monitor
     Order.overdue(@on).includes(:customer).find_each do |order|
       next if order.customer.email.blank?
 
-      create_request(
-        action_type: "delivery_notice_draft",
-        source_type: "Order",
-        source_id: order.id,
-        title: "注文#{order.order_number}の配送遅延通知下書き",
-        body: "件名: 配送状況のご案内\n\n#{order.customer.name}様\n" \
-              "ご注文（#{order.order_number}）につきまして、配送状況を確認しております。" \
-              "進捗が分かり次第、改めてご案内いたします。",
-        payload: {}
-      )
+      create_delivery_notice_request(order)
     end
+  end
+
+  def create_delivery_notice_request(order)
+    return if request_exists?("delivery_notice_draft", "Order", order.id)
+
+    notification = AiAgent::DeliveryNoticeGenerator.call(order: order, today: @on)
+    days_overdue = order.days_overdue(@on)
+    create_request(
+      action_type: "delivery_notice_draft",
+      source_type: "Order",
+      source_id: order.id,
+      title: "注文#{order.order_number}の配送遅延通知下書き",
+      body: notification,
+      payload: {
+        reason: "配送予定日（#{order.delivery_date.iso8601}）を#{days_overdue}日過ぎても" \
+                "配送完了扱いではないため"
+      }
+    )
+  rescue AiAssistant::GeminiClient::Error => e
+    Rails.logger.warn("AI配送遅延通知を作成できませんでした: #{e.kind}")
   end
 
   def create_inquiry_reply_requests
