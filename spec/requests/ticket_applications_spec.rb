@@ -54,4 +54,28 @@ RSpec.describe "Ticket applications" do
 
     expect(response).to have_http_status(:forbidden)
   end
+
+  it "accepts ranked choices in a flat JSON application request" do
+    sign_in_as(create_admin_user)
+    variant = create_ticket_product(code: "APPLICATION-JSON")
+    sales_unit = variant.product.product_plan.sales_unit
+    performance = Performance.create!(
+      tour: sales_unit.tour, venue: variant.product.venue, code: "JSON",
+      starts_at: 10.days.from_now, ticket_capacity: 4
+    )
+
+    expect {
+      post ticket_applications_path, params: {
+        sales_unit_id: sales_unit.id,
+        customer_id: customers(:cus_one).id,
+        quantity: 2,
+        choices: [
+          { performance_id: performance.id, product_variant_id: variant.id, priority: 1 }
+        ]
+      }, as: :json
+    }.to change(TicketApplication, :count).by(1)
+
+    expect(TicketApplication.last.application_choices.pluck(:performance_id, :priority))
+      .to eq([ [ performance.id, 1 ] ])
+  end
 end

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class TicketApplicationsController < ApplicationController
+  wrap_parameters :ticket_application, include: %i[sales_unit_id customer_id quantity choices companion_names]
+
   def index
     now = Time.current
     sales_units = SalesUnit.includes(:tour)
