@@ -49,6 +49,8 @@ export type Order = {
   editable: boolean
   deletable: boolean
   ticket_issuable: boolean
+  ticket_issuances_count: number
+  ticket_issuance_status_label: string | null
   overdue: boolean
   days_overdue: number | null
 } & StatusInfo
@@ -340,6 +342,9 @@ function OrdersTable({
                 </Table.Td>
                 <Table.Td style={{ whiteSpace: 'nowrap' }}>
                   <StatusBadge status={order.status} label={order.status_label} />
+                  {order.ticket_issuance_status_label && (
+                    <Text size="xs">{order.ticket_issuance_status_label}</Text>
+                  )}
                 </Table.Td>
                 <Table.Td>
                   <Group gap={2} wrap="nowrap">
@@ -362,6 +367,12 @@ function OrdersTable({
                         発券済みにする
                       </Button>
                     )}
+                    {order.ticket_issuances_count > 0 &&
+                      permissions.update &&
+                      actionBtn(
+                        `/orders/${order.id}/ticket_issuances`,
+                        `発券情報（${order.ticket_issuances_count}枚）`,
+                      )}
                     {order.editable &&
                       permissions.update &&
                       actionBtn(`/orders/${order.id}/edit`, '編集')}

@@ -116,23 +116,23 @@
 | variants[].sales_code | ○ | 販売用商品CD（一意）。注文登録の単位 |
 | variants[].sku | ○ | SKU（一意）。在庫・入庫・発注の単位 |
 | variants[].color / size | | 色・サイズ。同じ商品内で組み合わせ一意。チケットでは通常未設定 |
-| variants[].ticket_type | | チケット種別（S席 / A席 / スタンディングなど）。artist_ticket=true の特性では必須 |
+| variants[].ticket_type | | チケット種別（チケット販売企画の商品で必須） |
 | variants[].price | | 販売金額（税抜、0以上の整数、円。未指定なら null） |
 | variants[].tax_rate | | 消費税率（10 / 8。未指定なら 10） |
-| variants[].category | ○* | 通常品のカテゴリ（商品戸籍）。チケットでは不要 |
-| variants[].weight_grams | ○* | 通常品の重量（g、1以上の整数。商品戸籍）。チケットでは不要 |
-| variants[].packing_type | ○* | 通常品の梱包区分（small / medium / large / fragile。商品戸籍）。チケットでは不要 |
+| variants[].category | ○* | 通常品・紙チケットのカテゴリ（商品戸籍）。QRコード・コンビニ発券では不要 |
+| variants[].weight_grams | ○* | 通常品・紙チケットの重量（g、1以上の整数。商品戸籍）。QRコード・コンビニ発券では不要 |
+| variants[].packing_type | ○* | 通常品・紙チケットの梱包区分（small / medium / large / fragile。商品戸籍）。QRコード・コンビニ発券では不要 |
 | variants[].mail_delivery / cool_delivery | | メール便／クール便フラグ（商品戸籍。同時ONは422） |
 | variants[].fragile / hazardous | | 割れ物／危険物フラグ（商品戸籍） |
-| variants[].packaging_size | ○* | 通常品の梱包サイズ区分（80・100・200。商品戸籍）。チケットでは不要 |
+| variants[].packaging_size | ○* | 通常品・紙チケットの梱包サイズ区分（80・100・200。商品戸籍）。QRコード・コンビニ発券では不要 |
 | variants[].volume_rate | | 容積率（1〜100。商品戸籍） |
 | variants[].low_stock_threshold | | 在庫下限数（SKU単位。商品戸籍） |
 | variants[].default_supplier_code | | 既定仕入先コード（商品戸籍。存在しないコードは422） |
 | variants[].coupon | | クーポンフラグ（商品戸籍） |
 | variants[].subscription_delivery | | 定期配送可否（商品戸籍） |
-| variants[].artist_ticket | | アーティストチケットフラグ。true の場合、在庫・入庫・発注・引当・箱割り対象外。true の特性では ticket_type が必須 |
+| variants[].artist_ticket | | 在庫管理対象外のチケットか。QRコード・コンビニ発券では true、紙チケットでは false。true の場合、在庫・入庫・発注・引当・箱割り対象外 |
 
-`○*` は通常品で必須。アーティストチケットでは物理在庫属性を設定せず、サーバー側で空値にする。
+`○*` は通常品および紙チケットで必須。QRコード・コンビニ発券では `artist_ticket=true` とし在庫属性を設定しない。紙チケットは `artist_ticket=false` として通常の出庫・配送フローを使う。
 
 ### 倉庫
 

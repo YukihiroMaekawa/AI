@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1233,6 +1233,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_210000) do
     t.check_constraint "closing_day >= 1 AND closing_day <= 31", name: "suppliers_closing_day_valid"
   end
 
+  create_table "ticket_issuances", force: :cascade do |t|
+    t.bigint "order_line_id", null: false
+    t.string "issuance_method", null: false
+    t.string "ticket_code", null: false
+    t.datetime "issued_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_line_id"], name: "index_ticket_issuances_on_order_line_id"
+    t.index ["ticket_code"], name: "index_ticket_issuances_on_ticket_code", unique: true
+    t.check_constraint "issuance_method::text = ANY (ARRAY['qr'::character varying::text, 'convenience_store'::character varying::text])", name: "ticket_issuances_method_valid"
+  end
+
   create_table "truck_calls", force: :cascade do |t|
     t.bigint "user_id"
     t.bigint "vehicle_terminal_id"
@@ -1441,6 +1453,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_210000) do
   add_foreign_key "order_lines", "coupons", on_delete: :nullify
   add_foreign_key "order_lines", "orders"
   add_foreign_key "order_lines", "product_variants"
+  add_foreign_key "ticket_issuances", "order_lines", on_delete: :cascade
   add_foreign_key "order_payments", "orders"
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"

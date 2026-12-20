@@ -105,6 +105,8 @@ RSpec.describe ScreenCatalog do
     expect(described_class.operation_for("orders", "create")).to eq("create")
     expect(described_class.operation_for("orders", "edit")).to eq("update")
     expect(described_class.operation_for("orders", "destroy")).to eq("destroy")
+    expect(described_class.operation_for("orders", "issue_tickets")).to eq("update")
+    expect(described_class.operation_for("orders", "ticket_issuances")).to eq("update")
     expect(described_class.operation_for("purchase_order_suggestions", "index")).to eq("read")
     expect(described_class.operation_for("purchase_order_suggestions", "create")).to eq("create")
     expect(described_class.operation_for("stock_placement_suggestions", "create")).to eq("update")

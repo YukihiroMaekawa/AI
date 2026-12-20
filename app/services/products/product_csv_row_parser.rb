@@ -105,11 +105,18 @@ class Products::ProductCsvRowParser
 
     registry_attributes, error = registry_attributes_for(row)
     return [ nil, error ] if error
-    if registry_attributes[:artist_ticket] && variant_attributes[:ticket_type].blank?
-      return [ nil, "アーティストチケットの商品特性にはチケット種別が必要です" ]
+    ticket_plan, issuance_method = ticket_plan_for(row)
+    if registry_attributes[:artist_ticket] && !ticket_plan
+      return [ nil, "アーティストチケットにはチケット販売の商品企画が必要です" ]
     end
-    if !registry_attributes[:artist_ticket] && variant_attributes[:ticket_type].present?
+    if (registry_attributes[:artist_ticket] || ticket_plan) && variant_attributes[:ticket_type].blank?
+      return [ nil, "チケット商品にはチケット種別が必要です" ]
+    end
+    if !registry_attributes[:artist_ticket] && variant_attributes[:ticket_type].present? && !ticket_plan
       return [ nil, "通常商品にチケット種別は設定できません" ]
+    end
+    if ticket_plan && registry_attributes[:artist_ticket] != (issuance_method != "paper")
+      return [ nil, "発券方式に合った在庫管理設定を指定してください" ]
     end
 
     existing, error = resolve_existing_variant(sales_code, sku, product_code)
@@ -160,6 +167,14 @@ class Products::ProductCsvRowParser
         color: row["color"].to_s.strip.presence, size: row["size"].to_s.strip.presence,
         ticket_type: row["ticket_type"].to_s.strip.presence,
         price: price, tax_rate: tax_rate }, nil ]
+  end
+
+  def ticket_plan_for(row)
+    plan = @plans_by_code[row["product_plan_code"].to_s.strip]
+    sales_type = row["sales_type"].to_s.strip.presence || plan&.sales_type
+    issuance_method = row["ticket_issuance_method"].to_s.strip.presence ||
+                      plan&.ticket_issuance_method
+    [ sales_type == "ticket", issuance_method ]
   end
 
   # 商品戸籍の項目（容積率・在庫下限数・既定仕入先は空欄で未設定）

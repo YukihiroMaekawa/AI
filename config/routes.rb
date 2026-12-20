@@ -249,6 +249,7 @@ Rails.application.routes.draw do
   resources :orders, only: %i[index new create edit update destroy] do
     member do
       post :issue_tickets
+      get :ticket_issuances
     end
     resource :allocation, only: %i[show create destroy]
     # カード登録（Stripe Checkout setup へ遷移し、戻りで完了を反映する）

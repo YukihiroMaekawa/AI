@@ -30,6 +30,7 @@ class ProductPlan < ApplicationRecord
   before_validation :clear_issuance_method_unless_ticket
   validate :sales_period_valid
   validate :sales_type_unchanged_while_products_linked
+  validate :issuance_method_unchanged_while_products_linked
 
   scope :ordered, -> { order(:code) }
 
@@ -90,5 +91,11 @@ class ProductPlan < ApplicationRecord
     return unless will_save_change_to_sales_type? && products.exists?
 
     errors.add(:sales_type, "商品が紐付いている企画の販売区分は変更できません")
+  end
+
+  def issuance_method_unchanged_while_products_linked
+    return unless will_save_change_to_ticket_issuance_method? && products.exists?
+
+    errors.add(:ticket_issuance_method, "商品が紐付いている企画の発券方式は変更できません")
   end
 end

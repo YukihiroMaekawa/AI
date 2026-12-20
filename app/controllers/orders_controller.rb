@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "base64"
+
 class OrdersController < ApplicationController
   # フォーム項目の正。wrap_parameters の include と permit で共用する。
   # wrap_parameters の include はモデル属性の代替になるため、フォームが送る
@@ -15,13 +17,18 @@ class OrdersController < ApplicationController
 
   def index
     page_orders, pagination = paginate(
-      filtered_orders.includes(:order_payment).order(:delivery_date, :order_number)
+      filtered_orders.includes(
+        :order_payment,
+        order_lines: [ :ticket_issuances, { product_variant: { product: :product_plan } } ]
+      ).order(:delivery_date, :order_number)
     )
     areas = Area.includes(:area_components).to_a
 
     render inertia: "orders/index", props: {
       orders: page_orders.map { |order|
         serialize(order).merge(
+          ticket_issuances_count: order.order_lines.sum { |line| line.ticket_issuances.size },
+          ticket_issuance_status_label: order.ticket_issuance_status_label,
           delivery_area_labels: Areas::AddressMatcher.call(
             address: order.recipient_address, areas: areas
           ).map(&:name)
@@ -117,6 +124,17 @@ class OrdersController < ApplicationController
     redirect_to orders_path, alert: e.message
   end
 
+  def ticket_issuances
+    order = Order.includes(
+      order_lines: [ :ticket_issuances, { product_variant: :product } ]
+    ).find(params[:id])
+    return redirect_to orders_path unless order.tickets_issued?
+
+    render inertia: "orders/ticket_issuances",
+           props: { order_number: order.order_number,
+                    ticket_issuances: ticket_issuance_props(order) }
+  end
+
   private
 
   # 保存後の遷移。カード未登録のクレジットカード注文は、キー設定済みの
@@ -170,5 +188,24 @@ class OrdersController < ApplicationController
 
   def serialize(order)
     OrderSerializer.new(order).with_lines
+  end
+
+  def ticket_issuance_props(order)
+    order.order_lines.flat_map do |line|
+      line.ticket_issuances.map do |issuance|
+        {
+          ticket_type: line.product_variant.ticket_type,
+          issuance_method_label: ProductPlan::TICKET_ISSUANCE_METHODS[issuance.issuance_method],
+          ticket_code: issuance.ticket_code,
+          qr_code_svg: qr_code_svg(issuance)
+        }
+      end
+    end
+  end
+
+  def qr_code_svg(issuance)
+    return unless issuance.issuance_method == "qr"
+
+    Base64.strict_encode64(RQRCode::QRCode.new(issuance.ticket_code).as_svg(module_size: 4))
   end
 end

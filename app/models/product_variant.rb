@@ -86,7 +86,7 @@ class ProductVariant < ApplicationRecord
   end
 
   def variant_label
-    return ticket_type if artist_ticket?
+    return ticket_type if ticket_product?
 
     [ color, size ].compact_blank.join(" ")
   end
@@ -107,6 +107,14 @@ class ProductVariant < ApplicationRecord
 
   def inventory_managed?
     !product_registry&.artist_ticket?
+  end
+
+  def ticket_product?
+    product&.product_plan&.ticket_sales? || false
+  end
+
+  def ticket_issuance_method
+    product&.product_plan&.ticket_issuance_method
   end
 
   def artist_ticket?
@@ -137,11 +145,11 @@ class ProductVariant < ApplicationRecord
   private
 
   def clear_ticket_type_unless_ticket
-    self.ticket_type = nil unless artist_ticket?
+    self.ticket_type = nil unless ticket_product?
   end
 
   def color_size_unique_within_product
-    return if artist_ticket?
+    return if ticket_product?
     return if product_id.nil? && product.nil?
     return if color.blank? && size.blank?
 
@@ -202,13 +210,14 @@ class ProductVariant < ApplicationRecord
   end
 
   def ticket_type_presence
-    return unless artist_ticket?
+    return unless ticket_product?
     return if ticket_type.present?
 
     errors.add(:ticket_type, "を入力してください")
   end
 
   def ticket_type_unique_within_product
+    return unless ticket_product?
     return if ticket_type.blank? || (product_id.nil? && product.nil?)
 
     siblings = product ? product.product_variants : self.class.where(product_id: product_id)

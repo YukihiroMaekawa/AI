@@ -45,17 +45,25 @@ module TestDataHelpers
     variant
   end
 
-  def create_ticket_product(code:, ticket_type: "S席", price: 12_000)
+  def create_ticket_product(code:, ticket_type: "S席", price: 12_000,
+                            ticket_issuance_method: "qr")
     suffix = SecureRandom.hex(3).upcase
     artist = Artist.create!(code: "ART-#{suffix}", name: "テストアーティスト")
     venue = Venue.create!(code: "VEN-#{suffix}", name: "テスト会場")
     plan = ProductPlan.create!(code: "PLAN-#{suffix}", name: "テストツアー",
                                artist: artist, sales_type: "ticket",
-                               ticket_issuance_method: "qr")
+                               ticket_issuance_method: ticket_issuance_method)
     product = Product.new(code: code, name: "チケット商品", product_plan: plan, venue: venue)
     variant = product.product_variants.build(sales_code: "#{code}-SALE", sku: "#{code}-SKU",
                                              ticket_type: ticket_type, price: price)
-    variant.build_product_registry(artist_ticket: true)
+    registry_attributes = if ticket_issuance_method == "paper"
+                            { artist_ticket: false, category: "チケット",
+                              weight_grams: 1, packing_type: "small",
+                              packaging_size: 80, volume_rate: 1 }
+                          else
+                            { artist_ticket: true }
+                          end
+    variant.build_product_registry(registry_attributes)
     product.save!
     variant
   end

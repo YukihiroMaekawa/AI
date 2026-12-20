@@ -91,7 +91,7 @@ module OrderCardPayment
   def fully_fulfilled?
     return false unless FULFILLED_STATUSES.include?(status)
     return false if ticket_issued? && !has_ticket_lines?
-    return false if has_ticket_lines? && !tickets_issued?
+    return false if has_unissued_digital_ticket_lines?
 
     true
   end

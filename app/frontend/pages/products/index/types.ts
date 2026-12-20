@@ -7,6 +7,7 @@ export type ProductVariant = {
   color: string | null
   size: string | null
   ticket_type: string | null
+  ticket_product: boolean
   artist_ticket: boolean
   price: number | null
   tax_rate: number
