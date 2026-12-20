@@ -10,7 +10,10 @@ class PackingListController < ApplicationController
     # 一括箱割りの選択はページを跨いで保持され、対象は選択した注文のみ
     scope = Order.where(status: %w[allocated packed partially_shipped])
             .includes(:customer, :warehouse, order_lines: { product_variant: :product },
-                      shipment_boxes: { items: { allocation: { order_line: :order } } })
+                      shipment_boxes: {
+                        items: { allocation: { order_line: :order } },
+                        inserts: { product_registry: { product_variant: :product } }
+                      })
             .in_delivery_order
     page_orders, pagination = paginate(scope)
     orders = page_orders.map { |order| order_row(order) }

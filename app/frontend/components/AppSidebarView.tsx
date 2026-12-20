@@ -64,6 +64,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   customers: Users,
   product_plans: Package,
   products: Package,
+  packing_insert_settings: PackagePlus,
   coupons: Ticket,
   locations: MapPin,
   shelves: Layers,

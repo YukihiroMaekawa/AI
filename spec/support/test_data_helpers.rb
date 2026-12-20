@@ -9,7 +9,7 @@ module TestDataHelpers
   VARIANT_ATTRS = %i[sales_code sku color size price tax_rate image remove_image].freeze
   REGISTRY_ATTRS = %i[
     category weight_grams packing_type packaging_size mail_delivery cool_delivery fragile hazardous
-    volume_rate low_stock_threshold default_supplier default_supplier_id coupon
+    volume_rate low_stock_threshold default_supplier default_supplier_id coupon insert_item
   ].freeze
 
   # 商品＋商品特性＋商品戸籍を1件作り、商品特性を返す。

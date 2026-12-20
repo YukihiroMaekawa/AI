@@ -179,6 +179,11 @@ RSpec.describe "audit log coverage" do
       ],
       "OrderLine" => [ order_line, "注文明細 ORD-1 SKU-1" ],
       "PackingRun" => [ PackingRun.new(id: 1), "箱割り番号 1" ],
+      "PackingInsertSetting" => [ PackingInsertSetting.new(id: 1), "同梱物設定 #1" ],
+      "PackingInsertSettingItem" => [
+        PackingInsertSettingItem.new(product_registry: registry),
+        "同梱物設定明細 SKU-1"
+      ],
       "Product" => [ product, "商品 SKU-1" ],
       "ProductVariant" => [ variant, "商品特性 SKU-1 / SKU-1" ],
       "ProductRegistry" => [ registry, "商品戸籍 SKU-1" ],
@@ -190,6 +195,10 @@ RSpec.describe "audit log coverage" do
       "ReturnReason" => [ ReturnReason.new(name: "不良品"), "返品理由 不良品" ],
       "Shelf" => [ shelf, "棚 WH-1/LOC-1/SH-1" ],
       "ShipmentBox" => [ shipment_box, "伝票 DSP-1" ],
+      "ShipmentBoxInsert" => [
+        ShipmentBoxInsert.new(shipment_box: shipment_box, product_registry: registry),
+        "同梱物 DSP-1 SKU-1"
+      ],
       "ShipmentReturn" => [
         ShipmentReturn.new(shipment_box: shipment_box), "返品 DSP-1"
       ],

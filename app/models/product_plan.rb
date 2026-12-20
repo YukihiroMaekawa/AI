@@ -8,6 +8,7 @@ class ProductPlan < ApplicationRecord
   include AuditLoggable
 
   has_many :products, dependent: :restrict_with_error
+  has_many :packing_insert_settings, dependent: :restrict_with_error
 
   validates :code, presence: true, uniqueness: true
   validates :name, presence: true

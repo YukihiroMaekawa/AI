@@ -12,6 +12,7 @@ class Product < ApplicationRecord
   belongs_to :product_plan, optional: true
   has_many :product_variants, -> { order(:sales_code) }, dependent: :destroy,
            inverse_of: :product
+  has_many :packing_insert_settings, dependent: :restrict_with_error
   accepts_nested_attributes_for :product_variants, allow_destroy: true
 
   has_many :stocks, through: :product_variants

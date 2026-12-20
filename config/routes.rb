@@ -74,6 +74,7 @@ Rails.application.routes.draw do
   post "products/import", to: "product_imports#import_csv"
   get "products/template", to: "product_imports#template", as: :template_products
   resources :products, only: %i[index new create edit update destroy]
+  resources :packing_insert_settings, only: %i[index new create edit update destroy]
   # クーポン（発行・対象顧客選択・クーポン商品への紐付け）
   resources :coupons, only: %i[index new create edit update destroy]
   resources :locations, only: %i[index new create edit update destroy]

@@ -51,6 +51,7 @@ ShortageSimulationRun.delete_all
 ShipmentReturn.delete_all
 ReturnReason.delete_all
 ShipmentBoxItem.delete_all
+ShipmentBoxInsert.delete_all
 ShipmentBox.delete_all
 PackingRun.delete_all
 Allocation.delete_all
@@ -69,6 +70,8 @@ CardPaymentHistory.delete_all
 OrderPayment.delete_all
 OrderLine.delete_all
 Order.delete_all
+PackingInsertSettingItem.delete_all
+PackingInsertSetting.delete_all
 CouponCustomer.delete_all
 ProductVariantCoupon.delete_all
 Coupon.delete_all
@@ -140,14 +143,14 @@ Shelf.create!(location: near_loc, code: "001")
 # 商品（名称のみ）＋商品特性（販売用商品CD・SKU・販売金額）＋商品戸籍を作り、特性を返す
 def create_product_variant(code:, name:, category:, weight_grams:, packing_type:,
                            volume_rate: nil, mail_delivery: false, cool_delivery: false,
-                           price: nil, tax_rate: 10, coupon: false)
+                           price: nil, tax_rate: 10, coupon: false, insert_item: false)
   product = Product.new(code: code, name: name)
   variant = product.product_variants.build(sales_code: code, sku: code, price: price,
                                            tax_rate: tax_rate)
   variant.build_product_registry(category: category, weight_grams: weight_grams,
                                  packing_type: packing_type, volume_rate: volume_rate,
                                  mail_delivery: mail_delivery, cool_delivery: cool_delivery,
-                                 coupon: coupon)
+                                 coupon: coupon, insert_item: insert_item)
   product.save!
   variant
 end
@@ -162,6 +165,12 @@ mail_p = create_product_variant(code: "E2E-MAIL", name: "E2Eメール便商品",
 cool_p = create_product_variant(code: "E2E-COOL", name: "E2Eクール商品", category: "食品",
                          weight_grams: 800, packing_type: "medium",
                          cool_delivery: true, volume_rate: 50)
+create_product_variant(code: "E2E-INSERT", name: "E2E同梱チラシ", category: "印刷物",
+                       weight_grams: 1, packing_type: "small", insert_item: true)
+insert_order_product = create_product_variant(code: "E2E-INSERT-ORDER",
+                                             name: "E2E同梱条件対象",
+                                             category: "雑貨", weight_grams: 100,
+                                             packing_type: "small")
 
 # クーポンE2E用: 価格あり商品・クーポン商品・全顧客対象の定額クーポン
 priced_p = create_product_variant(code: "E2E-PRICED", name: "E2E価格あり商品", category: "食品",
@@ -182,6 +191,7 @@ Stock.create!(product_variant: p1, shelf: shelf2, quantity: 50)
 Stock.create!(product_variant: mail_p, shelf: shelf1, quantity: 10)
 Stock.create!(product_variant: cool_p, shelf: shelf2, quantity: 10)
 Stock.create!(product_variant: p2, shelf: shelf2, quantity: 15)
+Stock.create!(product_variant: insert_order_product, shelf: shelf1, quantity: 2)
 Stock.create!(product_variant: p1, shelf: sub_shelf, quantity: 7)
 
 def build_order(number, lines)
@@ -215,6 +225,9 @@ Shipping::BoxPacker.new(packed_order.reload).call
 inspection_order = build_order("E2E-ORD-007", [ [ p2, 2 ] ])
 Orders::OrderAllocator::Allocate.new(inspection_order, warehouse: main).call
 Shipping::BoxPacker.new(inspection_order.reload).call
+# 同梱物E2E用の独立した引当済み注文
+insert_order = build_order("E2E-ORD-INSERT", [ [ insert_order_product, 1 ] ])
+Orders::OrderAllocator::Allocate.new(insert_order, warehouse: main).call
 
 # 配車E2E用: 出庫済みの箱1件と、同じ倉庫に所属する稼働中トラック
 dispatch_order = build_order("E2E-ORD-DISPATCH", [ [ p1, 2 ] ])
@@ -413,6 +426,7 @@ seed = {
     pending_bulk: bulk_order.order_number,
     insufficient: insufficient_order.order_number,
     allocated: allocated_order.order_number,
+    insertion: insert_order.order_number,
     packed: packed_order.order_number,
     packed_inspection: inspection_order.order_number
   },

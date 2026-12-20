@@ -17,6 +17,8 @@ class ShipmentBox < ApplicationRecord
   belongs_to :order
   belongs_to :packing_run
   has_many :items, class_name: "ShipmentBoxItem", dependent: :destroy, inverse_of: :shipment_box
+  has_many :inserts, class_name: "ShipmentBoxInsert", dependent: :destroy,
+                     inverse_of: :shipment_box
   has_many :allocations, through: :items
   has_many :order_lines, through: :allocations
   has_many :orders, -> { distinct.reorder("orders.id") }, through: :order_lines
@@ -104,7 +106,7 @@ class ShipmentBox < ApplicationRecord
 
   # 箱に入っている明細の合計個数
   def total_quantity
-    items.sum(&:quantity)
+    items.sum(&:quantity) + inserts.sum(&:quantity)
   end
 
   # 箱割りでは梱包サイズ区分ごとに箱を分ける（サイズの正は箱内商品戸籍）

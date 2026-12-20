@@ -87,6 +87,7 @@ class Order < ApplicationRecord
   # 自分の商品が入っている箱（まとめ出荷では他注文と共通の箱も含む）。
   # 箱の order_id は代表注文を指すため、所属は箱明細→引当→注文明細で辿る。
   has_many :shipment_box_items, through: :allocations
+  has_many :shipment_box_inserts, dependent: :destroy
   # reorder: through 先（注文明細）の既定の並び順を引き継ぐと
   # DISTINCT と競合して PostgreSQL がエラーになるため、並び順を置き換える
   has_many :shipment_boxes, -> { distinct.reorder("shipment_boxes.sequence", "shipment_boxes.id") },

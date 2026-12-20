@@ -13,6 +13,7 @@ export type ProductRegistryForm = {
   default_supplier_id: number | string
   coupon: boolean
   subscription_delivery: boolean
+  insert_item: boolean
 }
 
 export type ProductVariantForm = {
