@@ -1,0 +1,8 @@
+<p><%= @application.customer.name %> 様</p>
+<% if @choice %>
+  <p>お申し込みいただいたチケットが当選しました。</p>
+  <p><%= @choice.performance.label %>（<%= @application.quantity %>枚）</p>
+  <p>入金期限: <%= l(@application.payment_deadline_at.in_time_zone, format: :long) %></p>
+<% else %>
+  <p>お申し込みいただいたチケットは落選しました。</p>
+<% end %>

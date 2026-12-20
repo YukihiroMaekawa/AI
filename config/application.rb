@@ -65,6 +65,11 @@ module Ai
         class: "PaymentImportScheduleJob",
         description: "GCSの入金CSVを取り込む"
       },
+      ticket_lottery: {
+        cron: "0 * * * *",
+        class: "TicketLotteryScheduleJob",
+        description: "抽選実行・当選申込の入金期限管理を行う"
+      },
       ai_weekly_report: {
         cron: "0 8 * * 1",
         class: "AiWeeklyReportJob",

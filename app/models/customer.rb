@@ -19,6 +19,7 @@ class Customer < ApplicationRecord
   self.options_label_method = :label_with_points
 
   has_many :orders, dependent: :restrict_with_error
+  has_many :ticket_applications, dependent: :restrict_with_error
   has_many :packing_insert_settings, dependent: :restrict_with_error
   # 問い合わせは注文番号で紐付くため、顧客の問い合わせは注文経由で辿る
   has_many :inquiries, through: :orders

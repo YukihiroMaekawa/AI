@@ -137,7 +137,12 @@
 
 - `artists`（アーティスト）と `venues`（会場）: code（UNIQUE）・name を持つ参照マスター
 - `tours`（ツアー）: code（UNIQUE）・name を持つ。コードは販売単位が紐付いた後は変更・削除できない
-- `sales_units`（販売単位）: tour_id・code・name を持つ。code はツアー内で一意。企画コードはツアーコードと販売単位コードを `-` で連結してサーバー側で設定する（例: `TOUR-2026-SUMMER-FC`）。商品企画が紐付いた後はコードと親ツアーを変更・削除できない
+- `sales_units`（販売単位）: tour_id・code・name に加え、sale_method（lottery / first_come）、application_starts_at / application_ends_at、draw_at、payment_deadline_at、price、target_audience を持つ。抽選実行日時も保存し、同じ販売単位の二重抽選を防ぐ。code はツアー内で一意。企画コードはツアーコードと販売単位コードを `-` で連結してサーバー側で設定する（例: `TOUR-2026-SUMMER-FC`）。商品企画が紐付いた後はコードと親ツアーを変更・削除できない
+- `performances`（公演）: tour_id・venue_id・code・starts_at・ticket_capacity を持つ。code はツアー内で一意、定員は正の整数
+- `ticket_applications`（チケット申込）: sales_unit_id・customer_id・quantity（1〜4）・status・payment_deadline_at・payment_reminded_at・companion_names・order_id を持つ。顧客と販売単位の組み合わせは一意。状態は applying / won / lost / paid / expired
+- `application_choices`（希望明細）: ticket_application_id・performance_id・product_variant_id・priority・result を持つ。1申込内の公演と順位は重複不可。抽選時は希望順位順に定員と申込枚数を確認し、1申込に1公演だけを割り当てる
+- `ticket_applications.order_id` は入金確認で作成した既存の `orders` を参照する。注文明細の単価は販売単位価格、税率は選択した商品特性からスナップショットし、入金明細は `order_payments` に作成する
+- 申込期間は販売単位に紐付く商品企画の販売期間内に設定する。販売単位間の期間重複は許可する。期限切れ当選は同じ販売単位で繰り上げず、失効状態として後続販売単位の定員計算から除外する
 - `product_plans`（商品企画）: code（UNIQUE）・name・sales_type（standard / ticket）・artist_id・sales_unit_id・ticket_issuance_method（qr / paper / convenience_store）・sales_start_on / sales_end_on。チケット販売ではアーティスト・販売単位・発券方式が必須。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）
 - `products`（商品）: 商品コード・商品名、任意の商品企画と venue_id（公演会場）を持つ。チケット販売の商品には会場が必要。カテゴリ・価格・容積率・取扱フラグなどの属性は持たない
 - `product_variants`（商品特性）: product_id・sales_code（販売用商品CD、UNIQUE）・sku（UNIQUE）・color（色）・size（サイズ）・ticket_type（チケット種別）・price（販売金額、税抜）・tax_rate（消費税率）。通常品は色×サイズごと、チケットは座席種別ごとに1行。注文は販売用商品CD単位、在庫・入庫・発注はSKU単位でこの行を参照する。商品画像も特性ごとに1枚持つ
@@ -161,6 +166,26 @@ QRコード・コンビニ発券のチケットは注文販売のみを行い、
 | tours | code / name | string, NOT NULL。code は UNIQUE |
 | sales_units | tour_id | bigint, NOT NULL, FK → tours |
 | sales_units | code / name | string, NOT NULL。tour_id + code は UNIQUE |
+| sales_units | sale_method | string, NOT NULL | lottery / first_come |
+| sales_units | application_starts_at / application_ends_at / draw_at / payment_deadline_at | datetime | 申込期間・抽選・入金期限。設定時は順序を検証 |
+| sales_units | price | integer, > 0 | 販売単位のチケット価格（円） |
+| sales_units | target_audience | string, 任意 | 販売対象の説明 |
+
+## performances / ticket_applications / application_choices（公演・チケット申込）
+
+| テーブル | カラム | 型・制約 |
+|---|---|---|
+| performances | tour_id / venue_id | bigint, NOT NULL, FK |
+| performances | code | string, NOT NULL。tour_id + code は UNIQUE |
+| performances | starts_at / ticket_capacity | datetime / integer, NOT NULL。定員は > 0 |
+| ticket_applications | sales_unit_id / customer_id | bigint, NOT NULL, FK。組み合わせ UNIQUE |
+| ticket_applications | quantity | integer, NOT NULL、1〜4 |
+| ticket_applications | status | string, NOT NULL。applying / won / lost / paid / expired |
+| ticket_applications | payment_deadline_at | datetime, NOT NULL。申込時点の期限スナップショット |
+| ticket_applications | order_id | bigint, 任意, FK → orders、UNIQUE |
+| ticket_applications | payment_reminded_at / companion_names | datetime / text, 任意 |
+| application_choices | ticket_application_id / performance_id / product_variant_id | bigint, NOT NULL, FK |
+| application_choices | priority / tax_rate / result | integer / integer / string, NOT NULL。順位は正、税率は8 / 10、result は pending / won / lost |
 
 ## product_plans（商品企画）
 

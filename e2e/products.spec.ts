@@ -1,6 +1,11 @@
 import { test, expect } from './fixtures'
 import { acceptDialogs, clickLink, createOrder, field, row, selectField } from './helpers'
 
+const tokyoDateTime = (offsetHours: number) =>
+  new Date(Date.now() + offsetHours * 60 * 60 * 1000 + 9 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 16)
+
 test.describe('商品マスター', () => {
   test('シード商品に容積率と配送バッジが表示される', async ({ page }) => {
     await page.goto('/products')
@@ -123,12 +128,30 @@ test.describe('商品マスター', () => {
     await field(page, 'ツアー').selectOption({ label: `${tourCode} E2E夏のフェス` })
     await field(page, '販売単位コード').fill(salesUnitCode)
     await field(page, '名称').fill('ファンクラブ先行')
+    await field(page, '販売方法').selectOption({ label: '先着' })
+    await field(page, '申込開始日時').fill(tokyoDateTime(-1))
+    await field(page, '申込締切日時').fill(tokyoDateTime(24))
+    await field(page, '抽選日時').fill(tokyoDateTime(25))
+    await field(page, '入金期限').fill(tokyoDateTime(48))
+    await field(page, 'チケット価格（円）').fill('12000')
+    await field(page, '対象者').fill('ファンクラブ会員')
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, salesUnitCode)).toContainText('E2E夏のフェス')
     await page.screenshot({
       path: 'docs/manual/images/120-tour-sales-unit.png',
       fullPage: true,
     })
+
+    const performanceCode = `E2E-PERF-${suffix}`
+    await page.goto('/performances')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/performances/new')
+    await field(page, 'ツアー').selectOption({ label: `${tourCode} E2E夏のフェス` })
+    await field(page, '会場').selectOption({ label: `${venueCode} E2E東京ドーム` })
+    await field(page, '公演コード').fill(performanceCode)
+    await field(page, '公演日時').fill(tokyoDateTime(24 * 10))
+    await field(page, 'チケット定員').fill('4')
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(row(page, performanceCode)).toBeVisible()
 
     await page.goto('/product_plans')
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/product_plans/new')
@@ -157,6 +180,29 @@ test.describe('商品マスター', () => {
     await expect(row(page, productCode)).toContainText('12,000円')
     await page.screenshot({
       path: 'docs/manual/images/119-ticket-sales-product.png',
+      fullPage: true,
+    })
+
+    await page.goto('/ticket_applications')
+    await field(page, '販売単位').selectOption({
+      label: `${tourCode}-${salesUnitCode} ファンクラブ先行（先着）`,
+    })
+    await field(page, '顧客').selectOption({
+      label: 'E2E-CUS E2E顧客（ポイント残高 100pt）',
+    })
+    await field(page, '枚数（1申込4枚まで）').fill('2')
+    await field(page, '希望順位 1').selectOption({ index: 1 })
+    await field(page, 'チケット種別').selectOption({ index: 1 })
+    await page.getByRole('button', { name: '申込を登録' }).click()
+    const application = row(page, 'E2E-CUS E2E顧客')
+    await expect(application).toContainText('当選')
+    await application.getByRole('button', { name: '入金確認' }).click()
+    await expect(application).toContainText('入金済み')
+    await field(page, '同行者名（1行に1名）').fill('E2E同行者')
+    await application.getByRole('button', { name: '保存' }).click()
+    await expect(application).toContainText('E2E同行者')
+    await page.screenshot({
+      path: 'docs/manual/images/121-ticket-lottery.png',
       fullPage: true,
     })
 

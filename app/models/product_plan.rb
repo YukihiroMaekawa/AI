@@ -33,6 +33,7 @@ class ProductPlan < ApplicationRecord
   before_validation :clear_issuance_method_unless_ticket
   before_validation :assign_code_from_sales_unit, if: :will_save_change_to_sales_unit_id?
   validate :sales_period_valid
+  validate :sales_unit_period_inside_sales_period
   validate :sales_type_unchanged_while_products_linked
   validate :issuance_method_unchanged_while_products_linked
   validate :sales_unit_unchanged_while_products_linked
@@ -86,6 +87,14 @@ class ProductPlan < ApplicationRecord
     return if sales_end_on >= sales_start_on
 
     errors.add(:sales_end_on, "は販売開始日以降の日付を指定してください")
+  end
+
+  def sales_unit_period_inside_sales_period
+    return if sales_unit&.application_starts_at.blank? || sales_unit&.application_ends_at.blank?
+    return if (sales_start_on.nil? || sales_unit.application_starts_at.to_date >= sales_start_on) &&
+              (sales_end_on.nil? || sales_unit.application_ends_at.to_date <= sales_end_on)
+
+    errors.add(:sales_unit, "の申込期間は商品企画の販売期間内に設定してください")
   end
 
   def clear_issuance_method_unless_ticket

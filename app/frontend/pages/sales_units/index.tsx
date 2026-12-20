@@ -15,6 +15,7 @@ type SalesUnit = {
   code: string
   name: string
   tour_label: string
+  sale_method: string
 }
 
 type Filters = { code: string; name: string }
@@ -70,6 +71,7 @@ export default function SalesUnitsIndex({
                   <Table.Th>ツアー</Table.Th>
                   <Table.Th>販売単位コード</Table.Th>
                   <Table.Th>名称</Table.Th>
+                  <Table.Th>販売方法</Table.Th>
                   <Table.Th>操作</Table.Th>
                 </Table.Tr>
               </Table.Thead>
@@ -79,6 +81,7 @@ export default function SalesUnitsIndex({
                     <Table.Td>{salesUnit.tour_label}</Table.Td>
                     <Table.Td>{salesUnit.code}</Table.Td>
                     <Table.Td>{salesUnit.name}</Table.Td>
+                    <Table.Td>{salesUnit.sale_method === 'lottery' ? '抽選' : '先着'}</Table.Td>
                     <Table.Td>
                       <Group gap={2} wrap="nowrap">
                         {permissions.update && (

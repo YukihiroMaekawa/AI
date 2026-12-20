@@ -68,6 +68,9 @@ PointLotConsumption.delete_all
 PointLot.delete_all
 PointTransaction.delete_all
 CardPaymentHistory.delete_all
+ApplicationChoice.delete_all
+TicketApplication.delete_all
+Performance.delete_all
 OrderPayment.delete_all
 TicketIssuance.delete_all
 OrderLine.delete_all
