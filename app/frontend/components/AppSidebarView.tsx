@@ -90,6 +90,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   abc_reports: BarChart3,
   sales_reports: JapaneseYen,
   demand_forecast_reports: ChartNoAxesCombined,
+  purchase_order_suggestions: ShoppingCart,
   shipment_reports: Truck,
   supplier_payment_notices: ReceiptText,
   point_reports: Coins,

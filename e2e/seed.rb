@@ -299,6 +299,20 @@ SalesRecord.create!(
 # 対象月を前月にして発行すると、請求期間（前々月21日〜前月20日）に
 # この発注が入り、支払金額は税込2,200円になる
 e2e_supplier = Supplier.create!(code: "E2E-SUP", name: "E2E仕入先", closing_day: 20)
+forecast_variant = create_product_variant(
+  code: "E2E-FORECAST", name: "E2E需要予測商品", category: "食品",
+  weight_grams: 500, packing_type: "small", price: 500
+)
+forecast_variant.product_registry.update!(default_supplier: e2e_supplier)
+Stock.create!(product_variant: forecast_variant, shelf: shelf1, quantity: 0)
+SalesRecord.create!(
+  sale_date: Date.current, kind: "sale", customer: customer,
+  order_number: "E2E-ORD-FORECAST", product_variant: forecast_variant,
+  product_code: forecast_variant.product_code, product_name: forecast_variant.product_name,
+  sales_code: forecast_variant.sales_code, sku: forecast_variant.sku,
+  quantity: 28, unit_price: 500, tax_rate: 10,
+  amount_excluding_tax: 14_000, tax_amount: 1400, amount_including_tax: 15_400
+)
 e2e_purchase_order = PurchaseOrder.new(
   supplier: e2e_supplier, warehouse: main,
   order_date: Date.current.prev_month.beginning_of_month + 10,

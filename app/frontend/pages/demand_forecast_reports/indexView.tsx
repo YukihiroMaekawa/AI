@@ -1,4 +1,5 @@
-import { Badge, Checkbox, Group, Table, Text } from '@mantine/core'
+import { Link } from '@inertiajs/react'
+import { Badge, Button, Checkbox, Group, Table, Text } from '@mantine/core'
 import ReportPageView from '../../components/ReportPageView'
 import type { Pagination } from '../../types'
 import { ScrollableTable } from '../../components/ui'
@@ -38,6 +39,7 @@ export default function DemandForecastIndexView({
   exportHref,
   onChangePeriod,
   onChangeShortageOnly,
+  canCreateSuggestions,
   pagination,
   onPageChange,
 }: {
@@ -53,6 +55,7 @@ export default function DemandForecastIndexView({
   exportHref: string
   onChangePeriod: (value: string) => void
   onChangeShortageOnly: (value: boolean) => void
+  canCreateSuggestions: boolean
   pagination: Pagination
   onPageChange: (page: number) => void
 }) {
@@ -72,12 +75,22 @@ export default function DemandForecastIndexView({
       pagination={pagination}
       onPageChange={onPageChange}
       filterControl={
-        <Checkbox
-          mb="md"
-          label={shortageFilterLabel}
-          checked={shortageOnly}
-          onChange={(event) => onChangeShortageOnly(event.currentTarget.checked)}
-        />
+        <Group mb="md">
+          <Checkbox
+            label={shortageFilterLabel}
+            checked={shortageOnly}
+            onChange={(event) => onChangeShortageOnly(event.currentTarget.checked)}
+          />
+          {canCreateSuggestions && (
+            <Button
+              component={Link}
+              href={`/purchase_order_suggestions?period_days=${periodDays}`}
+              variant="light"
+            >
+              発注書の下書きを提案
+            </Button>
+          )}
+        </Group>
       }
     >
       <ScrollableTable highlightOnHover>
