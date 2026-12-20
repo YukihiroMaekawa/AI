@@ -24,6 +24,7 @@ AiMessage.delete_all
 AiConversation.delete_all
 AiWeeklyReport.delete_all
 TruckCall.delete_all
+TruckMileageEntry.delete_all
 TruckMessage.delete_all
 DriverMessageTemplate.delete_all
 AdminMessageTemplate.delete_all

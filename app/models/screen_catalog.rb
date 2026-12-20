@@ -47,6 +47,7 @@ class ScreenCatalog
     { key: "truck_messages", label: "トラック端末メッセージ", group: "業務",
       path: "/truck_messages" },
     { key: "truck_tracking", label: "運行管理", group: "業務", path: "/truck_tracking" },
+    { key: "truck_mileages", label: "走行距離", group: "業務", path: "/truck_mileages" },
     { key: "customer_mails", label: "メール通知", group: "業務", path: "/customer_mails" },
     { key: "stock_days_reports", label: "在庫日数レポート", group: "業務", path: "/stock_days_report" },
     { key: "stagnant_stock_reports", label: "滞留在庫レポート", group: "業務", path: "/stagnant_stock_report" },
@@ -118,6 +119,8 @@ class ScreenCatalog
   # 業務上は既存レコードの状態変更であるものは「編集」とする。
   CONTROLLER_ACTION_OPERATIONS = {
     "trucks" => { "voice_token" => "update" },
+    "truck_mileages" => { "initialize_mileage" => "create", "adjust" => "create",
+                          "synchronize" => "update" },
     "voice_calls" => { "incoming" => "update", "complete" => "update" },
     # AIへの質問は会話への追加、操作提案の承認・却下は編集
     "ai_assistant" => { "ask" => "create", "execute_operation" => "update",
@@ -164,6 +167,7 @@ class ScreenCatalog
     "areas" => "areas",
     "trucks" => "trucks",
     "truck_tracking" => "truck_tracking",
+    "truck_mileages" => "truck_mileages",
     "voice_calls" => "trucks",
     "vehicle_terminals" => "vehicle_terminals",
     "drivers" => "drivers",

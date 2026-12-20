@@ -147,6 +147,10 @@ RSpec.describe "audit log coverage" do
       ],
       "Location" => [ location, "ロケーション WH-1/LOC-1" ],
       "Truck" => [ truck, "トラック TR-1" ],
+      "TruckMileageEntry" => [
+        TruckMileageEntry.new(truck: truck, mileage_date: Date.new(2026, 12, 19)),
+        "トラック走行距離 TR-1（2026-12-19）"
+      ],
       "TruckCall" => [
         TruckCall.new(id: 1, vehicle_terminal: VehicleTerminal.new(terminal_code: "TERM-1")),
         "通話履歴 #1（TERM-1）"
