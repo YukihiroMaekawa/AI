@@ -95,7 +95,9 @@ test.describe('商品マスター', () => {
     const suffix = Date.now()
     const artistCode = `E2E-ART-${suffix}`
     const venueCode = `E2E-VEN-${suffix}`
-    const planCode = `E2E-TOUR-${suffix}`
+    const tourCode = `E2E-TOUR-${suffix}`
+    const salesUnitCode = 'FC'
+    const planCode = `${tourCode}-${salesUnitCode}`
     const productCode = `E2E-TICKET-${suffix}`
 
     await page.goto('/artists')
@@ -110,10 +112,28 @@ test.describe('商品マスター', () => {
     await field(page, '名称').fill('E2E東京ドーム')
     await page.getByRole('button', { name: '登録する' }).click()
 
+    await page.goto('/tours')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/tours/new')
+    await field(page, 'ツアーコード').fill(tourCode)
+    await field(page, '名称').fill('E2E夏のフェス')
+    await page.getByRole('button', { name: '登録する' }).click()
+
+    await page.goto('/sales_units')
+    await clickLink(page.getByRole('link', { name: '新規登録' }), '**/sales_units/new')
+    await field(page, 'ツアー').selectOption({ label: `${tourCode} E2E夏のフェス` })
+    await field(page, '販売単位コード').fill(salesUnitCode)
+    await field(page, '名称').fill('ファンクラブ先行')
+    await page.getByRole('button', { name: '登録する' }).click()
+    await expect(row(page, salesUnitCode)).toContainText('E2E夏のフェス')
+    await page.screenshot({
+      path: 'docs/manual/images/120-tour-sales-unit.png',
+      fullPage: true,
+    })
+
     await page.goto('/product_plans')
     await clickLink(page.getByRole('link', { name: '新規登録' }), '**/product_plans/new')
-    await field(page, '企画コード').fill(planCode)
     await field(page, '販売区分').selectOption({ label: 'チケット販売' })
+    await field(page, '販売単位').selectOption({ label: `${planCode} ファンクラブ先行` })
     await field(page, 'アーティスト').selectOption({ label: `${artistCode} E2Eサンプルバンド` })
     await field(page, '発券方式').selectOption({ label: 'QRコード' })
     await field(page, '名称').fill('2026年 夏ツアー')

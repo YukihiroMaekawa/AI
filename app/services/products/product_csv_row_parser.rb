@@ -21,13 +21,14 @@ class Products::ProductCsvRowParser
   }.freeze
 
   def initialize(plans_by_code:, suppliers_by_code:, variants_by_sales_code:, variants_by_sku:,
-                 artists_by_code: {}, venues_by_code: {})
+                 artists_by_code: {}, venues_by_code: {}, sales_units_by_plan_code: {})
     @plans_by_code = plans_by_code
     @suppliers_by_code = suppliers_by_code
     @variants_by_sales_code = variants_by_sales_code
     @variants_by_sku = variants_by_sku
     @artists_by_code = artists_by_code
     @venues_by_code = venues_by_code
+    @sales_units_by_plan_code = sales_units_by_plan_code
     @seen_sales_codes = {}
     @seen_skus = {}
   end
@@ -71,6 +72,17 @@ class Products::ProductCsvRowParser
     end
     sales_type = sales_type.presence || existing&.sales_type || "standard"
     return [ nil, "商品企画の販売区分が不正です: #{sales_type}" ] unless ProductPlan::SALES_TYPES.key?(sales_type)
+    sales_unit = existing&.sales_unit
+    sales_unit ||= @sales_units_by_plan_code[code] if sales_type == "ticket"
+    if sales_type == "ticket" && sales_unit.nil?
+      return [ nil, "チケット販売の商品企画には販売単位が必要です: #{code}" ]
+    end
+    if sales_type != "ticket" && sales_unit
+      return [ nil, "通常販売の商品企画に販売単位は設定できません" ]
+    end
+    if sales_unit && sales_unit.product_plan_code != code
+      return [ nil, "商品企画コードが販売単位と一致しません: #{code}" ]
+    end
     issuance_method = issuance_method.presence || (sales_type == "ticket" ? existing&.ticket_issuance_method : nil)
     if sales_type == "ticket" && !ProductPlan::TICKET_ISSUANCE_METHODS.key?(issuance_method)
       return [ nil, "発券方式が不正です: #{issuance_method}" ]
@@ -84,7 +96,8 @@ class Products::ProductCsvRowParser
     return [ nil, "アーティストコードが存在しません: #{artist_code}" ] if artist_code.present? && artist.nil?
     return [ nil, "チケット販売の商品企画にはアーティストが必要です" ] if sales_type == "ticket" && artist.nil?
 
-    [ { code: code, name: plan_name, artist: artist, sales_type: sales_type,
+    [ { code: code, name: plan_name, artist: artist, sales_unit: sales_unit,
+        sales_type: sales_type,
         ticket_issuance_method: issuance_method.presence,
         sales_start_on: start_on, sales_end_on: end_on }, nil ]
   end

@@ -23,6 +23,8 @@ RSpec.describe ScreenCatalog do
     expect(described_class.screen_key_for_controller("ticket_check_ins")).to eq("ticket_check_ins")
     expect(described_class.screen_key_for_controller("artists")).to eq("artists")
     expect(described_class.screen_key_for_controller("venues")).to eq("venues")
+    expect(described_class.screen_key_for_controller("tours")).to eq("tours")
+    expect(described_class.screen_key_for_controller("sales_units")).to eq("sales_units")
     expect(described_class.screen_key_for_controller("areas")).to eq("areas")
     expect(described_class.screen_key_for_controller("truck_tracking")).to eq("truck_tracking")
     expect(described_class.screen_key_for_controller("truck_mileages")).to eq("truck_mileages")

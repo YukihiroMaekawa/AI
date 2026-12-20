@@ -17,6 +17,7 @@ class ProductPlan < ApplicationRecord
   }.freeze
 
   belongs_to :artist, optional: true
+  belongs_to :sales_unit, optional: true
   has_many :products, dependent: :restrict_with_error
   has_many :packing_insert_settings, dependent: :restrict_with_error
 
@@ -26,11 +27,15 @@ class ProductPlan < ApplicationRecord
   validates :ticket_issuance_method, inclusion: { in: TICKET_ISSUANCE_METHODS.keys },
                                      if: :ticket_sales?
   validates :artist, presence: true, if: :ticket_sales?
+  validates :sales_unit, presence: true, if: :ticket_sales?
   validates :ticket_issuance_method, absence: true, unless: :ticket_sales?
+  validates :sales_unit, absence: true, unless: :ticket_sales?
   before_validation :clear_issuance_method_unless_ticket
+  before_validation :assign_code_from_sales_unit, if: :will_save_change_to_sales_unit_id?
   validate :sales_period_valid
   validate :sales_type_unchanged_while_products_linked
   validate :issuance_method_unchanged_while_products_linked
+  validate :sales_unit_unchanged_while_products_linked
 
   scope :ordered, -> { order(:code) }
 
@@ -87,6 +92,10 @@ class ProductPlan < ApplicationRecord
     self.ticket_issuance_method = nil unless ticket_sales?
   end
 
+  def assign_code_from_sales_unit
+    self.code = sales_unit.product_plan_code if sales_unit
+  end
+
   def sales_type_unchanged_while_products_linked
     return unless will_save_change_to_sales_type? && products.exists?
 
@@ -97,5 +106,11 @@ class ProductPlan < ApplicationRecord
     return unless will_save_change_to_ticket_issuance_method? && products.exists?
 
     errors.add(:ticket_issuance_method, "商品が紐付いている企画の発券方式は変更できません")
+  end
+
+  def sales_unit_unchanged_while_products_linked
+    return unless will_save_change_to_sales_unit_id? && products.exists?
+
+    errors.add(:sales_unit, "商品が紐付いている企画の販売単位は変更できません")
   end
 end

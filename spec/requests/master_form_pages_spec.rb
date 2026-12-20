@@ -144,7 +144,7 @@ RSpec.describe "Master form pages" do
                     record: -> { ProductPlan.find_by!(code: "PLAN-MASTER") },
                     expected_code: "PLAN-MASTER",
                     expected_props: ->(_rec) { { "code" => "PLAN-MASTER", "name" => "ツアー" } },
-                    form_props: %w[artists sales_types ticket_issuance_methods]
+                    form_props: %w[artists sales_units sales_types ticket_issuance_methods]
   end
 
   describe "products" do

@@ -12,6 +12,7 @@ export default function ProductPlanForm({
   submitLabel,
   codeReadOnly,
   artists,
+  salesUnits,
   salesTypes,
   ticketIssuanceMethods,
 }: {
@@ -21,10 +22,30 @@ export default function ProductPlanForm({
   submitLabel: string
   codeReadOnly?: boolean
   artists: LabeledOption[]
+  salesUnits: { id: number; label: string; product_plan_code: string }[]
   salesTypes: ValueOption[]
   ticketIssuanceMethods: ValueOption[]
 }) {
-  const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
+  const { data, setData, errors, processing, submit, onFieldChange } = useMasterForm(
+    initial,
+    url,
+    method,
+  )
+  const handleFieldChange = (field: keyof ProductPlanFormData, value: string) => {
+    if (field === 'sales_unit_id') {
+      const selected = salesUnits.find((unit) => String(unit.id) === value)
+      setData('sales_unit_id', value)
+      if (selected) setData('code', selected.product_plan_code)
+      return
+    }
+
+    onFieldChange(field, value)
+    if (field === 'sales_type' && value === 'ticket') {
+      setData('code', '')
+      setData('sales_unit_id', '')
+    }
+    if (field === 'sales_type' && value !== 'ticket') setData('sales_unit_id', '')
+  }
 
   return (
     <ProductPlanFormView
@@ -32,11 +53,12 @@ export default function ProductPlanForm({
       errors={errors}
       processing={processing}
       artists={artists}
+      salesUnits={salesUnits}
       salesTypes={salesTypes}
       ticketIssuanceMethods={ticketIssuanceMethods}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
-      onFieldChange={onFieldChange}
+      onFieldChange={handleFieldChange}
       onSubmit={submit}
     />
   )

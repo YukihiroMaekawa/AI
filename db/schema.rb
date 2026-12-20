@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -773,8 +773,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_230000) do
     t.bigint "artist_id"
     t.string "sales_type", default: "standard", null: false
     t.string "ticket_issuance_method"
+    t.bigint "sales_unit_id"
     t.index ["artist_id"], name: "index_product_plans_on_artist_id"
     t.index ["code"], name: "index_product_plans_on_code", unique: true
+    t.index ["sales_unit_id"], name: "index_product_plans_on_sales_unit_id"
     t.check_constraint "sales_start_on IS NULL OR sales_end_on IS NULL OR sales_end_on >= sales_start_on", name: "product_plans_sales_period_valid"
     t.check_constraint "sales_type::text <> 'ticket'::text OR artist_id IS NOT NULL AND ticket_issuance_method IS NOT NULL", name: "product_plans_ticket_details_required"
     t.check_constraint "sales_type::text = 'ticket'::text OR ticket_issuance_method IS NULL", name: "product_plans_ticket_issuance_method_only_for_tickets"
@@ -963,6 +965,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_230000) do
     t.check_constraint "kind::text = ANY (ARRAY['sale'::character varying::text, 'return'::character varying::text])", name: "sales_records_kind_valid"
     t.check_constraint "tax_rate = ANY (ARRAY[8, 10])", name: "sales_records_tax_rate_valid"
     t.check_constraint "unit_price >= 0", name: "sales_records_unit_price_non_negative"
+  end
+
+  create_table "sales_units", force: :cascade do |t|
+    t.bigint "tour_id", null: false
+    t.string "code", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["tour_id", "code"], name: "index_sales_units_on_tour_id_and_code", unique: true
+    t.index ["tour_id"], name: "index_sales_units_on_tour_id"
   end
 
   create_table "shelves", force: :cascade do |t|
@@ -1246,6 +1258,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_230000) do
     t.check_constraint "issuance_method::text = ANY (ARRAY['qr'::character varying::text, 'convenience_store'::character varying::text])", name: "ticket_issuances_method_valid"
   end
 
+  create_table "tours", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_tours_on_code", unique: true
+  end
+
   create_table "truck_calls", force: :cascade do |t|
     t.bigint "user_id"
     t.bigint "vehicle_terminal_id"
@@ -1478,6 +1498,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_230000) do
   add_foreign_key "point_transactions", "customers"
   add_foreign_key "point_transactions", "orders", on_delete: :nullify
   add_foreign_key "product_plans", "artists"
+  add_foreign_key "product_plans", "sales_units", on_delete: :restrict
   add_foreign_key "product_registries", "product_variants", on_delete: :cascade
   add_foreign_key "product_registries", "suppliers", column: "default_supplier_id"
   add_foreign_key "product_variant_coupons", "coupons"
@@ -1497,6 +1518,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_230000) do
   add_foreign_key "sales_records", "orders", on_delete: :nullify
   add_foreign_key "sales_records", "product_variants", on_delete: :nullify
   add_foreign_key "sales_records", "shipment_returns", on_delete: :cascade
+  add_foreign_key "sales_units", "tours", on_delete: :restrict
   add_foreign_key "shelves", "locations"
   add_foreign_key "shipment_box_inserts", "orders"
   add_foreign_key "shipment_box_inserts", "product_registries"

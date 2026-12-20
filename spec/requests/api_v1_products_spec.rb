@@ -111,7 +111,9 @@ RSpec.describe "Api::V1 products" do
 
   it "creates a ticket product through plan and venue codes" do
     plan = ProductPlan.create!(code: "API-TOUR", name: "夏ツアー",
-                               artist: artists(:tour_artist), sales_type: "ticket",
+                               artist: artists(:tour_artist),
+                               sales_unit: sales_units(:summer_festival_fc),
+                               sales_type: "ticket",
                                ticket_issuance_method: "qr")
     post api_v1_products_path, params: {
       code: "API-TICKET", name: "東京公演", product_plan_code: plan.code,

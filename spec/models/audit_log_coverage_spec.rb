@@ -292,6 +292,11 @@ RSpec.describe "audit log coverage" do
         "クーポン対象顧客 CPN-1 CUS-1"
       ],
       "ProductPlan" => [ ProductPlan.new(code: "2026SS"), "商品企画 2026SS" ],
+      "Tour" => [ Tour.new(code: "TOUR-1", name: "夏フェス"), "ツアー TOUR-1 夏フェス" ],
+      "SalesUnit" => [
+        SalesUnit.new(tour: Tour.new(code: "TOUR-1"), code: "FC", name: "ファンクラブ"),
+        "販売単位 TOUR-1-FC ファンクラブ"
+      ],
       "ProductVariantCoupon" => [
         ProductVariantCoupon.new(product_variant: variant, coupon: Coupon.new(code: "CPN-1")),
         "クーポン紐付け SKU-1 CPN-1"

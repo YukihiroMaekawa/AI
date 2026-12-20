@@ -91,7 +91,9 @@ RSpec.describe "Products" do
 
   it "creates a ticket product with venue, ticket type and ticket price" do
     plan = ProductPlan.create!(code: "TICKET-PLAN", name: "夏ツアー",
-                               artist: artists(:tour_artist), sales_type: "ticket",
+                               artist: artists(:tour_artist),
+                               sales_unit: sales_units(:summer_festival_fc),
+                               sales_type: "ticket",
                                ticket_issuance_method: "qr")
     post products_path, params: { product: {
       code: "TICKET-PRODUCT", name: "東京公演 8月1日", product_plan_id: plan.id,

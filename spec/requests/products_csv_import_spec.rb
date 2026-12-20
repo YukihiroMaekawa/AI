@@ -79,7 +79,7 @@ RSpec.describe "Products CSV import/export" do
   it "imports ticket plan, artist, venue and ticket variant without physical inventory fields" do
     result = import(product_csv(csv_row(
       product_code: "TICKET-CSV", product_name: "東京公演 8月1日",
-      product_plan_code: "TOUR-CSV", product_plan_name: "2026年 夏ツアー",
+      product_plan_code: "TOUR-2026-SUMMER-FC", product_plan_name: "2026年 夏ツアー",
       artist_code: "ART-001", sales_type: "ticket", ticket_issuance_method: "qr",
       venue_code: "VEN-001", ticket_type: "S席", price: 12_000,
       category: "", weight_grams: "", packing_type: "", packaging_size: "",
@@ -92,6 +92,7 @@ RSpec.describe "Products CSV import/export" do
     variant = product.product_variants.first
     expect(product.product_plan).to have_attributes(sales_type: "ticket",
                                                      ticket_issuance_method: "qr")
+    expect(product.product_plan.sales_unit).to eq(sales_units(:summer_festival_fc))
     expect(product.product_plan.artist).to eq(artists(:tour_artist))
     expect(product.venue).to eq(venues(:tokyo_dome))
     expect(variant).to have_attributes(ticket_type: "S席", price: 12_000)

@@ -48,7 +48,8 @@ class Products::ProductCsvImporter < BaseCsvImporter
     @row_parser = Products::ProductCsvRowParser.new(
       plans_by_code: @plans_by_code, suppliers_by_code: @suppliers_by_code,
       variants_by_sales_code: @variants_by_sales_code, variants_by_sku: @variants_by_sku,
-      artists_by_code: @artists_by_code, venues_by_code: @venues_by_code
+      artists_by_code: @artists_by_code, venues_by_code: @venues_by_code,
+      sales_units_by_plan_code: @sales_units_by_plan_code
     )
     group_rows(table).each_value { |rows| import_product(rows, result) }
   end
@@ -65,6 +66,7 @@ class Products::ProductCsvImporter < BaseCsvImporter
                                 .index_by(&:code)
     @artists_by_code = Artist.where(code: column_values(table, "artist_code")).index_by(&:code)
     @venues_by_code = Venue.where(code: column_values(table, "venue_code")).index_by(&:code)
+    @sales_units_by_plan_code = SalesUnit.includes(:tour).all.index_by(&:product_plan_code)
     @suppliers_by_code = Supplier.where(code: column_values(table, "default_supplier_code"))
                                  .index_by(&:code)
   end

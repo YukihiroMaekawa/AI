@@ -60,6 +60,8 @@ Rails.application.routes.draw do
   end
   resources :artists, only: %i[index new create edit update destroy]
   resources :venues, only: %i[index new create edit update destroy]
+  resources :tours, only: %i[index new create edit update destroy]
+  resources :sales_units, only: %i[index new create edit update destroy]
   resources :point_adjustment_requests, only: %i[index show],
             controller: "customer_point_adjustment_requests" do
     member do
