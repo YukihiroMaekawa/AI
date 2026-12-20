@@ -161,10 +161,11 @@
 
 - `artists`（アーティスト）と `venues`（会場）: code（UNIQUE）・name を持つ参照マスター
 - `tours`（ツアー）: code（UNIQUE）・name を持つ。コードは販売単位が紐付いた後は変更・削除できない
-- `sales_units`（販売単位）: tour_id・code・name に加え、sale_method（lottery / first_come）、application_starts_at / application_ends_at、draw_at、payment_deadline_at、price、target_audience を持つ。抽選実行日時も保存し、同じ販売単位の二重抽選を防ぐ。code はツアー内で一意。企画コードはツアーコードと販売単位コードを `-` で連結してサーバー側で設定する（例: `TOUR-2026-SUMMER-FC`）。商品企画が紐付いた後はコードと親ツアーを変更・削除できない
+- `sales_units`（販売単位）: tour_id・code・name に加え、sale_method（lottery / first_come）、application_starts_at / application_ends_at、draw_at、payment_deadline_at、price、target_audience、seat_type_selection_enabled を持つ。抽選実行日時も保存し、同じ販売単位の二重抽選を防ぐ。code はツアー内で一意。企画コードはツアーコードと販売単位コードを `-` で連結してサーバー側で設定する（例: `TOUR-2026-SUMMER-FC`）。商品企画が紐付いた後はコードと親ツアーを変更・削除できない
 - `performances`（公演）: tour_id・venue_id・code・starts_at・ticket_capacity を持つ。code はツアー内で一意、定員は正の整数
 - `ticket_applications`（チケット申込）: sales_unit_id・customer_id・quantity（1〜4）・status・payment_deadline_at・payment_reminded_at・companion_names・order_id を持つ。顧客と販売単位の組み合わせは一意。状態は applying / won / lost / paid / expired
-- `application_choices`（希望明細）: ticket_application_id・performance_id・product_variant_id・priority・result を持つ。1申込内の公演と順位は重複不可。抽選時は希望順位順に定員と申込枚数を確認し、1申込に1公演だけを割り当てる
+- `application_choices`（希望明細）: ticket_application_id・performance_id・product_variant_id・priority・result・seat_type（任意）を持つ。1申込内の公演と順位は重複不可。抽選時は希望順位順に定員と申込枚数を確認し、席種指定があればその座席種別の座席数も確認して1申込に1公演だけを割り当てる
+- `seats`（座席）: venue_id・seat_type・row_number・seat_number を持つ。会場・座席種別・列・番号の組み合わせは一意。正の整数の列・番号で座席を1席ずつ登録し、発券済み座席は内容変更・削除できない
 - `ticket_applications.order_id` は入金確認で作成した既存の `orders` を参照する。注文明細の単価は販売単位価格、税率は選択した商品特性からスナップショットし、入金明細は `order_payments` に作成する
 - 申込期間は販売単位に紐付く商品企画の販売期間内に設定する。販売単位間の期間重複は許可する。期限切れ当選は同じ販売単位で繰り上げず、失効状態として後続販売単位の定員計算から除外する
 - `product_plans`（商品企画）: code（UNIQUE）・name・sales_type（standard / ticket）・artist_id・sales_unit_id・ticket_issuance_method（qr / paper / convenience_store）・sales_start_on / sales_end_on。チケット販売ではアーティスト・販売単位・発券方式が必須。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）
@@ -194,6 +195,7 @@ QRコード・コンビニ発券のチケットは注文販売のみを行い、
 | sales_units | application_starts_at / application_ends_at / draw_at / payment_deadline_at | datetime | 申込期間・抽選・入金期限。設定時は順序を検証 |
 | sales_units | price | integer, > 0 | 販売単位のチケット価格（円） |
 | sales_units | target_audience | string, 任意 | 販売対象の説明 |
+| sales_units | seat_type_selection_enabled | boolean, NOT NULL, default false | 申込時に座席種別を指定できるか |
 
 ## performances / ticket_applications / application_choices（公演・チケット申込）
 
@@ -210,6 +212,18 @@ QRコード・コンビニ発券のチケットは注文販売のみを行い、
 | ticket_applications | payment_reminded_at / companion_names | datetime / text, 任意 |
 | application_choices | ticket_application_id / performance_id / product_variant_id | bigint, NOT NULL, FK |
 | application_choices | priority / tax_rate / result | integer / integer / string, NOT NULL。順位は正、税率は8 / 10、result は pending / won / lost |
+| application_choices | seat_type | string, 任意 | 申込時の座席種別。販売単位で指定が有効な場合のみ、公演会場の登録済み種別を指定できる |
+
+## seats（会場座席）
+
+| カラム | 型 | 制約 | 説明 |
+|---|---|---|---|
+| venue_id | bigint | NOT NULL, FK → venues | 座席の会場 |
+| seat_type | string | NOT NULL, 最大80文字 | アリーナA・スタンドAなど |
+| row_number / seat_number | integer | NOT NULL, > 0 | 列・列内の番号 |
+| venue_id / seat_type / row_number / seat_number | 複合 UNIQUE | | 同じ会場の同じ種別・列・番号の重複を防ぐ |
+
+座席種別の販売可能数は登録座席からサーバー側で求める。公演の販売可能数は公演定員と会場の登録座席総数の少ない方とし、座席がない公演は当選対象にならない。発券時は公演をロックして未割当の座席を抽出し、指定種別があればその種別内、指定がなければ他の当選者向けに確保した種別別座席を避けてランダムに選ぶ。
 
 ## product_plans（商品企画）
 
@@ -426,9 +440,11 @@ QRコード・コンビニ発券のチケットは注文販売のみを行い、
 | ticket_code | string | NOT NULL, UNIQUE | QRコードの内容またはコンビニ発券番号。数量1枚ごとに一意のコードを発行 |
 | issued_at | datetime | NOT NULL | 発券日時 |
 | checked_in_at | datetime | NULL | 入場チェックイン日時。未入場はNULL |
+| performance_id / seat_id | bigint | 任意, FK → performances / seats | 当選申込の発券時に割り当てた公演・座席。通常注文の発券ではNULL |
 | created_at / updated_at | datetime | NOT NULL | |
 
 紙チケットは `ticket_issuances` を作らず、在庫引当・箱割り・出庫の配送履歴で履行状態を確認する。
+`performance_id` と `seat_id` は同時に設定する。performance_id + seat_id の一意インデックスで同じ公演への同一座席の二重割当を防ぎ、異なる公演では同じ会場座席を再利用できる。
 QRチケットの入場済み状態は `checked_in_at` をサーバー側で記録する。同じチケットの再入場を防ぎ、公演（商品）ごとの入場者数は入場日時がある発券レコードを数える。
 
 クレジットカード決済は一般的な流れ: 注文時にカード登録＋1円与信→取り消し、

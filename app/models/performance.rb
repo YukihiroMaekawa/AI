@@ -6,6 +6,7 @@ class Performance < ApplicationRecord
   belongs_to :tour
   belongs_to :venue
   has_many :application_choices, dependent: :restrict_with_error
+  has_many :ticket_issuances, dependent: :restrict_with_error
 
   validates :code, presence: true, uniqueness: { scope: :tour_id }
   validates :starts_at, presence: true

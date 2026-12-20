@@ -7,10 +7,12 @@ export default function SalesUnitEdit({
   sales_unit,
   tours,
   sale_methods,
+  seat_type_selection_options,
 }: {
   sales_unit: SalesUnitFormData & { id: number }
   tours: LabeledOption[]
   sale_methods: { value: string; label: string }[]
+  seat_type_selection_options: { value: boolean; label: string }[]
 }) {
   return (
     <div>
@@ -20,6 +22,7 @@ export default function SalesUnitEdit({
         initial={sales_unit}
         tours={tours}
         saleMethods={sale_methods}
+        seatTypeSelectionOptions={seat_type_selection_options}
         url={`/sales_units/${sales_unit.id}`}
         method="patch"
         submitLabel="更新する"

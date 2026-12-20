@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class TicketApplicationsController < ApplicationController
-  wrap_parameters :ticket_application, include: %i[sales_unit_id customer_id quantity choices companion_names]
+  wrap_parameters :ticket_application,
+                   include: %i[sales_unit_id customer_id quantity choices companion_names]
 
   def index
     now = Time.current
@@ -77,7 +78,7 @@ class TicketApplicationsController < ApplicationController
   def application_params
     params.require(:ticket_application).permit(
       :sales_unit_id, :customer_id, :quantity,
-      choices: %i[performance_id product_variant_id priority]
+      choices: %i[performance_id product_variant_id priority seat_type]
     )
   end
 
@@ -92,13 +93,16 @@ class TicketApplicationsController < ApplicationController
       {
         id: performance.id,
         label: performance.label,
-        ticket_variants: variants.map { |variant| { id: variant.id, label: variant.label } }
+        ticket_variants: variants.map { |variant| { id: variant.id, label: variant.label } },
+        seat_types: Seat.where(venue_id: performance.venue_id).distinct
+                       .order(:seat_type).pluck(:seat_type)
       }
     end
     {
       id: sales_unit.id,
       label: sales_unit.label,
       sale_method: sales_unit.sale_method,
+      seat_type_selection_enabled: sales_unit.seat_type_selection_enabled,
       performances: performances
     }
   end
@@ -113,6 +117,7 @@ class TicketApplicationsController < ApplicationController
       status_label: application.status_label,
       payment_deadline_at: application.payment_deadline_at.in_time_zone.strftime("%Y-%m-%d %H:%M"),
       winning_performance: application.winning_choice&.performance&.label,
+      winning_seat_type: application.winning_choice&.seat_type,
       order_number: application.order&.order_number,
       companion_names: application.companion_names,
       can_edit_companions: application.status.in?(%w[won paid]),

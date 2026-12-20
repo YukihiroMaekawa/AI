@@ -12,6 +12,7 @@ class ApplicationChoice < ApplicationRecord
   validates :result, inclusion: { in: %w[pending won lost] }
   validates :performance_id, uniqueness: { scope: :ticket_application_id }
   validate :performance_and_variant_match_application
+  validate :seat_type_matches_performance
   before_validation :snapshot_tax_rate, on: :create
 
   private
@@ -33,5 +34,13 @@ class ApplicationChoice < ApplicationRecord
            product_variant.ticket_product?
       errors.add(:product_variant, "は選択した公演・販売単位のチケット商品を選択してください")
     end
+  end
+
+  def seat_type_matches_performance
+    return if seat_type.blank?
+    return if ticket_application&.sales_unit&.seat_type_selection_enabled &&
+              performance&.venue&.seats&.where(seat_type: seat_type)&.exists?
+
+    errors.add(:seat_type, "は申込可能な座席種別を選択してください")
   end
 end

@@ -3,7 +3,7 @@
 class SalesUnit < ApplicationRecord
   APPLICATION_TERM_ATTRIBUTES = %i[
     code tour_id sale_method application_starts_at application_ends_at draw_at
-    payment_deadline_at price target_audience
+    payment_deadline_at price target_audience seat_type_selection_enabled
   ].freeze
 
   include LabeledOptions
@@ -55,6 +55,10 @@ class SalesUnit < ApplicationRecord
 
   def self.sale_method_options
     [ { value: "lottery", label: "抽選" }, { value: "first_come", label: "先着" } ]
+  end
+
+  def self.seat_type_selection_options
+    [ { value: true, label: "指定可能" }, { value: false, label: "指定なし" } ]
   end
 
   private

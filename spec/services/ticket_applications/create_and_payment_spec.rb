@@ -12,6 +12,11 @@ RSpec.describe "Ticket application creation and payment" do
       starts_at: 10.days.from_now,
       ticket_capacity: 4
     )
+    (1..4).each do |number|
+      Seat.create!(
+        venue: performance.venue, seat_type: "一般", row_number: 1, seat_number: number
+      )
+    end
     [ variant, performance ]
   end
 

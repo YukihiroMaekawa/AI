@@ -13,6 +13,7 @@ RSpec.describe ScreenCatalog do
   it "answers key existence, labels and grouped screens" do
     expect(described_class.key?("orders")).to be(true)
     expect(described_class.key?("areas")).to be(true)
+    expect(described_class.key?("seats")).to be(true)
     expect(described_class.key?("truck_tracking")).to be(true)
     expect(described_class.key?("customer_delivery_tracking")).to be(true)
     expect(described_class.key?("truck_mileages")).to be(true)
@@ -26,6 +27,7 @@ RSpec.describe ScreenCatalog do
     expect(described_class.screen_key_for_controller("ticket_check_ins")).to eq("ticket_check_ins")
     expect(described_class.screen_key_for_controller("artists")).to eq("artists")
     expect(described_class.screen_key_for_controller("venues")).to eq("venues")
+    expect(described_class.screen_key_for_controller("seats")).to eq("seats")
     expect(described_class.screen_key_for_controller("tours")).to eq("tours")
     expect(described_class.screen_key_for_controller("sales_units")).to eq("sales_units")
     expect(described_class.screen_key_for_controller("performances")).to eq("performances")

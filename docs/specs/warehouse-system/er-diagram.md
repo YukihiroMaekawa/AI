@@ -1130,7 +1130,7 @@ erDiagram
     users ||--o{ point_adjustment_requests : "requester"
 ```
 
-### チケット（3テーブル）
+### チケット・座席
 
 アーティストと会場のマスター、発券。企画・商品・特性・戸籍は商品・在庫の領域を参照。
 
@@ -1146,9 +1146,18 @@ erDiagram
         string code
         string name
     }
+    seats {
+        bigint id PK
+        bigint venue_id FK
+        string seat_type
+        integer row_number
+        integer seat_number
+    }
     ticket_issuances {
         bigint id PK
         bigint order_line_id "FK"
+        bigint performance_id "FK 任意"
+        bigint seat_id "FK 任意"
         string ticket_code
         datetime issued_at
         datetime checked_in_at "任意"
@@ -1156,6 +1165,13 @@ erDiagram
     order_lines {
         bigint id PK
     }
+    performances {
+        bigint id PK
+        bigint venue_id FK
+    }
+    venues ||--o{ seats : "venue"
+    performances ||--o{ ticket_issuances : "performance"
+    seats ||--o{ ticket_issuances : "seat"
     order_lines ||--o{ ticket_issuances : "order_line"
 ```
 

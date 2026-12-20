@@ -78,6 +78,7 @@ TicketApplication.delete_all
 Performance.delete_all
 OrderPayment.delete_all
 TicketIssuance.delete_all
+Seat.delete_all
 OrderLine.delete_all
 Order.delete_all
 PackingInsertSettingItem.delete_all

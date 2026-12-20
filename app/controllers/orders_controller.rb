@@ -122,11 +122,13 @@ class OrdersController < ApplicationController
     redirect_to orders_path, notice: "チケットを発券済みにしました"
   rescue Orders::TicketIssuer::InvalidStatus => e
     redirect_to orders_path, alert: e.message
+  rescue Orders::TicketIssuer::NoSeatsAvailable => e
+    redirect_to orders_path, alert: e.message
   end
 
   def ticket_issuances
     order = Order.includes(
-      order_lines: [ :ticket_issuances, { product_variant: :product } ]
+      order_lines: [ { ticket_issuances: :seat }, { product_variant: :product } ]
     ).find(params[:id])
     return redirect_to orders_path unless order.tickets_issued?
 
@@ -196,6 +198,7 @@ class OrdersController < ApplicationController
         {
           ticket_type: line.product_variant.ticket_type,
           issuance_method_label: ProductPlan::TICKET_ISSUANCE_METHODS[issuance.issuance_method],
+          seat_label: issuance.seat&.label,
           ticket_code: issuance.ticket_code,
           qr_code_svg: qr_code_svg(issuance)
         }

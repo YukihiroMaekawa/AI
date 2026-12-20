@@ -13,12 +13,14 @@ export type SalesUnitFormData = {
   payment_deadline_at: string
   price: number | string
   target_audience: string
+  seat_type_selection_enabled: boolean
 }
 
 export default function SalesUnitForm({
   initial,
   tours,
   saleMethods,
+  seatTypeSelectionOptions,
   url,
   method,
   submitLabel,
@@ -27,6 +29,7 @@ export default function SalesUnitForm({
   initial: SalesUnitFormData
   tours: LabeledOption[]
   saleMethods: { value: string; label: string }[]
+  seatTypeSelectionOptions: { value: boolean; label: string }[]
   url: string
   method: 'post' | 'patch'
   submitLabel: string
@@ -41,6 +44,7 @@ export default function SalesUnitForm({
       processing={processing}
       tours={tours}
       saleMethods={saleMethods}
+      seatTypeSelectionOptions={seatTypeSelectionOptions}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
       onFieldChange={onFieldChange}

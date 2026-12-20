@@ -25,6 +25,11 @@ RSpec.describe "Ticket application models" do
       tour: sales_unit.tour, venue: variant.product.venue, code: "CAPACITY",
       starts_at: 10.days.from_now, ticket_capacity: 2
     )
+    2.times do |index|
+      Seat.create!(
+        venue: performance.venue, seat_type: "一般", row_number: 1, seat_number: index + 1
+      )
+    end
     application = TicketApplications::Create.call(
       sales_unit: sales_unit, customer: customers(:cus_one), quantity: 2,
       choices: [
