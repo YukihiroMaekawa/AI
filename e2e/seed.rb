@@ -269,9 +269,24 @@ Truck.create!(
   status: "active",
   inspection_due_on: Date.current + 1.year
 )
-Area.create!(
+fleet_area = Area.create!(
   name: "E2E東京都千代田区",
   area_components_attributes: [ { prefecture: "東京都", municipality: "千代田区" } ]
+)
+WarehouseArea.create!(warehouse: sub, area: fleet_area)
+fleet_variant = create_product_variant(
+  code: "E2E-FLEET-FORECAST", name: "E2Eトラック予測商品", category: "食品",
+  weight_grams: 500, packing_type: "small", volume_rate: 100
+)
+fleet_order = build_order("E2E-ORD-FLEET-FORECAST", [ [ fleet_variant, 28 ] ])
+fleet_order.update!(warehouse: sub)
+SalesRecord.create!(
+  sale_date: Date.current - 1, kind: "sale", customer: customer, order: fleet_order,
+  order_line: fleet_order.order_lines.first, product_variant: fleet_variant,
+  order_number: fleet_order.order_number, product_code: fleet_variant.product_code,
+  product_name: fleet_variant.product_name, sales_code: fleet_variant.sales_code,
+  sku: fleet_variant.sku, quantity: 28, unit_price: 100, tax_rate: 10,
+  amount_excluding_tax: 2800, tax_amount: 280, amount_including_tax: 3080
 )
 
 # AI異常検知画面テスト用の決済失敗（直近7日に3件で急増として検知される）
