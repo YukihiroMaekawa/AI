@@ -12,14 +12,16 @@ module Api
       # GET /api/v1/stocks
       # 全SKUの在庫照会（一覧はSKU順、20件ごとのページング）
       def index
-        variants, pagination = paginate(ProductVariant.with_product_and_registry.ordered_by_sku)
+        variants, pagination = paginate(
+          ProductVariant.inventory_managed.with_product_and_registry.ordered_by_sku
+        )
         render json: { stocks: StockInquiry.new(variants.to_a, warehouse: @warehouse).results,
                        pagination: pagination }
       end
 
       # GET /api/v1/stocks/:sku
       def show
-        variant = ProductVariant.with_product_and_registry.find_by(sku: params[:sku])
+        variant = ProductVariant.inventory_managed.with_product_and_registry.find_by(sku: params[:sku])
         unless variant
           return render_not_found("SKU #{params[:sku]} の商品特性が見つかりません")
         end

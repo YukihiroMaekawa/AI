@@ -59,6 +59,7 @@ class Shipping::DeliverySlipPdf < PdfDocument
     sorted_items.each do |item|
       draw_item(pdf, item)
     end
+    sorted_inserts.each { |item| draw_insert(pdf, item) }
   end
 
   # 中身はロケーション・棚の順に並べる
@@ -66,6 +67,18 @@ class Shipping::DeliverySlipPdf < PdfDocument
     @box.items.includes(allocation: { stock: [ { product_variant: [ :product, :product_registry ] }, { shelf: :location } ] })
         .joins(allocation: { stock: { shelf: :location } })
         .order("locations.code", "shelves.code")
+  end
+
+  def sorted_inserts
+    @box.inserts.includes(product_registry: { product_variant: :product })
+  end
+
+  def draw_insert(pdf, item)
+    variant = item.product_registry.product_variant
+    pdf.text "同梱物: #{variant.sku_label}\n数量: #{item.quantity}", size: 11, leading: 4
+    pdf.move_down 12
+    pdf.stroke_horizontal_rule
+    pdf.move_down 8
   end
 
   def draw_item(pdf, item)

@@ -48,6 +48,106 @@ RSpec.describe "product hierarchy" do
       expect(plan.valid?).to be(false)
       expect(plan.errors[:sales_end_on]).to be_present
     end
+
+    it "チケット企画はアーティストと発券方式を必須にする" do
+      plan = ProductPlan.new(code: "TICKET-PLAN", name: "夏ツアー", sales_type: "ticket")
+      expect(plan).not_to be_valid
+      expect(plan.errors[:artist]).to be_present
+      expect(plan.errors[:ticket_issuance_method]).to be_present
+
+      plan.artist = artists(:tour_artist)
+      plan.ticket_issuance_method = "qr"
+      expect(plan).to be_valid
+
+      standard_plan = ProductPlan.create!(code: "LINKED-PLAN", name: "通常企画")
+      create_product(code: "LINKED-PRODUCT", product_plan: standard_plan)
+      standard_plan.sales_type = "ticket"
+      standard_plan.artist = artists(:tour_artist)
+      standard_plan.ticket_issuance_method = "qr"
+      expect(standard_plan).not_to be_valid
+      expect(standard_plan.errors[:sales_type]).to be_present
+    end
+  end
+
+  describe "チケット販売" do
+    it "チケット特性は販売金額を保持し、物理在庫の候補・属性から除外する" do
+      variant = create_ticket_product(code: "TICKET-1", ticket_type: "S席", price: 12_000)
+      registry = variant.product_registry
+
+      expect(variant.product.product_plan.artist.name).to eq("テストアーティスト")
+      expect(variant.product.venue).to be_present
+      expect(variant.price).to eq(12_000)
+      expect(variant.variant_label).to eq("S席")
+      expect(registry.artist_ticket?).to be(true)
+      expect(registry.category).to be_nil
+      expect(registry.weight_grams).to be_nil
+      expect(registry.packaging_size).to be_nil
+      expect(ProductVariant.sales_options.map { |option| option[:id] }).to include(variant.id)
+      expect(ProductVariant.sku_options.map { |option| option[:id] }).not_to include(variant.id)
+      expect(ProductVariant.inventory_managed).not_to include(variant)
+    end
+
+    it "rejects stock, inbound and purchase records and prevents changing a referenced variant" do
+      variant = create_ticket_product(code: "TICKET-2")
+      stock = Stock.new(product_variant: variant, shelf: shelves(:a001_001), quantity: 1)
+      expect(stock).not_to be_valid
+      expect(stock.errors[:product_variant]).to be_present
+
+      inbound = InboundScheduleLine.new(
+        inbound_schedule: InboundSchedule.new(schedule_number: "INB-TICKET"),
+        product_variant: variant, quantity: 1
+      )
+      expect(inbound).not_to be_valid
+      expect(inbound.errors[:product_variant]).to be_present
+
+      purchase_order = PurchaseOrder.new(
+        order_number: "PO-TICKET", supplier: suppliers(:sup_one), warehouse: warehouses(:main),
+        order_date: Date.current, desired_delivery_date: Date.current + 1
+      )
+      purchase_line = PurchaseOrderLine.new(
+        purchase_order: purchase_order, product_variant: variant,
+        quantity: 1, unit_price: 0, tax_rate: 10
+      )
+      expect(purchase_line).not_to be_valid
+      expect(purchase_line.errors[:product_variant]).to be_present
+
+      physical = product_variants(:one).product_registry
+      expect(physical.update(artist_ticket: true)).to be(false)
+      expect(physical.errors[:artist_ticket]).to be_present
+      expect(physical.reload.artist_ticket?).to be(false)
+    end
+
+    it "allows ticket orders but excludes them from allocation and packing" do
+      variant = create_ticket_product(code: "TICKET-3")
+      order = create_order_with_line(order_number: "ORD-TICKET-1", product: variant, quantity: 1)
+      expect(order).to be_persisted
+      expect(Order.with_inventory_lines).not_to include(order)
+      expect {
+        Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
+      }.to raise_error(Orders::OrderAllocator::InvalidStatus, /在庫管理対象/)
+
+      order.update_column(:status, "allocated")
+      expect {
+        Shipping::BoxPacker.new(order).call
+      }.to raise_error(Shipping::BoxPacker::InvalidStatus, /在庫管理対象/)
+    end
+
+    it "fulfills physical lines in mixed orders without allocating or packing ticket lines" do
+      ticket = create_ticket_product(code: "TICKET-MIX")
+      physical = product_variants(:one)
+      order = create_order_with_lines(
+        order_number: "ORD-TICKET-MIX", lines: [ [ physical, 1 ], [ ticket, 1 ] ]
+      )
+
+      Orders::OrderAllocator::Allocate.new(order, warehouse: warehouses(:main)).call
+      expect(order.reload.allocations.map(&:order_line).map(&:product_variant))
+        .to eq([ physical ])
+
+      Shipping::BoxPacker.new(order).call
+      expect(order.reload.shipment_boxes.flat_map(&:items).map { |item|
+        item.allocation.order_line.product_variant
+      }).to eq([ physical ])
+    end
   end
 
   describe "商品・商品特性・商品戸籍" do

@@ -15,14 +15,21 @@ RSpec.describe ScreenCatalog do
     expect(described_class.key?("areas")).to be(true)
     expect(described_class.key?("truck_tracking")).to be(true)
     expect(described_class.key?("truck_mileages")).to be(true)
+    expect(described_class.key?("truck_fleet_forecasts")).to be(true)
     expect(described_class.key?("unknown")).to be(false)
     expect(described_class.label_for("unknown")).to be_nil
     expect(described_class.screen_key_for_controller("orders")).to eq("orders")
+    expect(described_class.screen_key_for_controller("artists")).to eq("artists")
+    expect(described_class.screen_key_for_controller("venues")).to eq("venues")
     expect(described_class.screen_key_for_controller("areas")).to eq("areas")
     expect(described_class.screen_key_for_controller("truck_tracking")).to eq("truck_tracking")
     expect(described_class.screen_key_for_controller("truck_mileages")).to eq("truck_mileages")
+    expect(described_class.screen_key_for_controller("truck_fleet_forecasts"))
+      .to eq("truck_fleet_forecasts")
     expect(described_class.screen_key_for_controller("purchase_order_suggestions"))
       .to eq("purchase_order_suggestions")
+    expect(described_class.screen_key_for_controller("stock_placement_suggestions"))
+      .to eq("stock_placement_suggestions")
     expect(described_class.screen_key_for_controller("unknown")).to be_nil
     grouped = described_class.grouped
     expect(grouped.map { |g| g[:group] }).to eq(%w[概要 マスター 業務 システム])
@@ -91,6 +98,7 @@ RSpec.describe ScreenCatalog do
     expect(described_class.operation_for("truck_mileages", "initialize_mileage")).to eq("create")
     expect(described_class.operation_for("truck_mileages", "adjust")).to eq("create")
     expect(described_class.operation_for("truck_mileages", "synchronize")).to eq("update")
+    expect(described_class.operation_for("truck_fleet_forecasts", "transfer")).to eq("update")
     expect(described_class.operation_for("payment_receipts", "index")).to eq("read")
     expect(described_class.operation_for("suppliers", "network")).to eq("read")
     expect(described_class.operation_for("orders", "new")).to eq("create")
@@ -99,6 +107,7 @@ RSpec.describe ScreenCatalog do
     expect(described_class.operation_for("orders", "destroy")).to eq("destroy")
     expect(described_class.operation_for("purchase_order_suggestions", "index")).to eq("read")
     expect(described_class.operation_for("purchase_order_suggestions", "create")).to eq("create")
+    expect(described_class.operation_for("stock_placement_suggestions", "create")).to eq("update")
     # 引当・入庫確定・出庫は既存レコードの状態変更なので編集
     expect(described_class.operation_for("allocations", "create")).to eq("update")
     expect(described_class.operation_for("allocations", "destroy")).to eq("update")

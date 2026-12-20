@@ -44,7 +44,10 @@ class AuditLog < ApplicationRecord
     "truck_messages" => "トラック端末メッセージ",
     "suppliers" => "仕入先",
     "customers" => "顧客",
+    "artists" => "アーティスト",
+    "venues" => "会場",
     "products" => "商品",
+    "packing_insert_settings" => "同梱物設定",
     "coupons" => "クーポン",
     "locations" => "ロケーション",
     "shelves" => "棚",
@@ -52,6 +55,7 @@ class AuditLog < ApplicationRecord
     "return_reasons" => "返品理由",
     "stocks" => "在庫",
     "stock_transfers" => "在庫移動",
+    "stock_placement_suggestions" => "在庫配置提案",
     "stock_movements" => "在庫移動台帳",
     "stocktakings" => "棚卸し",
     "inbound_schedules" => "入庫予定",
@@ -72,6 +76,7 @@ class AuditLog < ApplicationRecord
     "abc_reports" => "ABC分析",
     "sales" => "売上管理",
     "demand_forecast_reports" => "需要予測",
+    "truck_fleet_forecasts" => "トラック過不足予測",
     "supplier_payment_notices" => "請求管理",
     "point_reports" => "ポイントレポート",
     "point_adjustment_requests" => "ポイント増減申請",
@@ -104,6 +109,7 @@ class AuditLog < ApplicationRecord
     "deleted" => "削除",
     "allocate" => "引当",
     "release" => "引当取消",
+    "issue_tickets" => "チケット発券",
     "bulk_allocate" => "一括引当",
     "pack" => "箱割り",
     "unpack" => "箱割り取消",
@@ -120,6 +126,7 @@ class AuditLog < ApplicationRecord
     "ship" => "出庫",
     "bulk_ship" => "一括出庫",
     "confirm" => "配車確定",
+    "transfer" => "トラック所属倉庫変更",
     "restock" => "在庫戻し",
     "place_order" => "発注",
     "complete" => "完了",
@@ -404,8 +411,15 @@ class AuditLog < ApplicationRecord
     when AreaComponent then "配送先 #{record.label}"
     when WarehouseArea then "倉庫 #{record.warehouse.label} / エリア #{record.area.name}"
     when DisposalReason then "廃棄理由 #{record.name}"
+    when Artist then "アーティスト #{record.label}"
+    when Venue then "会場 #{record.label}"
     when ReturnReason then "返品理由 #{record.name}"
     when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"
+    when PackingInsertSetting then "同梱物設定 ##{record.id}"
+    when PackingInsertSettingItem
+      "同梱物設定明細 #{record.product_registry.product_variant.sku}"
+    when ShipmentBoxInsert
+      "同梱物 #{record.shipment_box.slip_number} #{record.product_registry.product_variant.sku}"
     when PaymentReceipt then "入金 #{record.unique_key} / #{record.order_number}"
     when PaymentImportRow then "入金CSV行 #{record.label}"
     when StockDisposal then "在庫廃棄 ##{record.id}"

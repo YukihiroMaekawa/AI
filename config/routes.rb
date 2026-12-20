@@ -58,6 +58,8 @@ Rails.application.routes.draw do
     # ポイントの手動増減（入口は CustomerPointAdjustmentsController）
     resource :point_adjustment, only: %i[new create], controller: "customer_point_adjustments"
   end
+  resources :artists, only: %i[index new create edit update destroy]
+  resources :venues, only: %i[index new create edit update destroy]
   resources :point_adjustment_requests, only: %i[index show],
             controller: "customer_point_adjustment_requests" do
     member do
@@ -74,6 +76,7 @@ Rails.application.routes.draw do
   post "products/import", to: "product_imports#import_csv"
   get "products/template", to: "product_imports#template", as: :template_products
   resources :products, only: %i[index new create edit update destroy]
+  resources :packing_insert_settings, only: %i[index new create edit update destroy]
   # クーポン（発行・対象顧客選択・クーポン商品への紐付け）
   resources :coupons, only: %i[index new create edit update destroy]
   resources :locations, only: %i[index new create edit update destroy]
@@ -93,6 +96,7 @@ Rails.application.routes.draw do
     resource :disposal, only: %i[new create], controller: "stock_disposals"
   end
   resources :stock_transfers, only: %i[new create]
+  resources :stock_placement_suggestions, only: %i[index create]
   # 在庫移動台帳（参照専用の一覧）
   resources :stock_movements, only: %i[index]
   # 棚卸し（倉庫単位。開始・実数入力・確定・取消）
@@ -133,6 +137,10 @@ Rails.application.routes.draw do
       as: :demand_forecast_report
   get "demand_forecast_report/export", to: "demand_forecast_reports#export",
       as: :export_demand_forecast_report
+  get "truck_fleet_forecast", to: "truck_fleet_forecasts#index",
+      as: :truck_fleet_forecast
+  post "truck_fleet_forecast/transfer", to: "truck_fleet_forecasts#transfer",
+       as: :transfer_truck_fleet_forecast
   resources :purchase_order_suggestions, only: %i[index create]
   # 請求管理（仕入先への支払い通知の発行・一覧・詳細・取消）
   resources :supplier_payment_notices, only: %i[index show create] do
@@ -235,6 +243,9 @@ Rails.application.routes.draw do
   # 注文画面のポイント表示プレビュー（読み取り専用、JSON）
   post "orders/point_preview", to: "order_point_previews#preview", as: :order_point_preview
   resources :orders, only: %i[index new create edit update destroy] do
+    member do
+      post :issue_tickets
+    end
     resource :allocation, only: %i[show create destroy]
     # カード登録（Stripe Checkout setup へ遷移し、戻りで完了を反映する）
     resource :card_payment, only: %i[create], controller: "order_card_payments" do

@@ -23,6 +23,7 @@ export default function ProductFormView({
   taxRates,
   suppliers,
   productPlans,
+  venues,
   imageAccept,
   boxCapacity,
   imagePreviewUrls,
@@ -42,6 +43,7 @@ export default function ProductFormView({
   taxRates: ValueOption<number>[]
   suppliers: LabeledOption[]
   productPlans: LabeledOption[]
+  venues: LabeledOption[]
   imageAccept: string
   boxCapacity: number
   imagePreviewUrls: (string | null)[]
@@ -76,6 +78,14 @@ export default function ProductFormView({
           onChange={(e) => onFieldChange('product_plan_id', e.target.value)}
           data={selectOptions(productPlans, '未設定')}
           error={errText(errors.product_plan_id)}
+        />
+        <NativeSelect
+          label="会場"
+          description="チケット販売の商品には会場を指定してください"
+          value={data.venue_id}
+          onChange={(e) => onFieldChange('venue_id', e.target.value)}
+          data={selectOptions(venues, '未設定')}
+          error={errText(errors.venue_id)}
         />
         {errText(errors.product_variants) && (
           <Text size="xs" c="red">
@@ -115,7 +125,7 @@ export default function ProductFormView({
           </Button>
         </Group>
         <Text size="xs" c="dimmed">
-          メール便・クール便は商品戸籍での記録用フラグです
+          アーティストチケットは在庫・入庫・発注・引当・箱割りの対象外です
         </Text>
         <FormActions submitLabel={submitLabel} processing={processing} backHref="/products" />
       </Stack>

@@ -56,7 +56,7 @@ module Api
       end
 
       def product_params
-        params.permit(:code, :name, :product_plan_code,
+        params.permit(:code, :name, :product_plan_code, :venue_code,
                       variants: ProductAttributesResolver::PERMITTED_VARIANT_FIELDS)
       end
     end

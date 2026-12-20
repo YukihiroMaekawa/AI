@@ -11,6 +11,7 @@ export default function ProductNew({
   tax_rates,
   suppliers,
   product_plans,
+  venues,
   image_accept,
   box_capacity,
 }: {
@@ -21,6 +22,7 @@ export default function ProductNew({
   tax_rates: ValueOption<number>[]
   suppliers: LabeledOption[]
   product_plans: LabeledOption[]
+  venues: LabeledOption[]
   image_accept: string
   box_capacity: number
 }) {
@@ -36,6 +38,7 @@ export default function ProductNew({
         taxRates={tax_rates}
         suppliers={suppliers}
         productPlans={product_plans}
+        venues={venues}
         imageAccept={image_accept}
         boxCapacity={box_capacity}
         url="/products"

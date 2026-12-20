@@ -115,4 +115,23 @@ RSpec.describe Shipping::PickingListBuilder do
     expect(builder.rows).to eq([])
     expect(builder.total_quantity).to eq(0)
   end
+
+  it "lists inserted items without stock location or lot data" do
+    run = PackingRun.create!
+    stock = create_stock(product: create_variant("PICK-INSERT-BASE"), shelf: shelves(:a001_001))
+    box_item = add_box_item(run: run, stock: stock, quantity: 1,
+                            slip_number: "DSP-PICK-INSERT", order_number: "ORD-PICK-INSERT")
+    insert = create_product(code: "PICK-INSERT", insert_item: true)
+    ShipmentBoxInsert.create!(shipment_box: box_item.shipment_box, order: box_item.shipment_box.order,
+                              product_registry: insert.product_registry, quantity: 2)
+
+    rows = described_class.new(run).rows
+    insert_row = rows.find { |row| row[:insert_item] }
+
+    expect(insert_row).to include(
+      shelf_label: "同梱物", sku: insert.sku, product_name: insert.product_name,
+      lot_number: nil, expiry_date: nil, total_quantity: 2, insert_item: true
+    )
+    expect(insert_row[:slips]).to eq([ { slip_number: "DSP-PICK-INSERT", quantity: 2 } ])
+  end
 end

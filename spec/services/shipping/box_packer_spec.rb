@@ -63,6 +63,47 @@ RSpec.describe Shipping::BoxPacker do
     expect(boxes[1].items.first.allocation).to eq(boxes[0].items.first.allocation)
   end
 
+  it "adds active matching inserts with quantities to only the first box" do
+    travel_to Time.zone.local(2026, 12, 20, 12, 0, 0) do
+      plan = ProductPlan.create!(code: "INSERT-PLAN", name: "冬企画")
+      product = create_product(code: "INSERT-ORDER", volume_rate: 100, product_plan: plan)
+      leaflet = create_product(code: "INSERT-LEAFLET", insert_item: true)
+      coupon = create_product(code: "INSERT-COUPON", insert_item: true)
+      sample = create_product(code: "INSERT-SAMPLE", insert_item: true)
+      postcard = create_product(code: "INSERT-POSTCARD", insert_item: true)
+      excluded = create_product(code: "INSERT-EXCLUDED", insert_item: true)
+      other_product = create_product(code: "INSERT-OTHER")
+      order = build_order([ [ product, 2 ] ], number: "ORD-BP-INSERT")
+      today = order.created_at.to_date
+      add_setting = lambda do |attributes, variant, quantity|
+        PackingInsertSetting.create!(
+          **attributes,
+          items_attributes: [ { product_registry_id: variant.product_registry.id, quantity: quantity } ]
+        )
+      end
+
+      add_setting.call({ target_type: "all_orders", starts_on: today, ends_on: today }, leaflet, 1)
+      add_setting.call({ target_type: "all_orders" }, coupon, 1)
+      add_setting.call({ target_type: "product", product: product.product }, sample, 2)
+      add_setting.call({ target_type: "product_plan", product_plan: plan }, postcard, 3)
+      add_setting.call({ target_type: "customer", customer: order.customer }, sample, 1)
+      add_setting.call({ target_type: "all_orders", starts_on: today + 1 }, excluded, 9)
+      add_setting.call({ target_type: "product", product: other_product.product }, excluded, 4)
+      stock = order.allocations.first.stock
+      starting_quantity = stock.quantity
+
+      Shipping::BoxPacker.new(order).call
+
+      boxes = order.shipment_boxes.ordered
+      expect(boxes.size).to eq(2)
+      expect(boxes.first.inserts.map { |item| [ item.product_registry.product_variant, item.quantity ] })
+        .to contain_exactly([ leaflet, 1 ], [ coupon, 1 ], [ sample, 3 ], [ postcard, 3 ])
+      expect(boxes.second.inserts).to be_empty
+      expect(stock.reload.quantity).to eq(starting_quantity)
+      expect(Stock.where(product_variant: [ leaflet, coupon, sample, postcard, excluded ]).count).to eq(0)
+    end
+  end
+
   it "keeps products in the same packaging size together and separates other sizes" do
     large_a = create_product(code: "BP-SZ200-A", packaging_size: 200)
     large_b = create_product(code: "BP-SZ200-B", packaging_size: 200)

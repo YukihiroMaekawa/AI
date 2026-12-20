@@ -29,6 +29,17 @@ RSpec.describe "Packing list" do
     expect(response.body).to include(slip_number)
   end
 
+  it "does not list ticket orders for physical packing" do
+    ticket = create_ticket_product(code: "PACK-TICKET")
+    order = create_order_with_line(order_number: "ORD-PACK-TICKET", product: ticket,
+                                   quantity: 1, status: "allocated")
+
+    get packings_path
+
+    expect(response).to have_http_status(:success)
+    expect(inertia_props.fetch("orders").map { |item| item["id"] }).not_to include(order.id)
+  end
+
   it "pack action packs an allocated order and reports it" do
     order = allocated_order("ORD-PK-003")
 
@@ -119,8 +130,9 @@ RSpec.describe "Packing list" do
       expect(batch.kind).to eq("box_packing")
       expect(batch.total_count).to be_nil
       expect(batch.input["order_ids"]).to eq(orders.map(&:id))
-      expect(enqueued_jobs.map { |job| job["job_class"] }).to eq([ "BoxPackingJob" ])
-      expect(enqueued_jobs.last["arguments"]).to eq([ batch.id ])
+      box_packing_jobs = enqueued_jobs.select { |job| job["job_class"] == "BoxPackingJob" }
+      expect(box_packing_jobs.map { |job| job["job_class"] }).to eq([ "BoxPackingJob" ])
+      expect(box_packing_jobs.last["arguments"]).to eq([ batch.id ])
       # ワーカー未実行の間はまだ箱割りされない
       expect(orders.map { |order| order.reload.status }).to eq(%w[allocated allocated])
     end
@@ -138,8 +150,9 @@ RSpec.describe "Packing list" do
       # order_ids [0] のバッチが作られる（ジョブ側では対象外になる。対象件数は実行時に書く）
       expect(batch.total_count).to be_nil
       expect(batch.input["order_ids"]).to eq([ 0 ])
-      expect(enqueued_jobs.map { |job| job["job_class"] }).to eq([ "BoxPackingJob" ])
-      expect(enqueued_jobs.last["arguments"]).to eq([ batch.id ])
+      box_packing_jobs = enqueued_jobs.select { |job| job["job_class"] == "BoxPackingJob" }
+      expect(box_packing_jobs.map { |job| job["job_class"] }).to eq([ "BoxPackingJob" ])
+      expect(box_packing_jobs.last["arguments"]).to eq([ batch.id ])
     end
 
     it "without order_ids still creates a zero-count batch" do
@@ -153,8 +166,9 @@ RSpec.describe "Packing list" do
       expect(batch.kind).to eq("box_packing")
       expect(batch.total_count).to be_nil
       expect(batch.input["order_ids"]).to eq([])
-      expect(enqueued_jobs.map { |job| job["job_class"] }).to eq([ "BoxPackingJob" ])
-      expect(enqueued_jobs.last["arguments"]).to eq([ batch.id ])
+      box_packing_jobs = enqueued_jobs.select { |job| job["job_class"] == "BoxPackingJob" }
+      expect(box_packing_jobs.map { |job| job["job_class"] }).to eq([ "BoxPackingJob" ])
+      expect(box_packing_jobs.last["arguments"]).to eq([ batch.id ])
     end
   end
 
@@ -172,9 +186,9 @@ RSpec.describe "Packing list" do
     queries = count_sql_queries { get packings_path }
     expect(response).to have_http_status(:success)
     expect(response.body).to include('"order_number":"ORD-PK-N1-K4"')
-    # 一括読み込みにより注文件数によらず一定（顧客の先読み、ログイン判定、
-    # ページングの総件数カウント、商品特性→商品の先読み各1クエリを含む）。
-    # 注文・箱ごとのクエリ（N+1）が再発すると、この規模でも40件を超える
-    expect(queries).to be <= 16, "クエリ数が多すぎます（#{queries}件）: N+1 が再発している可能性があります"
+    # 一括読み込みにより注文件数によらず一定（顧客・商品戸籍・箱内同梱物の先読み、
+    # ログイン判定、ページングの総件数カウントを含む）。注文・箱ごとのクエリ（N+1）が
+    # 再発すると、この規模でも上限を超える
+    expect(queries).to be <= 20, "クエリ数が多すぎます（#{queries}件）: N+1 が再発している可能性があります"
   end
 end

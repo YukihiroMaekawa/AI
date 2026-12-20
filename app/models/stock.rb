@@ -162,6 +162,7 @@ class Stock < ApplicationRecord
   # 在庫は「SKU × 棚 × 賞味期限（ロット）」で一意。期限が違えば別ロットになる
   validates :shelf_id, uniqueness: { scope: %i[product_variant_id expiry_date] }
   validate :quantity_not_below_allocated
+  validate :inventory_managed_variant
 
   # 期限切れ数の即時同期。期限切れロットは残数全量が期限切れ数、
   # そうでなければ0という定義（Inventory::ExpiredStockRefresher と同じ）を、
@@ -231,6 +232,12 @@ class Stock < ApplicationRecord
     return if quantity >= allocated_quantity
 
     errors.add(:quantity, "は引当済み数（#{allocated_quantity}）以上にしてください")
+  end
+
+  def inventory_managed_variant
+    return if product_variant.nil? || product_variant.inventory_managed?
+
+    errors.add(:product_variant, "チケット商品は在庫登録できません")
   end
 
   def assign_lot_number

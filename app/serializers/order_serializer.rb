@@ -51,6 +51,7 @@ class OrderSerializer
       boxed: @order.boxed?,
       editable: @order.editable?,
       deletable: @order.deletable?,
+      ticket_issuable: @order.ticket_issuable?,
       # 遅延の判定と日数はサーバー側（モデル）で算出して渡す（フロントは表示に徹する）
       overdue: overdue,
       days_overdue: overdue ? @order.days_overdue : nil,

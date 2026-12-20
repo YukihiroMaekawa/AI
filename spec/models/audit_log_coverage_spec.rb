@@ -140,6 +140,9 @@ RSpec.describe "audit log coverage" do
         "トラックメッセージ #1（TERM-1）"
       ],
       "DisposalReason" => [ DisposalReason.new(name: "破損"), "廃棄理由 破損" ],
+      "Artist" => [
+        Artist.new(code: "ART-1", name: "テストバンド"), "アーティスト ART-1 テストバンド"
+      ],
       "InboundSchedule" => [ inbound_schedule, "入庫予定 INB-1" ],
       "InboundScheduleLine" => [
         InboundScheduleLine.new(inbound_schedule: inbound_schedule, product_variant: variant),
@@ -158,6 +161,7 @@ RSpec.describe "audit log coverage" do
       "VehicleTerminal" => [
         VehicleTerminal.new(terminal_code: "VT-1"), "車両端末 VT-1"
       ],
+      "Venue" => [ Venue.new(code: "VEN-1", name: "テスト会場"), "会場 VEN-1 テスト会場" ],
       "Order" => [ order, "注文 ORD-1" ],
       "OrderPayment" => [
         OrderPayment.new(order: order, amount: 1100), "入金 ORD-1 1100円"
@@ -179,6 +183,11 @@ RSpec.describe "audit log coverage" do
       ],
       "OrderLine" => [ order_line, "注文明細 ORD-1 SKU-1" ],
       "PackingRun" => [ PackingRun.new(id: 1), "箱割り番号 1" ],
+      "PackingInsertSetting" => [ PackingInsertSetting.new(id: 1), "同梱物設定 #1" ],
+      "PackingInsertSettingItem" => [
+        PackingInsertSettingItem.new(product_registry: registry),
+        "同梱物設定明細 SKU-1"
+      ],
       "Product" => [ product, "商品 SKU-1" ],
       "ProductVariant" => [ variant, "商品特性 SKU-1 / SKU-1" ],
       "ProductRegistry" => [ registry, "商品戸籍 SKU-1" ],
@@ -190,6 +199,10 @@ RSpec.describe "audit log coverage" do
       "ReturnReason" => [ ReturnReason.new(name: "不良品"), "返品理由 不良品" ],
       "Shelf" => [ shelf, "棚 WH-1/LOC-1/SH-1" ],
       "ShipmentBox" => [ shipment_box, "伝票 DSP-1" ],
+      "ShipmentBoxInsert" => [
+        ShipmentBoxInsert.new(shipment_box: shipment_box, product_registry: registry),
+        "同梱物 DSP-1 SKU-1"
+      ],
       "ShipmentReturn" => [
         ShipmentReturn.new(shipment_box: shipment_box), "返品 DSP-1"
       ],

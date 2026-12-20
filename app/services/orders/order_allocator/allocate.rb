@@ -19,6 +19,7 @@ class Orders::OrderAllocator
         # チェックを通って二重引当になる
         @order.lock!
         raise InvalidStatus, "未出荷の注文のみ引当できます" unless @order.pending?
+        raise InvalidStatus, "在庫管理対象の商品がありません" if inventory_lines.empty?
         # 対象在庫を行ロックしてからプランを確定させる。ロックせずに読んだ値で
         # 判定・積み上げをすると、同時引当で引当済み数が実引当と食い違う
         # （過剰引当）ため、出庫（Shipping::BoxShipper）と同じ方式にする
@@ -37,10 +38,14 @@ class Orders::OrderAllocator
     # 引当対象の在庫（注文明細の商品 × 対象倉庫）を行ロックする。
     # ロック順を id 順にそろえ、同時実行時のデッドロックを避ける
     def lock_target_stocks!
-      stock_ids = Stock.where(product_variant_id: @order.order_lines.map(&:product_variant_id).uniq)
+      stock_ids = Stock.where(product_variant_id: inventory_lines.map(&:product_variant_id).uniq)
                        .in_warehouse(@allocator.warehouse.id)
                        .ids
       Stock.where(id: stock_ids).order(:id).lock.load
+    end
+
+    def inventory_lines
+      @order.inventory_managed_lines
     end
 
     # 不足している明細があれば、最初の1件分を InsufficientStock で伝える

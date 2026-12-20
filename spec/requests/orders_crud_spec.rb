@@ -186,6 +186,20 @@ RSpec.describe "Orders CRUD" do
     }.to change { Order.count }.by(-1)
     expect(response).to redirect_to(orders_path)
   end
+
+  it "completes a ticket-only order through the issuance action" do
+    ticket = create_ticket_product(code: "ORD-TICKET-ISSUE")
+    order = create_order_with_line(order_number: "ORD-TICKET-ISSUE", product: ticket, quantity: 1)
+
+    post issue_tickets_order_path(order)
+
+    expect(response).to redirect_to(orders_path)
+    expect(order.reload).to be_ticket_issued
+    expect(order).to be_tickets_issued
+    expect(order).not_to be_ticket_issuable
+    expect(SalesRecord.where(order: order, kind: "sale").count).to eq(1)
+  end
+
   it "update of an allocated order is rejected even with a status change" do
     order = create_allocated_order(order_number: "ORD-2026-110", product: products(:one), quantity: 2)
     stock = order.allocations.first.stock

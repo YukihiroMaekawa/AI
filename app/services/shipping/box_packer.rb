@@ -71,6 +71,7 @@ class Shipping::BoxPacker
       unless @orders.all?(&:allocated?)
         raise InvalidStatus, "引当済みの注文のみ箱割りできます"
       end
+      raise InvalidStatus, "在庫管理対象の商品がありません" if allocations.none?
 
       run = packing_run || PackingRun.create!
       pack_boxes(run, packed_on: Time.zone.today)
@@ -89,6 +90,7 @@ class Shipping::BoxPacker
   # まとめ出荷では全注文の引当を1つの詰め込み単位として扱う
   def pack_boxes(run, packed_on:)
     sequence = 0
+    first_box = nil
     grouped = allocations.group_by { |alloc| self.class.packing_group(alloc.stock.product_variant) }
     PACKING_GROUP_ORDER.each do |(type, hazardous, packaging_size)|
       group_allocations = grouped[[ type, hazardous, packaging_size ]]
@@ -96,9 +98,11 @@ class Shipping::BoxPacker
 
       Shipping::BoxFiller.new(group_allocations).boxes.each do |box_items|
         sequence += 1
-        create_box(run, type, sequence, box_items, packed_on)
+        box = create_box(run, type, sequence, box_items, packed_on)
+        first_box ||= box
       end
     end
+    Shipping::PackingInsertAssigner.new(@orders, first_box).call
   end
 
   # 対象注文すべての引当（ロケーション・棚の若い順）。

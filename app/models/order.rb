@@ -40,7 +40,7 @@ class Order < ApplicationRecord
   self.lines_association = :order_lines
   # 編集できるのは未出荷のみ（APIの変更可否と共通）。引当以降は明細・
   # 引当・箱・売上・返品履歴が連動するため、内容変更は一切受け付けない
-  self.locked_statuses = %w[allocated packed partially_shipped shipped
+  self.locked_statuses = %w[allocated packed partially_shipped shipped ticket_issued
                             partially_returned fully_returned cancelled]
   self.locked_message = "未出荷以外の注文は変更できません。引当済みの場合は先に引当を取り消してください"
   # 引当・引当取消の遷移では倉庫も、出荷完了では付与ポイントもシステム側で付け替える
@@ -48,7 +48,7 @@ class Order < ApplicationRecord
                                      payment_status stripe_setup_session_id
                                      stripe_customer_id stripe_payment_method_id
                                      card_authorized_at stripe_payment_intent_id
-                                     paid_amount paid_at updated_at]
+                                     paid_amount paid_at ticket_issued_at updated_at]
   # 顧客は必須（画面・CSV・APIの全経路で顧客コードを指定する）
   belongs_to :customer
   has_many :point_transactions, dependent: :nullify
@@ -67,6 +67,7 @@ class Order < ApplicationRecord
     "packed" => "箱割り済",
     "partially_shipped" => "一部出荷済み",
     "shipped" => "出荷済",
+    "ticket_issued" => "発券済",
     "partially_returned" => "一部返品",
     "fully_returned" => "全返品",
     "cancelled" => "キャンセル"
@@ -74,19 +75,28 @@ class Order < ApplicationRecord
 
   enum :status, { pending: "pending", allocated: "allocated", packed: "packed",
                   partially_shipped: "partially_shipped", shipped: "shipped",
+                  ticket_issued: "ticket_issued",
                   partially_returned: "partially_returned",
                   fully_returned: "fully_returned", cancelled: "cancelled" }, validate: true
+
+  scope :with_inventory_lines, -> {
+    where(id: OrderLine.joins(product_variant: :product_registry)
+                       .where(product_registries: { artist_ticket: false })
+                       .select(:order_id))
+  }
 
   # 箱の状態から導出されるステータス（出庫・返品の進み具合で決まる）
   BOX_DERIVED_STATUSES = %w[packed partially_shipped shipped
                             partially_returned fully_returned].freeze
-  # 遅延アラートの対象外ステータス（出荷が完了しているものとキャンセル。
+  # 遅延アラートの対象外ステータス（履行が完了しているものとキャンセル。
   # 一部出荷済みは未出庫の箱が残るため遅延の対象に含める）
-  NON_OVERDUE_STATUSES = %w[shipped partially_returned fully_returned cancelled].freeze
+  NON_OVERDUE_STATUSES = %w[shipped ticket_issued partially_returned
+                            fully_returned cancelled].freeze
 
   # 自分の商品が入っている箱（まとめ出荷では他注文と共通の箱も含む）。
   # 箱の order_id は代表注文を指すため、所属は箱明細→引当→注文明細で辿る。
   has_many :shipment_box_items, through: :allocations
+  has_many :shipment_box_inserts, dependent: :destroy
   # reorder: through 先（注文明細）の既定の並び順を引き継ぐと
   # DISTINCT と競合して PostgreSQL がエラーになるため、並び順を置き換える
   has_many :shipment_boxes, -> { distinct.reorder("shipment_boxes.sequence", "shipment_boxes.id") },
@@ -159,17 +169,33 @@ class Order < ApplicationRecord
     pending?
   end
 
+  def ticket_lines
+    order_lines.select { |line| line.product_variant.artist_ticket? }
+  end
+
+  def has_ticket_lines?
+    ticket_lines.any?
+  end
+
+  def tickets_issued?
+    ticket_issued_at.present?
+  end
+
+  def ticket_issuable?
+    has_ticket_lines? && !tickets_issued? && !cancelled?
+  end
+
   # 内容を編集できる状態か（未出荷のみ。画面の操作出し分けとAPIで共通）。
   # 決済済みは金額条件が確定しているため、明細の作り直し編集は受け付けない
   def editable?
-    pending? && !payment_paid?
+    pending? && !payment_paid? && !tickets_issued?
   end
 
   # 物理削除できる状態か（未出荷・キャンセルのみ。引当以降は引当済み数・
   # 箱・履歴を壊すため、引当取消などで未出荷に戻してから削除する）。
   # 決済済みは決済記録を消さないため削除できない
   def deletable?
-    (pending? || cancelled?) && !payment_paid?
+    (pending? || cancelled?) && !payment_paid? && !tickets_issued?
   end
 
   # 箱割りできる状態か（引当済）
@@ -184,7 +210,7 @@ class Order < ApplicationRecord
     transaction do
       lock!
       # 決済済みのキャンセルは返金が伴うため受け付けない（返金は範囲外）
-      return false unless pending? && !payment_paid?
+      return false unless pending? && !payment_paid? && !tickets_issued?
 
       update!(status: :cancelled)
       true
@@ -214,6 +240,10 @@ class Order < ApplicationRecord
     Orders::OrderAmount.new(order_lines, used_points: used_points)
   end
 
+  def inventory_managed_lines
+    order_lines.reject { |line| line.product_variant.artist_ticket? }
+  end
+
   delegate :priced?, :subtotal, :tax_breakdown, :tax_total, :discount_total,
            :total_before_points, :point_discount_amount, :total_amount,
            to: :amount_calculation
@@ -234,6 +264,11 @@ class Order < ApplicationRecord
   # 既存明細の単価・税率と、確定済みクーポンのスナップショットを控えておく
   # （同じ商品の明細は確定済みクーポンを引き継ぎ、割引額だけ再計算する）
   def update_with_lines(attributes, lines)
+    if tickets_issued?
+      errors.add(:base, "発券済みの注文は編集できません")
+      raise ActiveRecord::RecordInvalid, self
+    end
+
     if payment_paid?
       errors.add(:base, "決済済みの注文は編集できません")
       raise ActiveRecord::RecordInvalid, self

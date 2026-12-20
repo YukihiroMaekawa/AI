@@ -29,10 +29,12 @@ class Shipping::PickingListPdf < PdfDocument
 
   def draw_row(pdf, row)
     start_new_page_unless_fits(pdf, ROW_HEIGHT)
-    pdf.text "#{row[:shelf_label]}　#{row[:sku]} #{row[:product_name]}",
+    label = "#{row[:shelf_label]}　#{row[:sku]} #{row[:product_name]}"
+    pdf.text label,
              size: 12, style: :bold
     pdf.move_down 4
-    pdf.text "ロット: #{row[:lot_number]}　賞味期限: #{row[:expiry_date] || 'なし'}　" \
+    lot_label = row[:insert_item] ? "在庫管理なし" : "ロット: #{row[:lot_number]}　賞味期限: #{row[:expiry_date] || 'なし'}"
+    pdf.text "#{lot_label}　" \
              "合計数量: #{row[:total_quantity]}", size: 11
     pdf.text "内訳: #{slips_text(row)}", size: 11
     pdf.move_down 4

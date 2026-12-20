@@ -30,8 +30,10 @@ module Api
       end
 
       def call
-        attributes = @product_params.except(:product_plan_code, :variants).to_h
+        attributes = @product_params.except(:product_plan_code, :venue_code, :variants).to_h
         attributes, errors = resolve_plan(attributes)
+        attributes, venue_errors = resolve_venue(attributes)
+        errors += venue_errors
         return [ attributes, errors ] unless @product_params.key?(:variants)
 
         variants, variant_errors = resolved_variants
@@ -53,6 +55,19 @@ module Api
         return [ attributes, errors ] if errors.any?
 
         [ attributes.merge(product_plan: record), [] ]
+      end
+
+      def resolve_venue(attributes)
+        return [ attributes, [] ] unless @product_params.key?(:venue_code)
+        return [ attributes.merge(venue: nil), [] ] if @product_params[:venue_code].to_s.strip.blank?
+
+        record, errors = MasterCodeResolver.call(
+          Venue, @product_params[:venue_code],
+          param_key: :venue_code, label: "会場コード"
+        )
+        return [ attributes, errors ] if errors.any?
+
+        [ attributes.merge(venue: record), [] ]
       end
 
       def resolved_variants

@@ -76,7 +76,7 @@ class Reports::DemandForecast
                               .where.not(product_variant_id: nil)
                               .group(:product_variant_id, :sale_date).sum(:quantity)
 
-    ProductVariant.includes(:product).ordered_by_sku.filter_map do |variant|
+    ProductVariant.inventory_managed.includes(:product).ordered_by_sku.filter_map do |variant|
       row = build_row(variant, stock_totals[variant.id].to_i,
                       allocatable_totals[variant.id].to_i, daily_totals)
       next if shortage_only && !row.shortage

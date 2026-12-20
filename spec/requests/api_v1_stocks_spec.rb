@@ -93,6 +93,17 @@ RSpec.describe "Api::V1 stocks" do
     expect(response_json["errors"]).to eq([ "SKU NO-SUCH-CODE の商品特性が見つかりません" ])
   end
 
+  it "does not expose artist ticket variants through inventory inquiries" do
+    ticket = create_ticket_product(code: "API-TICKET")
+
+    get api_v1_stock_path(ticket.sku), headers: auth_headers
+    expect(response).to have_http_status(:not_found)
+
+    get api_v1_stocks_path, headers: auth_headers
+    expect(response_json.fetch("stocks").map { |stock| stock.fetch("sku") })
+      .not_to include(ticket.sku)
+  end
+
   it "show returns 404 for an unknown warehouse code" do
     get api_v1_stock_path("SKU-001"), params: { warehouse_code: "NOPE" },
         headers: auth_headers

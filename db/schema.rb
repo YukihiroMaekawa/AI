@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -70,8 +70,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.index ["decided_by_id"], name: "index_ai_agent_requests_on_decided_by_id"
     t.index ["status", "created_at"], name: "index_ai_agent_requests_on_status_and_created_at"
     t.check_constraint "action_type::text = 'purchase_order_draft'::text AND source_type::text = 'ProductVariant'::text OR action_type::text = 'delivery_notice_draft'::text AND source_type::text = 'Order'::text OR action_type::text = 'inquiry_reply_draft'::text AND source_type::text = 'Inquiry'::text", name: "ai_agent_requests_source_matches_action_check"
-    t.check_constraint "action_type::text = ANY (ARRAY['purchase_order_draft'::character varying, 'delivery_notice_draft'::character varying, 'inquiry_reply_draft'::character varying]::text[])", name: "ai_agent_requests_action_type_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'executed'::character varying, 'failed'::character varying]::text[])", name: "ai_agent_requests_status_check"
+    t.check_constraint "action_type::text = ANY (ARRAY['purchase_order_draft'::character varying::text, 'delivery_notice_draft'::character varying::text, 'inquiry_reply_draft'::character varying::text])", name: "ai_agent_requests_action_type_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'executed'::character varying::text, 'failed'::character varying::text])", name: "ai_agent_requests_status_check"
   end
 
   create_table "ai_anomaly_explanations", force: :cascade do |t|
@@ -163,6 +163,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["name"], name: "index_areas_on_name", unique: true
+  end
+
+  create_table "artists", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_artists_on_code", unique: true
   end
 
   create_table "audit_logs", force: :cascade do |t|
@@ -573,6 +581,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.string "delivery_time_slot"
     t.decimal "recipient_latitude", precision: 10, scale: 7
     t.decimal "recipient_longitude", precision: 10, scale: 7
+    t.datetime "ticket_issued_at"
     t.index ["customer_id"], name: "index_orders_on_customer_id"
     t.index ["order_number"], name: "index_orders_on_order_number", unique: true
     t.index ["status", "delivery_date"], name: "index_orders_on_status_and_delivery_date"
@@ -583,6 +592,34 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.check_constraint "payment_method::text = ANY (ARRAY['credit_card'::character varying::text, 'bank_transfer'::character varying::text, 'cash_on_delivery'::character varying::text, 'convenience_store'::character varying::text])", name: "orders_payment_method_valid"
     t.check_constraint "payment_status::text = ANY (ARRAY['unpaid'::character varying::text, 'paid'::character varying::text, 'failed'::character varying::text])", name: "orders_payment_status_valid"
     t.check_constraint "used_points >= 0", name: "orders_used_points_non_negative"
+  end
+
+  create_table "packing_insert_setting_items", force: :cascade do |t|
+    t.bigint "packing_insert_setting_id", null: false
+    t.bigint "product_registry_id", null: false
+    t.integer "quantity", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["packing_insert_setting_id", "product_registry_id"], name: "idx_packing_insert_items_registry"
+    t.index ["packing_insert_setting_id"], name: "idx_packing_insert_items_setting"
+    t.index ["product_registry_id"], name: "index_packing_insert_setting_items_on_product_registry_id"
+    t.check_constraint "quantity > 0", name: "packing_insert_setting_items_quantity_positive"
+  end
+
+  create_table "packing_insert_settings", force: :cascade do |t|
+    t.string "target_type", null: false
+    t.bigint "product_id"
+    t.bigint "product_plan_id"
+    t.bigint "customer_id"
+    t.date "starts_on"
+    t.date "ends_on"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id"], name: "index_packing_insert_settings_on_customer_id"
+    t.index ["product_id"], name: "index_packing_insert_settings_on_product_id"
+    t.index ["product_plan_id"], name: "index_packing_insert_settings_on_product_plan_id"
+    t.check_constraint "starts_on IS NULL OR ends_on IS NULL OR ends_on >= starts_on", name: "packing_insert_settings_period_valid"
+    t.check_constraint "target_type::text = ANY (ARRAY['all_orders'::character varying::text, 'product'::character varying::text, 'product_plan'::character varying::text, 'customer'::character varying::text])", name: "packing_insert_settings_target_type_valid"
   end
 
   create_table "packing_runs", force: :cascade do |t|
@@ -730,8 +767,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.date "sales_end_on"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "artist_id"
+    t.string "sales_type", default: "standard", null: false
+    t.string "ticket_issuance_method"
+    t.index ["artist_id"], name: "index_product_plans_on_artist_id"
     t.index ["code"], name: "index_product_plans_on_code", unique: true
     t.check_constraint "sales_start_on IS NULL OR sales_end_on IS NULL OR sales_end_on >= sales_start_on", name: "product_plans_sales_period_valid"
+    t.check_constraint "sales_type::text <> 'ticket'::text OR artist_id IS NOT NULL AND ticket_issuance_method IS NOT NULL", name: "product_plans_ticket_details_required"
+    t.check_constraint "sales_type::text = 'ticket'::text OR ticket_issuance_method IS NULL", name: "product_plans_ticket_issuance_method_only_for_tickets"
+    t.check_constraint "sales_type::text = ANY (ARRAY['standard'::character varying::text, 'ticket'::character varying::text])", name: "product_plans_sales_type_valid"
+    t.check_constraint "ticket_issuance_method IS NULL OR (ticket_issuance_method::text = ANY (ARRAY['qr'::character varying::text, 'paper'::character varying::text, 'convenience_store'::character varying::text]))", name: "product_plans_ticket_issuance_method_valid"
   end
 
   create_table "product_registries", force: :cascade do |t|
@@ -740,9 +785,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.boolean "fragile", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "category", null: false
-    t.integer "weight_grams", null: false
-    t.string "packing_type", null: false
+    t.string "category"
+    t.integer "weight_grams"
+    t.string "packing_type"
     t.boolean "mail_delivery", default: false, null: false
     t.boolean "cool_delivery", default: false, null: false
     t.integer "volume_rate"
@@ -750,7 +795,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.bigint "default_supplier_id"
     t.boolean "coupon", default: false, null: false
     t.boolean "subscription_delivery", default: false, null: false
-    t.integer "packaging_size", default: 100, null: false
+    t.integer "packaging_size", default: 100
+    t.boolean "insert_item", default: false, null: false
+    t.boolean "artist_ticket", default: false, null: false
     t.index ["default_supplier_id"], name: "index_product_registries_on_default_supplier_id"
     t.index ["product_variant_id"], name: "index_product_registries_on_product_variant_id", unique: true
     t.check_constraint "NOT (mail_delivery AND cool_delivery)", name: "product_registries_delivery_flags_exclusive"
@@ -794,6 +841,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "tax_rate", default: 10, null: false
+    t.string "ticket_type"
+    t.index ["product_id", "ticket_type"], name: "index_product_variants_on_product_id_and_ticket_type", unique: true, where: "(ticket_type IS NOT NULL)"
     t.index ["product_id"], name: "index_product_variants_on_product_id"
     t.index ["sales_code"], name: "index_product_variants_on_sales_code", unique: true
     t.index ["sku"], name: "index_product_variants_on_sku", unique: true
@@ -807,8 +856,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "product_plan_id"
+    t.bigint "venue_id"
     t.index ["code"], name: "index_products_on_code", unique: true
     t.index ["product_plan_id"], name: "index_products_on_product_plan_id"
+    t.index ["venue_id"], name: "index_products_on_venue_id"
   end
 
   create_table "purchase_order_lines", force: :cascade do |t|
@@ -918,6 +969,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["location_id", "code"], name: "index_shelves_on_location_id_and_code", unique: true
+  end
+
+  create_table "shipment_box_inserts", force: :cascade do |t|
+    t.bigint "shipment_box_id", null: false
+    t.bigint "order_id", null: false
+    t.bigint "product_registry_id", null: false
+    t.integer "quantity", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id"], name: "index_shipment_box_inserts_on_order_id"
+    t.index ["product_registry_id"], name: "index_shipment_box_inserts_on_product_registry_id"
+    t.index ["shipment_box_id", "order_id", "product_registry_id"], name: "idx_shipment_box_inserts_unique", unique: true
+    t.index ["shipment_box_id"], name: "index_shipment_box_inserts_on_shipment_box_id"
+    t.check_constraint "quantity > 0", name: "shipment_box_inserts_quantity_positive"
   end
 
   create_table "shipment_box_items", force: :cascade do |t|
@@ -1207,7 +1272,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.index ["truck_id"], name: "index_truck_mileage_entries_on_truck_id"
     t.index ["truck_id"], name: "index_truck_mileage_initial_once", unique: true, where: "((entry_type)::text = 'initial'::text)"
     t.check_constraint "distance_km >= 0::numeric OR entry_type::text = 'adjustment'::text", name: "truck_mileage_entries_distance"
-    t.check_constraint "entry_type::text = ANY (ARRAY['initial'::character varying, 'tracking'::character varying, 'adjustment'::character varying]::text[])", name: "truck_mileage_entries_entry_type"
+    t.check_constraint "entry_type::text = ANY (ARRAY['initial'::character varying::text, 'tracking'::character varying::text, 'adjustment'::character varying::text])", name: "truck_mileage_entries_entry_type"
   end
 
   create_table "trucks", force: :cascade do |t|
@@ -1258,6 +1323,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
     t.datetime "updated_at", null: false
     t.index ["terminal_code"], name: "index_vehicle_terminals_on_terminal_code", unique: true
     t.index ["truck_id"], name: "index_vehicle_terminals_on_truck_id"
+  end
+
+  create_table "venues", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_venues_on_code", unique: true
   end
 
   create_table "warehouse_areas", force: :cascade do |t|
@@ -1351,6 +1424,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
   add_foreign_key "order_payments", "orders"
   add_foreign_key "orders", "customers"
   add_foreign_key "orders", "warehouses"
+  add_foreign_key "packing_insert_setting_items", "packing_insert_settings"
+  add_foreign_key "packing_insert_setting_items", "product_registries"
+  add_foreign_key "packing_insert_settings", "customers"
+  add_foreign_key "packing_insert_settings", "product_plans"
+  add_foreign_key "packing_insert_settings", "products"
   add_foreign_key "payment_import_files", "batch_runs"
   add_foreign_key "payment_import_rows", "batch_runs"
   add_foreign_key "payment_import_rows", "payment_import_files"
@@ -1365,6 +1443,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
   add_foreign_key "point_lots", "point_transactions", on_delete: :nullify
   add_foreign_key "point_transactions", "customers"
   add_foreign_key "point_transactions", "orders", on_delete: :nullify
+  add_foreign_key "product_plans", "artists"
   add_foreign_key "product_registries", "product_variants", on_delete: :cascade
   add_foreign_key "product_registries", "suppliers", column: "default_supplier_id"
   add_foreign_key "product_variant_coupons", "coupons"
@@ -1373,6 +1452,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
   add_foreign_key "product_variant_stocks", "warehouses"
   add_foreign_key "product_variants", "products", on_delete: :cascade
   add_foreign_key "products", "product_plans"
+  add_foreign_key "products", "venues"
   add_foreign_key "purchase_order_lines", "product_variants"
   add_foreign_key "purchase_order_lines", "purchase_orders"
   add_foreign_key "purchase_orders", "suppliers"
@@ -1384,6 +1464,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_160000) do
   add_foreign_key "sales_records", "product_variants", on_delete: :nullify
   add_foreign_key "sales_records", "shipment_returns", on_delete: :cascade
   add_foreign_key "shelves", "locations"
+  add_foreign_key "shipment_box_inserts", "orders"
+  add_foreign_key "shipment_box_inserts", "product_registries"
+  add_foreign_key "shipment_box_inserts", "shipment_boxes"
   add_foreign_key "shipment_box_items", "allocations"
   add_foreign_key "shipment_box_items", "shelves", column: "source_shelf_id"
   add_foreign_key "shipment_box_items", "shipment_boxes"

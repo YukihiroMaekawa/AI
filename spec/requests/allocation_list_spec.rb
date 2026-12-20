@@ -24,6 +24,17 @@ RSpec.describe "Allocation list" do
     expect(row).to include("sufficient" => false, "allocatable" => false)
   end
 
+  it "does not list ticket orders for inventory allocation" do
+    ticket = create_ticket_product(code: "ALLOC-TICKET")
+    order = create_order_with_line(order_number: "ORD-ALLOC-TICKET", product: ticket,
+                                   quantity: 1, status: "pending")
+
+    get allocations_path
+
+    expect(response).to have_http_status(:success)
+    expect(inertia_props.fetch("orders").map { |item| item["id"] }).not_to include(order.id)
+  end
+
   it "allocated orders appear with allocated location lines" do
     order = create_order_with_line(
       order_number: "ORD-LIST-901", product: products(:one), quantity: 25,

@@ -1,5 +1,6 @@
 import {
   Button,
+  Checkbox,
   Group,
   NativeSelect,
   NumberInput,
@@ -85,20 +86,36 @@ export default function VariantFieldsView({
           onChange={(e) => onVariantChange({ sku: e.target.value })}
           error={variantError('sku')}
         />
-        <Group grow align="flex-start">
+        <Checkbox
+          label="アーティストチケットフラグ"
+          checked={registry.artist_ticket}
+          onChange={(e) => onRegistryChange({ artist_ticket: e.currentTarget.checked })}
+          error={variantError('product_registry.artist_ticket')}
+        />
+        {registry.artist_ticket ? (
           <TextInput
-            label="色"
-            value={variant.color ?? ''}
-            onChange={(e) => onVariantChange({ color: e.target.value })}
-            error={variantError('color')}
+            label="チケット種別"
+            description="例: S席、A席、スタンディング"
+            value={variant.ticket_type}
+            onChange={(e) => onVariantChange({ ticket_type: e.target.value })}
+            error={variantError('ticket_type')}
           />
-          <TextInput
-            label="サイズ"
-            value={variant.size ?? ''}
-            onChange={(e) => onVariantChange({ size: e.target.value })}
-            error={variantError('size')}
-          />
-        </Group>
+        ) : (
+          <Group grow align="flex-start">
+            <TextInput
+              label="色"
+              value={variant.color ?? ''}
+              onChange={(e) => onVariantChange({ color: e.target.value })}
+              error={variantError('color')}
+            />
+            <TextInput
+              label="サイズ"
+              value={variant.size ?? ''}
+              onChange={(e) => onVariantChange({ size: e.target.value })}
+              error={variantError('size')}
+            />
+          </Group>
+        )}
         <NumberInput
           label="販売金額（税抜・円）"
           description="注文登録時に単価として注文明細へ写されます。未設定の場合は空欄です"
@@ -118,16 +135,18 @@ export default function VariantFieldsView({
           }))}
           error={variantError('tax_rate')}
         />
-        <RegistryFieldsView
-          registry={registry}
-          unitsPerBox={variant.units_per_box}
-          errors={errors}
-          packingTypes={packingTypes}
-          packagingSizes={packagingSizes}
-          suppliers={suppliers}
-          boxCapacity={boxCapacity}
-          onRegistryChange={onRegistryChange}
-        />
+        {!registry.artist_ticket && (
+          <RegistryFieldsView
+            registry={registry}
+            unitsPerBox={variant.units_per_box}
+            errors={errors}
+            packingTypes={packingTypes}
+            packagingSizes={packagingSizes}
+            suppliers={suppliers}
+            boxCapacity={boxCapacity}
+            onRegistryChange={onRegistryChange}
+          />
+        )}
         <VariantImageFieldView
           variant={variant}
           previewUrl={previewUrl}

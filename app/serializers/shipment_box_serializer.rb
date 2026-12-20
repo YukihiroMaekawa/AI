@@ -70,7 +70,7 @@ class ShipmentBoxSerializer
           handling_badges: alloc.stock.product_variant.product_registry.handling_badges,
           qr_svg: QrCodeSvg.call(alloc.qr_payload, module_size: 3)
         }
-      }
+      } + insert_lines
     }
   end
 
@@ -101,7 +101,7 @@ class ShipmentBoxSerializer
   def packing_row
     { id: @box.id, slip_number: @box.slip_number, delivery_type_label: @box.delivery_type_label,
       status_label: @box.status_label, shipped: @box.shipped?, returned: @box.returned?,
-      items_count: @box.items.size, total_quantity: @box.total_quantity,
+      items_count: @box.items.size + @box.inserts.size, total_quantity: @box.total_quantity,
       order_numbers: @box.order_numbers, consolidated: @box.consolidated? }
   end
 
@@ -122,6 +122,24 @@ class ShipmentBoxSerializer
   end
 
   private
+
+  def insert_lines
+    @box.inserts.includes(product_registry: { product_variant: :product }).map do |item|
+      variant = item.product_registry.product_variant
+      {
+        quantity: item.quantity,
+        sku: variant.sku,
+        product_name: variant.product_name,
+        color: variant.color,
+        size: variant.size,
+        location_label: "同梱物",
+        shelf_label: "在庫管理なし",
+        insert_item: true,
+        handling_badges: [],
+        qr_svg: nil
+      }
+    end
+  end
 
   # 箱割り一覧（packing_row）のように注文を使わない画面で
   # 箱ごとのクエリ（N+1）を発生させないため、使うときだけ読む

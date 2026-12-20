@@ -1,5 +1,6 @@
 import { useMasterForm } from '../../lib/useMasterForm'
 import ProductPlanFormView, { ProductPlanFormData } from './formView'
+import type { LabeledOption, ValueOption } from '../../types'
 
 export type { ProductPlanFormData } from './formView'
 
@@ -10,12 +11,18 @@ export default function ProductPlanForm({
   method,
   submitLabel,
   codeReadOnly,
+  artists,
+  salesTypes,
+  ticketIssuanceMethods,
 }: {
   initial: ProductPlanFormData
   url: string
   method: 'post' | 'patch'
   submitLabel: string
   codeReadOnly?: boolean
+  artists: LabeledOption[]
+  salesTypes: ValueOption[]
+  ticketIssuanceMethods: ValueOption[]
 }) {
   const { data, errors, processing, submit, onFieldChange } = useMasterForm(initial, url, method)
 
@@ -24,6 +31,9 @@ export default function ProductPlanForm({
       data={data}
       errors={errors}
       processing={processing}
+      artists={artists}
+      salesTypes={salesTypes}
+      ticketIssuanceMethods={ticketIssuanceMethods}
       submitLabel={submitLabel}
       codeReadOnly={codeReadOnly}
       onFieldChange={onFieldChange}
