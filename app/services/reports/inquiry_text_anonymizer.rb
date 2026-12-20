@@ -14,8 +14,7 @@ class Reports::InquiryTextAnonymizer
   HONORIFIC_NAME_PATTERN = /[\p{L}]{1,20}(?:さん|さま|様|氏|くん|ちゃん)/
   CONTEXTUAL_NAME_PATTERN =
     /(?:担当者|担当|お名前|氏名|宛名|ご本人)\s*(?:(?:は|が)\s*[\p{L}][\p{L}\d._'’\-ー・]{0,19}(?:\s+[\p{L}][\p{L}\d._'’\-ー・]{0,19})?(?=さん|さま|様|氏|と申します)|[:：]\s*[\p{L}][\p{L}\d._'’\-ー・]{0,19}(?:\s+[\p{L}][\p{L}\d._'’\-ー・]{0,19})?(?=$|[\s、。,，.!！?？]))/
-  INTRODUCED_NAME_PATTERN =
-    /(?:私|わたし|僕|当方)(?:は|が)?\s*[\p{L}]{1,20}(?:\s+[\p{L}]{1,20})?(?:です|と申します)|[\p{L}]{1,20}(?:\s+[\p{L}]{1,20})?と申します/
+  INTRODUCED_NAME_PATTERN = /[\p{L}]{1,20}(?:\s+[\p{L}]{1,20})?と申します/
 
   def self.call(text:, sensitive_values: [])
     new(text:, sensitive_values:).call
