@@ -6,7 +6,7 @@
     "@inertiajs/core": "^3.11.0",
     "@playwright/test": "^1.65.2",
     "@types/rails__actioncable": "^8.0.3",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "eslint": "^10.16.0",
