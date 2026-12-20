@@ -420,8 +420,11 @@ AiAgentRequest.create!(
   source_id: agent_order.id,
   detected_on: Date.current,
   title: "注文#{agent_order.order_number}の配送遅延通知下書き",
-  body: "件名: 配送状況のご案内\n\nE2E顧客様\nご注文につきまして、配送状況を確認しております。",
-  payload: {}
+  body: "配送遅延をお詫びいたします。現在、配送状況を確認しております。",
+  payload: {
+    reason: "配送予定日（#{agent_order.delivery_date.iso8601}）を1日過ぎても" \
+            "配送完了扱いではないため"
+  }
 )
 AiAgentRequest.create!(
   action_type: "truck_purchase_order",

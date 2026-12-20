@@ -46,7 +46,7 @@ test.describe('AIエージェント申請', () => {
     await expect(page.getByText('移動先在庫')).toBeVisible()
   })
 
-  test('人が配送通知案を承認すると未送信の下書きが作成される', async ({ page }, testInfo) => {
+  test('人が配送通知案を確認して承認すると顧客通知が開始される', async ({ page }) => {
     await page.goto('/ai_agent_requests')
 
     await expect(page.getByRole('heading', { name: 'AIエージェント申請' })).toBeVisible()
@@ -54,14 +54,21 @@ test.describe('AIエージェント申請', () => {
       .getByRole('row', { name: /配送遅延通知下書き/ })
       .getByRole('link')
       .click()
-    await expect(page.getByText('E2E顧客様')).toBeVisible()
-    await expect(page.getByRole('button', { name: '承認して下書きを作成' })).toBeVisible()
-    await page.screenshot({ path: testInfo.outputPath('ai-agent-requests.png'), fullPage: true })
+    await expect(
+      page.getByText('配送遅延をお詫びいたします。現在、配送状況を確認しております。'),
+    ).toBeVisible()
+    await expect(page.getByText(/申請理由: 配送予定日/)).toBeVisible()
+    await expect(page.getByRole('button', { name: '承認して顧客へ通知' })).toBeVisible()
+    await page.screenshot({
+      path: 'docs/manual/images/121-ai-customer-notification-request.png',
+      fullPage: true,
+    })
 
     page.once('dialog', (dialog) => dialog.accept())
-    await page.getByRole('button', { name: '承認して下書きを作成' }).click()
+    await page.getByRole('button', { name: '承認して顧客へ通知' }).click()
 
     await expect(page.getByText('実行済み')).toBeVisible()
-    await expect(page.getByText('作成した通知下書き（送信していません）')).toBeVisible()
+    await expect(page.getByText('顧客への配送遅延通知を開始しました')).toBeVisible()
+    await expect(page.getByText('通知配信の詳細')).toBeVisible()
   })
 })

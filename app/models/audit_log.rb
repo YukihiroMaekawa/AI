@@ -142,6 +142,7 @@ class AuditLog < ApplicationRecord
     "explain_anomaly" => "異常の原因候補生成",
     "create_draft" => "AI返信下書き生成",
     "create_agent_draft" => "AIエージェント下書き作成",
+    "send_delivery_notice" => "顧客配送遅延通知",
     "create_truck_purchase_order" => "トラック購入発注",
     "create_stock_move" => "在庫移動",
     "mark_truck_purchase_order_registered" => "トラック購入発注の登録完了",

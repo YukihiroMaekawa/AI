@@ -96,7 +96,7 @@ class AiAgentRequestSerializer
   def result_record_label
     case @request.result_payload["record_type"]
     when "PurchaseOrder" then "作成した発注下書き"
-    when "CustomerMailCampaign" then "作成した通知下書き（送信していません）"
+    when "CustomerMailCampaign" then "通知配信の詳細"
     when "TruckPurchaseOrder" then "納車後にトラックマスターへ登録"
     when "Stock" then "移動先在庫"
     end
