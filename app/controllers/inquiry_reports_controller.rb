@@ -41,6 +41,9 @@ class InquiryReportsController < ApplicationController
   end
 
   def theme_analysis_props(report)
+    partial_props = request.headers["X-Inertia-Partial-Data"].to_s.split(",")
+    return if partial_props.any? && !partial_props.include?("theme_analysis")
+
     result = Reports::InquiryThemeAnalysis.call(report:)
     {
       enabled: result.enabled,

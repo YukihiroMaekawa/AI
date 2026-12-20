@@ -64,6 +64,23 @@ RSpec.describe "Inquiry reports" do
       .to eq([ "配送状況の案内を改善する" ])
   end
 
+  it "skips AI analysis for partial requests that do not request the analysis prop" do
+    client = instance_double(AiAssistant::GeminiClient, enabled?: true)
+    allow(AiAssistant::GeminiClient).to receive(:new).and_return(client)
+    expect(client).not_to receive(:generate_content)
+
+    get inquiry_report_path,
+        headers: {
+          "X-Inertia" => "true",
+          "X-Inertia-Version" => InertiaRails.configuration.version,
+          "X-Inertia-Partial-Component" => "inquiry_reports/index",
+          "X-Inertia-Partial-Data" => "trend_rows,pagination"
+        }
+
+    expect(response).to have_http_status(:success)
+    expect(JSON.parse(response.body).fetch("props")).not_to have_key("theme_analysis")
+  end
+
   it "index switches granularity to month" do
     get inquiry_report_path, params: { granularity: "month" }
 

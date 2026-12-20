@@ -34,7 +34,8 @@ RSpec.describe Reports::InquiryThemeAnalysis do
     create_inquiry(at: Time.zone.local(2026, 12, 1, 10),
                    body: "山田太郎です。佐藤小次郎と申します。荷物が届きません。" \
                          "電話は03-1234-5678、住所は東京都千代田区1-1-1です。" \
-                         "お届け先は中野区3-4-5です")
+                         "お届け先は中野区3-4-5です。担当者は伊藤です。" \
+                         "担当者はイトウです。担当者はJohn Smithです")
     create_inquiry(at: Time.zone.local(2026, 12, 2, 10),
                    body: "配送が遅れています。郵便番号は〒100-0001です")
     allow(client).to receive(:generate_content).and_return(
@@ -72,7 +73,8 @@ RSpec.describe Reports::InquiryThemeAnalysis do
       prompt = contents.dig(0, :parts, 0, :text)
       expect(prompt).to include("荷物が届きません", "配送が遅れています")
       expect(prompt).not_to include(
-        "山田太郎", "佐藤小次郎", "yuki@example.com", "03-1234-5678", "100-0001",
+        "山田太郎", "佐藤小次郎", "伊藤", "イトウ", "John Smith",
+        "yuki@example.com", "03-1234-5678", "100-0001",
         "東京都千代田区1-1-1", "中野区3-4-5", "顧客の声分析用の件名", "社内メモ"
       )
       expect(system_instruction).to include("匿名化済み")
@@ -107,5 +109,14 @@ RSpec.describe Reports::InquiryThemeAnalysis do
       .to raise_error(AiAssistant::GeminiClient::Error) { |error|
         expect(error.kind).to eq(:invalid_response)
       }
+  end
+
+  it "normalizes stored sensitive values before scrubbing message text" do
+    result = Reports::InquiryTextAnonymizer.call(
+      text: "ABCさんへ連絡してください。JOHN SMITHにも連絡してください",
+      sensitive_values: [ "ＡＢＣ", "John Smith" ]
+    )
+
+    expect(result).to eq("[個人情報]さんへ連絡してください。[個人情報]にも連絡してください")
   end
 end
