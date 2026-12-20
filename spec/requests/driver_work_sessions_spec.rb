@@ -33,6 +33,11 @@ RSpec.describe "Driver work sessions", type: :request do
     get "/api/v1/driver_session/work_session", headers: headers
     expect(response_json).to include("state" => "not_started", "stopped" => true)
 
+    patch "/api/v1/driver_session/status",
+          params: { stopped: false }, headers: headers, as: :json
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response_json.fetch("errors")).to include("勤務を開始してください")
+
     post "/api/v1/driver_session/work_session/start", headers: headers
     expect(response_json).to include("state" => "working")
     session = driver_session_and_token.first

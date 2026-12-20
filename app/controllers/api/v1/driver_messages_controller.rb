@@ -49,7 +49,11 @@ module Api
 
         stopped = ActiveModel::Type::Boolean.new.cast(params[:stopped])
         work_session = DriverWorkSession.find_by(driver: @driver_session.driver, ended_at: nil)
-        if !stopped && work_session && !work_session.vehicle_inspection
+        if !stopped && !work_session
+          return render json: { errors: [ "勤務を開始してください" ] },
+                        status: :unprocessable_entity
+        end
+        if !stopped && !work_session.vehicle_inspection
           return render json: { errors: [ "出発前点検を登録してください" ] },
                         status: :unprocessable_entity
         end

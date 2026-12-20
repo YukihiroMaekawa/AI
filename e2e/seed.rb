@@ -27,6 +27,11 @@ AiWeeklyReport.delete_all
 TruckCall.delete_all
 TruckMileageEntry.delete_all
 TruckMessage.delete_all
+VehicleInspectionResult.delete_all
+VehicleInspection.delete_all
+VehicleInspectionItem.delete_all
+DriverWorkBreak.delete_all
+DriverWorkSession.delete_all
 DriverMessageTemplate.delete_all
 AdminMessageTemplate.delete_all
 User.delete_all

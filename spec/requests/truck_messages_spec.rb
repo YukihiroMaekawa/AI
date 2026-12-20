@@ -72,6 +72,11 @@ RSpec.describe "Truck terminal messaging", type: :request do
   it "allows driver template replies while moving and gates free text on server-side stopped state" do
     template = DriverMessageTemplate.create!(content: "了解しました")
     headers = { "Authorization" => [ "Bearer", token ].join(" ") }
+    work_session = DriverWorkSession.create!(
+      driver: driver, vehicle_terminal: terminal, started_at: Time.current
+    )
+    work_session.create_vehicle_inspection!(checked_at: Time.current)
+    driver_session.update!(stopped: false)
 
     post api_v1_driver_messages_path, params: { template_id: template.id },
                                       headers: headers, as: :json

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { clickLink, field, row, uniqueSuffix } from './helpers'
+import { clickLink, row, uniqueSuffix } from './helpers'
 
 test.describe('ドライバー勤務・車両点検', () => {
   test('点検項目を管理し、日別・月別の勤務レポートを表示できる', async ({ page }) => {
@@ -15,8 +15,8 @@ test.describe('ドライバー勤務・車両点検', () => {
       path: test.info().outputPath('vehicle-inspection-items-new.png'),
       fullPage: true,
     })
-    await field(page, '点検項目').fill(itemName)
-    await field(page, '表示順').fill('10')
+    await page.getByRole('textbox', { name: '点検項目' }).fill(itemName)
+    await page.getByRole('textbox', { name: '表示順' }).fill('10')
     await page.getByRole('button', { name: '登録する' }).click()
     await expect(row(page, itemName)).toContainText('有効')
 
@@ -25,7 +25,7 @@ test.describe('ドライバー勤務・車両点検', () => {
       path: test.info().outputPath('vehicle-inspection-items-edit.png'),
       fullPage: true,
     })
-    await field(page, '点検項目').fill(`${itemName}-更新`)
+    await page.getByRole('textbox', { name: '点検項目' }).fill(`${itemName}-更新`)
     await page.getByRole('button', { name: '更新する' }).click()
     await expect(row(page, `${itemName}-更新`)).toBeVisible()
 
