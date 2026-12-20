@@ -29,7 +29,10 @@ RSpec.describe "Sessions", :unauthenticated do
     expect(response).to have_http_status(:success)
     expect(inertia_props.dig("auth", "user", "email")).to eq("admin@example.com")
     menu_screens = inertia_props.dig("auth", "menu").flat_map { |g| g["items"].map { |i| i["screen"] } }
-    expect(menu_screens).to eq(ScreenCatalog.keys)
+    visible_screen_keys = ScreenCatalog::SCREENS.filter_map do |screen|
+      screen[:key] unless screen[:show_in_menu] == false
+    end
+    expect(menu_screens).to eq(visible_screen_keys)
   end
 
   it "returns to the originally requested page after login" do

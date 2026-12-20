@@ -76,6 +76,7 @@ class AuditLog < ApplicationRecord
     "delivery_slips" => "配送伝票",
     "inspections" => "検品",
     "shipments" => "出庫",
+    "customer_delivery_tracking" => "顧客向け配送状況",
     "returns" => "返品",
     "shortage_simulations" => "欠品シミュレーション",
     "stock_days_reports" => "在庫日数レポート",
