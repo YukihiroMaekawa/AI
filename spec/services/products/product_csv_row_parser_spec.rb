@@ -9,7 +9,10 @@ RSpec.describe Products::ProductCsvRowParser do
   def build_parser(plans: {}, suppliers: {}, by_sales_code: {}, by_sku: {})
     described_class.new(
       plans_by_code: plans, suppliers_by_code: suppliers,
-      variants_by_sales_code: by_sales_code, variants_by_sku: by_sku
+      variants_by_sales_code: by_sales_code, variants_by_sku: by_sku,
+      sales_units_by_plan_code: {
+        sales_units(:summer_festival_fc).product_plan_code => sales_units(:summer_festival_fc)
+      }
     )
   end
 
@@ -107,7 +110,7 @@ RSpec.describe Products::ProductCsvRowParser do
     attributes, error = build_parser.plan_attributes(row)
 
     expect(error).to be_nil
-    expect(attributes).to eq(code: "2026-SPRING", name: "2026春物", artist: nil,
+    expect(attributes).to eq(code: "2026-SPRING", name: "2026春物", artist: nil, sales_unit: nil,
                              sales_type: "standard", ticket_issuance_method: nil,
                              sales_start_on: Date.new(2026, 3, 1),
                              sales_end_on: Date.new(2026, 5, 31))
@@ -118,21 +121,31 @@ RSpec.describe Products::ProductCsvRowParser do
 
   it "チケット企画はアーティストを解決し、チケット種別と価格を保持する" do
     artist = artists(:tour_artist)
+    sales_unit = sales_units(:summer_festival_fc)
+    plan = ProductPlan.create!(name: "夏ツアー", artist: artist, sales_unit: sales_unit,
+                               sales_type: "ticket", ticket_issuance_method: "qr")
     parser = described_class.new(
-      plans_by_code: {}, suppliers_by_code: {}, variants_by_sales_code: {}, variants_by_sku: {},
-      artists_by_code: { artist.code => artist }, venues_by_code: {}
+      plans_by_code: { plan.code => plan }, suppliers_by_code: {},
+      variants_by_sales_code: {}, variants_by_sku: {},
+      artists_by_code: { artist.code => artist }, venues_by_code: {},
+      sales_units_by_plan_code: {
+        sales_unit.product_plan_code => sales_unit
+      }
     )
     attributes, error = parser.plan_attributes(
-      "product_plan_code" => "TOUR-2026", "product_plan_name" => "夏ツアー",
+      "product_plan_code" => plan.code, "product_plan_name" => "夏ツアー",
       "sales_type" => "ticket", "ticket_issuance_method" => "qr",
       "artist_code" => artist.code, "sales_start_on" => "", "sales_end_on" => ""
     )
     parsed, variant_error = parser.variant_row(
-      variant_row("ticket_type" => "S席", "artist_ticket" => "true"), "TOUR-PRODUCT"
+      variant_row("product_plan_code" => plan.code, "sales_type" => "ticket",
+                  "ticket_issuance_method" => "qr", "ticket_type" => "S席",
+                  "artist_ticket" => "true"), "TOUR-PRODUCT"
     )
 
     expect(error).to be_nil
-    expect(attributes).to include(sales_type: "ticket", ticket_issuance_method: "qr", artist: artist)
+    expect(attributes).to include(sales_type: "ticket", ticket_issuance_method: "qr", artist: artist,
+                                  sales_unit: sales_unit)
     expect(variant_error).to be_nil
     expect(parsed[:variant]).to include(ticket_type: "S席", price: 1500)
     expect(parsed[:registry]).to include(artist_ticket: true, category: nil, weight_grams: nil)

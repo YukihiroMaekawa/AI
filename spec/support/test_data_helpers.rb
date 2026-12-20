@@ -50,7 +50,9 @@ module TestDataHelpers
     suffix = SecureRandom.hex(3).upcase
     artist = Artist.create!(code: "ART-#{suffix}", name: "テストアーティスト")
     venue = Venue.create!(code: "VEN-#{suffix}", name: "テスト会場")
-    plan = ProductPlan.create!(code: "PLAN-#{suffix}", name: "テストツアー",
+    tour = Tour.create!(code: "TOUR-#{suffix}", name: "テストツアー")
+    sales_unit = SalesUnit.create!(tour: tour, code: "FC", name: "ファンクラブ")
+    plan = ProductPlan.create!(name: "テストツアー", sales_unit: sales_unit,
                                artist: artist, sales_type: "ticket",
                                ticket_issuance_method: ticket_issuance_method)
     product = Product.new(code: code, name: "チケット商品", product_plan: plan, venue: venue)

@@ -1,0 +1,9 @@
+summer_festival_fc:
+  tour: summer_festival
+  code: FC
+  name: ファンクラブ
+
+summer_festival_first:
+  tour: summer_festival
+  code: 1ST
+  name: 1次販売

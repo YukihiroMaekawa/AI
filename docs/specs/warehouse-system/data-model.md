@@ -133,10 +133,12 @@
 
 送信時の本文を履歴へ保存するため、元の定型文を変更・削除しても過去の履歴は変わらない。停止状態は `driver_sessions.stopped` に保存し、停止中のみドライバーからフリーテキストを送れる。これは位置情報連携前の端末申告値である。
 
-## 商品マスターの階層（商品企画 → 商品 → 商品特性 → 商品戸籍）
+## 商品マスターの階層（ツアー → 販売単位 → 商品企画 → 商品 → 商品特性 → 商品戸籍）
 
 - `artists`（アーティスト）と `venues`（会場）: code（UNIQUE）・name を持つ参照マスター
-- `product_plans`（商品企画）: code（UNIQUE）・name・sales_type（standard / ticket）・artist_id・ticket_issuance_method（qr / paper / convenience_store）・sales_start_on / sales_end_on。チケット販売ではアーティストと発券方式が必須。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）
+- `tours`（ツアー）: code（UNIQUE）・name を持つ。コードは販売単位が紐付いた後は変更・削除できない
+- `sales_units`（販売単位）: tour_id・code・name を持つ。code はツアー内で一意。企画コードはツアーコードと販売単位コードを `-` で連結してサーバー側で設定する（例: `TOUR-2026-SUMMER-FC`）。商品企画が紐付いた後はコードと親ツアーを変更・削除できない
+- `product_plans`（商品企画）: code（UNIQUE）・name・sales_type（standard / ticket）・artist_id・sales_unit_id・ticket_issuance_method（qr / paper / convenience_store）・sales_start_on / sales_end_on。チケット販売ではアーティスト・販売単位・発券方式が必須。販売期間外の企画に属する商品は注文登録できない（注文明細の作成時に検証。CSV取り込み・API経由も同じ）
 - `products`（商品）: 商品コード・商品名、任意の商品企画と venue_id（公演会場）を持つ。チケット販売の商品には会場が必要。カテゴリ・価格・容積率・取扱フラグなどの属性は持たない
 - `product_variants`（商品特性）: product_id・sales_code（販売用商品CD、UNIQUE）・sku（UNIQUE）・color（色）・size（サイズ）・ticket_type（チケット種別）・price（販売金額、税抜）・tax_rate（消費税率）。通常品は色×サイズごと、チケットは座席種別ごとに1行。注文は販売用商品CD単位、在庫・入庫・発注はSKU単位でこの行を参照する。商品画像も特性ごとに1枚持つ
 - `product_registries`（商品戸籍）: product_variant_id（UNIQUE）ごとに、artist_ticket（在庫管理対象外のチケットフラグ）と通常品向けの category・weight_grams・packing_type・packaging_size（梱包サイズ区分: 80・100・200）・mail_delivery・cool_delivery・volume_rate（容積率）・low_stock_threshold・default_supplier_id・coupon・insert_item（同梱物フラグ）・hazardous（危険物）・fragile（割れ物）・subscription_delivery（定期配送可否）を持つSKU単位の属性。QRコード・コンビニ発券では物理在庫属性を空にし、紙チケットは在庫属性を設定する
@@ -152,11 +154,20 @@ QRコード・コンビニ発券のチケットは注文販売のみを行い、
 | artists | code / name | string, NOT NULL。code は UNIQUE |
 | venues | code / name | string, NOT NULL。code は UNIQUE |
 
+## tours / sales_units（ツアー・販売単位）
+
+| テーブル | カラム | 型・制約 |
+|---|---|---|
+| tours | code / name | string, NOT NULL。code は UNIQUE |
+| sales_units | tour_id | bigint, NOT NULL, FK → tours |
+| sales_units | code / name | string, NOT NULL。tour_id + code は UNIQUE |
+
 ## product_plans（商品企画）
 
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
 | artist_id | bigint | 任意, FK → artists | チケット販売企画のアーティスト |
+| sales_unit_id | bigint | 任意, FK → sales_units | チケット販売企画の販売単位 |
 | sales_type | string | NOT NULL, 既定 standard | standard / ticket |
 | ticket_issuance_method | string | 任意 | qr / paper / convenience_store。ticket では必須 |
 | sales_start_on / sales_end_on | date | 任意 | 販売期間。終了日は開始日以降 |

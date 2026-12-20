@@ -46,6 +46,8 @@ class AuditLog < ApplicationRecord
     "customers" => "顧客",
     "artists" => "アーティスト",
     "venues" => "会場",
+    "tours" => "ツアー",
+    "sales_units" => "販売単位",
     "products" => "商品",
     "packing_insert_settings" => "同梱物設定",
     "coupons" => "クーポン",
@@ -192,6 +194,8 @@ class AuditLog < ApplicationRecord
   FIELD_LABELS = {
     "code" => "コード",
     "name" => "名称",
+    "tour_id" => "ツアー",
+    "sales_unit_id" => "販売単位",
     "prefecture" => "都道府県",
     "municipality" => "市区町村",
     "category" => "カテゴリ",
@@ -418,6 +422,8 @@ class AuditLog < ApplicationRecord
     when DisposalReason then "廃棄理由 #{record.name}"
     when Artist then "アーティスト #{record.label}"
     when Venue then "会場 #{record.label}"
+    when Tour then "ツアー #{record.label}"
+    when SalesUnit then "販売単位 #{record.label}"
     when ReturnReason then "返品理由 #{record.name}"
     when ShipmentReturn then "返品 #{record.shipment_box.slip_number}"
     when PackingInsertSetting then "同梱物設定 ##{record.id}"

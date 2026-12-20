@@ -23,14 +23,31 @@ RSpec.describe "ProductPlans" do
 
   it "creates a ticket sales plan with an artist and issuance method" do
     post product_plans_path, params: { product_plan: {
-      code: "SUMMER-2026", name: "2026年 夏ツアー", sales_type: "ticket",
-      artist_id: artists(:tour_artist).id, ticket_issuance_method: "qr"
+      name: "2026年 夏ツアー", sales_type: "ticket",
+      artist_id: artists(:tour_artist).id, sales_unit_id: sales_units(:summer_festival_fc).id,
+      ticket_issuance_method: "qr"
     } }
 
-    plan = ProductPlan.find_by!(code: "SUMMER-2026")
+    plan = ProductPlan.find_by!(code: "TOUR-2026-SUMMER-FC")
     expect(response).to redirect_to(product_plans_path)
     expect(plan).to have_attributes(sales_type: "ticket", ticket_issuance_method: "qr")
     expect(plan.artist).to eq(artists(:tour_artist))
+    expect(plan.sales_unit).to eq(sales_units(:summer_festival_fc))
+  end
+
+  it "creates a separate plan code for each sales unit in the same tour" do
+    [ sales_units(:summer_festival_fc), sales_units(:summer_festival_first) ].each do |unit|
+      post product_plans_path, params: { product_plan: {
+        name: unit.name, sales_type: "ticket",
+        artist_id: artists(:tour_artist).id, sales_unit_id: unit.id,
+        ticket_issuance_method: "qr"
+      } }
+    end
+
+    expect(ProductPlan.where(sales_unit: sales_units(:summer_festival_fc)).pluck(:code))
+      .to eq([ "TOUR-2026-SUMMER-FC" ])
+    expect(ProductPlan.where(sales_unit: sales_units(:summer_festival_first)).pluck(:code))
+      .to eq([ "TOUR-2026-SUMMER-1ST" ])
   end
 
   it "product can be registered with plan and variant attributes" do

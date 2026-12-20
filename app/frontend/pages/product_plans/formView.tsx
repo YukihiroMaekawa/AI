@@ -9,6 +9,7 @@ export type ProductPlanFormData = {
   code: string
   name: string
   artist_id: number | string
+  sales_unit_id: number | string
   sales_type: string
   ticket_issuance_method: string
   sales_start_on: string
@@ -21,6 +22,7 @@ export default function ProductPlanFormView({
   errors,
   processing,
   artists,
+  salesUnits,
   salesTypes,
   ticketIssuanceMethods,
   submitLabel,
@@ -32,6 +34,7 @@ export default function ProductPlanFormView({
   errors: Partial<Record<keyof ProductPlanFormData, string | string[]>>
   processing: boolean
   artists: LabeledOption[]
+  salesUnits: { id: number; label: string; product_plan_code: string }[]
   salesTypes: ValueOption[]
   ticketIssuanceMethods: ValueOption[]
   submitLabel: string
@@ -45,7 +48,7 @@ export default function ProductPlanFormView({
         <TextInput
           label="企画コード"
           value={data.code}
-          readOnly={codeReadOnly}
+          readOnly={codeReadOnly || data.sales_type === 'ticket'}
           onChange={(e) => onFieldChange('code', e.target.value)}
           error={errText(errors.code)}
         />
@@ -58,6 +61,16 @@ export default function ProductPlanFormView({
         />
         {data.sales_type === 'ticket' && (
           <>
+            <NativeSelect
+              label="販売単位"
+              value={String(data.sales_unit_id)}
+              onChange={(e) => onFieldChange('sales_unit_id', e.target.value)}
+              data={[
+                { value: '', label: '選択してください' },
+                ...salesUnits.map((unit) => ({ value: String(unit.id), label: unit.label })),
+              ]}
+              error={errText(errors.sales_unit_id)}
+            />
             <NativeSelect
               label="アーティスト"
               value={String(data.artist_id)}

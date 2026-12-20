@@ -53,16 +53,20 @@ RSpec.describe "product hierarchy" do
       plan = ProductPlan.new(code: "TICKET-PLAN", name: "夏ツアー", sales_type: "ticket")
       expect(plan).not_to be_valid
       expect(plan.errors[:artist]).to be_present
+      expect(plan.errors[:sales_unit]).to be_present
       expect(plan.errors[:ticket_issuance_method]).to be_present
 
       plan.artist = artists(:tour_artist)
+      plan.sales_unit = sales_units(:summer_festival_fc)
       plan.ticket_issuance_method = "qr"
       expect(plan).to be_valid
+      expect(plan.code).to eq("TOUR-2026-SUMMER-FC")
 
       standard_plan = ProductPlan.create!(code: "LINKED-PLAN", name: "通常企画")
       create_product(code: "LINKED-PRODUCT", product_plan: standard_plan)
       standard_plan.sales_type = "ticket"
       standard_plan.artist = artists(:tour_artist)
+      standard_plan.sales_unit = sales_units(:summer_festival_fc)
       standard_plan.ticket_issuance_method = "qr"
       expect(standard_plan).not_to be_valid
       expect(standard_plan.errors[:sales_type]).to be_present
