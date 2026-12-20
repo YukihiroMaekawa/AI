@@ -4,7 +4,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@inertiajs/core": "^3.11.0",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@types/rails__actioncable": "^8.0.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
