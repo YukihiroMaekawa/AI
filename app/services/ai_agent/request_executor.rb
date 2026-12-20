@@ -8,7 +8,8 @@ class AiAgent::RequestExecutor
   ACTION_EXECUTORS = {
     "purchase_order_draft" => AiAgent::Requests::CreatePurchaseOrderDraft,
     "delivery_notice_draft" => AiAgent::Requests::CreateDeliveryNoticeDraft,
-    "inquiry_reply_draft" => AiAgent::Requests::CreateInquiryReplyDraft
+    "inquiry_reply_draft" => AiAgent::Requests::CreateInquiryReplyDraft,
+    "truck_purchase_order" => AiAgent::Requests::CreateTruckPurchaseOrder
   }.freeze
 
   def self.call(request)

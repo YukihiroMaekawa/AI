@@ -9,12 +9,14 @@ class AiAgentRequest < ApplicationRecord
   ACTION_TYPES = {
     "purchase_order_draft" => "発注下書き",
     "delivery_notice_draft" => "配送遅延通知下書き",
-    "inquiry_reply_draft" => "問い合わせ分類・返信下書き"
+    "inquiry_reply_draft" => "問い合わせ分類・返信下書き",
+    "truck_purchase_order" => "トラック購入発注"
   }.freeze
   SOURCE_TYPES = {
     "purchase_order_draft" => "ProductVariant",
     "delivery_notice_draft" => "Order",
-    "inquiry_reply_draft" => "Inquiry"
+    "inquiry_reply_draft" => "Inquiry",
+    "truck_purchase_order" => "Warehouse"
   }.freeze
 
   STATUSES = {
@@ -31,6 +33,7 @@ class AiAgentRequest < ApplicationRecord
   has_label :status
 
   belongs_to :decided_by, class_name: "User", optional: true
+  has_one :truck_purchase_order, dependent: :restrict_with_error
 
   validates :action_type, inclusion: { in: ACTION_TYPES.keys }
   validates :source_type, :source_id, :detected_on, :title, :body, presence: true
@@ -54,7 +57,8 @@ class AiAgentRequest < ApplicationRecord
     {
       "ProductVariant" => ProductVariant,
       "Order" => Order,
-      "Inquiry" => Inquiry
+      "Inquiry" => Inquiry,
+      "Warehouse" => Warehouse
     }.fetch(source_type).find_by(id: source_id)
   rescue KeyError
     nil

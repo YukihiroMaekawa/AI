@@ -69,6 +69,53 @@ module TestDataHelpers
                    sku: sku || "SKU-#{code}", **attrs)
   end
 
+  def create_truck_purchase_forecast_shortage(warehouse:, today: Date.current, status: "maintenance")
+    suffix = SecureRandom.hex(3).upcase
+    area = Area.create!(
+      name: "購入予測エリア#{suffix}",
+      area_components_attributes: [ { prefecture: "東京都", municipality: "千代田区" } ]
+    )
+    WarehouseArea.create!(warehouse: warehouse, area: area)
+    variant = create_product(code: "TRUCK-FLEET-#{suffix}", packaging_size: 100, volume_rate: 100)
+    order = create_order_with_line(
+      order_number: "ORD-TRUCK-FLEET-#{suffix}",
+      product: variant,
+      quantity: 28,
+      warehouse: warehouse,
+      recipient_address: "東京都千代田区1-1-1"
+    )
+    line = order.order_lines.first
+    SalesRecord.create!(
+      sale_date: today - 1,
+      kind: "sale",
+      customer: customers(:cus_one),
+      order: order,
+      order_line: line,
+      product_variant: variant,
+      order_number: order.order_number,
+      product_code: variant.product.code,
+      product_name: variant.product.name,
+      sales_code: variant.sales_code,
+      sku: variant.sku,
+      quantity: 28,
+      unit_price: 100,
+      tax_rate: 10,
+      amount_excluding_tax: 2800,
+      tax_amount: 280,
+      amount_including_tax: 3080
+    )
+    truck = Truck.create!(
+      vehicle_number: "FLEET-#{suffix}",
+      registration_number: "品川 500 あ 1234",
+      vehicle_type: "2t",
+      capacity: 200,
+      warehouse: warehouse,
+      status: status,
+      inspection_due_on: today + 1.year
+    )
+    { area:, variant:, order:, truck: }
+  end
+
   # Product / ProductVariant のどちらを渡されても運用単位の特性へ寄せる
   def product_variant_of(record)
     return record if record.is_a?(ProductVariant)

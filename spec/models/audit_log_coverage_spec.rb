@@ -126,6 +126,9 @@ RSpec.describe "audit log coverage" do
         AiAgentRequest.new(id: 1, action_type: "purchase_order_draft"),
         "AIエージェント申請 #1（発注下書き）"
       ],
+      "TruckPurchaseOrder" => [
+        TruckPurchaseOrder.new(id: 1), "トラック購入発注 #1"
+      ],
       "Allocation" => [ allocation, "注文 ORD-1" ],
       "BatchRun" => [ BatchRun.new(id: 1, kind: "bulk_allocation"), "バッチ #1（一括引当）" ],
       "Driver" => [ Driver.new(driver_code: "DRV-1", name: "山田太郎"), "ドライバー DRV-1 山田太郎" ],

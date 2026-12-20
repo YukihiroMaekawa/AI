@@ -47,4 +47,83 @@ RSpec.describe AiAgent::Monitor do
       AiAgentRequest.where(action_type: "purchase_order_draft").count
     }
   end
+
+  it "submits a truck purchase request for forecast shortages after transfer proposals" do
+    warehouse = warehouses(:sub)
+    create_truck_purchase_forecast_shortage(warehouse:)
+    date = Date.current
+
+    expect {
+      described_class.call(on: date)
+    }.to change { AiAgentRequest.where(action_type: "truck_purchase_order").count }.by(1)
+
+    request = AiAgentRequest.find_by!(action_type: "truck_purchase_order")
+    expect(request).to have_attributes(
+      source_type: "Warehouse",
+      source_id: warehouse.id,
+      detected_on: date,
+      title: "#{warehouse.label}のトラック購入申請",
+      status: "pending"
+    )
+    expect(request.body).to include(
+      "車種: 2t", "台数: 1台", "所属倉庫: #{warehouse.label}",
+      "希望納車時期: #{(date + 30.days).iso8601}", "30日間のトラック過不足予測"
+    )
+    expect(request.payload).to include(
+      "vehicle_type" => "2t", "quantity" => 1,
+      "warehouse_id" => warehouse.id, "period_days" => 30,
+      "desired_delivery_on" => (date + 30.days).iso8601
+    )
+    expect { described_class.call(on: date) }.not_to change(AiAgentRequest, :count)
+  end
+
+  it "does not request a purchase when a surplus-truck transfer covers the shortage" do
+    target = warehouses(:sub)
+    create_truck_purchase_forecast_shortage(warehouse: target)
+    Truck.create!(
+      vehicle_number: "FLEET-SURPLUS",
+      registration_number: "品川 500 あ 9876",
+      vehicle_type: "2t",
+      capacity: 200,
+      warehouse: warehouses(:main),
+      status: "active",
+      inspection_due_on: Date.current + 1.year
+    )
+
+    expect {
+      AiAgent::TruckPurchaseRequestGenerator.call(on: Date.current)
+    }.not_to change { AiAgentRequest.where(action_type: "truck_purchase_order").count }
+  end
+
+  it "does not duplicate a pending purchase request or an outstanding order" do
+    warehouse = warehouses(:sub)
+    create_truck_purchase_forecast_shortage(warehouse:)
+    request = AiAgentRequest.create!(
+      action_type: "truck_purchase_order",
+      source_type: "Warehouse",
+      source_id: warehouse.id,
+      detected_on: Date.current - 1,
+      title: "既存の購入申請",
+      body: "購入内容",
+      payload: { quantity: 1 }
+    )
+
+    expect {
+      AiAgent::TruckPurchaseRequestGenerator.call
+    }.not_to change { AiAgentRequest.where(action_type: "truck_purchase_order").count }
+
+    request.update!(status: "executed")
+    TruckPurchaseOrder.create!(
+      ai_agent_request: request,
+      warehouse: warehouse,
+      vehicle_type: "2t",
+      quantity: 1,
+      desired_delivery_on: Date.current + 30.days,
+      reason: "発注済み"
+    )
+
+    expect {
+      AiAgent::TruckPurchaseRequestGenerator.call
+    }.not_to change { AiAgentRequest.where(action_type: "truck_purchase_order").count }
+  end
 end

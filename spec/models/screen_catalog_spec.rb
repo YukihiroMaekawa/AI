@@ -121,6 +121,9 @@ RSpec.describe ScreenCatalog do
       .to eq("ai_agent_requests")
     expect(described_class.operation_for("ai_agent_requests", "approve")).to eq("update")
     expect(described_class.operation_for("ai_agent_requests", "reject")).to eq("update")
+    expect(described_class.operation_for(
+      "ai_agent_requests", "mark_truck_purchase_order_registered"
+    )).to eq("update")
     expect(described_class.operation_label_for("read")).to eq("参照")
     expect(described_class.operation_label_for("destroy")).to eq("削除")
   end

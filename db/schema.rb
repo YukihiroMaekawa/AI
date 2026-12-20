@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -69,8 +69,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_190000) do
     t.index ["action_type", "source_type", "source_id", "detected_on"], name: "index_ai_agent_requests_on_source_and_detection", unique: true
     t.index ["decided_by_id"], name: "index_ai_agent_requests_on_decided_by_id"
     t.index ["status", "created_at"], name: "index_ai_agent_requests_on_status_and_created_at"
-    t.check_constraint "action_type::text = 'purchase_order_draft'::text AND source_type::text = 'ProductVariant'::text OR action_type::text = 'delivery_notice_draft'::text AND source_type::text = 'Order'::text OR action_type::text = 'inquiry_reply_draft'::text AND source_type::text = 'Inquiry'::text", name: "ai_agent_requests_source_matches_action_check"
-    t.check_constraint "action_type::text = ANY (ARRAY['purchase_order_draft'::character varying::text, 'delivery_notice_draft'::character varying::text, 'inquiry_reply_draft'::character varying::text])", name: "ai_agent_requests_action_type_check"
+    t.check_constraint "action_type::text = 'purchase_order_draft'::text AND source_type::text = 'ProductVariant'::text OR action_type::text = 'delivery_notice_draft'::text AND source_type::text = 'Order'::text OR action_type::text = 'inquiry_reply_draft'::text AND source_type::text = 'Inquiry'::text OR action_type::text = 'truck_purchase_order'::text AND source_type::text = 'Warehouse'::text", name: "ai_agent_requests_source_matches_action_check"
+    t.check_constraint "action_type::text = ANY (ARRAY['purchase_order_draft'::character varying, 'delivery_notice_draft'::character varying, 'inquiry_reply_draft'::character varying, 'truck_purchase_order'::character varying]::text[])", name: "ai_agent_requests_action_type_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'executed'::character varying::text, 'failed'::character varying::text])", name: "ai_agent_requests_status_check"
   end
 
@@ -1275,6 +1275,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_190000) do
     t.check_constraint "entry_type::text = ANY (ARRAY['initial'::character varying::text, 'tracking'::character varying::text, 'adjustment'::character varying::text])", name: "truck_mileage_entries_entry_type"
   end
 
+  create_table "truck_purchase_orders", force: :cascade do |t|
+    t.bigint "ai_agent_request_id", null: false
+    t.bigint "warehouse_id", null: false
+    t.string "vehicle_type", null: false
+    t.integer "quantity", null: false
+    t.date "desired_delivery_on", null: false
+    t.text "reason", null: false
+    t.string "status", default: "ordered", null: false
+    t.datetime "registered_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ai_agent_request_id"], name: "index_truck_purchase_orders_on_ai_agent_request_id", unique: true
+    t.index ["warehouse_id"], name: "index_truck_purchase_orders_on_warehouse_id"
+    t.check_constraint "quantity > 0", name: "truck_purchase_orders_quantity_positive"
+    t.check_constraint "status::text = ANY (ARRAY['ordered'::character varying, 'registered'::character varying]::text[])", name: "truck_purchase_orders_status_valid"
+  end
+
   create_table "trucks", force: :cascade do |t|
     t.string "vehicle_number", null: false
     t.string "registration_number", null: false
@@ -1499,6 +1516,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_190000) do
   add_foreign_key "truck_messages", "driver_sessions", on_delete: :nullify
   add_foreign_key "truck_messages", "vehicle_terminals"
   add_foreign_key "truck_mileage_entries", "trucks", on_delete: :restrict
+  add_foreign_key "truck_purchase_orders", "ai_agent_requests"
+  add_foreign_key "truck_purchase_orders", "warehouses", on_delete: :restrict
   add_foreign_key "trucks", "warehouses", on_delete: :restrict
   add_foreign_key "users", "roles"
   add_foreign_key "vehicle_terminals", "trucks"

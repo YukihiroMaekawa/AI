@@ -7,9 +7,16 @@ import type { AiAgentRequest } from './types'
 
 export default function AiAgentRequestShow({ request }: { request: AiAgentRequest }) {
   const form = useForm({ decision_reason: '' })
+  const isTruckPurchaseOrder = request.action_type === 'truck_purchase_order'
   const approve = () => {
-    confirmAction('このAI申請を承認して下書きを作成しますか？', () =>
-      router.post(`/ai_agent_requests/${request.id}/approve`),
+    const message = isTruckPurchaseOrder
+      ? 'このAI申請を承認してトラックを購入発注しますか？'
+      : 'このAI申請を承認して下書きを作成しますか？'
+    confirmAction(message, () => router.post(`/ai_agent_requests/${request.id}/approve`))
+  }
+  const markTruckPurchaseOrderRegistered = () => {
+    confirmAction('納車されたトラックをマスターへ登録済みとして記録しますか？', () =>
+      router.post(`/ai_agent_requests/${request.id}/mark_truck_purchase_order_registered`),
     )
   }
   const reject = () => {
@@ -99,7 +106,24 @@ export default function AiAgentRequestShow({ request }: { request: AiAgentReques
               <Button color="red" variant="light" onClick={reject} loading={form.processing}>
                 却下
               </Button>
-              <Button onClick={approve}>承認して下書きを作成</Button>
+              <Button onClick={approve}>
+                {isTruckPurchaseOrder ? '承認してトラック購入を発注' : '承認して下書きを作成'}
+              </Button>
+            </Group>
+          </Stack>
+        </Card>
+      )}
+      {request.can_mark_truck_purchase_order_registered && (
+        <Card withBorder radius="lg" padding="lg" mt="lg">
+          <Stack gap="md">
+            <Text>
+              納車後にトラックマスターへ車両を登録してから、発注を登録済みにしてください。
+            </Text>
+            <Group justify="flex-end">
+              <Button component={Link} href="/trucks" variant="default">
+                トラックマスターを開く
+              </Button>
+              <Button onClick={markTruckPurchaseOrderRegistered}>車両を登録済みにする</Button>
             </Group>
           </Stack>
         </Card>

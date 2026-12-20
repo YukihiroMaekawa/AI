@@ -191,6 +191,7 @@ Rails.application.routes.draw do
     member do
       post :approve
       post :reject
+      post :mark_truck_purchase_order_registered
     end
   end
   # AI異常検知の原因候補の説明生成（検知はサーバー側、説明はGemini）
