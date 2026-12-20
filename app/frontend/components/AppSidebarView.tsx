@@ -80,6 +80,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   purchase_orders: ShoppingCart,
   inbound_schedules: PackagePlus,
   orders: ClipboardList,
+  ticket_check_ins: Ticket,
   payment_receipts: HandCoins,
   allocations: Link2,
   packings: PackageOpen,

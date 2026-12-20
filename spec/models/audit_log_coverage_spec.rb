@@ -184,6 +184,7 @@ RSpec.describe "audit log coverage" do
         CardPaymentHistory.new(order: order, kind: "authorization", status: "succeeded"),
         "カード履歴 ORD-1 1円与信（成功）"
       ],
+      "TicketIssuance" => [ TicketIssuance.new(id: 1), "チケット発券 #1" ],
       "OrderLine" => [ order_line, "注文明細 ORD-1 SKU-1" ],
       "PackingRun" => [ PackingRun.new(id: 1), "箱割り番号 1" ],
       "PackingInsertSetting" => [ PackingInsertSetting.new(id: 1), "同梱物設定 #1" ],

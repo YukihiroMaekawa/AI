@@ -365,9 +365,11 @@ QRコード・コンビニ発券のチケットは注文販売のみを行い、
 | issuance_method | string | NOT NULL, `qr` / `convenience_store` | 発券方式 |
 | ticket_code | string | NOT NULL, UNIQUE | QRコードの内容またはコンビニ発券番号。数量1枚ごとに一意のコードを発行 |
 | issued_at | datetime | NOT NULL | 発券日時 |
+| checked_in_at | datetime | NULL | 入場チェックイン日時。未入場はNULL |
 | created_at / updated_at | datetime | NOT NULL | |
 
 紙チケットは `ticket_issuances` を作らず、在庫引当・箱割り・出庫の配送履歴で履行状態を確認する。
+QRチケットの入場済み状態は `checked_in_at` をサーバー側で記録する。同じチケットの再入場を防ぎ、公演（商品）ごとの入場者数は入場日時がある発券レコードを数える。
 
 クレジットカード決済は一般的な流れ: 注文時にカード登録＋1円与信→取り消し、
 物理商品の出庫またはチケット発券など全ての履行が完了したらバッチ（1時間ごと）で注文金額を決済する。
