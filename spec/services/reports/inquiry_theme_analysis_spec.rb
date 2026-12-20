@@ -34,8 +34,8 @@ RSpec.describe Reports::InquiryThemeAnalysis do
     create_inquiry(at: Time.zone.local(2026, 12, 1, 10),
                    body: "山田太郎です。佐藤小次郎と申します。荷物が届きません。" \
                          "電話は03-1234-5678、住所は東京都千代田区1-1-1です。" \
-                         "お届け先は中野区3-4-5です。担当者は伊藤です。" \
-                         "担当者はイトウです。担当者はJohn Smithです")
+                         "お届け先は中野区3-4-5です。担当者は伊藤さんです。" \
+                         "担当者はイトウさんです。担当者はJohn Smithさんです")
     create_inquiry(at: Time.zone.local(2026, 12, 2, 10),
                    body: "配送が遅れています。郵便番号は〒100-0001です")
     allow(client).to receive(:generate_content).and_return(
@@ -122,9 +122,9 @@ RSpec.describe Reports::InquiryThemeAnalysis do
 
   it "preserves complaint text following contextual labels" do
     result = Reports::InquiryTextAnonymizer.call(
-      text: "担当者は対応してくれませんでした。お名前：John Smithです。"
+      text: "担当者は対応してくれませんでした。担当者は最悪です。お名前：John Smithです。"
     )
 
-    expect(result).to eq("担当者は対応してくれませんでした。[氏名]。")
+    expect(result).to eq("担当者は対応してくれませんでした。担当者は最悪です。[氏名]。")
   end
 end

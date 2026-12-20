@@ -13,7 +13,7 @@ class Reports::InquiryTextAnonymizer
   NAMED_PII_PATTERN = /(?:住所|氏名|電話番号|連絡先|メールアドレス)\s*[:：]?\s*[^\s、。]+/
   HONORIFIC_NAME_PATTERN = /[\p{L}]{1,20}(?:さん|さま|様|氏|くん|ちゃん)/
   CONTEXTUAL_NAME_PATTERN =
-    /(?:担当者|担当|お名前|氏名|宛名|ご本人)\s*(?:(?:は|が)\s*[\p{L}][\p{L}\d._'’\-ー・]{0,19}(?:\s+[\p{L}][\p{L}\d._'’\-ー・]{0,19})?(?=さん|さま|様|氏|です|と申します)|[:：]\s*[\p{L}][\p{L}\d._'’\-ー・]{0,19}(?:\s+[\p{L}][\p{L}\d._'’\-ー・]{0,19})?(?=$|[\s、。,，.!！?？]))/
+    /(?:担当者|担当|お名前|氏名|宛名|ご本人)\s*(?:(?:は|が)\s*[\p{L}][\p{L}\d._'’\-ー・]{0,19}(?:\s+[\p{L}][\p{L}\d._'’\-ー・]{0,19})?(?=さん|さま|様|氏|と申します)|[:：]\s*[\p{L}][\p{L}\d._'’\-ー・]{0,19}(?:\s+[\p{L}][\p{L}\d._'’\-ー・]{0,19})?(?=$|[\s、。,，.!！?？]))/
   INTRODUCED_NAME_PATTERN =
     /(?:私|わたし|僕|当方)(?:は|が)?\s*[\p{L}]{1,20}(?:\s+[\p{L}]{1,20})?(?:です|と申します)|[\p{L}]{1,20}(?:\s+[\p{L}]{1,20})?と申します/
 
@@ -41,8 +41,8 @@ class Reports::InquiryTextAnonymizer
     text.gsub!(MUNICIPAL_ADDRESS_PATTERN, "[住所]")
     text.gsub!(URL_PATTERN, "[URL]")
     text.gsub!(NAMED_PII_PATTERN, "[個人情報]")
-    text.gsub!(HONORIFIC_NAME_PATTERN, "[氏名]")
     text.gsub!(CONTEXTUAL_NAME_PATTERN, "[氏名]")
+    text.gsub!(HONORIFIC_NAME_PATTERN, "[氏名]")
     text.gsub!(INTRODUCED_NAME_PATTERN, "[氏名]")
     text.squish
   end
